@@ -213,6 +213,7 @@ export function MyTimePage() {
               <>
                 <h3 className="font-display font-semibold">{t('time.week.addTitle')}</h3>
                 <IssueSearch workspace={workspace} exclude={[...rows.keys()]} onPick={addRow} />
+                <p className="text-sm text-mute">{t('time.week.allWork')}</p>
               </>
             )}
             <h3 className="font-display font-semibold">{t('time.week.keys')}</h3>

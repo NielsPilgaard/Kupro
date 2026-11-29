@@ -1375,6 +1375,7 @@
       "cellLabel": "{{key}}, {{day}}",
       "severalHint": "Flere registreringer på denne dag: ret dem i panelet nedenfor.",
       "selectHint": "Vælg en celle for at se dens registreringer og noter.",
+      "allWork": "Møder og administration tæller også med: giv dem deres egen opgave.",
       "noTime": "ingen tid",
       "noNote": "Ingen note",
       "notePlaceholder": "Hvad tiden gik til",
@@ -1393,7 +1394,7 @@
       "hint": "hver persons tid pr. dag.",
       "person": "Person",
       "left": "(stoppet)",
-      "note": "Kun ejere ser denne side. Ejere kan læse og eksportere, men ikke rette andres tid. Personer, der er stoppet, bliver her i 5 år.",
+      "note": "Kun ejere ser denne side. Ejere kan læse og eksportere, men ikke rette andres tid. Personer, der er stoppet, bliver her i 6 år.",
       "ownersOnly": "Kun arbejdsområdets ejere ser alles tid."
     },
     "export": {
@@ -1432,7 +1433,8 @@
       "intro": "Medlemmer registrerer den tid, de bruger på opgaver. Danske arbejdsgivere skal registrere arbejdstid; her gør jeres team det. Slået fra som standard.",
       "private": "Hver person ser kun sin egen tid. Ejere ser alles og eksporterer den.",
       "locked": "Tid på en færdig eller annulleret opgave er låst, til opgaven genåbnes.",
-      "kept": "Registreringerne gemmes i 5 år, også når en person stopper, og også hvis I slår funktionen fra.",
+      "kept": "Registreringerne gemmes i 6 år, også når en person stopper, og også hvis I slår funktionen fra.",
+      "allWork": "Registrér al arbejdstid, også møder og administration. Opret en opgave til dem, så hver dags total passer.",
       "turnedOn": "Tidsregistrering er slået til for {{name}}.",
       "turnedOff": "Tidsregistrering er slået fra. Registreringerne gemmes."
     },

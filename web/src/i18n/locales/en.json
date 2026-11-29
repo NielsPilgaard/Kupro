@@ -1375,6 +1375,7 @@
       "cellLabel": "{{key}}, {{day}}",
       "severalHint": "Several entries on this day: change them in the panel below.",
       "selectHint": "Select a cell to see its entries and notes.",
+      "allWork": "Meetings and admin count too: give them an issue of their own.",
       "noTime": "no time",
       "noNote": "No note",
       "notePlaceholder": "What it went on",
@@ -1393,7 +1394,7 @@
       "hint": "each person’s day totals.",
       "person": "Person",
       "left": "(left)",
-      "note": "Only Owners see this page. Owners read and export, but don’t edit anyone’s time. People who have left stay here for 5 years.",
+      "note": "Only Owners see this page. Owners read and export, but don’t edit anyone’s time. People who have left stay here for 6 years.",
       "ownersOnly": "Only workspace Owners see everyone’s time."
     },
     "export": {
@@ -1432,7 +1433,8 @@
       "intro": "Members log the time they spend on issues. Danish employers must record working time; this is where your team does it. Off by default.",
       "private": "Each person sees only their own time. Owners see everyone’s and export it.",
       "locked": "Time on a Done or Canceled issue is locked until the issue is reopened.",
-      "kept": "Records are kept for 5 years, also after someone leaves, and also if you turn this off.",
+      "kept": "Records are kept for 6 years, also after someone leaves, and also if you turn this off.",
+      "allWork": "Log all working time, meetings and admin too. Make an issue for them, so each day’s total is right.",
       "turnedOn": "Time registration is on for {{name}}.",
       "turnedOff": "Time registration is off. Records are kept."
     },

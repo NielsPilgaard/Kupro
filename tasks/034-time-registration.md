@@ -22,8 +22,8 @@ purpose: 'Implementation spec for task 034.'
 - **Surfaces**: log time on an issue, a week timesheet for each person, and an owner's export per person and period.
   REST, CLI and MCP in parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)).
 - **Order**: ADR-021 (accepted), then prototypes, then the API, then the UI.
-- **Legal check**: the rules below are our reading of them. A lawyer or the employers' guidance confirms them before the
-  site or the app claims compliance (a manual step).
+- **Legal check**: done 2026-11-29 against the bill and employer guidance, accepted by the owner; what it changed is
+  in [ADR-021 IMP-006](../docs/adr/ADR-021-time-registration.md#implementation-notes).
 
 ## Progress
 
@@ -31,8 +31,9 @@ API, CLI and MCP are in (`Kupro.Api/Features/Time`, `kupro time`, the MCP `time`
 `TimeTests`, `McpTests`, `CliTests` and `PerfBudgetTests`. The web UI (prototype 01) is in `web/src/features/time`,
 tested in `time.test.ts` and the E2E `time.spec.ts`. Jira worklogs and YouTrack work items import as entries (see
 Import below). The site has its lines: the delivery plan section, a pricing FAQ answer, and the Jira and YouTrack
-switch pages (no compliance claim until the legal check). Left: a live run against a Jira sandbox (with 024's close),
-and the manual steps (legal check, privacy policy and DPA lines).
+switch pages; the FAQ says Kupro records daily working time as the act asks, never that it makes an employer
+compliant. The legal check is done: retention is 6 years, and the setting and My time ask for meetings and admin on an
+issue. Left: a live run against a Jira sandbox (with 024's close).
 
 - **Web**: My time (`/w/:workspace/time`, the week grid with `?week=`), Team time (`/team-time`, Owners, with the
   export dialog), and workspace settings (`/settings`, Owners, the time registration switch). The Log time dialog opens
@@ -78,15 +79,16 @@ and the manual steps (legal check, privacy policy and DPA lines).
 
 ## Legal background
 
-As we read it, to be checked:
+Checked 2026-11-29 against the bill and employer guidance (the full reading is in
+[ADR-021 Context](../docs/adr/ADR-021-time-registration.md#context)):
 
-- Since 1 July 2024 the Working Time Act (lov om tilrettelæggelse af arbejdstiden) requires employers to have a
-  system that records the length of each employee's daily working time. It follows the EU Court of Justice's
+- Since 1 July 2024 § 4 b of the Working Time Act (lov om gennemførelse af dele af arbejdstidsdirektivet) requires
+  employers to have a system that measures each employee's daily working time. It follows the EU Court of Justice's
   judgment C-55/18 (CCOO).
-- It covers all employees, not only funktionærer. Employees who largely decide their own working hours
-  ("selvtilrettelæggende") can be exempt, and collective agreements can set their own rules.
+- It covers employees, private and public, hourly and salaried. The self-organising exemption is narrow and must be in
+  the employment contract; collective agreements that secure the directive's rights replace the act's rules.
 - The system must be objective, reliable and accessible, the employee must be able to see their own records, and the
-  records are kept for 5 years.
+  records are kept for 5 years after the end of the reference period (4 to 12 months): Kupro keeps 6 years.
 - Kupro records the time per work item, so the records show what the working day went on as well as its length.
 
 ## Decisions
@@ -151,7 +153,7 @@ EN and DA strings; the DA term is "tidsregistrering" (add it to the [branding.md
 ## Acceptance criteria
 
 - [x] ADR-021 accepted; product.md, ADR-020 and task 024 updated to match.
-- [ ] Legal reading confirmed (manual step), and the ADR notes what the confirmation changed.
+- [x] Legal reading confirmed, and the ADR notes what the confirmation changed (IMP-006).
 - [x] A member logs time on an issue in the web app, CLI and MCP, and sees it in their week.
 - [x] Entries on a Done or Canceled issue can't be added, edited or deleted; reopening the issue unlocks them.
 - [x] One save marks an issue Done and logs time on it, in the web app, CLI and MCP; if either fails, neither is saved.
