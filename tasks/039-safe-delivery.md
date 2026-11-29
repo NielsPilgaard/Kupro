@@ -3,7 +3,7 @@ title: 'Task 039: Safe delivery — merge queue, full parallel E2E, automatic ro
 description: >-
   Build ADR-023: merge queue, a flow list with E2E for every flow (web, CLI, MCP) running sharded and fully parallel in
   under five minutes, migration lint and the N-1 rollback test, and CD that smoke-tests, bakes and rolls back by itself.
-status: 'Todo'
+status: 'In progress'
 phase: 0
 depends_on: ['001']
 purpose: 'Implementation spec for task 039.'

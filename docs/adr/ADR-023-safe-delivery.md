@@ -1,6 +1,6 @@
 ---
 title: 'ADR-023: Safe delivery â€” merge queue, parallel E2E, rollback-compatible releases, automatic rollback'
-status: 'Proposed'
+status: 'Accepted'
 date: '2026-11-28'
 authors: 'Niels'
 tags: ['delivery', 'ci', 'cd', 'testing', 'operations']
@@ -24,7 +24,7 @@ description: >-
 
 ## Status
 
-**Proposed**
+**Accepted** — 2026-11-29.
 
 ## Context
 
