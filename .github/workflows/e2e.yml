@@ -7,7 +7,8 @@ name: E2E
 #
 # ADR-023: one job builds the images and hands them to 4 shards as an artifact (so fork PRs need no registry access);
 # each shard starts its own stack and runs a quarter of the tests with several workers; the reports are merged into
-# one. The N-1 job runs the last good release on this commit's schema. "E2E result" is the check to require.
+# one. The N-1 job runs the last good release on this commit's schema. "E2E result" sums them up; CI's "CI result" is
+# the check to require.
 
 on:
   workflow_call:

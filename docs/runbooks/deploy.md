@@ -108,7 +108,8 @@ the backup console's, on `127.0.0.1`, reached over SSH. Still allow only 22, 80 
 
 The workflows are `ci.yml` (build, test, publish images), `staging.yml` (E2E on the published images, then deploy) and
 `cd.yml` (deploy one image tag; run it by hand to roll back). `main` merges through the merge queue, which runs CI and
-`e2e.yml` on the merged commit; the check to require is **E2E result** (ADR-023).
+`e2e.yml` on the merged commit; the check to require is **CI result** (ADR-023). CI runs only the jobs a change
+needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and main always runs everything.
 
 | Where | Name | Value | Notes |
 |---|---|---|---|

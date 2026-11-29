@@ -54,6 +54,9 @@ End-to-end tests need the stack running: `cd tests/e2e && bun install && bunx pl
 one Keycloak user per worker (`e2e-1` … `e2e-8`), and each test makes its own project. A new user-facing flow goes in
 `tests/e2e/flows.ts` with a test tagged `@flow:<id>`; `bun run flows:check` fails otherwise.
 
+CI runs only the jobs your change needs (`scripts/ci-changes.sh`), so a docs-only PR finishes in seconds. A path
+the script doesn't know runs everything; give a new folder a rule there.
+
 If you change an API endpoint, build once and commit the regenerated `openapi/kupro.json`. If you change the AppHost,
 run `dotnet aspire publish -o deploy` and commit `deploy/`. CI fails on drift in either.
 

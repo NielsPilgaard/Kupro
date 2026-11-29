@@ -31,7 +31,8 @@ purpose: 'Implementation spec for task 039.'
 - [x] Wall clock from E2E start to report ≤ 5 minutes on a cached run: 4 min 10 s on 2026-11-29 (images 2 min 13 s,
       then 4 shards of about 1 min 45 s each, 13 tests in about 20 s per shard; the merge 9 s).
 - [x] Retry-only passes listed in the job summary (`summary-reporter.ts`); `@quarantine` tag runs but does not block.
-      The check to require is `E2E result`.
+      The check to require is `CI result` in `ci.yml`, which also lets CI skip the jobs a change doesn't need
+      (`scripts/ci-changes.sh`; a docs-only PR runs none).
 
 ## Part B — Every flow covered
 
