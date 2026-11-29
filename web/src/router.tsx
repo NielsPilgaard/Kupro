@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
+import { createRootRouteWithContext, createRoute, createRouter, redirect } from '@tanstack/react-router';
 import { AppShell } from './app/AppShell';
+import { AuthedLayout } from './app/AuthedLayout';
 import { AiSettingsPage } from './features/ai/AiSettingsPage';
 import { callbackPath, completeSignIn, getSession, signIn } from './auth/auth';
 import { ImportPage, ImportsPage } from './features/imports/ImportsPage';
@@ -53,7 +54,7 @@ const callbackRoute = createRoute({
 const authedRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'authed',
-  component: Outlet,
+  component: AuthedLayout,
   beforeLoad: async ({ location }) => {
     const session = (await getSession()) ?? (await signIn(location.href));
     return { session };

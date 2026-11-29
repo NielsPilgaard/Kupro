@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { createIssue, scrollUntilLoaded, signInToProject } from './helpers';
 
-test('create, move and close an issue, keyboard first', async ({ page }) => {
+test('create, move and close an issue, keyboard first', { tag: ['@flow:issue-create', '@flow:board-drag', '@flow:board', '@flow:issue-state', '@flow:palette', '@smoke'] }, async ({ page }) => {
   await signInToProject(page);
   const title = `E2E lifecycle ${Date.now()}`;
 

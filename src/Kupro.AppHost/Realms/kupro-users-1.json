@@ -1,0 +1,149 @@
+{
+  "realm": "kupro",
+  "users": [
+    {
+      "id": "71467ba5-4c25-58af-98cd-5d5b22e41eb9",
+      "username": "e2e-1@kupro.local",
+      "email": "e2e-1@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 1",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "b1990d41-bb49-58ff-905d-ca9df2da0e29",
+      "username": "e2e-2@kupro.local",
+      "email": "e2e-2@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 2",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "7f0703de-eda2-55a3-8a2b-41ebb19f0b2c",
+      "username": "e2e-3@kupro.local",
+      "email": "e2e-3@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 3",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "81f8830f-8deb-5d3a-90ae-7f906fc551b9",
+      "username": "e2e-4@kupro.local",
+      "email": "e2e-4@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 4",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "fcfc9433-ce5c-5251-9800-819ff81e64d7",
+      "username": "e2e-5@kupro.local",
+      "email": "e2e-5@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 5",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "a09ef220-c19d-5044-baa0-ec65b06419a3",
+      "username": "e2e-6@kupro.local",
+      "email": "e2e-6@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 6",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "842bfe3a-ef16-558f-a78a-9221903fcef0",
+      "username": "e2e-7@kupro.local",
+      "email": "e2e-7@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 7",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "70d15d02-49f4-51e1-acc1-5819561e90be",
+      "username": "e2e-8@kupro.local",
+      "email": "e2e-8@kupro.local",
+      "firstName": "E2E",
+      "lastName": "User 8",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "4430e920-312f-5f75-8d6b-1d7bcdb9adc6",
+      "username": "e2e-account@kupro.local",
+      "email": "e2e-account@kupro.local",
+      "firstName": "E2E",
+      "lastName": "Account",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

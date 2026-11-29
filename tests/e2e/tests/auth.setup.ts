@@ -1,15 +1,17 @@
 import { expect, test as setup } from '@playwright/test';
+import { credentials, userFile, users } from './users';
 
-export const authFile = '.auth/user.json';
-
-// One Keycloak sign-in per run; the tests reuse its SSO cookie. Signing in once per test trips Keycloak's
+// One Keycloak sign-in per user and run; the tests reuse its SSO cookie. Signing in once per test trips Keycloak's
 // brute-force detection (user_temporarily_disabled) when tests start back to back.
-setup('sign in', async ({ page }) => {
-  // The app redirects to Keycloak straight away, which can abort a goto that waits for `load`.
-  await page.goto('/', { waitUntil: 'commit' });
-  await page.getByRole('textbox', { name: 'Email' }).fill(process.env.KUPRO_USER ?? 'dev@kupro.local');
-  await page.getByRole('textbox', { name: 'Password' }).fill(process.env.KUPRO_PASSWORD ?? 'dev');
-  await page.getByRole('button', { name: /sign in/i }).click();
-  await expect(page.getByRole('heading', { name: 'Create your workspace' }).or(page.getByRole('navigation', { name: 'Main' }))).toBeVisible();
-  await page.context().storageState({ path: authFile });
-});
+for (let n = 1; n <= users; n++) {
+  setup(`sign in user ${n}`, async ({ page }) => {
+    const { email, password } = credentials(n);
+    // The app redirects to Keycloak straight away, which can abort a goto that waits for `load`.
+    await page.goto('/', { waitUntil: 'commit' });
+    await page.getByRole('textbox', { name: 'Email' }).fill(email);
+    await page.getByRole('textbox', { name: 'Password' }).fill(password);
+    await page.getByRole('button', { name: /sign in/i }).click();
+    await expect(page.getByRole('heading', { name: 'Create your workspace' }).or(page.getByRole('navigation', { name: 'Main' }))).toBeVisible();
+    await page.context().storageState({ path: userFile(n) });
+  });
+}
