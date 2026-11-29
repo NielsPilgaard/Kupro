@@ -49,7 +49,7 @@ test('sub-issues show under their parent with progress', { tag: ['@flow:sub-issu
     expect(response.ok(), await response.text()).toBe(true);
     return ((await response.json()) as { key: string }).key;
   };
-  const parent = await create({ title: `E2E parent ${Date.now()}` });
+  const parent = await create({ title: `E2E parent ${Date.now()}`, type: 'feature' });
   await create({ title: 'E2E child', parent, state: 'done' });
   await create({ title: 'E2E child two', parent });
 

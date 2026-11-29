@@ -19,7 +19,7 @@ test('plan a sprint and start it', { tag: ['@flow:sprint-plan'] }, async ({ page
 
   await row.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('region', { name })).toBeVisible();
-  await expect(page.getByRole('region', { name }).getByText('active')).toBeVisible();
+  await expect(page.getByRole('region', { name }).getByRole('button', { name: 'Close sprint' })).toBeVisible();
 });
 
 // Task 011: dated epics on the plan, and a milestone added from it.

@@ -20,8 +20,11 @@ async function importFile(page: Page, source: string, file: { name: string; mime
 
   const run = page.getByRole('button', { name: /^Import \d+ issues?$/ });
   const next = page.getByRole('button', { name: /^Continue to / });
+  // Effort asks for every source but a CSV without points: these items have none.
+  const noPoints = page.getByRole('checkbox', { name: 'Import items with only story points without effort' });
   for (let step = 0; step < 10 && !(await run.isVisible()); step++) {
     await expect(next.or(run)).toBeVisible({ timeout: 20_000 });
+    if (await noPoints.isVisible()) await noPoints.check();
     if (await next.isVisible()) await next.click();
   }
   await expect(run).toBeEnabled({ timeout: 20_000 });
