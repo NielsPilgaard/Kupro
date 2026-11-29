@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The merge queue tests the merged commit before it reaches main (ADR-023).
+  merge_group:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -131,11 +133,11 @@ jobs:
           name: kupro-${{ matrix.rid }}
           path: out/kupro*
 
-  # Playwright against the production compose file, with images built from the PR's code. Pushes to main get the
-  # same suite in Staging, against the published images, before deploy.
+  # Playwright against the production compose file, with images built from the PR's or the merge queue's code. Pushes
+  # to main get the same suite in Staging, against the published images, before deploy.
   e2e:
     name: E2E
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     permissions:
       contents: read
       packages: read

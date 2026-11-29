@@ -19,15 +19,18 @@ purpose: 'Implementation spec for task 039.'
 
 ## Part A — E2E: isolated, parallel, sharded
 
-- [ ] E2E realm seeds `e2e-1` … `e2e-8` (password from `e2e.env`); `auth.setup.ts` signs each in once and writes
-      `.auth/user-<n>.json`; a worker fixture picks the file by `workerIndex`.
-- [ ] `signInToProject` creates a fresh project per test (unique name); per-worker workspace. Paging and screenshot
+- [x] E2E realm seeds `e2e-1` … `e2e-8` (`Realms/kupro-users-1.json`, password `e2e`, `KUPRO_E2E_PASSWORD` to
+      override); `auth.setup.ts` signs each in once and writes `.auth/user-<n>.json`; the fixture in `fixtures.ts`
+      picks the file by `parallelIndex`, which stays the same when a worker restarts. A dev Keycloak imports the users
+      only on a fresh `kupro-keycloak-data` volume.
+- [x] `signInToProject` creates a fresh project per test (unique name); per-worker workspace. Paging and screenshot
       specs seed data through the API.
 - [ ] `fullyParallel: true`, workers from CPU count; the suite passes `--repeat-each=5` locally with no failures.
-- [ ] `e2e.yml` split into a build job (`docker save` of api, keycloak, postgres, web as an artifact) and a 4-way shard
+- [x] `e2e.yml` split into a build job (`docker save` of api, keycloak, postgres, web as an artifact) and a 4-way shard
       matrix, each with its own compose stack; blob reports merged into one HTML report.
 - [ ] Wall clock from E2E start to report ≤ 5 minutes on a cached run (measure and record here).
-- [ ] Retry-only passes listed in the job summary; `@quarantine` tag runs but does not block.
+- [x] Retry-only passes listed in the job summary (`summary-reporter.ts`); `@quarantine` tag runs but does not block.
+      The check to require is `E2E result`.
 
 ## Part B — Every flow covered
 
