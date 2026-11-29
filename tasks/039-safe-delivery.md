@@ -34,8 +34,11 @@ purpose: 'Implementation spec for task 039.'
 
 ## Part B — Every flow covered
 
-- [ ] `tests/e2e/flows.ts` lists the flows; `bun run flows:check` fails when a flow has no `@flow:<id>` test. Runs in CI.
-- [ ] Specs for at least these flows (existing ones tagged, the rest new):
+- [x] `tests/e2e/flows.ts` lists the flows; `bun run flows:check` fails when a flow has no `@flow:<id>` test. Runs in CI
+      (the images job).
+- [x] Specs for at least these flows (existing ones tagged, the rest new). Not in the product, so not listed: project
+      rename and archive, and issue delete (Canceled stands in for it); each joins `flows.ts` with its feature. The
+      stack has S3 storage (ADR-023 IMP-006) for attachments, exports and imports, and e2e.yml builds the CLI:
 
 | Area | Flows |
 |---|---|
@@ -51,7 +54,7 @@ purpose: 'Implementation spec for task 039.'
 | Meeting | meeting agent flow (as today) |
 | Agents | API token create/revoke; CLI sign-in with token, issue create/list/update; MCP list tools, create and update an issue |
 
-- [ ] `@smoke` on the flows that must work in production: sign in, open project, create and edit an issue, board,
+- [x] `@smoke` on the flows that must work in production: sign in, open project, create and edit an issue, board,
       search, log time, CLI and MCP issue create.
 
 ## Part C — Rollback-compatible releases
@@ -60,8 +63,8 @@ purpose: 'Implementation spec for task 039.'
       non-null without default, fails unless the migration has `// contract: <PR>`. Documented in CONTRIBUTING.md.
 - [x] N-1 shard (the `previous` job in `e2e.yml`): migrations from this commit, then API and web of `LAST_GOOD_TAG`, then `@smoke`. Skipped while
       `LAST_GOOD_TAG` is unset.
-- [ ] Merge queue: branch protection on main, CI and E2E required, both triggered on `merge_group` (a manual step for
-      the protection settings).
+- [ ] Merge queue: branch protection on main, CI and E2E required, both triggered on `merge_group` (built; the ruleset
+      is a manual step).
 
 ## Part D — CD with automatic rollback (needs 013)
 
