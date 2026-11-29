@@ -56,6 +56,7 @@ export function WorkspaceSettingsPage() {
               <li>{t('workspaceSettings.time.private')}</li>
               <li>{t('workspaceSettings.time.locked')}</li>
               <li>{t('workspaceSettings.time.kept')}</li>
+              <li>{t('workspaceSettings.time.allWork')}</li>
             </ul>
           </section>
         )}
