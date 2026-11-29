@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { createIssue, scrollUntilLoaded, signInToProject } from './helpers';
 
 test('create, move and close an issue, keyboard first', async ({ page }) => {

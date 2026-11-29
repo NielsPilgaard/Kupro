@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { signInToProject } from './helpers';
 
 // Task 018: a guest with billing access is free, so the seat count doesn't move.

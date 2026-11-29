@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { signInToProject } from './helpers';
 
 // Task 034. The setting, the Log time dialog, the week grid, closing with time, and the Owner's export.

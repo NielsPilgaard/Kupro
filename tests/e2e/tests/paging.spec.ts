@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { scrollUntilLoaded, signInToProject } from './helpers';
 
 test('board columns and list groups load past the first page as they scroll', async ({ page }) => {

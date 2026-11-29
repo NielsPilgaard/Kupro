@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { createIssue, signInToProject } from './helpers';
 
 // Typed transcript, so it runs without an AI key: the API's keyword extractor makes the proposals (task 015).

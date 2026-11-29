@@ -9,9 +9,10 @@ services:
   keycloak:
     ports:
       - "8180:8080"
-    # The image holds the realm only; E2E signs in as the dev user.
+    # The image holds the realm only; E2E signs in as e2e-1 … e2e-8, one per Playwright worker (ADR-023).
     volumes:
       - ../src/Kupro.AppHost/Realms/kupro-users-0.json:/opt/keycloak/data/import/kupro-users-0.json:ro
+      - ../src/Kupro.AppHost/Realms/kupro-users-1.json:/opt/keycloak/data/import/kupro-users-1.json:ro
   web:
     ports:
       - "5180:80"
