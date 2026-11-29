@@ -28,7 +28,8 @@ purpose: 'Implementation spec for task 039.'
 - [ ] `fullyParallel: true`, workers from CPU count; the suite passes `--repeat-each=5` locally with no failures.
 - [x] `e2e.yml` split into a build job (`docker save` of api, keycloak, postgres, web as an artifact) and a 4-way shard
       matrix, each with its own compose stack; blob reports merged into one HTML report.
-- [ ] Wall clock from E2E start to report ≤ 5 minutes on a cached run (measure and record here).
+- [x] Wall clock from E2E start to report ≤ 5 minutes on a cached run: 4 min 10 s on 2026-11-29 (images 2 min 13 s,
+      then 4 shards of about 1 min 45 s each, 13 tests in about 20 s per shard; the merge 9 s).
 - [x] Retry-only passes listed in the job summary (`summary-reporter.ts`); `@quarantine` tag runs but does not block.
       The check to require is `E2E result`.
 
