@@ -1,6 +1,6 @@
 ---
-title: 'ADR-023: Safe delivery — merge queue, parallel E2E, rollback-compatible releases, automatic rollback'
-status: 'Proposed'
+title: 'ADR-023: Safe delivery — merge gate, parallel E2E, rollback-compatible releases, automatic rollback'
+status: 'Accepted'
 date: '2026-11-28'
 authors: 'Niels'
 tags: ['delivery', 'ci', 'cd', 'testing', 'operations']
@@ -8,23 +8,23 @@ supersedes: ''
 superseded_by: ''
 description: >-
   A merge to main either lands in production and stays healthy, or is rolled back to the last good release with no
-  person involved. The merge queue tests the exact merged commit, E2E covers every listed flow in parallel in under five
+  person involved. The merge gate tests the merged content, E2E covers every listed flow in parallel in under five
   minutes, CI proves the last good release still runs on the new schema, and CD deploys, smoke-tests, watches
   production for ten minutes and rolls back on any failure.
 ---
 
-# ADR-023: Safe delivery — merge queue, parallel E2E, rollback-compatible releases, automatic rollback
+# ADR-023: Safe delivery — merge gate, parallel E2E, rollback-compatible releases, automatic rollback
 
 ## TL;DR
 
-- **Gate**: GitHub merge queue; CI and E2E run on the merged commit, so main only ever holds tested commits.
+- **Gate**: a ruleset on main requires `CI result` on a branch that is up to date with main, merged by auto-merge (squash), so main only ever holds tested content (the squash commit has the tree CI ran on). The GitHub merge queue replaces this once the repo moves to an organization.
 - **E2E**: every flow in `tests/e2e/flows.ts` has a spec (CI fails otherwise), across web, CLI and MCP. Tests isolate by user and workspace, so they run fully parallel, sharded over 4 runners: under 5 minutes.
 - **Rollback is tested before merge**: CI runs the last good release against the new schema. Migrations follow expand/contract; a lint blocks destructive ones.
 - **CD**: deploy, check the version, smoke-test production, then watch error rate and latency for 10 minutes. Any failure redeploys `LAST_GOOD_TAG`, checks it, and opens a revert PR that merges by itself once its checks pass.
 
 ## Status
 
-**Proposed**
+**Accepted** — 2026-11-29.
 
 ## Context
 
@@ -45,9 +45,16 @@ in a separate `migrations` service ([ADR-002](ADR-002-backend-stack.md)), the se
 
 ### 1. Merge gate
 
-Main is protected: no direct pushes, merges only through the GitHub merge queue. CI and E2E are required checks and also
-run on `merge_group`, so the commit that reaches main is the one that was tested, not a PR branch that was green
-against an older main. Staging still runs E2E against the published images, which catches image and publish problems.
+Main is protected by a ruleset: no direct pushes, force pushes or deletion; a pull request is required; `CI result` is
+the required check, and the branch must be up to date with main before it merges. Auto-merge (squash) merges it once
+green. The squash commit is new, but its tree is the one CI tested on the up-to-date branch, not a PR branch that
+was green against an older main.
+Staging still runs E2E against the published images, which catches image and publish problems.
+
+The cost: when main moves, every open PR must be updated and run CI again before it can merge. The GitHub merge queue
+removes that by batching, but it is only offered on organization-owned repositories, and Kupro is a personal repository.
+When the re-runs start to hurt, move the repo to a (free) organization and switch the ruleset to **Require merge
+queue**. CI and E2E already run on `merge_group`, so nothing else changes.
 
 ### 2. E2E that covers every flow, in parallel
 
@@ -85,7 +92,7 @@ A rollback swaps images, not the database, so the previous release must run on t
 
 ### 4. CD with automatic rollback
 
-`LAST_GOOD_TAG` is a variable on the `production` environment: the last tag that passed every step below. CD:
+`LAST_GOOD_TAG` is a repository variable (IMP-005): the last tag that passed every step below. CD:
 
 1. **Deploy** the new tag through Dokploy (as today) and wait until `/api/v1/status` reports it.
 2. **Smoke** production: the `@smoke` suite against `APP_URL`, signed in as a synthetic user in a synthetic workspace
@@ -99,7 +106,7 @@ A rollback swaps images, not the database, so the previous release must run on t
 
 Any failure in steps 1 to 3 triggers the rollback in the same job: redeploy `LAST_GOOD_TAG` (with the exceptions in 3),
 wait for its version, run the smoke suite again, and fail the run. CD then opens a revert PR for the commits between
-`LAST_GOOD_TAG` and the failed tag, with auto-merge on, so it goes through the merge queue like any change. It also
+`LAST_GOOD_TAG` and the failed tag, with auto-merge on, so it goes through the merge gate like any change. It also
 opens an issue with the failed step, the job summary and links to the Grafana panels. If the rollback itself fails,
 that is the one case that pages a person (a critical Grafana alert).
 
@@ -119,7 +126,7 @@ it; if it still contains the bad change it fails and rolls back too, which is no
 
 - **NEG-001**: Expand/contract makes renames and removals take two releases.
 - **NEG-002**: Smoke tests write to production, in a synthetic workspace that must be kept out of billing and metrics.
-- **NEG-003**: More runner minutes: 5 jobs per E2E run, on PRs, merge queue and Staging.
+- **NEG-003**: More runner minutes: 5 jobs per E2E run, on PRs (again whenever a branch is updated) and Staging.
 - **NEG-004**: Compose still recreates containers, so each deploy and rollback has a few seconds of downtime.
 - **NEG-005**: CD needs a Grafana service account token, a secret that can read production metrics.
 
@@ -154,10 +161,14 @@ it; if it still contains the bad change it fails and rolls back too, which is no
 - **IMP-001**: Built in [task 039](../../tasks/039-safe-delivery.md). The merge gate, E2E and migration parts work before
   production exists; smoke, bake and rollback need [task 013](../../tasks/013-deploy.md) live.
 - **IMP-002**: `scripts/deploy.mjs` stays the one way to deploy a tag; the rollback calls it with `LAST_GOOD_TAG`.
-  Setting the environment variable needs a token with `environments: write` (a GitHub App or fine-grained token).
+  Setting the repository variable needs a token with the **Variables** repository permission, write (a GitHub App or fine-grained token).
 - **IMP-003**: Until `LAST_GOOD_TAG` exists (first deploy), there is nothing to roll back to: CD fails without
   rollback, and the N-1 shard is skipped.
 - **IMP-004**: The bake thresholds start loose and tighten once production traffic gives a baseline.
+- **IMP-005**: `LAST_GOOD_TAG` is a repository variable rather than one on the `production` environment, so the
+  N-1 job in pull requests and the merge queue can read it without deploying. CD writes it.
+- **IMP-006**: The E2E stack adds S3-compatible storage (Silo), so attachments, exports and imports are covered; the
+  API and the browser both reach it as `host.docker.internal:9000`, which keeps presigned URLs valid on both sides.
 
 ## Related Decisions
 

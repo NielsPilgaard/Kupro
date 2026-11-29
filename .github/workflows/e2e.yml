@@ -1,9 +1,14 @@
 name: E2E
 
 # Playwright against the production compose file (deploy/docker-compose.yaml + tests/e2e/compose.yaml) on the runner.
-# Called from CI on pull requests (API, Keycloak and Postgres images built here from the PR's code) and from Staging on main (the
-# images CI published for that commit). The web image is always built here: the published one has the production
-# Keycloak URL baked in.
+# Called from CI on pull requests and in the merge queue (API, Keycloak and Postgres images built here from the code),
+# and from Staging on main (the images CI published for that commit). The web image is always built here: the
+# published one has the production Keycloak URL baked in.
+#
+# ADR-023: one job builds the images and hands them to 4 shards as an artifact (so fork PRs need no registry access);
+# each shard starts its own stack and runs a quarter of the tests with several workers; the reports are merged into
+# one. The N-1 job runs the last good release on this commit's schema. "E2E result" sums them up; CI's "CI result" is
+# the check to require.
 
 on:
   workflow_call:
@@ -25,10 +30,10 @@ env:
   COMPOSE_ENV_FILES: tests/e2e/e2e.env
 
 jobs:
-  e2e:
-    name: E2E against the compose stack
+  images:
+    name: Build images
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
@@ -38,17 +43,14 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - name: Published API, Keycloak and Postgres images
-        if: inputs.image_tag != ''
-        run: |
-          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro"
-          eval "$(scripts/infra-image-tags.sh)"
-          {
-            echo "API_IMAGE=$prefix-api:${{ inputs.image_tag }}"
-            echo "MIGRATIONS_IMAGE=$prefix-api:${{ inputs.image_tag }}"
-            echo "KEYCLOAK_IMAGE=$prefix-keycloak:${{ inputs.image_tag }}"
-            echo "POSTGRES_IMAGE=$prefix-postgres:$POSTGRES_TAG"
-          } >> "$GITHUB_ENV"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: tests/e2e/package.json
+
+      # ADR-023: every flow in flows.ts has a test tagged @flow:<id>. Needs no install.
+      - name: Every flow has a test
+        working-directory: tests/e2e
+        run: bun flows-check.ts
 
       - name: Log in to GHCR
         if: inputs.image_tag != ''
@@ -57,6 +59,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tagged with the local names in e2e.env, so the shards need no image variables.
+      - name: Published API, Keycloak and Postgres images
+        if: inputs.image_tag != ''
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro"
+          eval "$(scripts/infra-image-tags.sh)"
+          for pair in "api:${{ inputs.image_tag }}" "keycloak:${{ inputs.image_tag }}" "postgres:$POSTGRES_TAG"; do
+            docker pull "$prefix-$pair"
+            docker tag "$prefix-$pair" "kupro-${pair%%:*}:e2e"
+          done
 
       - uses: actions/setup-dotnet@v6
         if: inputs.image_tag == ''
@@ -103,12 +116,88 @@ jobs:
           cache-from: type=gha,scope=e2e-web
           cache-to: type=gha,scope=e2e-web,mode=max
 
+      - name: Save images
+        run: docker save kupro-api:e2e kupro-keycloak:e2e kupro-postgres:e2e kupro-web:e2e | zstd -T0 -3 -o images.tar.zst
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-images
+          path: images.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  # The CLI for the agent flows (ADR-023 Agent surfaces), built next to the images. Not AOT: the CLI job in CI checks that.
+  cli:
+    name: Build CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Retry: dotnet/sdk#53783 (see CI's dotnet job).
+      - run: dotnet tool restore || dotnet tool restore
+
+      - name: Publish
+        run: dotnet publish src/Kupro.Cli -c Release -r linux-x64 --self-contained -p:PublishAot=false -p:PublishSingleFile=true -o cli
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-cli
+          path: cli/kupro
+          retention-days: 1
+
+  shard:
+    name: Shard ${{ matrix.shard }}/4
+    needs: [images, cli]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: e2e-images
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: e2e-cli
+          path: cli
+
+      # The browser reaches the storage service under the name the API uses (tests/e2e/compose.yaml).
       - name: Start stack
-        run: docker compose up -d web
+        run: |
+          echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+          chmod +x cli/kupro
+          zstd -dc images.tar.zst | docker load
+          rm images.tar.zst
+          docker compose up -d web
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: tests/e2e/package.json
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tests/e2e/bun.lock') }}
 
       - name: Install Playwright
         working-directory: tests/e2e
@@ -128,7 +217,31 @@ jobs:
         working-directory: tests/e2e
         env:
           KUPRO_WEB_URL: http://localhost:5180
-        run: bunx playwright test --reporter=line,html
+          KUPRO_CLI: ${{ github.workspace }}/cli/kupro
+        run: bunx playwright test --shard=${{ matrix.shard }}/4 --grep-invert @quarantine
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: tests/e2e/blob-report/
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-${{ matrix.shard }}
+          path: tests/e2e/test-results/
+          retention-days: 7
+
+      # Quarantined tests still run, so a fix shows, but don't block (ADR-023: fixed or removed within a week).
+      - name: Quarantined tests (not blocking)
+        if: matrix.shard == 1 && !cancelled()
+        continue-on-error: true
+        working-directory: tests/e2e
+        env:
+          KUPRO_WEB_URL: http://localhost:5180
+        run: bunx playwright test --grep @quarantine --pass-with-no-tests --reporter=line
 
       # The stack only lives on this runner: print the API tail into the job log and keep the full logs.
       - name: Dump stack logs
@@ -145,19 +258,146 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: stack-logs
+          name: stack-logs-${{ matrix.shard }}
           path: stack-logs/
           retention-days: 7
 
+  # ADR-023 §3: a rollback swaps images, not the database, so the last good release must run on this commit's schema:
+  # this commit's migrations, then LAST_GOOD_TAG's API and web, then that release's @smoke tests. Skipped until CD has
+  # promoted a first release (IMP-003).
+  previous:
+    name: N-1 (last good release on this schema)
+    needs: [images]
+    if: vars.LAST_GOOD_TAG != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      LAST_GOOD_TAG: ${{ vars.LAST_GOOD_TAG }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Last good commit
+        id: last
+        run: echo "sha=${LAST_GOOD_TAG#sha-}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.last.outputs.sha }}
+          path: last-good
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: e2e-images
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build last good web image with local Keycloak URL
+        uses: docker/build-push-action@v7
+        with:
+          context: last-good
+          file: last-good/web/Dockerfile
+          load: true
+          tags: kupro-web:n-1
+          build-args: VITE_KEYCLOAK_URL=http://localhost:8180
+          cache-from: type=gha,scope=e2e-web
+
+      # Shell variables win over e2e.env: migrations stay this commit's (kupro-api:e2e), API and web go back.
+      # The browser reaches the storage service under the name the API uses (tests/e2e/compose.yaml).
+      - name: Start stack
+        run: |
+          echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
+          zstd -dc images.tar.zst | docker load
+          rm images.tar.zst
+          docker pull "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-api:$LAST_GOOD_TAG"
+          API_IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-api:$LAST_GOOD_TAG" WEB_IMAGE=kupro-web:n-1 docker compose up -d web
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: last-good/tests/e2e/package.json
+
+      - name: Install Playwright
+        working-directory: last-good/tests/e2e
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+
+      - name: Wait for API and Keycloak
+        timeout-minutes: 5
+        run: |
+          until curl -sf -o /dev/null http://localhost:5180/api/v1/status && curl -sf -o /dev/null http://localhost:8180/realms/kupro; do
+            sleep 3
+          done
+          curl -s http://localhost:5180/api/v1/status
+
+      - name: Smoke tests of the last good release
+        working-directory: last-good/tests/e2e
+        env:
+          KUPRO_WEB_URL: http://localhost:5180
+        run: bunx playwright test --grep @smoke --reporter=line
+
+      - name: Dump stack logs
+        if: failure()
+        run: |
+          echo "::group::Migrations and API log (last 200 lines)"
+          docker compose logs --no-color --timestamps migrations api 2>&1 | tail -n 200
+          echo "::endgroup::"
+
+  result:
+    name: E2E result
+    needs: [images, cli, shard, previous]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        if: needs.shard.result != 'skipped'
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        if: needs.shard.result != 'skipped'
+        with:
+          bun-version-file: tests/e2e/package.json
+
+      - uses: actions/download-artifact@v8
+        if: needs.shard.result != 'skipped'
+        with:
+          pattern: blob-report-*
+          path: tests/e2e/all-blob-reports
+          merge-multiple: true
+
+      # One HTML report, and a job summary with the totals and the tests that passed only on retry.
+      - name: Merge reports
+        if: needs.shard.result != 'skipped'
+        working-directory: tests/e2e
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright merge-reports --config merge.config.ts all-blob-reports
+
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: needs.shard.result != 'skipped'
         with:
           name: playwright-report
-          path: |
-            tests/e2e/playwright-report/
-            tests/e2e/test-results/
+          path: tests/e2e/playwright-report/
           retention-days: 7
 
-      - name: Tear down
-        if: always()
-        run: docker compose down -v
+      - name: Result
+        run: |
+          echo "images: ${{ needs.images.result }}, shards: ${{ needs.shard.result }}, N-1: ${{ needs.previous.result }}"
+          test "${{ needs.shard.result }}" = success
+          test "${{ needs.previous.result }}" = success -o "${{ needs.previous.result }}" = skipped
