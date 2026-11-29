@@ -36,12 +36,14 @@ public sealed partial class MigrationLintTests
     [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", type: \"integer\");", "AddColumn")]
     [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", nullable: false, defaultValue: null);", "AddColumn")]
     [InlineData("migrationBuilder.AddColumn<string>(name: \"x\", table: \"t\", nullable: false, defaultValueSql: null);", "AddColumn")]
+    [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", /* previously nullable: true */ nullable: false);", "AddColumn")]
     public void A_destructive_step_is_reported(string step, string name) =>
         Violations(Up(step)).ShouldHaveSingleItem().ShouldStartWith(name);
 
     [Theory]
     [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", nullable: false, defaultValue: 0);")]
     [InlineData("migrationBuilder.AddColumn<string>(name: \"x\", table: \"t\", nullable: true);")]
+    [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", /* example: f(); */ nullable: true);")]
     [InlineData("migrationBuilder.AlterColumn<string>(name: \"x\", table: \"t\", nullable: false, defaultValue: \"\", oldClrType: typeof(string), oldNullable: true);")]
     [InlineData("migrationBuilder.CreateIndex(name: \"ix\", table: \"t\", column: \"x\");")]
     public void An_additive_step_passes(string step) => Violations(Up(step)).ShouldBeEmpty();
@@ -61,7 +63,8 @@ public sealed partial class MigrationLintTests
     {
         if (Contract().IsMatch(source)) yield break;
         var down = source.IndexOf("void Down(", StringComparison.Ordinal);
-        var up = down < 0 ? source : source[..down];
+        // Comments out, string literals kept: a comment can neither end a step nor supply an argument.
+        var up = Comment().Replace(down < 0 ? source : source[..down], m => m.Value[0] == '"' ? m.Value : " ");
 
         foreach (Match call in Step().Matches(up))
         {
@@ -84,6 +87,9 @@ public sealed partial class MigrationLintTests
 
     [GeneratedRegex(@"//\s*contract:\s*\S+")]
     private static partial Regex Contract();
+
+    [GeneratedRegex(@"""(?:[^""\\]|\\.)*""|//[^\n]*|/\*.*?\*/", RegexOptions.Singleline)]
+    private static partial Regex Comment();
 
     [GeneratedRegex(@"migrationBuilder\.(\w+)(?:<[^>]+>)?\((.*?)\);", RegexOptions.Singleline)]
     private static partial Regex Step();

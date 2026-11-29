@@ -8,7 +8,7 @@ supersedes: ''
 superseded_by: ''
 description: >-
   A merge to main either lands in production and stays healthy, or is rolled back to the last good release with no
-  person involved. The merge gate tests the exact merged commit, E2E covers every listed flow in parallel in under five
+  person involved. The merge gate tests the merged content, E2E covers every listed flow in parallel in under five
   minutes, CI proves the last good release still runs on the new schema, and CD deploys, smoke-tests, watches
   production for ten minutes and rolls back on any failure.
 ---
@@ -17,7 +17,7 @@ description: >-
 
 ## TL;DR
 
-- **Gate**: a ruleset on main requires `CI result` on a branch that is up to date with main, merged by auto-merge (squash), so main only ever holds tested commits. The GitHub merge queue replaces this once the repo moves to an organization.
+- **Gate**: a ruleset on main requires `CI result` on a branch that is up to date with main, merged by auto-merge (squash), so main only ever holds tested content (the squash commit has the tree CI ran on). The GitHub merge queue replaces this once the repo moves to an organization.
 - **E2E**: every flow in `tests/e2e/flows.ts` has a spec (CI fails otherwise), across web, CLI and MCP. Tests isolate by user and workspace, so they run fully parallel, sharded over 4 runners: under 5 minutes.
 - **Rollback is tested before merge**: CI runs the last good release against the new schema. Migrations follow expand/contract; a lint blocks destructive ones.
 - **CD**: deploy, check the version, smoke-test production, then watch error rate and latency for 10 minutes. Any failure redeploys `LAST_GOOD_TAG`, checks it, and opens a revert PR that merges by itself once its checks pass.
@@ -47,7 +47,8 @@ in a separate `migrations` service ([ADR-002](ADR-002-backend-stack.md)), the se
 
 Main is protected by a ruleset: no direct pushes, force pushes or deletion; a pull request is required; `CI result` is
 the required check, and the branch must be up to date with main before it merges. Auto-merge (squash) merges it once
-green, so the commit that reaches main is the one that was tested, not a PR branch that was green against an older main.
+green. The squash commit is new, but its tree is the one CI tested on the up-to-date branch, not a PR branch that
+was green against an older main.
 Staging still runs E2E against the published images, which catches image and publish problems.
 
 The cost: when main moves, every open PR must be updated and run CI again before it can merge. The GitHub merge queue

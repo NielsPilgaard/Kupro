@@ -110,7 +110,8 @@ The workflows are `ci.yml` (build, test, publish images), `staging.yml` (E2E on 
 `cd.yml` (deploy one image tag; run it by hand to roll back). A ruleset on `main` requires **CI result** on a branch that is up to date with
 main, and auto-merge (squash) merges it (ADR-023 §1). The merge queue needs an organization-owned repository; CI and
 `e2e.yml` already run on `merge_group` for when the repo moves to one. CI runs only the jobs a change
-needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and main always runs everything.
+needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and a push to main runs every CI job except E2E, which
+`staging.yml` runs on the published images.
 
 | Where | Name | Value | Notes |
 |---|---|---|---|
