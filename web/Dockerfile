@@ -1,6 +1,6 @@
 # SPA image (ADR-012 IMP-002). Build context = repo root.
 # Bun tag pinned to "packageManager" in package.json (ADR-003 IMP-005).
-FROM oven/bun:1.4.4-alpine AS build
+FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app/web
 
 COPY web/package.json web/bun.lock ./
