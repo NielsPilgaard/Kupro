@@ -28,7 +28,10 @@ async function importFile(page: Page, source: string, file: { name: string; mime
     if (await next.isVisible()) await next.click();
   }
   await expect(run).toBeEnabled({ timeout: 20_000 });
+  // Import saves the mapping, then starts the run: wait for that before the caller reloads the page.
+  const started = page.waitForResponse((r) => r.request().method() === 'POST' && /\/imports\/[^/]+\/runs?$/.test(new URL(r.url()).pathname));
   await run.click();
+  expect((await started).ok()).toBe(true);
   return workspace;
 }
 
