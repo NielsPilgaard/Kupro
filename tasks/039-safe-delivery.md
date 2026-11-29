@@ -79,4 +79,5 @@ purpose: 'Implementation spec for task 039.'
 ## Manual steps
 
 Branch protection and merge queue settings; a Grafana service account token (`GRAFANA_DEPLOY_TOKEN`); a token that can
-write the `production` environment variable and open PRs; the smoke user's credentials. Each goes in the deploy runbook.
+write the `LAST_GOOD_TAG` repository variable (ADR-023 IMP-005) and open PRs; the smoke user's credentials. Each goes in
+the deploy runbook.

@@ -85,7 +85,7 @@ A rollback swaps images, not the database, so the previous release must run on t
 
 ### 4. CD with automatic rollback
 
-`LAST_GOOD_TAG` is a variable on the `production` environment: the last tag that passed every step below. CD:
+`LAST_GOOD_TAG` is a repository variable (IMP-005): the last tag that passed every step below. CD:
 
 1. **Deploy** the new tag through Dokploy (as today) and wait until `/api/v1/status` reports it.
 2. **Smoke** production: the `@smoke` suite against `APP_URL`, signed in as a synthetic user in a synthetic workspace
@@ -158,6 +158,10 @@ it; if it still contains the bad change it fails and rolls back too, which is no
 - **IMP-003**: Until `LAST_GOOD_TAG` exists (first deploy), there is nothing to roll back to: CD fails without
   rollback, and the N-1 shard is skipped.
 - **IMP-004**: The bake thresholds start loose and tighten once production traffic gives a baseline.
+- **IMP-005**: `LAST_GOOD_TAG` is a repository variable rather than one on the `production` environment, so the
+  N-1 job in pull requests and the merge queue can read it without deploying. CD writes it.
+- **IMP-006**: The E2E stack adds S3-compatible storage (Silo), so attachments, exports and imports are covered; the
+  API and the browser both reach it as `host.docker.internal:9000`, which keeps presigned URLs valid on both sides.
 
 ## Related Decisions
 
