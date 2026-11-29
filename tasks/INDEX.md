@@ -59,7 +59,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
 | 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Left: recorded fixtures and the close (sandbox accounts, manual steps) | The sandboxes |
-| 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | Nothing for those; the sandboxes for the close |
+| 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 034 | ADR-021 accepted; API, CLI, MCP, the web UI (prototype 01), the Jira and YouTrack worklog import, the site lines and the legal check done | A Jira sandbox for the live run |
 | 039 | ADR-023 accepted; part A under way | Nothing for parts A to C; 013 live for part D |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |

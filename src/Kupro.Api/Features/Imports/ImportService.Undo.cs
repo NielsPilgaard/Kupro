@@ -176,10 +176,15 @@ public sealed partial class ImportService
             .Where(e => issues.Contains(e.IssueId) && (!Ours(db, importId, ImportedKinds.Worklog).Contains(e.Id)
                 || db.TimeEntryChanges.Any(c => c.EntryId == e.Id && c.Via != Surface.Import)))
             .Join(keyOf, e => e.IssueId, i => i.Id, (e, i) => new BlockerRow { Kind = "time", IssueKey = i.Key, Id = e.Id });
+        // An imported entry deleted in Kupro is gone, but its deletion is a record undo must not erase.
+        var deletedTime = db.TimeEntryChanges.AsNoTracking()
+            .Where(c => Ours(db, importId, ImportedKinds.Worklog).Contains(c.EntryId) && c.Via != Surface.Import && !db.TimeEntries.Any(e => e.Id == c.EntryId))
+            .Select(c => new { c.EntryId, c.IssueId }).Distinct()
+            .Join(keyOf, c => c.IssueId, i => i.Id, (c, i) => new BlockerRow { Kind = "time", IssueKey = i.Key, Id = c.EntryId });
 
         var blockers = new List<UndoBlocker>();
         var count = 0;
-        foreach (var query in new[] { comments, files, relations, children, time })
+        foreach (var query in new[] { comments, files, relations, children, time, deletedTime })
         {
             count += await query.CountAsync(ct);
             blockers.AddRange((await query.OrderBy(b => b.IssueKey).Take(MaxListed - blockers.Count).ToListAsync(ct)).Select(b => new UndoBlocker(b.Kind, b.IssueKey, b.Id)));

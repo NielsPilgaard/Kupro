@@ -92,10 +92,17 @@ public sealed partial class ImportCommit
         }
 
         var todo = held.Where(w => !written.Contains(w.Id)).ToList();
-        var longDays = todo.GroupBy(w => (w.Author, w.Date))
+        // By whose day it becomes: people mapped to one member share theirs; anyone else is their own.
+        string Destination(string author) =>
+            _mapping.People.TryGetValue(author, out var target) && target is { Action: PersonAction.Member, MemberId: { } member } ? member.ToString() : author;
+        var longDays = todo.GroupBy(w => (Who: Destination(w.Author), w.Date))
             .Where(g => g.Sum(w => w.Minutes) > TimeLimits.MinutesPerDay)
-            .OrderBy(g => g.Key.Date).ThenBy(g => g.Key.Author, StringComparer.Ordinal)
-            .Select(g => new PlanSample(g.Key.Author, null, $"{PersonName(g.Key.Author)}, {g.Key.Date:yyyy-MM-dd}"))
+            .OrderBy(g => g.Key.Date).ThenBy(g => g.Key.Who, StringComparer.Ordinal)
+            .Select(g =>
+            {
+                var authors = g.Select(w => w.Author).Distinct().Order(StringComparer.Ordinal).ToList();
+                return new PlanSample(authors[0], null, $"{string.Join(" + ", authors.Select(PersonName))}, {g.Key.Date:yyyy-MM-dd}");
+            })
             .ToList();
         return (todo.Count, summed, new PlanCount(longDays.Count, [.. longDays.Take(MaxReportSamples)]));
     }

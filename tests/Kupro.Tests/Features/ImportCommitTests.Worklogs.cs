@@ -122,4 +122,38 @@ public sealed partial class ImportCommitTests
         refused.Value!.Undone.ShouldBeFalse();
         refused.Value.Check.Blockers.Select(b => (b.Kind, b.IssueKey)).ShouldBe([("time", "WEB-1")]);
     }
+
+    [Fact]
+    public async Task Undo_waits_when_an_imported_entry_was_deleted_in_kupro()
+    {
+        await TimeRegistrationAsync(true);
+        var import = await WorklogImportAsync();
+        (await RunAsync(import, ImportRunKind.Commit)).State.ShouldBe(ImportRunState.Succeeded);
+        await WithDbAsync(async db =>
+        {
+            // What TimeService.DeleteAsync leaves: the entry gone, its deletion recorded.
+            var entry = await db.TimeEntries.OrderBy(e => e.Date).FirstAsync(Ct);
+            db.TimeEntryChanges.Add(new TimeEntryChange
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = entry.WorkspaceId,
+                EntryId = entry.Id,
+                MemberId = entry.MemberId,
+                IssueId = entry.IssueId,
+                ChangedById = entry.MemberId,
+                Via = Surface.Web,
+                Kind = TimeChangeKind.Deleted,
+                At = DateTimeOffset.UtcNow,
+                OldDate = entry.Date,
+                OldMinutes = entry.Minutes,
+            });
+            db.TimeEntries.Remove(entry);
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var refused = await WithImportsAsync(s => s.UndoAsync(import, Ct));
+
+        refused.Value!.Undone.ShouldBeFalse();
+        refused.Value.Check.Blockers.Select(b => (b.Kind, b.IssueKey)).ShouldBe([("time", "WEB-1")]);
+    }
 }
