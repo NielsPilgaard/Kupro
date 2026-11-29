@@ -26,7 +26,7 @@ export const flows: Flow[] = [
   { id: 'search', area: 'Views', name: 'Search' },
 
   { id: 'comments', area: 'Collaboration', name: 'Comments' },
-  { id: 'attachments', area: 'Collaboration', name: 'Attachments', gap: 'The E2E stack has no object storage the browser can reach.' },
+  { id: 'attachments', area: 'Collaboration', name: 'Attachments' },
   { id: 'activity', area: 'Collaboration', name: 'Activity feed' },
   { id: 'realtime', area: 'Collaboration', name: 'Realtime (two browser contexts)' },
 

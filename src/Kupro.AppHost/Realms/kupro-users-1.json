@@ -128,6 +128,22 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "id": "4430e920-312f-5f75-8d6b-1d7bcdb9adc6",
+      "username": "e2e-account@kupro.local",
+      "email": "e2e-account@kupro.local",
+      "firstName": "E2E",
+      "lastName": "Account",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e",
+          "temporary": false
+        }
+      ]
     }
   ]
 }

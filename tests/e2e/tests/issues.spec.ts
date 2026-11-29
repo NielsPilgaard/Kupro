@@ -1,0 +1,87 @@
+import { expect, test } from './fixtures';
+import { bearerOf, createIssue, signInToProject } from './helpers';
+
+// Task 039 flows: edit an issue's fields, relate it, comment, and read what happened in its activity.
+test('edit fields, relate, comment and read the activity', { tag: ['@flow:issue-edit', '@flow:relations', '@flow:comments', '@flow:activity', '@flow:project-create', '@smoke'] }, async ({ page }) => {
+  await signInToProject(page);
+  const run = Date.now();
+  const target = await createIssue(page, `E2E target ${run}`);
+  await page.keyboard.press('Escape');
+  const key = await createIssue(page, `E2E edit ${run}`);
+  const panel = page.getByRole('complementary');
+
+  // Title: Enter saves. Priority: the chip's picker.
+  const saved = () => page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/issues/${key}`) && r.ok());
+  let save = saved();
+  await panel.getByLabel('Title').fill(`E2E edited ${run}`);
+  await panel.getByLabel('Title').press('Enter');
+  await save;
+  save = saved();
+  await panel.getByRole('button', { name: /^Priority:/ }).click();
+  await page.getByRole('option', { name: 'High' }).click();
+  await save;
+  await expect(panel.getByRole('button', { name: /^Priority:/ })).toContainText('High');
+
+  // Relation: blocks the other issue.
+  await panel.getByRole('tab', { name: /Relations/ }).click();
+  await panel.getByLabel('Issue key').fill(target);
+  await panel.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(panel.getByRole('button', { name: new RegExp(`E2E target ${run}$`) })).toBeVisible();
+
+  // Comment, then the activity shows it with the edits.
+  await panel.getByRole('tab', { name: 'Activity' }).click();
+  const feed = panel.getByRole('region', { name: 'Activity' });
+  await feed.getByLabel('Comment').fill(`Looks good ${run}`);
+  await feed.getByRole('button', { name: 'Comment' }).click();
+  await expect(feed.getByText(`Looks good ${run}`)).toBeVisible();
+  await expect(feed.getByText(/changed priority/i)).toBeVisible();
+
+  // Survives a reload: it reached the API.
+  await page.reload();
+  await expect(page.getByRole('complementary').getByLabel('Title')).toHaveValue(`E2E edited ${run}`);
+});
+
+test('sub-issues show under their parent with progress', { tag: ['@flow:sub-issues'] }, async ({ page }) => {
+  const { workspace, project } = await signInToProject(page);
+  const authorization = await bearerOf(page);
+  const create = async (data: object) => {
+    const response = await page.request.post(`/api/v1/workspaces/${workspace}/issues`, { headers: { authorization }, data: { project, ...data } });
+    expect(response.ok(), await response.text()).toBe(true);
+    return ((await response.json()) as { key: string }).key;
+  };
+  const parent = await create({ title: `E2E parent ${Date.now()}` });
+  await create({ title: 'E2E child', parent, state: 'done' });
+  await create({ title: 'E2E child two', parent });
+
+  await page.goto(`/w/${workspace}/p/${project}?view=list&issue=${parent}`);
+  const panel = page.getByRole('complementary');
+  await panel.getByRole('tab', { name: /Subtasks/ }).click();
+  await expect(panel.getByRole('tab', { name: /Subtasks/ })).toContainText('1/2');
+  await expect(panel.getByRole('region', { name: 'Subtasks' }).getByRole('button', { name: /E2E child$/ })).toBeVisible();
+});
+
+// Task 008: a file dropped on the comment box uploads to storage and shows in the comment.
+test('drop an image on a comment to attach it', { tag: ['@flow:attachments'] }, async ({ page }) => {
+  await signInToProject(page);
+  await createIssue(page, `E2E attach ${Date.now()}`);
+  const panel = page.getByRole('complementary');
+  await panel.getByRole('tab', { name: 'Activity' }).click();
+  const feed = panel.getByRole('region', { name: 'Activity' });
+  const box = feed.getByLabel('Comment');
+
+  // A 1×1 PNG.
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const dataTransfer = await page.evaluateHandle((data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'dot.png', { type: 'image/png' }));
+    return transfer;
+  }, png);
+  await box.dispatchEvent('drop', { dataTransfer });
+  await expect(box).toHaveValue(/attachment:/, { timeout: 15_000 });
+  await feed.getByRole('button', { name: 'Comment' }).click();
+
+  const image = feed.locator('img[alt="dot.png"]');
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+});

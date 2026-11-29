@@ -1,0 +1,115 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { bearerOf, projectName, signInToProject } from './helpers';
+
+// Task 016: an Owner exports the workspace; the ZIP builds and offers a download.
+test('export the workspace', { tag: ['@flow:workspace-export'] }, async ({ page }) => {
+  await signInToProject(page);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Export workspace' }).first().click();
+  await expect(page.getByRole('link', { name: /^Download \(/ }).first()).toBeVisible({ timeout: 30_000 });
+});
+
+// Task 023: the wizard from a file to issues. Every step that needs no decision is continued as it stands.
+async function importFile(page: Page, source: string, file: { name: string; mimeType: string; buffer: Buffer }) {
+  const { workspace } = await signInToProject(page);
+  await page.goto(`/w/${workspace}/imports/new`);
+  await page.getByRole('button', { name: new RegExp(`^${source}`) }).click();
+  await page.locator('input[type=file]').first().setInputFiles(file);
+  await page.getByRole('button', { name: 'Upload and continue' }).click();
+
+  const run = page.getByRole('button', { name: /^Import \d+ issues?$/ });
+  const next = page.getByRole('button', { name: /^Continue to / });
+  for (let step = 0; step < 10 && !(await run.isVisible()); step++) {
+    await expect(next.or(run)).toBeVisible({ timeout: 20_000 });
+    if (await next.isVisible()) await next.click();
+  }
+  await expect(run).toBeEnabled({ timeout: 20_000 });
+  await run.click();
+  return workspace;
+}
+
+async function found(page: Page, workspace: string, word: string) {
+  const authorization = await bearerOf(page);
+  await expect(async () => {
+    const response = await page.request.get(`/api/v1/workspaces/${workspace}/issues?q=${word}`, { headers: { authorization } });
+    expect(((await response.json()) as { items: unknown[] }).items.length).toBe(2);
+  }).toPass({ timeout: 60_000 });
+}
+
+test('import a CSV file', { tag: ['@flow:csv-import'] }, async ({ page }) => {
+  const word = `csvword${Date.now()}`;
+  const csv = `Title,Description\nFirst ${word},From a spreadsheet\nSecond ${word},Also from it\n`;
+  const workspace = await importFile(page, 'CSV file', { name: 'issues.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await found(page, workspace, word);
+});
+
+test('import a snapshot', { tag: ['@flow:snapshot-import'] }, async ({ page }) => {
+  const word = `snapword${Date.now()}`;
+  const key = projectName().slice(0, 4);
+  const at = new Date().toISOString();
+  const item = (id: string, title: string) =>
+    JSON.stringify({ id, project: 'p1', type: 'task', status: 'todo', title: `${title} ${word}`, created: at, updated: at });
+  const zip = storedZip({
+    'snapshot.json': JSON.stringify({
+      format: 1,
+      source: { kind: 'e2e-script' },
+      createdAt: at,
+      projects: [{ id: 'p1', key, name: `Snapshot ${key}` }],
+      itemTypes: [{ id: 'task', name: 'Task', level: 0 }],
+      statuses: [{ id: 'todo', name: 'To Do', category: 'todo' }],
+    }),
+    'items/000001.ndjson': `${item('1', 'First')}\n${item('2', 'Second')}\n`,
+  });
+  const workspace = await importFile(page, 'Snapshot', { name: 'snapshot.zip', mimeType: 'application/zip', buffer: zip });
+  await found(page, workspace, word);
+});
+
+/** A ZIP with uncompressed entries: enough for a snapshot, no dependency. */
+function storedZip(files: Record<string, string>) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc32 = (data: Buffer) => {
+    let c = 0xffffffff;
+    for (const byte of data) c = crcTable[(c ^ byte) & 0xff]! ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const local: Buffer[] = [];
+  const central: Buffer[] = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const data = Buffer.from(text);
+    const path = Buffer.from(name);
+    const crc = crc32(data);
+    const head = Buffer.alloc(30);
+    head.writeUInt32LE(0x04034b50, 0);
+    head.writeUInt16LE(20, 4);
+    head.writeUInt32LE(crc, 14);
+    head.writeUInt32LE(data.length, 18);
+    head.writeUInt32LE(data.length, 22);
+    head.writeUInt16LE(path.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(20, 4);
+    entry.writeUInt16LE(20, 6);
+    entry.writeUInt32LE(crc, 16);
+    entry.writeUInt32LE(data.length, 20);
+    entry.writeUInt32LE(data.length, 24);
+    entry.writeUInt16LE(path.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    local.push(head, path, data);
+    central.push(entry, path);
+    offset += head.length + path.length + data.length;
+  }
+  const size = central.reduce((n, b) => n + b.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(files).length, 8);
+  end.writeUInt16LE(Object.keys(files).length, 10);
+  end.writeUInt32LE(size, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, ...central, end]);
+}
