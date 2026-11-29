@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { signInToProject } from './helpers';
 
 // Task 034. The setting, the Log time dialog, the week grid, closing with time, and the Owner's export.
-test('turn on time registration, log time, close an issue with time, export', async ({ page }) => {
+test('turn on time registration, log time, close an issue with time, export', { tag: ['@flow:log-time', '@flow:timesheet', '@flow:close-with-time', '@flow:team-time-export', '@smoke'] }, async ({ page }) => {
   let bearer = '';
   page.on('request', (request) => {
     bearer = request.headers().authorization ?? bearer;

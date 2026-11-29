@@ -137,8 +137,10 @@ jobs:
         with:
           name: e2e-images
 
+      # The browser reaches the storage service under the name the API uses (tests/e2e/compose.yaml).
       - name: Start stack
         run: |
+          echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
           zstd -dc images.tar.zst | docker load
           rm images.tar.zst
           docker compose up -d web
@@ -267,8 +269,10 @@ jobs:
           cache-from: type=gha,scope=e2e-web
 
       # Shell variables win over e2e.env: migrations stay this commit's (kupro-api:e2e), API and web go back.
+      # The browser reaches the storage service under the name the API uses (tests/e2e/compose.yaml).
       - name: Start stack
         run: |
+          echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
           zstd -dc images.tar.zst | docker load
           rm images.tar.zst
           docker pull "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-api:$LAST_GOOD_TAG"

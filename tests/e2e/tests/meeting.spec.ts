@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { createIssue, signInToProject } from './helpers';
 
 // Typed transcript, so it runs without an AI key: the API's keyword extractor makes the proposals (task 015).
-test('meeting agent proposes, applies and undoes changes', async ({ page }) => {
+test('meeting agent proposes, applies and undoes changes', { tag: ['@flow:meeting'] }, async ({ page }) => {
   await signInToProject(page);
   const key = await createIssue(page, `E2E meeting ${Date.now()}`);
   await page.keyboard.press('Escape');

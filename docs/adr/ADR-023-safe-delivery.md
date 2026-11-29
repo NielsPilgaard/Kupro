@@ -24,7 +24,7 @@ description: >-
 
 ## Status
 
-**Accepted** — 2026-11-29.
+**Accepted** â€” 2026-11-29.
 
 ## Context
 

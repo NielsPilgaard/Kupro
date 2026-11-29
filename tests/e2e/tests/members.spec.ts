@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { signInToProject } from './helpers';
 
 // Task 018: a guest with billing access is free, so the seat count doesn't move.
-test('owner invites a guest with billing access and the seat count stays the same', async ({ page }) => {
+test('owner invites a guest with billing access and the seat count stays the same', { tag: ['@flow:invite', '@flow:guest', '@flow:billing-access'] }, async ({ page }) => {
   await signInToProject(page);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click();
   const seats = page.getByTestId('member-counts').locator('span').first();
