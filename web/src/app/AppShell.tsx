@@ -20,7 +20,6 @@ import { useUi, type PalettePage } from './UiContext';
 
 /** Sidebar 212 px + topbar 48 px + scrolling content; the shell itself never scrolls (design guide). */
 export function AppShell() {
-  const { i18n } = useTranslation();
   const ui = useUi();
   const { workspace } = useParams({ strict: false }) as { workspace: string };
   const search = useSearch({ strict: false }) as { issue?: string; meeting?: string };
@@ -31,11 +30,6 @@ export function AppShell() {
   // A pending Log time request names an issue key, and keys repeat across workspaces.
   const { closeLogTime } = ui;
   useEffect(() => closeLogTime(), [workspace, closeLogTime]);
-
-  // The profile's language wins over the browser's (ADR-011).
-  useEffect(() => {
-    if (me && me.locale !== i18n.language) void i18n.changeLanguage(me.locale);
-  }, [me, i18n]);
 
   const pickFor = (page: PalettePage) => ui.activeKey && !ui.pickerOverride?.(page) && ui.openPalette(page);
 
