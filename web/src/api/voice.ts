@@ -123,7 +123,8 @@ export async function applyOperation(
   op: VoiceOperation,
   key = op.issue?.key,
 ): Promise<() => Promise<void>> {
-  // What was said goes with the change, so the feed can quote it; percent-encoded, as headers are ASCII.
+  // What was said goes with the change, so the feed can quote it; percent-encoded, as headers are ASCII. Not with
+  // an undo: the feed would quote the instruction beside its reversal.
   const headers = op.snippet
     ? { ...viaVoice, "X-Kupro-Said": encodeURIComponent(op.snippet) }
     : viaVoice;
@@ -138,7 +139,7 @@ export async function applyOperation(
       await updateIssue({
         path: { workspace, key: data.key },
         body: { state: "canceled" },
-        headers,
+        headers: viaVoice,
         throwOnError: true,
       });
     };
@@ -154,7 +155,7 @@ export async function applyOperation(
     return async () => {
       await deleteComment({
         path: { workspace, id: data.id },
-        headers,
+        headers: viaVoice,
         throwOnError: true,
       });
     };
@@ -175,7 +176,7 @@ export async function applyOperation(
       await updateIssue({
         path: { workspace, key },
         body: undo,
-        headers,
+        headers: viaVoice,
         throwOnError: true,
       });
   };

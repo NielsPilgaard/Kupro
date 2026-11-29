@@ -16,6 +16,12 @@ internal sealed record JiraMyself
     public string? TimeZone { get; init; }
 }
 
+/// <summary>The site's global settings (<c>/configuration</c>, readable by anyone): whether time tracking is on.</summary>
+internal sealed record JiraConfiguration
+{
+    public bool TimeTrackingEnabled { get; init; } = true;
+}
+
 internal sealed record JiraServerInfo
 {
     public string? BaseUrl { get; init; }
@@ -252,6 +258,7 @@ internal sealed record JiraIssueRef
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(JiraServerInfo))]
 [JsonSerializable(typeof(JiraMyself))]
+[JsonSerializable(typeof(JiraConfiguration))]
 [JsonSerializable(typeof(JiraProjectPage))]
 [JsonSerializable(typeof(List<JiraProject>))]
 [JsonSerializable(typeof(List<JiraIssueType>))]

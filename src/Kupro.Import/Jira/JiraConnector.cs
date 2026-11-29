@@ -85,6 +85,7 @@ public sealed class JiraConnector : ISourceConnector
         var since = DeltaCursor.Since(cursor);
         var reading = new JiraReading(catalog, _client.Site);
         var zone = since is null ? null : await ZoneAsync(catalog, ct);
+        var timeTracking = await TimeTrackingAsync(catalog, ct);
         var sprints = new Dictionary<string, SourceSprint>(StringComparer.Ordinal);
         var projects = scope.Projects.Count == 0
             ? catalog.Projects
@@ -123,7 +124,7 @@ public sealed class JiraConnector : ISourceConnector
             {
                 var histories = await HistoriesAsync(catalog, issue, ct);
                 var comments = await CommentsAsync(catalog, issue, ct);
-                var worklogs = await WorklogsAsync(catalog, issue, ct);
+                var worklogs = timeTracking ? await WorklogsAsync(catalog, issue, ct) : [];
                 var epic = await EpicAsync(catalog, reading, issue, ct);
                 var sprint = await SprintAsync(catalog, issue, sprints, ct);
                 if (sprint.New is { } newSprint)
@@ -200,6 +201,13 @@ public sealed class JiraConnector : ISourceConnector
 
         return string.Create(CultureInfo.InvariantCulture, $"\"{TimeZoneInfo.ConvertTime(at.AddMinutes(-1), zone):yyyy-MM-dd HH:mm}\"");
     }
+
+    /// <summary>
+    /// Whether the site tracks time: with it off, the worklog endpoint answers with an error and there are no worklogs.
+    /// Unknown counts as on, so worklogs are still read where the search hides the field.
+    /// </summary>
+    private async Task<bool> TimeTrackingAsync(Catalog catalog, CancellationToken ct) =>
+        await _client.TryGetAsync($"rest/api/{catalog.Api}/configuration", JiraJson.Default.JiraConfiguration, ct) is not { TimeTrackingEnabled: false };
 
     private async Task<TimeZoneInfo?> ZoneAsync(Catalog catalog, CancellationToken ct)
     {

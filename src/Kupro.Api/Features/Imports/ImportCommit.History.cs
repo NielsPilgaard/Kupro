@@ -329,9 +329,11 @@ public sealed partial class ImportCommit
     {
         var batch = new List<SourceWorklog>(BatchSize);
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var holds = Holds();
         await foreach (var worklog in snapshot.ReadWorklogsAsync(ct))
         {
-            if (!seen.Add(worklog.Id) || worklog.Author is null || IssueOf(worklog.Item) is null)
+            // The rule the summed field was cut by: a known author mapped to Skip since stays summed.
+            if (!seen.Add(worklog.Id) || !holds(worklog) || IssueOf(worklog.Item) is null)
             {
                 continue;
             }

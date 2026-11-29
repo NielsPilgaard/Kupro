@@ -57,6 +57,13 @@ public sealed partial class ImportService
                 return (IssueResult<ImportUndoResult>)error;
             }
 
+            // The imported time entries too, as an edit locks them: one committed before shows in the check, one after
+            // waits and then finds its entry gone.
+            await db.Database.ExecuteSqlAsync($"""
+                SELECT 1 FROM time_entries WHERE id IN (
+                    SELECT entity_id FROM imported_items WHERE import_id = {importId} AND source_kind = {ImportedKinds.Worklog})
+                ORDER BY id FOR UPDATE
+                """, ct);
             var check = await CheckAsync(db, importId, ct);
             if (check.BlockerCount > 0)
             {

@@ -222,6 +222,12 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
                 text.Append(t);
             }
 
+            // A mention keeps its visible name in its attributes.
+            if (Jira.Prop(node, "type") == "mention" && node.TryGetProperty("attrs", out var attrs) && Jira.Prop(attrs, "text") is { } name)
+            {
+                text.Append(name);
+            }
+
             if (node.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
             {
                 foreach (var child in content.EnumerateArray())

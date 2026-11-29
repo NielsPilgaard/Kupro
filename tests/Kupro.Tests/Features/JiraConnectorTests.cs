@@ -184,11 +184,23 @@ public sealed class JiraConnectorTests
         jira.Requests.ShouldNotContain(r => r.Contains("issue/10013/worklog", StringComparison.Ordinal), "an issue without worklogs has them all in the search");
         records.OfType<SourceWorklog>().Select(w => (w.Id, w.Item, w.Author, w.Date, w.Minutes, w.Note)).ShouldBe(
         [
-            ("80001", "10012", "acc-jonas", new DateOnly(2025, 3, 3), 60, "Pairing\non the form"),
+            ("80001", "10012", "acc-jonas", new DateOnly(2025, 3, 3), 60, "Pairing with @Sofie\non the form"),
             ("80002", "10012", "acc-sofie", new DateOnly(2025, 3, 4), 30, null),
             ("80003", "10012", "acc-sofie", new DateOnly(2025, 3, 4), 1, null),
         ]);
         (await connector.DescribeAsync(Ct)).Fields.Single(f => f.Id == JiraConnector.TimeLoggedField).SumsWorklogs.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_site_without_time_tracking_reads_its_issues_without_worklogs()
+    {
+        var jira = Cloud();
+        jira.TimeTracking = false;
+        var records = await Connect(jira).ReadAsync(new ReadScope { Projects = ["10000"] }, null, Ct).ToListAsync(Ct);
+
+        jira.Requests.ShouldNotContain(r => r.Contains("/worklog", StringComparison.Ordinal));
+        records.OfType<SourceWorklog>().ShouldBeEmpty();
+        records.OfType<SourceItem>().ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -413,6 +425,8 @@ public sealed class JiraConnectorTests
 
     private static JsonObject Text(string text) => new() { ["type"] = "text", ["text"] = text };
 
+    private static JsonObject Mention(string text) => new() { ["type"] = "mention", ["attrs"] = new JsonObject { ["id"] = "acc-sofie", ["text"] = text } };
+
     private static JsonObject Media(string alt) => new()
     {
         ["type"] = "mediaSingle",
@@ -505,7 +519,7 @@ public sealed class JiraConnectorTests
             .Comment("50001", Doc(Paragraph(Text("Looks good"))), Jonas(), T0.AddDays(1))
             .Comment("50002", Doc(Paragraph(Text("Thanks"))), Sofie(), T0.AddDays(2))
             .Comment("50003", Doc(Media("flow.png")), Sofie(), T0.AddDays(3))
-            .Worklog("80001", Jonas(), "2025-03-03T09:00:00.000+0100", 3600, Doc(Paragraph(Text("Pairing")), Paragraph(Text("on the form"))))
+            .Worklog("80001", Jonas(), "2025-03-03T09:00:00.000+0100", 3600, Doc(Paragraph(Text("Pairing with "), Mention("@Sofie")), Paragraph(Text("on the form"))))
             .Worklog("80002", Sofie(), "2025-03-04T00:30:00.000+0100", 1790)
             .Worklog("80003", Sofie(), "2025-03-04T10:00:00.000+0100", 10);
         jira.AddIssue("10000", "10013", "WEB-4", "10003", "5", "Wire up gateway", T0.AddDays(5))

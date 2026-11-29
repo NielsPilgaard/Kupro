@@ -103,10 +103,24 @@ public sealed class WorkspaceAccessFilter(WorkspaceService workspaces, Workspace
         await next();
     }
 
-    /// <summary>Decoded, trimmed and cut to <see cref="SaidMaxLength"/>; null when empty.</summary>
+    /// <summary>
+    /// Decoded, trimmed and cut to <see cref="SaidMaxLength"/> without splitting a surrogate pair; null when empty.
+    /// NUL goes: PostgreSQL text can't hold it.
+    /// </summary>
     private static string? Said(string? header)
     {
-        var said = string.IsNullOrWhiteSpace(header) ? "" : Uri.UnescapeDataString(header).Trim();
-        return said.Length == 0 ? null : said[..Math.Min(said.Length, SaidMaxLength)];
+        var said = string.IsNullOrWhiteSpace(header) ? "" : Uri.UnescapeDataString(header).Replace("\0", "").Trim();
+        if (said.Length == 0)
+        {
+            return null;
+        }
+
+        var length = Math.Min(said.Length, SaidMaxLength);
+        if (length < said.Length && char.IsHighSurrogate(said[length - 1]))
+        {
+            length--;
+        }
+
+        return said[..length];
     }
 }

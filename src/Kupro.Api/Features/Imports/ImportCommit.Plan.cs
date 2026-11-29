@@ -16,6 +16,12 @@ public sealed partial class ImportCommit
     {
         Start(import, snapshot, mapping);
         await LoadKnownAsync(ct);
+        // As the commit sets it, so an item whose hours become entries doesn't compare as changed.
+        var timeRegistration = await TimeRegistrationAsync(ct);
+        if (timeRegistration)
+        {
+            _description.HeldMinutes = await HeldMinutesAsync(snapshot, ct);
+        }
 
         var read = await SourceRead.ReadAsync(snapshot, _source, Tree, counting: true, ct);
         var fit = read.Fit;
@@ -35,7 +41,7 @@ public sealed partial class ImportCommit
         var notes = await CompareAllAsync(snapshot, fit, checklists, references, ct);
         var tops = await TopTitlesAsync(snapshot, fit, ct);
         var (labelsToCreate, effort) = await LabelsAndEffortAsync(snapshot, read, tops, ct);
-        var worklogs = await WorklogPlanAsync(snapshot, fit, ct);
+        var worklogs = await WorklogPlanAsync(snapshot, fit, timeRegistration, ct);
         var counted = await ImportPlanner.PlanAsync(snapshot, read, new ImportedHistory((kind, ids) => DoneAsync(kind, ids, ct), await ChangeMarksAsync(ct)), keysTaken, ct);
 
         return counted with
@@ -56,16 +62,15 @@ public sealed partial class ImportCommit
     }
 
     /// <summary>The worklogs a commit would write as entries, the ones that stay summed, and the days over 24 hours.</summary>
-    private async Task<(int Entries, int Summed, PlanCount LongDays)> WorklogPlanAsync(SnapshotReader snapshot, FitResult fit, CancellationToken ct)
+    private async Task<(int Entries, int Summed, PlanCount LongDays)> WorklogPlanAsync(SnapshotReader snapshot, FitResult fit, bool on, CancellationToken ct)
     {
-        var on = await TimeRegistrationAsync(ct);
         var holds = Holds();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var held = new List<(string Id, string Author, DateOnly Date, int Minutes)>();
         var summed = 0;
         await foreach (var worklog in snapshot.ReadWorklogsAsync(ct))
         {
-            if (!seen.Add(worklog.Id) || !fit.Items.ContainsKey(worklog.Item))
+            if (!seen.Add(worklog.Id) || fit.HolderOf(worklog.Item) is null)
             {
                 continue;
             }
