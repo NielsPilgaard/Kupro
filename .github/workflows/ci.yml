@@ -42,12 +42,17 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        # Fails unless all six answers come back: empty outputs would skip every job and pass "CI result".
         run: |
+          set -euo pipefail
           if [ "$EVENT" = push ]; then
-            echo .github/everything | scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+            out=$(echo .github/everything | bash scripts/ci-changes.sh)
           else
-            git diff --name-only "$BASE" HEAD | tee /dev/stderr | scripts/ci-changes.sh | tee -a "$GITHUB_OUTPUT"
+            out=$(git diff --name-only "$BASE" HEAD | tee /dev/stderr | bash scripts/ci-changes.sh)
           fi
+          echo "$out"
+          test "$(grep -cE '^[a-z0-9]+=(true|false)$' <<< "$out")" -eq 6
+          echo "$out" >> "$GITHUB_OUTPUT"
 
   dotnet:
     name: .NET build, test, drift
