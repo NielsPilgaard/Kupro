@@ -47,7 +47,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 ## What an agent can pick up
 
 Checked 2026-11-28. The build order above is not the same as what is buildable. **Pick up next**: 039 parts A to C (ADR-023
-accepted 2026-11-29; on branch `feat/039-safe-delivery`). Every other open row waits on a person.
+accepted 2026-11-29; on branch `feat/039-safe-delivery`). Every other open row waits on a person, except 036's Playwright mobile run.
 Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 

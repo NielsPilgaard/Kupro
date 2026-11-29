@@ -41,7 +41,8 @@ employee's daily working time. The law follows the EU Court of Justice's judgmen
 - It covers employees, private and public. The self-organising exemption (§ 1, stk. 6) is narrow: hours that can't be
   measured or set in advance, or set by the person themselves with independent decisions or management duties. The
   employment contract must say so, and the person must also be exempt from the rest-time rules. Collective
-  agreements that secure the directive's rights replace the act's rules (§ 1, stk. 2).
+  agreements that secure the directive's rights replace §§ 3, 4 and 5-7 (§ 1, stk. 2), not the registration duty
+  in § 4 b.
 - The system must be objective, reliable and accessible and measure each employee's daily working time; the method is
   free and start and end times aren't required. The employee must be able to see their own records (stk. 2).
 - Records are kept for 5 years after the end of the reference period for average weekly hours (stk. 3): 4 months by
@@ -119,8 +120,10 @@ Owner sees this history per member, and a member sees the history of their own e
 - While the workspace exists, entries and their history are kept for 6 years after the day they record (the law's 5
   years after a reference period of up to 12 months, wherever that period starts), also after
   the member is deactivated, and are still exported. A nightly job deletes them after that, by the recorded day, not by when the row changed.
-- The legal basis is the employer's legal obligation, so an erasure request doesn't delete entries inside the 6 years.
-  The privacy policy and the DPA say so (a manual step).
+- The legal basis is the employer's legal obligation for as long as § 4 b requires the entry: 5 years after its
+  reference period ends. Kupro doesn't know a workspace's reference periods, so the rest of the 6 years is Kupro's own
+  rule, one length that covers every period; inside it an erasure request doesn't delete entries. The privacy policy
+  and the DPA say which part is the law (a manual step).
 - Deleting an issue is not possible in Kupro, so an entry never loses its issue. If issue deletion is added, an issue
   with time entries can't be deleted.
 - The 6 years bind Kupro only while the workspace exists. The retention duty is the employer's, and the export is

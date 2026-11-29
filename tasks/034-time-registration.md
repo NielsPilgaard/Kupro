@@ -86,7 +86,8 @@ Checked 2026-11-29 against the bill and employer guidance (the full reading is i
   employers to have a system that measures each employee's daily working time. It follows the EU Court of Justice's
   judgment C-55/18 (CCOO).
 - It covers employees, private and public, hourly and salaried. The self-organising exemption is narrow and must be in
-  the employment contract; collective agreements that secure the directive's rights replace the act's rules.
+  the employment contract; collective agreements that secure the directive's rights replace the act's rules on
+  working hours and rest (§§ 3-7), not the registration duty (§ 4 b).
 - The system must be objective, reliable and accessible, the employee must be able to see their own records, and the
   records are kept for 5 years after the end of the reference period (4 to 12 months): Kupro keeps 6 years.
 - Kupro records the time per work item, so the records show what the working day went on as well as its length.
