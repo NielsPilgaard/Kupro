@@ -22,7 +22,7 @@ purpose: 'Implementation spec for task 034.'
 - **Surfaces**: log time on an issue, a week timesheet for each person, and an owner's export per person and period.
   REST, CLI and MCP in parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)).
 - **Order**: ADR-021 (accepted), then prototypes, then the API, then the UI.
-- **Legal check**: the rules below are our reading of them. A lawyer or the employers' guidance confirms them before the
+- **Legal check**: the rules below are our reading of them. The in-house legal review, checked against the employers' guidance, confirms them before the
   site or the app claims compliance (a manual step).
 
 ## Progress
