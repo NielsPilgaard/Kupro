@@ -56,9 +56,9 @@ purpose: 'Implementation spec for task 039.'
 
 ## Part C — Rollback-compatible releases
 
-- [ ] Migration lint (a test in `Kupro.Tests` that reads the migrations): drop/rename table or column, or nullable →
+- [x] Migration lint (`MigrationLintTests`, from migrations after 2026-11-28): drop/rename table or column, or nullable →
       non-null without default, fails unless the migration has `// contract: <PR>`. Documented in CONTRIBUTING.md.
-- [ ] N-1 shard: migrations from this commit, then API and web of `LAST_GOOD_TAG`, then `@smoke`. Skipped while
+- [x] N-1 shard (the `previous` job in `e2e.yml`): migrations from this commit, then API and web of `LAST_GOOD_TAG`, then `@smoke`. Skipped while
       `LAST_GOOD_TAG` is unset.
 - [ ] Merge queue: branch protection on main, CI and E2E required, both triggered on `merge_group` (a manual step for
       the protection settings).
