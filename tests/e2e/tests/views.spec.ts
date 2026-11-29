@@ -43,8 +43,13 @@ test('an issue created in one browser shows in another', { tag: ['@flow:realtime
   const { workspace, project } = await signInToProject(page);
   const other = await browser.newContext({ storageState: await page.context().storageState() });
   const watcher = await other.newPage();
+  // Seed only once the watcher has loaded its empty list and joined the hub, so only a push can show the issue.
+  const joined = new Promise<void>((resolve) =>
+    watcher.on('websocket', (ws) => ws.on('framereceived', (f) => /"type":3,.*"result":true/.test(String(f.payload)) && resolve())),
+  );
   await watcher.goto(`/w/${workspace}/p/${project}?view=list`);
-  await expect(watcher.getByRole('tablist', { name: 'View' })).toBeVisible();
+  await expect(watcher.getByText('No issues yet. Press C to create one.')).toBeVisible();
+  await joined;
 
   const title = `Realtime ${Date.now()}`;
   await seed(page, workspace, project, [{ title, state: 'todo' }]);

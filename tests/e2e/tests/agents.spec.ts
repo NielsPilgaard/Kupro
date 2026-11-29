@@ -11,7 +11,6 @@ import { signInToProject } from './helpers';
 const cli = process.env.KUPRO_CLI;
 
 test('an API token drives the CLI and MCP until it is revoked', { tag: ['@flow:api-token', '@flow:cli-sign-in', '@flow:cli-issues', '@flow:mcp-tools', '@flow:mcp-issues', '@smoke'] }, async ({ page, baseURL }) => {
-  test.skip(!cli && !!process.env.CI, 'KUPRO_CLI is not set');
   const { workspace, project } = await signInToProject(page);
   const name = `e2e ${Date.now()}`;
 

@@ -14,7 +14,7 @@ export async function signInToProject(page: Page) {
   const shell = page.getByRole('navigation', { name: 'Main' });
   await expect(onboarding.or(shell)).toBeVisible();
   if (await onboarding.isVisible()) {
-    await page.getByLabel('Workspace name').fill(`E2E ${Date.now()}`);
+    await page.getByLabel('Workspace name').fill(`E2E ${crypto.randomUUID().slice(0, 8)}`);
     await page.getByRole('button', { name: 'Create workspace' }).click();
   }
   await expect(page).toHaveURL(/\/w\/[^/]+\//);

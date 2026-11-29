@@ -9,11 +9,12 @@ other=false web=false site=false grafana=false
 while IFS= read -r path; do
   [ -z "$path" ] && continue
   case "$path" in
+    # Astro builds Markdown pages too.
+    site/*) site=true ;;
     # Read by a build or test despite living with the docs: the CLI's skill, the snapshot schema, the brand marks.
     src/*.md | docs/*.json | docs/design/brand/*) other=true ;;
     # No job reads these.
     *.md | docs/* | tasks/* | notes/* | prototypes/* | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
-    site/*) site=true ;;
     web/*) web=true ;;
     infrastructure/observability/*) grafana=true ;;
     *) other=true ;;

@@ -48,7 +48,7 @@ jobs:
           if [ "$EVENT" = push ]; then
             out=$(echo .github/everything | bash scripts/ci-changes.sh)
           else
-            out=$(git diff --name-only "$BASE" HEAD | tee /dev/stderr | bash scripts/ci-changes.sh)
+            out=$(git diff --no-renames --name-only "$BASE" HEAD | tee /dev/stderr | bash scripts/ci-changes.sh)
           fi
           echo "$out"
           test "$(grep -cE '^[a-z0-9]+=(true|false)$' <<< "$out")" -eq 6

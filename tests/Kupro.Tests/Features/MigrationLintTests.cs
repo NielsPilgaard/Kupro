@@ -33,6 +33,9 @@ public sealed partial class MigrationLintTests
     [InlineData("migrationBuilder.RenameTable(name: \"a\", newName: \"b\");", "RenameTable")]
     [InlineData("migrationBuilder.AlterColumn<string>(name: \"x\", table: \"t\", nullable: false, oldClrType: typeof(string), oldNullable: true);", "AlterColumn")]
     [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", nullable: false);", "AddColumn")]
+    [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", type: \"integer\");", "AddColumn")]
+    [InlineData("migrationBuilder.AddColumn<int>(name: \"x\", table: \"t\", nullable: false, defaultValue: null);", "AddColumn")]
+    [InlineData("migrationBuilder.AddColumn<string>(name: \"x\", table: \"t\", nullable: false, defaultValueSql: null);", "AddColumn")]
     public void A_destructive_step_is_reported(string step, string name) =>
         Violations(Up(step)).ShouldHaveSingleItem().ShouldStartWith(name);
 
@@ -63,7 +66,8 @@ public sealed partial class MigrationLintTests
         foreach (Match call in Step().Matches(up))
         {
             var (name, args) = (call.Groups[1].Value, call.Groups[2].Value);
-            var required = Required().IsMatch(args) && !Default().IsMatch(args);
+            // EF defaults nullable to false, so only an explicit nullable: true is optional.
+            var required = !Nullable().IsMatch(args) && !Default().IsMatch(args);
             var bad = name switch
             {
                 "DropTable" or "DropColumn" or "RenameTable" or "RenameColumn" => true,
@@ -84,13 +88,13 @@ public sealed partial class MigrationLintTests
     [GeneratedRegex(@"migrationBuilder\.(\w+)(?:<[^>]+>)?\((.*?)\);", RegexOptions.Singleline)]
     private static partial Regex Step();
 
-    [GeneratedRegex(@"(?<!old)\bnullable:\s*false")]
-    private static partial Regex Required();
+    [GeneratedRegex(@"(?<!old)\bnullable:\s*true")]
+    private static partial Regex Nullable();
 
     [GeneratedRegex(@"\boldNullable:\s*true")]
     private static partial Regex OldNullable();
 
-    [GeneratedRegex(@"\b(defaultValue|defaultValueSql|computedColumnSql):")]
+    [GeneratedRegex(@"\b(defaultValue|defaultValueSql|computedColumnSql):\s*(?!null\b)\S")]
     private static partial Regex Default();
 
     [GeneratedRegex(@"name:\s*""([^""]+)""")]

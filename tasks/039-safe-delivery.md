@@ -1,7 +1,7 @@
 ---
-title: 'Task 039: Safe delivery — merge queue, full parallel E2E, automatic rollback'
+title: 'Task 039: Safe delivery — merge gate, full parallel E2E, automatic rollback'
 description: >-
-  Build ADR-023: merge queue, a flow list with E2E for every flow (web, CLI, MCP) running sharded and fully parallel in
+  Build ADR-023: merge gate, a flow list with E2E for every flow (web, CLI, MCP) running sharded and fully parallel in
   under five minutes, migration lint and the N-1 rollback test, and CD that smoke-tests, bakes and rolls back by itself.
 status: 'In progress'
 phase: 0
@@ -9,7 +9,7 @@ depends_on: ['001']
 purpose: 'Implementation spec for task 039.'
 ---
 
-# Task 039: Safe delivery — merge queue, full parallel E2E, automatic rollback
+# Task 039: Safe delivery — merge gate, full parallel E2E, automatic rollback
 
 ## TL;DR
 
@@ -65,8 +65,9 @@ purpose: 'Implementation spec for task 039.'
       non-null without default, fails unless the migration has `// contract: <PR>`. Documented in CONTRIBUTING.md.
 - [x] N-1 shard (the `previous` job in `e2e.yml`): migrations from this commit, then API and web of `LAST_GOOD_TAG`, then `@smoke`. Skipped while
       `LAST_GOOD_TAG` is unset.
-- [ ] Merge queue: branch protection on main, CI and E2E required, both triggered on `merge_group` (built; the ruleset
-      is a manual step).
+- [ ] Merge gate: ruleset on main with `CI result` required and branches up to date, auto-merge on (a manual step for
+      the settings). Keep the `merge_group` triggers: they are used once the repo moves to an organization and gets the
+      merge queue (ADR-023 §1).
 
 ## Part D — CD with automatic rollback (needs 013)
 
@@ -83,6 +84,6 @@ purpose: 'Implementation spec for task 039.'
 
 ## Manual steps
 
-Branch protection and merge queue settings; a Grafana service account token (`GRAFANA_DEPLOY_TOKEN`); a token that can
+The main ruleset and auto-merge; a Grafana service account token (`GRAFANA_DEPLOY_TOKEN`); a token that can
 write the `LAST_GOOD_TAG` repository variable (ADR-023 IMP-005) and open PRs; the smoke user's credentials. Each goes in
 the deploy runbook.

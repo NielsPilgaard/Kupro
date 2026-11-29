@@ -107,8 +107,9 @@ the backup console's, on `127.0.0.1`, reached over SSH. Still allow only 22, 80 
 ## GitHub configuration
 
 The workflows are `ci.yml` (build, test, publish images), `staging.yml` (E2E on the published images, then deploy) and
-`cd.yml` (deploy one image tag; run it by hand to roll back). `main` merges through the merge queue, which runs CI and
-`e2e.yml` on the merged commit; the check to require is **CI result** (ADR-023). CI runs only the jobs a change
+`cd.yml` (deploy one image tag; run it by hand to roll back). A ruleset on `main` requires **CI result** on a branch that is up to date with
+main, and auto-merge (squash) merges it (ADR-023 §1). The merge queue needs an organization-owned repository; CI and
+`e2e.yml` already run on `merge_group` for when the repo moves to one. CI runs only the jobs a change
 needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and main always runs everything.
 
 | Where | Name | Value | Notes |
