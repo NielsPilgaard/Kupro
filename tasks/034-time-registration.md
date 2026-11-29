@@ -22,15 +22,18 @@ purpose: 'Implementation spec for task 034.'
 - **Surfaces**: log time on an issue, a week timesheet for each person, and an owner's export per person and period.
   REST, CLI and MCP in parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)).
 - **Order**: ADR-021 (accepted), then prototypes, then the API, then the UI.
-- **Legal check**: the rules below are our reading of them. The in-house legal review, checked against the employers' guidance, confirms them before the
-  site or the app claims compliance (a manual step).
+- **Legal check**: done 2026-11-29 against the bill and employer guidance, accepted by the owner; what it changed is
+  in [ADR-021 IMP-006](../docs/adr/ADR-021-time-registration.md#implementation-notes).
 
 ## Progress
 
 API, CLI and MCP are in (`Kupro.Api/Features/Time`, `kupro time`, the MCP `time` and `relations` tools), tested in
 `TimeTests`, `McpTests`, `CliTests` and `PerfBudgetTests`. The web UI (prototype 01) is in `web/src/features/time`,
-tested in `time.test.ts` and the E2E `time.spec.ts`. Left: the import of Jira worklogs and YouTrack work items, the
-site lines, and the manual steps (legal check, privacy policy and DPA lines).
+tested in `time.test.ts` and the E2E `time.spec.ts`. Jira worklogs and YouTrack work items import as entries (see
+Import below). The site has its lines: the delivery plan section, a pricing FAQ answer, and the Jira and YouTrack
+switch pages; the FAQ says Kupro records daily working time as the act asks, never that it makes an employer
+compliant. The legal check is done: retention is 6 years, and the setting and My time ask for meetings and admin on an
+issue. Left: a live run against a Jira sandbox (with 024's close).
 
 - **Web**: My time (`/w/:workspace/time`, the week grid with `?week=`), Team time (`/team-time`, Owners, with the
   export dialog), and workspace settings (`/settings`, Owners, the time registration switch). The Log time dialog opens
@@ -60,20 +63,33 @@ site lines, and the manual steps (legal check, privacy policy and DPA lines).
   `time/export` are MCP opt-outs.
 - **Retention**: `TimeRetentionJob` applies [ADR-021 Retention and privacy](../docs/adr/ADR-021-time-registration.md#retention-and-privacy),
   10 minutes after startup and then every 6 hours.
+- **Import**: snapshots carry worklogs (`SourceWorklog`, the `worklogs` part). With the setting on, the
+  commit writes one entry per worklog for a mapped person or their own placeholder (`TimeService.AddImported`,
+  `ImportedKinds.Worklog`, counted as `timeEntries`), and a re-run writes none twice. Worklogs by a skipped person or
+  by nobody are not written. Undo deletes the imported entries and their history, and waits (blocker `time`) while
+  the issues hold time logged in Kupro or an imported entry changed since. Tested in `ImportCommitTests.Worklogs.cs`.
+  The Jira connector reads worklogs (embedded in the search, the rest paged in from `issue/{id}/worklog`, ADF notes as
+  plain text) and YouTrack work items (embedded as `timeTracking(workItems)`); both mark their time field
+  `SumsWorklogs`, which in the details block then shows only the hours nobody in Kupro holds. The plan counts
+  `worklogs` (to entries) and `worklogsSummed`, and `longDays` warns about a person's day over 24 hours. The wizard's
+  rail, review and run rail, the runs table and run report, and `kupro import runs/run` show them. Tested in
+  `JiraConnectorTests`, `YouTrackConnectorTests` and `ImportCommitTests.Worklogs.cs`.
 - **Speed**: with a year of workday entries for 50 people, the week, an issue's time and the Owners' week list answer in
   under 8 ms p50, and logging in under 10 ms p50 (`PerfBudgetTests`).
 
 ## Legal background
 
-As we read it, to be checked:
+Checked 2026-11-29 against the bill and employer guidance (the full reading is in
+[ADR-021 Context](../docs/adr/ADR-021-time-registration.md#context)):
 
-- Since 1 July 2024 the Working Time Act (lov om tilrettelæggelse af arbejdstiden) requires employers to have a
-  system that records the length of each employee's daily working time. It follows the EU Court of Justice's
+- Since 1 July 2024 § 4 b of the Working Time Act (lov om gennemførelse af dele af arbejdstidsdirektivet) requires
+  employers to have a system that measures each employee's daily working time. It follows the EU Court of Justice's
   judgment C-55/18 (CCOO).
-- It covers all employees, not only funktionærer. Employees who largely decide their own working hours
-  ("selvtilrettelæggende") can be exempt, and collective agreements can set their own rules.
+- It covers employees, private and public, hourly and salaried. The self-organising exemption is narrow and must be in
+  the employment contract; collective agreements that secure the directive's rights replace the act's rules on
+  working hours and rest (§§ 3-7), not the registration duty (§ 4 b).
 - The system must be objective, reliable and accessible, the employee must be able to see their own records, and the
-  records are kept for 5 years.
+  records are kept for 5 years after the end of the reference period (4 to 12 months): Kupro keeps 6 years.
 - Kupro records the time per work item, so the records show what the working day went on as well as its length.
 
 ## Decisions
@@ -138,14 +154,15 @@ EN and DA strings; the DA term is "tidsregistrering" (add it to the [branding.md
 ## Acceptance criteria
 
 - [x] ADR-021 accepted; product.md, ADR-020 and task 024 updated to match.
-- [ ] Legal reading confirmed (manual step), and the ADR notes what the confirmation changed.
+- [x] Legal reading confirmed, and the ADR notes what the confirmation changed (IMP-006).
 - [x] A member logs time on an issue in the web app, CLI and MCP, and sees it in their week.
 - [x] Entries on a Done or Canceled issue can't be added, edited or deleted; reopening the issue unlocks them.
 - [x] One save marks an issue Done and logs time on it, in the web app, CLI and MCP; if either fails, neither is saved.
 - [x] An edit keeps the old value in the entry's history.
 - [x] An Owner exports a month for all members as CSV; a Member can't.
 - [x] Entries of a member who left are kept and still exported.
-- [ ] Jira worklogs import as entries when the setting is on.
+- [x] Jira worklogs import as entries when the setting is on (connector tested against the fake; a live sandbox run
+      waits on 024's close).
 - [x] A week's timesheet loads within the latency budget with a year of entries for 50 members.
 
 ## Out of scope
