@@ -51,7 +51,7 @@ per change. The license, not secrecy, protects it.
 ## Implementation Notes
 
 - **IMP-001**: `LICENSE` holds the unmodified AGPL-3.0 text ([task 022](../../tasks/022-open-source-readiness.md)).
-- **IMP-002**: `ee/LICENSE` holds the proprietary terms; the root `LICENSE` stays unmodified and the README's License
+- **IMP-002**: [`ee/LICENSE`](../../ee/LICENSE) holds the proprietary terms; the root `LICENSE` stays unmodified and the README's License
   section says which folder is not AGPL. Everything outside `ee/` is AGPL.
 - **IMP-003**: The CLA is adapted from the Apache Individual CLA: a non-exclusive copyright and patent license to
   Pilgaard Development and its successors, including the right to relicense, so contributors keep their copyright.

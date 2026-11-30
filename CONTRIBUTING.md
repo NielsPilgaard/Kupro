@@ -82,6 +82,9 @@ as a comment, and that's it: one signature covers all your future contributions.
 The CLA lets Pilgaard Development license Kupro under other terms besides the AGPL-3.0, for example for a hosted
 version. You keep the copyright in your work, and your contribution stays available under the AGPL-3.0.
 
+Code in `ee/` is not AGPL: it is under the [Kupro Enterprise License](ee/LICENSE). A contribution there stays under
+that license.
+
 ## Conduct
 
 Everyone in this project follows the [Code of Conduct](CODE_OF_CONDUCT.md).

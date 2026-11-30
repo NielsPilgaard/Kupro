@@ -68,7 +68,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
 | 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
-| 040 | Spec written 2026-11-29 | Nothing to start; the owner's `ee/LICENSE` terms and prototype pick for `/operator` to close, and the site pricing call |
+| 040 | Spec written 2026-11-29 | Nothing to start; the owner's review of `ee/LICENSE` and prototype pick for `/operator` to close, and the site pricing call |
 
 ## Completed
 

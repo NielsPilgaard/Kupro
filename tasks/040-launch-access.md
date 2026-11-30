@@ -27,8 +27,8 @@ purpose: 'Implementation spec for task 040.'
 
 ### Core and `ee/`
 
-- **`ee/` setup**: `ee/LICENSE` with the proprietary terms (the owner writes them; a manual step), a License note in
-  the README and a line in CONTRIBUTING saying `ee/` is not AGPL. `ee/src/Kupro.Ee/` references `Kupro.Api`, never
+- **`ee/` setup**: [`ee/LICENSE`](../ee/LICENSE) and the README and CONTRIBUTING notes are in (2026-11-30, a draft
+  the owner reviews). `ee/src/Kupro.Ee/` references `Kupro.Api`, never
   the reverse; pick how hosted Kupro loads it (ADR-007 IMP-005) and say why in the PR. Its tests go in
   `ee/tests/Kupro.Ee.Tests/`; CI builds and tests with and without `ee/`.
 - **In the core**: an `IEntitlements` seam (access state, agent cap, which AI allowance applies) whose default says
@@ -105,5 +105,5 @@ purpose: 'Implementation spec for task 040.'
 - [ ] Every operator write leaves an `OperatorAction` row and an activity entry.
 - [ ] CLI commands and MCP read tools in the parity test.
 - [ ] Prototype pick recorded; `/operator` built to it; E2E: operator grants free access, the workspace's banner goes.
-- [ ] `ee/LICENSE`, the README License note and the CONTRIBUTING line are in.
+- [ ] The owner has reviewed `ee/LICENSE`.
 - [ ] Deploy runbook: the operator role step and any new parameter (`Members:AgentsPerSeat`, `Access:*`).
