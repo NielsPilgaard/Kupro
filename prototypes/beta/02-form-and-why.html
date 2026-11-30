@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 Form and the why · Beta page prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-ui)}
+a{color:var(--acc-ink);text-underline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.15;font-family:var(--font-display);text-wrap:balance}
+p,ul,ol{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:clamp(16px,4vw,40px)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.proto span{flex:1;min-width:180px}.proto button,.proto select{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+.proto select option{color:var(--ink);background:var(--panel)}
+.top{border-bottom:1px solid var(--line);background:var(--panel)}
+.top-in{display:flex;align-items:center;gap:24px;height:60px}
+.lockup{font:700 22px var(--font-display);color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.top nav{display:flex;gap:18px}.top nav a{color:var(--mute);text-decoration:none;font-size:15px}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:var(--r1);font:600 15px var(--font-ui);text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--acc);color:var(--on-acc)}.btn.sec{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn.sm{height:32px;padding:0 12px;font-size:14px}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.eyebrow{font:12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0;color:var(--mute);font-size:14px}
+@media (max-width:720px){.top nav,.top .sec{display:none}}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);padding-top:56px;align-items:start}
+.jump{display:none}
+@media (max-width:860px){.jump{display:inline-flex;justify-self:start}}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.why{display:grid;gap:28px}
+.why h1{font-size:clamp(34px,5vw,52px)}
+.lede{font-size:19px;color:var(--mute)}
+.why h2{font-size:20px;margin-bottom:10px}
+.list{display:grid;gap:10px;padding:0}
+.list li{list-style:none;display:grid;grid-template-columns:22px 1fr;gap:10px}
+.list li::before{content:'✓';color:var(--ok);font-weight:700}
+.steps{display:grid;gap:12px;padding:0;counter-reset:s}
+.steps li{list-style:none;display:grid;grid-template-columns:30px 1fr;gap:12px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sel);color:var(--acc-ink);font:600 13px var(--font-mono)}
+.steps b{display:block}
+.steps p,.list p{color:var(--mute);font-size:15px}
+.faq details{border-top:1px solid var(--line);padding:12px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:600}
+.faq p{color:var(--mute);margin-top:6px;font-size:15px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:24px;display:grid;gap:16px;position:sticky;top:16px}
+@media (max-width:860px){.card{position:static}}
+.card h2{font-size:22px}
+.fld{display:grid;gap:6px}
+.fld>label,.fld>b{font-size:14px;font-weight:600}
+.fld .opt{font-weight:400;color:var(--mute)}
+.inp{height:44px;border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:0 12px;width:100%}
+textarea.inp{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--r1);overflow:hidden}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;height:40px;font-size:14px;border-left:1px solid var(--line);cursor:pointer}
+.seg label:first-child span{border-left:0}
+.seg input:checked+span{background:var(--sel);color:var(--acc-ink);font-weight:600}
+.seg input:focus-visible+span{outline:2px solid var(--acc);outline-offset:-2px}
+.consent{font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:flex-start}
+.consent input{margin-top:3px;accent-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute)}
+.err{color:var(--bad);font-size:13px}
+.ok{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-weight:600;font-size:18px}
+.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="proto"><span>PROTOTYPE · kupro.app/beta · 02 Form and the why</span>
+<label>State <select id="st"><option value="form">Form</option><option value="sent">Sent</option></select></label>
+<a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Theme</button></div>
+<header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a><nav><a href="#">Meeting agent</a><a href="#">Delivery plan</a><a href="#">Switch</a><a href="#">Pricing</a></nav><span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
+
+<main class="wrap grid">
+  <div class="why">
+    <div style="display:grid;gap:14px">
+      <span class="eyebrow">Private beta · free</span>
+      <h1>Join the private beta</h1>
+      <p class="lede">Kupro is an issue tracker and planner built in Denmark, hosted in the EU, and made for teams that work with AI agents. We're letting teams in by batch.</p>
+      <a class="btn pri jump" href="#f">Join the waitlist</a>
+    </div>
+    <section>
+      <h2>Why there's a wait</h2>
+      <p style="color:var(--mute)">We're a small team. Letting teams in a few at a time means we can help each one move over properly, and fix what you run into before the next batch arrives.</p>
+    </section>
+    <section>
+      <h2>In the beta</h2>
+      <ul class="list">
+        <li><div><b>Every feature</b><p>Boards, sprints, the delivery plan, time registration, the CLI and MCP for your agents.</p></div></li>
+        <li><div><b>The meeting agent</b><p>2 hours a month per person, or unlimited with your own AI key.</p></div></li>
+        <li><div><b>Import</b><p>From Jira, Azure DevOps, Linear, Trello, GitHub Issues, Monday and YouTrack.</p></div></li>
+        <li><div><b>Free, no card</b><p>When paid plans open, beta workspaces stay free until we give notice.</p></div></li>
+      </ul>
+    </section>
+    <section>
+      <h2>What happens next</h2>
+      <ol class="steps">
+        <li><div><b>Confirm your email</b><p>One click in the email we send you.</p></div></li>
+        <li><div><b>Wait for your invite</b><p>We open places every week or two. The answers on the right help us pick the right time for you.</p></div></li>
+        <li><div><b>Create your workspace</b><p>The invite links straight to it. Bring your team and your agents.</p></div></li>
+      </ol>
+    </section>
+    <section class="faq" aria-label="Questions">
+      <details><summary>How long will I wait?</summary><p>Usually a few weeks. Teams moving off Jira Data Center before its end date go first.</p></details>
+      <details><summary>What happens when the beta ends?</summary><p>Your workspace stays free until we give you notice, by email, well ahead. You can export everything at any time.</p></details>
+      <details><summary>Where is my data?</summary><p>On servers in the EU, run by an EU company. The <a href="#">sub-processor list</a> names every one.</p></details>
+      <details><summary>Can I run it myself instead?</summary><p>Yes. Kupro is open source; <a href="#">self-hosting</a> needs no invite.</p></details>
+    </section>
+  </div>
+
+  <aside>
+    <form class="card" id="f" novalidate>
+      <h2>Get on the list</h2>
+      <div class="fld"><label for="em">Work email</label><input class="inp" id="em" type="email" placeholder="you@company.dk" autocomplete="email"></div>
+      <hr class="sep">
+      <p class="hint" style="margin-top:-6px">Optional, and it helps us invite you at the right time.</p>
+      <div class="fld"><b>Team size</b>
+        <div class="seg"><label><input type="radio" name="t"><span>Just me</span></label><label><input type="radio" name="t"><span>2–5</span></label><label><input type="radio" name="t"><span>6–20</span></label><label><input type="radio" name="t"><span>21+</span></label></div></div>
+      <div class="fld"><label for="tool">What you use today</label>
+        <select class="inp" id="tool"><option value="">Choose…</option><option>Jira</option><option>Azure DevOps</option><option>Linear</option><option>GitHub Issues</option><option>Trello</option><option>Something else</option><option>Nothing yet</option></select></div>
+      <div class="fld"><b>AI coding agents</b>
+        <div class="seg"><label><input type="radio" name="a"><span>Daily</span></label><label><input type="radio" name="a"><span>Sometimes</span></label><label><input type="radio" name="a"><span>No</span></label></div></div>
+      <div class="fld"><label for="why">What would make you switch? <span class="opt">(optional)</span></label><textarea class="inp" id="why" maxlength="500" placeholder="A sentence is plenty."></textarea></div>
+      <label class="consent"><input id="cs" type="checkbox"> <span>Kupro may keep my email and answers to invite me to the beta. I can remove them from any email we send. <a href="#">Privacy</a></span></label>
+      <p class="err" id="err" hidden></p>
+      <button class="btn pri" type="submit">Join the waitlist</button>
+    </form>
+    <div class="card" id="sent" hidden>
+      <span class="ok">✓ Check your inbox</span>
+      <p>We sent a link to <b id="echo">mette@fjordlogistik.dk</b>. Click it to confirm your place. Unconfirmed requests are deleted after 7 days.</p>
+      <p class="hint">No email? Look in spam, or <a href="#" id="again">send it again</a>.</p>
+    </div>
+  </aside>
+</main>
+<footer><div class="wrap">Made in Denmark, hosted in the EU · Privacy · Terms</div></footer>
+<script>
+const $=id=>document.getElementById(id);
+function show(s){$('f').hidden=s!=='form';$('sent').hidden=s!=='sent';$('st').value=s;$('err').hidden=true}
+$('st').onchange=e=>show(e.target.value);
+$('f').onsubmit=e=>{e.preventDefault();const v=$('em').value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(v)){$('err').textContent='Enter an email address, like you@company.dk.';$('err').hidden=false;return}
+  if(!$('cs').checked){$('err').textContent='Tick the box so we may keep your email.';$('err').hidden=false;return}
+  $('echo').textContent=v;show('sent')};
+$('again').onclick=e=>{e.preventDefault();e.target.textContent='sent again';};
+show('form');
+</script>
+</body>
+</html>

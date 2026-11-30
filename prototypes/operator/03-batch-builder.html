@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 Batch builder · Operator prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc-ink)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative;z-index:20}
+.proto span.t{flex:1;min-width:180px}
+.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+h1{font:600 22px var(--font-display);margin:0}
+h2{font:600 16px var(--font-display);margin:0 0 8px}
+.sub{color:var(--mute);margin:2px 0 0}
+.btn{height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--acc-ink)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.f:focus-visible,.side button:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.f{height:var(--control);border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:0 8px;min-width:0}
+textarea.f{height:auto;padding:6px 8px;resize:vertical;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.mono{font-family:var(--font-mono)}
+.hint{font-size:12px;color:var(--mute)}
+kbd{font:11px var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--sunk);color:var(--mute);white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.acc{background:var(--sel);color:var(--acc-ink)}
+.chip.prog{background:color-mix(in srgb,var(--prog) 15%,transparent);color:var(--prog)}
+.chip.rev{background:color-mix(in srgb,var(--rev) 15%,transparent);color:var(--rev)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:calc(100vh - 30px)}
+.side{background:var(--side);color:var(--side-ink);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.side .ws{font:600 15px var(--font-display);padding:6px 10px 2px}
+.side .ws-sub{font:11px var(--font-mono);opacity:.7;padding:0 10px 14px}
+.side button{all:unset;cursor:pointer;height:var(--nav-item);padding:0 10px;border-radius:var(--r1);display:flex;align-items:center;gap:8px}
+.side button .n{margin-left:auto;font:11px var(--font-mono);opacity:.75}
+.side button[aria-current=true]{background:var(--side-sel);font-weight:600}
+.side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:10px}
+.main{padding:20px 24px 80px;min-width:0}
+.head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+table.t{border-collapse:collapse;width:100%}
+.t th,.t td{padding:0 10px;height:var(--row);border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.t th{font-size:12px;color:var(--mute);font-weight:500;background:var(--sunk);position:sticky;top:0}
+.t tr:last-child td{border-bottom:0}
+.t td.n,.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+.t td.why{max-width:320px;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.t tbody tr:hover{background:color-mix(in srgb,var(--sel) 50%,transparent)}
+.t tr.sel{background:var(--sel)}
+.t input[type=checkbox]{accent-color:var(--acc)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--side-ink);padding:8px 14px;border-radius:var(--r1);display:none;z-index:40;box-shadow:var(--shadow-float);max-width:calc(100vw - 32px)}
+.toast.on{display:block}
+.pop{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:30}
+.pop.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);width:min(520px,calc(100vw - 32px));padding:18px;max-height:80vh;overflow:auto;display:grid;gap:12px}
+.fld{display:grid;gap:4px}
+.fld>label{font-size:12px;color:var(--mute)}
+.mailprev{background:var(--sunk);border-radius:var(--r1);padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+[hidden]{display:none!important}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:6px}.side .ws,.side .ws-sub,.side .foot{display:none}.main{padding:16px}}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px}
+.kpi small{display:block;font-size:12px;color:var(--mute)}
+.kpi b{font:600 24px var(--font-display);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:12px;color:var(--mute)}
+.meter{height:6px;border-radius:3px;background:var(--sunk);margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc)}
+.build{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:start}
+.build>*{min-width:0}
+@media (max-width:960px){.build{grid-template-columns:1fr}}
+.facet{display:grid;gap:4px;margin-bottom:14px}
+.facet>b{font-size:12px;color:var(--mute);font-weight:500}
+.fb{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 8px;border-radius:var(--r1);font-size:13px}
+.fb:hover{background:var(--sunk)}
+.fb[aria-pressed=true]{background:var(--sel);color:var(--acc-ink);font-weight:600}
+.fb:focus-visible{outline:2px solid var(--acc)}
+.fb .c{font:12px var(--font-mono);color:var(--mute)}
+.fb .bar{grid-column:1/-1;height:3px;border-radius:2px;background:var(--sunk)}
+.fb .bar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.est{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.est div{background:var(--sunk);border-radius:var(--r1);padding:8px 10px}
+.est small{display:block;font-size:12px;color:var(--mute)}
+.est b{font:600 18px var(--font-display);font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--acc);width:180px}
+</style>
+</head>
+<body>
+<div class="proto"><span class="t">PROTOTYPE · app.kupro.app/operator · 03 Batch builder</span><a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="theme()">Theme</button></div>
+<div class="app">
+  <nav class="side" aria-label="Operator">
+    <div class="ws">Kupro operator</div><div class="ws-sub">niels · kupro-operator</div>
+    <button aria-current="true">Beta</button>
+    <button onclick="document.getElementById('wsec').scrollIntoView()">Workspaces <span class="n">6</span></button>
+    <div class="foot">Counts and metadata only. No workspace content is shown here.</div>
+  </nav>
+  <main class="main">
+    <div class="head"><div><h1>Beta</h1><p class="sub">Who is waiting, who is in, what it costs, and the next batch.</p></div></div>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="build">
+      <div class="card">
+        <h2>Who goes next</h2>
+        <p class="hint" style="margin:-4px 0 12px">Confirmed and waiting. Click to narrow; click again to clear.</p>
+        <div id="facets"></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">Next batch</h2><span class="sp"></span>
+          <label class="row hint">Size <input type="range" id="size" min="1" max="12" value="5"> <b id="size-v" class="mono">5</b></label>
+          <select class="f" id="order"><option value="old">Oldest first</option><option value="agents">Agents daily first</option><option value="big">Largest teams first</option></select></div>
+        <div class="est" id="est"></div>
+        <div class="tw"><table class="t"><thead><tr><th style="width:34px"></th><th>Email</th><th>Team</th><th>Today</th><th>Agents</th><th>Why switch</th><th>Waiting</th></tr></thead><tbody id="pick"></tbody></table></div>
+        <div class="row" style="margin-top:12px"><span class="hint" id="pick-hint"></span><span class="sp"></span><button class="btn" id="add-email">Add an email…</button><button class="btn pri" id="go">Invite batch</button></div>
+      </div>
+    </div>
+
+    <section id="wsec" style="margin-top:24px">
+      <div class="head"><div><h2 style="margin:0">Beta workspaces</h2><p class="sub">Free during the beta. AI is this month's meeting-agent spend on Kupro's key.</p></div></div>
+      <div class="tw"><table class="t"><thead id="ws-h"></thead><tbody id="ws"></tbody></table></div>
+    </section>
+  </main>
+</div>
+<div class="pop" id="dlg" role="dialog" aria-modal="true" aria-labelledby="d-h"><div class="dlg">
+  <h2 id="d-h">Invite this batch</h2>
+  <p class="mute" id="d-sum" style="margin:0"></p>
+  <div class="fld"><label for="d-note">Note for the log (optional)</label><input class="f" id="d-note"></div>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="d-go">Send invites</button></div>
+</div></div>
+<div class="pop" id="dlg-em" role="dialog" aria-modal="true" aria-labelledby="de-h"><div class="dlg">
+  <h2 id="de-h">Add an email to the batch</h2>
+  <div class="fld"><label for="de-e">Email</label><input class="f" id="de-e" type="email" placeholder="name@company.dk"></div>
+  <div class="fld"><label for="de-n">Note (optional)</label><input class="f" id="de-n" placeholder="Met at Driving IT"></div>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="de-go">Add</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// Sample data, the same in every operator prototype.
+const W=[
+ {id:1,email:'mette@fjordlogistik.dk',lang:'da',team:'6-20',tool:'Jira',agents:'Sometimes',why:"Jira Data Center goes away for us in 2027 and we don't want our boards in a US cloud.",joined:'2 Nov',days:28,st:'waiting'},
+ {id:2,email:'jonas.b@nordvaerk.dk',lang:'da',team:'2-5',tool:'Linear',agents:'Daily',why:'We run Claude Code all day; the agents need to file and close issues themselves.',joined:'4 Nov',days:26,st:'waiting'},
+ {id:3,email:'a.lindqvist@sundbyte.se',lang:'en',team:'21+',tool:'Azure DevOps',agents:'No',why:'Procurement wants EU-only vendors from next year.',joined:'5 Nov',days:25,st:'waiting'},
+ {id:4,email:'freja@kodehuset.dk',lang:'da',team:'1',tool:'GitHub Issues',agents:'Daily',why:'',joined:'6 Nov',days:24,st:'waiting'},
+ {id:5,email:'p.hansen@aarhusmedtech.dk',lang:'da',team:'21+',tool:'Jira',agents:'Sometimes',why:'Time registration and our Jira history in one place.',joined:'7 Nov',days:23,st:'waiting'},
+ {id:6,email:'tom@brightloop.nl',lang:'en',team:'6-20',tool:'Jira',agents:'Daily',why:"Our agents can't use Jira's API without a fight.",joined:'9 Nov',days:21,st:'waiting'},
+ {id:7,email:'sofie@groenplan.dk',lang:'da',team:'2-5',tool:'Trello',agents:'No',why:'Trello got too small for us.',joined:'10 Nov',days:20,st:'invited'},
+ {id:8,email:'k.nielsen@havnelab.dk',lang:'da',team:'6-20',tool:'Azure DevOps',agents:'Daily',why:'',joined:'12 Nov',days:18,st:'accepted'},
+ {id:9,email:'lena@monomer.de',lang:'en',team:'6-20',tool:'Linear',agents:'Sometimes',why:'Customers ask GDPR questions about our tools every week.',joined:'14 Nov',days:16,st:'waiting'},
+ {id:10,email:'rasmus@tidsrum.dk',lang:'da',team:'2-5',tool:'Nothing yet',agents:'Daily',why:'Starting a new product and want agents in from day one.',joined:'15 Nov',days:15,st:'waiting'},
+ {id:11,email:'j.virtanen@kesto.fi',lang:'en',team:'21+',tool:'Jira',agents:'No',why:'',joined:'18 Nov',days:12,st:'unconfirmed'},
+ {id:12,email:'ida@lilleskib.dk',lang:'da',team:'2-5',tool:'Something else',agents:'Sometimes',why:'We use Monday and the price keeps going up.',joined:'20 Nov',days:10,st:'waiting'},
+ {id:13,email:'m.berg@fjeldsoft.no',lang:'en',team:'6-20',tool:'GitHub Issues',agents:'Daily',why:'The meeting agent for our standups.',joined:'22 Nov',days:8,st:'waiting'},
+ {id:14,email:'anne@vejle-el.dk',lang:'da',team:'21+',tool:'Jira',agents:'No',why:'IT wants self-hosted later, cloud now.',joined:'25 Nov',days:5,st:'waiting'},
+ {id:15,email:'olivia@pixelfold.dk',lang:'en',team:'1',tool:'Linear',agents:'Daily',why:'',joined:'27 Nov',days:3,st:'unconfirmed'},
+ {id:16,email:'h.madsen@kommunedata.dk',lang:'da',team:'21+',tool:'Azure DevOps',agents:'No',why:'Public sector: our data must stay in the EU.',joined:'28 Nov',days:2,st:'waiting'}
+];
+const WS=[
+ {name:'Havnelab',slug:'havnelab',owner:'k.nielsen@havnelab.dk',seats:9,guests:2,agents:7,since:'19 Nov',ai:6.9,last:'today'},
+ {name:'Nordlys Energi',slug:'nordlys',owner:'c.dahl@nordlys-energi.dk',seats:14,guests:6,agents:3,since:'21 Nov',ai:11.2,last:'today'},
+ {name:'Bølge Studio',slug:'boelge',owner:'line@boelge.studio',seats:5,guests:0,agents:4,since:'21 Nov',ai:2.8,last:'yesterday'},
+ {name:'Ravnsborg IT',slug:'ravnsborg',owner:'ops@ravnsborg-it.dk',seats:4,guests:1,agents:4,since:'24 Nov',ai:0,own:true,last:'today'},
+ {name:'Grønplan',slug:'groenplan',owner:'sofie@groenplan.dk',seats:3,guests:0,agents:1,since:'26 Nov',ai:0.4,last:'2 days ago'},
+ {name:'Kupro',slug:'kupro',owner:'niels@kupro.app',seats:2,guests:0,agents:2,since:'before the beta',ai:3.1,last:'today'}
+];
+const INV=[
+ {email:'sofie@groenplan.dk',sent:'24 Nov',by:'niels',exp:'24 Dec',st:'accepted'},
+ {email:'k.nielsen@havnelab.dk',sent:'18 Nov',by:'niels',exp:'18 Dec',st:'accepted'},
+ {email:'c.dahl@nordlys-energi.dk',sent:'20 Nov',by:'niels',exp:'20 Dec',st:'accepted',note:'Met at Driving IT'},
+ {email:'line@boelge.studio',sent:'20 Nov',by:'niels',exp:'20 Dec',st:'accepted',note:'Friend of Havnelab'},
+ {email:'ops@ravnsborg-it.dk',sent:'23 Nov',by:'niels',exp:'23 Dec',st:'accepted'},
+ {email:'kasper@umbra.dk',sent:'26 Nov',by:'niels',exp:'26 Dec',st:'pending',note:'Asked on LinkedIn'}
+];
+const SEATS={'1':1,'2-5':4,'6-20':12,'21+':30}; // rough seats per team size, for estimates
+const PER_SEAT=1.4; // max meeting-agent spend per seat a month (ADR-013: 2 h ≈ €1.38)
+const TEAM={'1':'Just me','2-5':'2–5','6-20':'6–20','21+':'21+'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>'€'+n.toFixed(2);
+function stChip(s){return {waiting:'<span class="chip">Waiting</span>',invited:'<span class="chip acc">Invited</span>',accepted:'<span class="chip ok">In the beta</span>',unconfirmed:'<span class="chip warn">Not confirmed</span>',pending:'<span class="chip acc">Pending</span>',expired:'<span class="chip warn">Expired</span>',void:'<span class="chip">Void</span>'}[s]}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+function theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}
+function wsRows(){return WS.map(w=>`<tr><td><b>${esc(w.name)}</b> <span class="mute mono">${w.slug}</span></td><td>${esc(w.owner)}</td><td class="n">${w.seats}</td><td class="n">${w.guests}</td><td class="n">${w.agents} of ${w.seats}</td><td>${w.since}</td><td class="n">${w.own?'<span class="chip">own key</span>':eur(w.ai)}</td><td class="mute">${w.last}</td></tr>`).join('')}
+const WS_HEAD='<tr><th>Workspace</th><th>Owner</th><th class="n">Seats</th><th class="n">Guests</th><th class="n">Agents</th><th>Beta since</th><th class="n">AI this month</th><th>Last activity</th></tr>';
+
+const F={tool:new Set(),team:new Set(),agents:new Set(),lang:new Set()};const skip=new Set();const extra=[];
+const FACETS=[['tool','Uses today',['Jira','Azure DevOps','Linear','GitHub Issues','Trello','Something else','Nothing yet']],['team','Team size',['1','2-5','6-20','21+']],['agents','AI agents',['Daily','Sometimes','No']],['lang','Language',['da','en']]];
+const LBL={da:'Danish',en:'English',...TEAM};
+const waiting=()=>W.filter(e=>e.st==='waiting');
+const match=e=>Object.keys(F).every(k=>!F[k].size||F[k].has(e[k]));
+function pool(){const o=$('order').value;const r=waiting().filter(match);
+  return r.sort((a,b)=>o==='agents'?(a.agents==='Daily'?0:1)-(b.agents==='Daily'?0:1)||b.days-a.days:o==='big'?SEATS[b.team]-SEATS[a.team]||b.days-a.days:b.days-a.days)}
+function render(){
+  const ws=WS.reduce((s,w)=>s+w.seats,0),ai=WS.reduce((s,w)=>s+w.ai,0),inv=INV.length;
+  $('kpis').innerHTML=`<div class="kpi"><small>Waiting, confirmed</small><b>${waiting().length}</b><span>${W.filter(e=>e.st==='unconfirmed').length} not confirmed</span></div>
+   <div class="kpi"><small>Invites accepted</small><b>${INV.filter(v=>v.st==='accepted').length} of ${inv}</b><span>${INV.filter(v=>v.st==='pending').length} pending</span></div>
+   <div class="kpi"><small>Beta workspaces</small><b>${WS.length}</b><span>${ws} seats</span></div>
+   <div class="kpi"><small>Meeting agent this month</small><b>${eur(ai)}</b><div class="meter"><i style="width:${Math.min(100,ai/ (ws*PER_SEAT)*100)}%"></i></div><span>of at most ${eur(ws*PER_SEAT)} for ${ws} seats</span></div>`;
+  const w=waiting();
+  $('facets').innerHTML=FACETS.map(([k,t,vals])=>`<div class="facet"><b>${t}</b>${vals.map(v=>{const n=w.filter(e=>e[k]===v&&Object.keys(F).every(o=>o===k||!F[o].size||F[o].has(e[o]))).length;return `<button class="fb" data-k="${k}" data-v="${esc(v)}" aria-pressed="${F[k].has(v)}"><span>${esc(LBL[v]||v)}</span><span class="c">${n}</span><span class="bar"><i style="width:${w.length?n/w.length*100:0}%"></i></span></button>`}).join('')}</div>`).join('');
+  const size=+$('size').value;$('size-v').textContent=size;
+  const p=pool();const chosen=p.filter(e=>!skip.has(e.id)).slice(0,size);
+  const rows=[...chosen.map(e=>({e,on:true})),...p.filter(e=>skip.has(e.id)).map(e=>({e,on:false}))];
+  $('pick').innerHTML=(rows.length||extra.length)?rows.map(({e,on})=>`<tr data-id="${e.id}" class="${on?'':'mute'}"><td><input type="checkbox" ${on?'checked':''} aria-label="Include ${esc(e.email)}"></td><td>${esc(e.email)}</td><td>${TEAM[e.team]}</td><td>${esc(e.tool)}</td><td>${e.agents}</td><td class="why">${esc(e.why)||'–'}</td><td class="n">${e.days} d</td></tr>`).join('')+extra.map(x=>`<tr><td><input type="checkbox" checked disabled></td><td>${esc(x.email)}</td><td colspan="4" class="mute">Not on the waitlist · ${esc(x.note||'')}</td><td></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No one waiting matches. Clear a filter.</td></tr>';
+  const seats=chosen.reduce((s,e)=>s+SEATS[e.team],0)+extra.length*4,n=chosen.length+extra.length;
+  $('est').innerHTML=`<div><small>Invites</small><b>${n}</b></div><div><small>Seats if all accept</small><b>≈ ${seats}</b></div><div><small>Meeting agent, at most</small><b>${eur(seats*PER_SEAT)}</b><small>a month</small></div><div><small>Languages</small><b>${chosen.filter(e=>e.lang==='da').length} da · ${chosen.filter(e=>e.lang==='en').length} en</b></div>`;
+  $('pick-hint').textContent=p.length>size?`${p.length-size} more match; raise the size to include them.`:'';
+  $('go').disabled=!n;$('go').textContent=n?`Invite ${n}`:'Invite batch';render.cur={chosen,seats,n};
+}
+$('facets').onclick=e=>{const b=e.target.closest('.fb');if(!b)return;const s=F[b.dataset.k];s.has(b.dataset.v)?s.delete(b.dataset.v):s.add(b.dataset.v);render()};
+$('size').oninput=render;$('order').onchange=render;
+$('pick').onchange=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=+tr.dataset.id;e.target.checked?skip.delete(id):skip.add(id);render()};
+$('go').onclick=()=>{const c=render.cur;$('d-sum').textContent=`${c.n} invites, about ${c.seats} seats if all accept, at most ${eur(c.seats*PER_SEAT)} a month for the meeting agent.`;
+  const f=Object.entries(F).filter(([,s])=>s.size).map(([,s])=>[...s].map(v=>LBL[v]||v).join('/')).join(', ');$('d-note').value=f?`Batch: ${f}`:'Batch';$('dlg').classList.add('on')};
+$('d-go').onclick=()=>{const c=render.cur;c.chosen.forEach(e=>{e.st='invited';INV.push({email:e.email,st:'pending'})});extra.forEach(x=>INV.push({email:x.email,st:'pending'}));extra.length=0;skip.clear();$('dlg').classList.remove('on');render();toast(`${c.n} invites sent`)};
+$('add-email').onclick=()=>{$('dlg-em').classList.add('on');$('de-e').focus()};
+$('de-go').onclick=()=>{const v=$('de-e').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){$('de-e').focus();return}extra.push({email:v,note:$('de-n').value});$('de-e').value='';$('de-n').value='';$('dlg-em').classList.remove('on');render()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.pop').classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'))});
+$('ws-h').innerHTML=WS_HEAD;$('ws').innerHTML=wsRows();
+render();
+</script>
+</body>
+</html>

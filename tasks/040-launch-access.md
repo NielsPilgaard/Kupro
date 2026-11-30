@@ -105,15 +105,17 @@ purpose: 'Implementation spec for task 040.'
 - **Web**: `/operator` in the SPA, shown only to operators, with a workspaces view and a waitlist view where entries
   can be selected and invited in a batch. Its screens live in `ee/web/` and the SPA builds without them. The CLI
   commands are thin HTTP clients and stay in the core CLI. Prototype first (AGENTS.md rule 11):
-  `prototypes/operator/`, 2–3 options; the owner's pick is recorded here before any `web/` code.
+  [`prototypes/operator/`](../prototypes/operator/index.html) (made 2026-11-30: 01 Tables, 02 Triage queue, 03 Batch
+  builder); the owner's pick is recorded here before any `web/` code. **Pick**: _not yet_.
 
 ### Site
 
 - Every "Start a free trial" (header, hero, pricing, switch pages) becomes "Join the private beta" / "Bliv en del af
   den lukkede beta" (check the wording against the glossary in [branding.md](../docs/branding.md)), linking to a new
   beta page (`/beta`, `/da/beta`) with the form, a line on why there is a wait ("a small Danish team, EU-hosted,
-  letting teams in by batch"), and a confirmation state. Prototype the page with the operator screens
-  (`prototypes/beta/`, 2 options); the owner's pick is recorded here.
+  letting teams in by batch"), and a confirmation state. Prototypes:
+  [`prototypes/beta/`](../prototypes/beta/index.html) (made 2026-11-30: 01 Email first, 02 Form and the why); the
+  owner's pick is recorded here. **Pick**: _not yet_.
 - Pricing: one tier, "Free during the private beta", every feature and the meeting agent; below it, the paid plans
   as "after the beta" with the prices hidden or shown (the `pricesPublic` switch, the owner's call); a FAQ line that
   beta workspaces stay free until we give notice. The trial copy stays in the i18n files for task 041.
