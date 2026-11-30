@@ -114,6 +114,9 @@ public static class TimeLimits
     /// <summary>Longest range one export covers.</summary>
     public const int MaxExportDays = 366;
 
-    /// <summary>Entries and their history are kept this many years after the day they record (ADR-021 Retention).</summary>
-    public const int RetentionYears = 5;
+    /// <summary>
+    /// Entries and their history are kept this many years after the day they record (ADR-021 Retention): the law's 5
+    /// years run from the end of a reference period of up to 12 months.
+    /// </summary>
+    public const int RetentionYears = 6;
 }
