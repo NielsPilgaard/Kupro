@@ -20,4 +20,8 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: moderate
-          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0
+          # An allow list, not a deny list: the action checks deny lists per license, so "MIT AND GPL-3.0-only" would
+          # pass one. Add a license here only if its terms work with the FSL (no GPL, AGPL or SSPL).
+          allow-licenses: >-
+            MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense, CC0-1.0, CC-BY-4.0, OFL-1.1, Zlib,
+            MPL-2.0, BlueOak-1.0.0, Python-2.0

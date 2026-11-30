@@ -82,6 +82,9 @@ as a comment, and that's it: one signature covers all your future contributions.
 The CLA lets Pilgaard Development publish your contribution under Kupro's [license](LICENSE) (the Functional Source
 License, which becomes Apache-2.0 after two years) and under commercial terms. You keep the copyright in your work.
 
+Commits must be authored by someone who has signed. If a coding agent writes code for you, commit it as yourself:
+only Dependabot and GitHub Actions are exempt from the CLA check.
+
 ## Conduct
 
 Everyone in this project follows the [Code of Conduct](CODE_OF_CONDUCT.md).

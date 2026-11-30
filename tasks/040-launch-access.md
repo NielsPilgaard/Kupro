@@ -19,7 +19,8 @@ purpose: 'Implementation spec for task 040.'
 - **What**: workspace access state, trial expiry with emails, free-access grants, the agent cap, and an operator
   role with a backoffice (API, CLI, then web after a prototype pick).
 - **Where**: the main codebase ([ADR-024](../docs/adr/ADR-024-licensing-fsl.md): one license, no `ee/` folder).
-  Without `Access` configuration, as when self-hosted, everything resolves to "unlimited".
+  Without `Access` configuration, as when self-hosted, seats, guests and agents are unlimited; the AI budget still
+  follows `MeetingAgent:Budget` (task 017).
 - **Not**: checkout, invoices, payment webhooks, Alunta or Stripe. That is the billing task (ADR-013 OQ-5).
 
 ## Scope

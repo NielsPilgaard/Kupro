@@ -126,7 +126,7 @@ workspace leaving the agent on all day must not cost more than it pays.
   Scaleway key or EU endpoint in any plan, the trial and non-profits included. Calls on it skip the budget and the
   daily ceiling, and a failing key never falls back to Kupro's ([ADR-022](ADR-022-ai-providers-byok.md)).
 - **Not now**: extra-hour packs (only if customers ask), a higher seat tier with more hours (later, OQ-4).
-  Self-hosters configure their own endpoints and keys and have no budget.
+  Self-hosters configure their own endpoints and keys and have no budget unless they set `MeetingAgent:Budget`.
 
 ## Open questions
 
@@ -134,7 +134,8 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **OQ-2**: Resolved 2026-11-29: agents are included, 1 per seat (see Decision). Revisit with usage data.
 - **OQ-3**: Resolved 2026-11-30: billing code, the payment integration included, lives in the main codebase, which
   is under the FSL ([ADR-024](ADR-024-licensing-fsl.md)); there is no `ee/` folder. An `IEntitlements` seam resolves
-  to "unlimited" when no access or billing configuration is present, so self-hosters get no limits.
+  to "unlimited" when no access or billing configuration is present, so self-hosters get no seat, guest or agent
+  limits. The AI budget is separate: it applies only when the server sets `MeetingAgent:Budget` (task 017).
 - **OQ-4**: A higher seat tier with a larger meeting allowance. Not at launch; revisit with usage data.
 - **OQ-5**: Payment vendor, decided when paid plans open. Leaning (2026-11-29): a Danish acquirer, QuickPay or
   OnPay, with or without Alunta on top for subscriptions, so the sub-processor list stays EU
