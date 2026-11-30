@@ -1,7 +1,7 @@
 ---
 title: 'Task 022: Open-source readiness'
 description: >-
-  Make the public repo usable and contributable: AGPL-3.0 LICENSE, a CLA enforced by CLA Assistant Lite,
+  Make the public repo usable and contributable: a LICENSE (FSL-1.1-ALv2 since ADR-024), a CLA enforced by CLA Assistant Lite,
   CONTRIBUTING, code of conduct, security policy, issue templates, and a README with product screenshots taken from a
   scripted demo workspace.
 status: 'In progress'
@@ -15,14 +15,15 @@ purpose: 'Implementation spec for task 022.'
 ## TL;DR
 
 The repo is public but has no LICENSE, so nobody may legally use or contribute to it. This task carries out
-[ADR-007](../docs/adr/ADR-007-licensing.md): the AGPL-3.0 text, a CLA that keeps dual licensing possible, and the files a
-contributor looks for first. The README gets screenshots from a demo workspace that a script can recreate.
+[ADR-024](../docs/adr/ADR-024-licensing-fsl.md) (which replaced ADR-007's AGPL-3.0): the license text, a CLA that
+keeps commercial licensing possible, and the files a contributor looks for first. The README gets screenshots from a demo workspace that a script can recreate.
 
 ## Scope
 
-- **License**: `LICENSE` with the unmodified AGPL-3.0 text. Copyright holder: Pilgaard Development.
-- **CLA**: `CLA.md`, adapted from the Apache Individual CLA, granting Pilgaard Development and its successors a
-  copyright and patent license with the right to relicense. `.github/workflows/cla.yml` runs CLA Assistant Lite: a
+- **License**: `LICENSE` with the unmodified FSL-1.1-ALv2 text (AGPL-3.0 until ADR-024). Copyright holder: Niels
+  Pilgaard Grøndahl, trading as Pilgaard Development.
+- **CLA**: `CLA.md`, adapted from the Apache Individual CLA, granting Pilgaard Development and its successors (only)
+  a copyright and patent license with the right to relicense. `.github/workflows/cla.yml` runs CLA Assistant Lite: a
   contributor signs by commenting on their first PR, and signatures are stored in this repo's `cla-signatures` branch.
   No new vendor: it runs on GitHub Actions ([ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md) exception).
 - **CONTRIBUTING.md**: dev setup (links to the README), the AGENTS.md rules by link, the `/verify` checks, Conventional
@@ -39,7 +40,7 @@ contributor looks for first. The README gets screenshots from a demo workspace t
 
 ## Acceptance criteria
 
-- [ ] GitHub shows the repo's license as AGPL-3.0.
+- [ ] The repo's `LICENSE` is the FSL-1.1-ALv2 text (GitHub may show it as "Other").
 - [ ] A PR from an account that has not signed fails the CLA check; after the signing comment it passes, and the
   signature is committed to `cla-signatures`. The owner and bots are not asked to sign.
 - [ ] The README renders on GitHub in light and dark mode with the right logo and screenshots.

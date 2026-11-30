@@ -14,7 +14,7 @@ while IFS= read -r path; do
     # Read by a build or test despite living with the docs: the CLI's skill, the snapshot schema, the brand marks.
     src/*.md | docs/*.json | docs/design/brand/*) other=true ;;
     # No job reads these.
-    *.md | docs/* | tasks/* | notes/* | prototypes/* | LICENSE | ee/LICENSE | .github/ISSUE_TEMPLATE/*) ;;
+    *.md | docs/* | tasks/* | notes/* | prototypes/* | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
     # The CLI and what it links: the native builds as well as .NET and E2E.
     src/Kupro.Cli/* | src/Kupro.Import/*) cli=true ;;
     # Server code and the Keycloak image: .NET and E2E only. The CLI links neither, and an API change that alters the

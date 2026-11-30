@@ -79,11 +79,11 @@ review questions about it. You are responsible for the code as if you had typed 
 Before your first PR can be merged, you sign the [CLA](CLA.md). The CLA bot comments on your PR with a sentence to post
 as a comment, and that's it: one signature covers all your future contributions.
 
-The CLA lets Pilgaard Development license Kupro under other terms besides the AGPL-3.0, for example for a hosted
-version. You keep the copyright in your work, and your contribution stays available under the AGPL-3.0.
+The CLA lets Pilgaard Development publish your contribution under Kupro's [license](LICENSE) (the Functional Source
+License, which becomes Apache-2.0 after two years) and under commercial terms. You keep the copyright in your work.
 
-Code in `ee/` is not AGPL: it is under the [Kupro Enterprise License](ee/LICENSE). A contribution there stays under
-that license.
+Commits must be authored by someone who has signed. If a coding agent writes code for you, commit it as yourself:
+only the maintainer, Dependabot and GitHub Actions are exempt from the CLA check.
 
 ## Conduct
 

@@ -135,7 +135,7 @@ write('infrastructure/keycloak/themes/kupro/login/resources/img/favicon.ico', fa
 write('site/public/og-image.png', await render(card(en.hero.title, en.meta.ogDetail), 1200, 630));
 write('site/public/og-image-da.png', await render(card(da.hero.title, da.meta.ogDetail), 1200, 630));
 // GitHub → Settings → Social preview (uploaded by hand); speaks to contributors, so the product tagline.
-write('docs/images/social-preview.png', await render(card('Plan the year. Ship the week.', 'Open-source issue tracker and planner your agents can use too.'), 1280, 640));
+write('docs/images/social-preview.png', await render(card('Plan the year. Ship the week.', 'The issue tracker and planner your agents can use too.'), 1280, 640));
 // LinkedIn company page → Edit page → Cover image (uploaded by hand; 1128×191 at 2× so it stays sharp).
 write('docs/images/linkedin-banner.png', await render(banner(en.hero.title, en.meta.ogDetail), 1128, 191, 2));
 

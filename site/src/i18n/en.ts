@@ -151,7 +151,7 @@ export const en = {
     points: [
       'No tracking or advertising cookies, and no cookie banner.',
       'Your issues are never used to train models.',
-      'Open source under AGPL. Read the code, or host it yourself.',
+      'Source available: read the code, or host it yourself. Each version becomes open source after two years.',
     ],
   },
   strip: {
@@ -227,7 +227,7 @@ export const en = {
       { q: 'Can we register working hours?', a: 'Yes. Kupro records each person’s daily working time, as the Working Time Act has asked since 1 July 2024. An owner turns on time registration for the workspace. Everyone then logs time on the issues they worked on, in the app, the CLI or through an agent, and sees their week. Every edit is kept, and owners export a month as CSV.' },
       { q: 'Can we cancel?', a: 'Yes, in the app, any time. The plan runs to the end of the month or year you paid for. We don’t refund part periods.', paid: true },
       { q: 'Non-profits and education?', a: 'The paid plan is free on request, without the meeting agent: every meeting hour costs us about €0.70 in AI fees, and a free plan pays none of it back.', paid: true },
-      { q: 'Can we host it ourselves?', a: 'Yes. Kupro is open source under AGPL. Self-hosted has no seat limit; you bring your own servers and AI keys.' },
+      { q: 'Can we host it ourselves?', a: 'Yes. The license lets you run Kupro for your own team or company, free, with no seat limit. You bring your own servers and AI keys.' },
     ],
   },
   news: {
