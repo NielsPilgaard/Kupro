@@ -548,6 +548,7 @@
       "fullAuto": "Klare ændringer sker med det samme og kan fortrydes. Nye opgaver, uklare match og annulleringer venter stadig på dig."
     },
     "allowFullAuto": "Tillad fuld auto i dette arbejdsområde ({{ops}})",
+    "modelUntested": "Forslagene kommer fra {{model}}, som Kupro ikke har testet. Tallene herunder gælder kun den model.",
     "noHistory": "Ingen beslutninger endnu. Godkend forslag i foreslå-tilstand for at se, hvordan agenten klarer sig.",
     "stat": "Du godkendte {{approved}} af {{decided}} ændringer af {{op}} uændret",
     "op": {
@@ -1049,11 +1050,14 @@
       "parentLoops_one": "{{count}} opgave er i en forældreløkke og bliver en opgave på øverste niveau.",
       "parentLoops_other": "{{count}} opgaver er i en forældreløkke og bliver opgaver på øverste niveau.",
       "skippedByScope_one": "{{count}} opgave er udeladt af afgrænsningen.",
-      "skippedByScope_other": "{{count}} opgaver er udeladt af afgrænsningen."
+      "skippedByScope_other": "{{count}} opgaver er udeladt af afgrænsningen.",
+      "longDays_one": "På {{count}} dag har nogen registreret mere end 24 timer. Kupro beholder tiden, som kilden har den.",
+      "longDays_other": "På {{count}} dage har nogen registreret mere end 24 timer. Kupro beholder tiden, som kilden har den."
     },
     "noWarnings": "Intet at se på: alle opgaver har en plads.",
     "examples": "fx {{list}}",
     "alsoCopied": "Kopieres også: {{comments}} kommentarer, {{changes}} historikposter, {{sprints}} sprints, {{labels}} labels.",
+    "worklogs": "{{entries}} worklogs bliver til tidsregistreringer; {{summed}} lægges sammen i opgavens detaljer, fordi de er fra en, der er sprunget over, eller tidsregistrering er slået fra.",
     "foldBottom": "Behold toppen",
     "foldBottomTrade": "Øverste niveau bliver på leveranceplanen. Det nederste niveaus gruppering bliver et relates-link.",
     "foldTop": "Fold toppen",
@@ -1091,7 +1095,8 @@
       "sprints": "Nye sprints",
       "effort": "Estimat",
       "comments": "Kommentarer",
-      "attachments": "Vedhæftninger"
+      "attachments": "Vedhæftninger",
+      "timeEntries": "Tidsregistreringer"
     }
   },
   "importRun": {
@@ -1127,7 +1132,8 @@
       "invited": "Inviteret",
       "notInvited": "Ikke inviteret",
       "conflicts": "Åbne konflikter",
-      "deletedInSource": "Slettet i kilden"
+      "deletedInSource": "Slettet i kilden",
+      "timeEntries": "Tidsregistreringer"
     },
     "failedTitle": "Importen fejlede",
     "failedLede": "Alt til og med sidste færdige batch er gemt. Ret årsagen, og prøv igen; kørslen fortsætter uden dubletter.",
@@ -1183,7 +1189,8 @@
       "kind": "Slags",
       "created": "Oprettet",
       "updated": "Opdateret",
-      "conflicts": "Konflikter"
+      "conflicts": "Konflikter",
+      "timeEntries": "Tidsregistreringer"
     },
     "kind": {
       "dryRun": "Prøvekørsel",
@@ -1368,6 +1375,7 @@
       "cellLabel": "{{key}}, {{day}}",
       "severalHint": "Flere registreringer på denne dag: ret dem i panelet nedenfor.",
       "selectHint": "Vælg en celle for at se dens registreringer og noter.",
+      "allWork": "Møder og administration tæller også med: giv dem deres egen opgave.",
       "noTime": "ingen tid",
       "noNote": "Ingen note",
       "notePlaceholder": "Hvad tiden gik til",
@@ -1386,7 +1394,7 @@
       "hint": "hver persons tid pr. dag.",
       "person": "Person",
       "left": "(stoppet)",
-      "note": "Kun ejere ser denne side. Ejere kan læse og eksportere, men ikke rette andres tid. Personer, der er stoppet, bliver her i 5 år.",
+      "note": "Kun ejere ser denne side. Ejere kan læse og eksportere, men ikke rette andres tid. Personer, der er stoppet, bliver her i 6 år.",
       "ownersOnly": "Kun arbejdsområdets ejere ser alles tid."
     },
     "export": {
@@ -1425,7 +1433,8 @@
       "intro": "Medlemmer registrerer den tid, de bruger på opgaver. Danske arbejdsgivere skal registrere arbejdstid; her gør jeres team det. Slået fra som standard.",
       "private": "Hver person ser kun sin egen tid. Ejere ser alles og eksporterer den.",
       "locked": "Tid på en færdig eller annulleret opgave er låst, til opgaven genåbnes.",
-      "kept": "Registreringerne gemmes i 5 år, også når en person stopper, og også hvis I slår funktionen fra.",
+      "kept": "Registreringerne gemmes i 6 år, også når en person stopper, og også hvis I slår funktionen fra.",
+      "allWork": "Registrér al arbejdstid, også møder og administration. Opret en opgave til dem, så hver dags total passer.",
       "turnedOn": "Tidsregistrering er slået til for {{name}}.",
       "turnedOff": "Tidsregistrering er slået fra. Registreringerne gemmes."
     },

@@ -16,6 +16,12 @@ internal sealed record JiraMyself
     public string? TimeZone { get; init; }
 }
 
+/// <summary>The site's global settings (<c>/configuration</c>, readable by anyone): whether time tracking is on.</summary>
+internal sealed record JiraConfiguration
+{
+    public bool TimeTrackingEnabled { get; init; } = true;
+}
+
 internal sealed record JiraServerInfo
 {
     public string? BaseUrl { get; init; }
@@ -208,6 +214,28 @@ internal sealed record JiraComment
     public string? Updated { get; init; }
 }
 
+internal sealed record JiraWorklogPage
+{
+    public IReadOnlyList<JiraWorklog> Worklogs { get; set; } = [];
+    public int StartAt { get; init; }
+    public int Total { get; init; }
+}
+
+internal sealed record JiraWorklog
+{
+    public required string Id { get; init; }
+    public JsonElement Author { get; init; }
+
+    /// <summary>ADF (an object) on v3, plain text on v2.</summary>
+    public JsonElement Comment { get; init; }
+
+    /// <summary>When the work started, in the offset Jira recorded.</summary>
+    public string? Started { get; init; }
+
+    public long TimeSpentSeconds { get; init; }
+    public string? Created { get; init; }
+}
+
 internal sealed record JiraSprint
 {
     public long Id { get; init; }
@@ -230,6 +258,7 @@ internal sealed record JiraIssueRef
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(JiraServerInfo))]
 [JsonSerializable(typeof(JiraMyself))]
+[JsonSerializable(typeof(JiraConfiguration))]
 [JsonSerializable(typeof(JiraProjectPage))]
 [JsonSerializable(typeof(List<JiraProject>))]
 [JsonSerializable(typeof(List<JiraIssueType>))]
@@ -244,6 +273,7 @@ internal sealed record JiraIssueRef
 [JsonSerializable(typeof(JiraChangelogPage))]
 [JsonSerializable(typeof(JiraCommentPage))]
 [JsonSerializable(typeof(JiraComment))]
+[JsonSerializable(typeof(JiraWorklogPage))]
 [JsonSerializable(typeof(JiraSprint))]
 [JsonSerializable(typeof(JiraIssueRef))]
 internal sealed partial class JiraJson : JsonSerializerContext;

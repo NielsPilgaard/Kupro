@@ -43,6 +43,9 @@ internal sealed partial class FakeJira : HttpMessageHandler
     public Dictionary<string, byte[]> Files { get; } = [];
     public List<string> Resolutions { get; } = ["Done", "Won't Do", "Duplicate", "Cannot Reproduce"];
 
+    /// <summary>Off: searches leave out the worklog field and the worklog endpoint answers 400, as Jira does.</summary>
+    public bool TimeTracking { get; set; } = true;
+
     /// <summary>How many changelog entries and comments a search embeds before the client must page.</summary>
     public int Embedded { get; set; } = 2;
 
@@ -142,6 +145,11 @@ internal sealed partial class FakeJira : HttpMessageHandler
             return Json(new JsonObject { ["baseUrl"] = SiteUrl, ["version"] = Cloud ? "1001.0.0" : "9.12.4", ["deploymentType"] = Cloud ? "Cloud" : "Server" });
         }
 
+        if (path == $"{api}configuration")
+        {
+            return Json(new JsonObject { ["timeTrackingEnabled"] = TimeTracking });
+        }
+
         if (path == $"{api}myself")
         {
             return Json(new JsonObject { ["accountId"] = "me", ["timeZone"] = Zone.Id });
@@ -195,7 +203,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
             var start = int.TryParse(query["nextPageToken"], CultureInfo.InvariantCulture, out var token) ? token : 0;
             var size = Int(query["maxResults"], 50);
             var page = found.Skip(start).Take(size).ToList();
-            var body = new JsonObject { ["issues"] = Array(page.Select(i => i.Json(Embedded, query["expand"] == "changelog"))), ["isLast"] = start + size >= found.Count };
+            var body = new JsonObject { ["issues"] = Array(page.Select(i => i.Json(Embedded, query["expand"] == "changelog", TimeTracking))), ["isLast"] = start + size >= found.Count };
             if (start + size < found.Count)
             {
                 body["nextPageToken"] = (start + size).ToString(CultureInfo.InvariantCulture);
@@ -215,7 +223,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
                 ["startAt"] = start,
                 ["maxResults"] = size,
                 ["total"] = found.Count,
-                ["issues"] = Array(page.Select(i => i.Json(Embedded, query["expand"] == "changelog"))),
+                ["issues"] = Array(page.Select(i => i.Json(Embedded, query["expand"] == "changelog", TimeTracking))),
             });
         }
 
@@ -233,7 +241,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
             switch (issuePath.Groups["what"].Value)
             {
                 case "":
-                    return Json(issue.Json(int.MaxValue, query["expand"] == "changelog"));
+                    return Json(issue.Json(int.MaxValue, query["expand"] == "changelog", TimeTracking));
                 case "/changelog" when Cloud:
                     var histories = issue.Histories.Skip(start).Take(size).ToList();
                     return Json(new JsonObject
@@ -253,6 +261,16 @@ internal sealed partial class FakeJira : HttpMessageHandler
                         ["maxResults"] = size,
                         ["total"] = issue.Comments.Count,
                         ["comments"] = Array(issue.Comments.Skip(start).Take(size)),
+                    });
+                case "/worklog" when !TimeTracking:
+                    return new HttpResponseMessage(HttpStatusCode.BadRequest);
+                case "/worklog":
+                    return Json(new JsonObject
+                    {
+                        ["startAt"] = start,
+                        ["maxResults"] = size,
+                        ["total"] = issue.Worklogs.Count,
+                        ["worklogs"] = Array(issue.Worklogs.Skip(start).Take(size)),
                     });
             }
         }
@@ -307,7 +325,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
     [GeneratedRegex(@"^rest/api/(?<api>\d)/project/(?<id>\d+)/(?<what>statuses|versions)$")]
     private static partial Regex ProjectPath();
 
-    [GeneratedRegex(@"^rest/api/(?<api>\d)/issue/(?<id>[^/]+)(?<what>/changelog|/comment|/remotelink|)$")]
+    [GeneratedRegex(@"^rest/api/(?<api>\d)/issue/(?<id>[^/]+)(?<what>/changelog|/comment|/worklog|/remotelink|)$")]
     private static partial Regex IssuePath();
 
     [GeneratedRegex(@"^rest/agile/1\.0/sprint/(\d+)$")]
@@ -326,6 +344,7 @@ internal sealed class FakeJiraIssue(FakeJira jira, string id, string key, string
     public JsonObject Fields { get; } = [];
     public List<JsonObject> Histories { get; } = [];
     public List<JsonObject> Comments { get; } = [];
+    public List<JsonObject> Worklogs { get; } = [];
     public List<JsonObject> RemoteLinks { get; } = [];
 
     /// <summary>A Confluence page or web link, in the <c>remotelink</c> shape.</summary>
@@ -417,8 +436,15 @@ internal sealed class FakeJiraIssue(FakeJira jira, string id, string key, string
         return this;
     }
 
+    /// <summary>Time logged; <paramref name="started"/> is as Jira sends it, with the offset it recorded.</summary>
+    public FakeJiraIssue Worklog(string worklogId, JsonObject author, string started, long seconds, JsonNode? comment = null)
+    {
+        Worklogs.Add(new JsonObject { ["id"] = worklogId, ["author"] = author, ["started"] = started, ["timeSpentSeconds"] = seconds, ["comment"] = comment, ["created"] = started });
+        return this;
+    }
+
     /// <summary>The issue as a search or issue GET returns it; the changelog and comments cut at <paramref name="embedded"/>.</summary>
-    public JsonObject Json(int embedded, bool changelog)
+    public JsonObject Json(int embedded, bool changelog, bool worklog = true)
     {
         var fields = (JsonObject)Fields.DeepClone();
         fields["updated"] = FakeJira.Time(Updated);
@@ -429,6 +455,16 @@ internal sealed class FakeJiraIssue(FakeJira jira, string id, string key, string
             ["total"] = Comments.Count,
             ["comments"] = new JsonArray([.. Comments.Take(embedded).Select(c => c.DeepClone())]),
         };
+        if (worklog)
+        {
+            fields["worklog"] = new JsonObject
+            {
+                ["startAt"] = 0,
+                ["maxResults"] = embedded,
+                ["total"] = Worklogs.Count,
+                ["worklogs"] = new JsonArray([.. Worklogs.Take(embedded).Select(w => w.DeepClone())]),
+            };
+        }
         var issue = new JsonObject { ["id"] = Id, ["key"] = Key, ["fields"] = fields };
         if (changelog)
         {

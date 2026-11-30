@@ -11,7 +11,7 @@ description: >-
   minutes, an issue and an optional note, and a day's working time is the sum of its entries. That records what the
   working day went on, which is what Danish employers must show, and keeps Jira and YouTrack worklogs on import. It is
   off by default per workspace. A member sees their own time, Owners see and export everyone's. Entries lock when the
-  issue is resolved, every change is kept, and entries are kept for 5 years.
+  issue is resolved, every change is kept, and entries are kept for 6 years.
 ---
 
 # ADR-021: Time Registration
@@ -21,7 +21,7 @@ description: >-
 - **Model**: a time entry = member, date, minutes, issue, optional note. Every entry is on a work item (an epic,
   feature or task, bugs included). A day's working time is the sum of its entries.
 - **Access**: off by default per workspace. A member sees and edits only their own; Owners see and export everyone's.
-- **Records**: entries on a Done or Canceled issue are locked; every change kept (who, when, old and new); kept 5
+- **Records**: entries on a Done or Canceled issue are locked; every change kept (who, when, old and new); kept 6
   years, also after the member leaves.
 - **Parity**: REST and CLI do everything; MCP gets a `time` tool in place of a merged `relations` tool; export is not on
   MCP.
@@ -29,18 +29,24 @@ description: >-
 ## Status
 
 **Accepted** — 2026-11-23. OQ-1 to OQ-5 resolved by the owner (see Resolved questions). The legal reading in Context
-is checked before the site or the app claims compliance (a manual step), and the ADR records what that check changes.
+was checked against the bill and employer guidance and accepted by the owner on 2026-11-29; IMP-006 records what it
+changed.
 
 ## Context
 
-Danish employers must record their employees' working time: since 1 July 2024 the Working Time Act (lov om
-tilrettelæggelse af arbejdstiden) requires a system that records each employee's daily working time. The law follows
-the EU Court of Justice's judgment C-55/18 (CCOO). As we read it:
+Danish employers must record their employees' working time: since 1 July 2024 § 4 b of the Working Time Act (lov
+om gennemførelse af dele af arbejdstidsdirektivet, amended by bill L 68, 2023-24) requires a system that records each
+employee's daily working time. The law follows the EU Court of Justice's judgment C-55/18 (CCOO). As checked:
 
-- It covers all employees. Employees who largely set their own hours ("selvtilrettelæggende") can be exempt, and
-  collective agreements can set their own rules.
-- The system must be objective, reliable and accessible, the employee must be able to see their own records, and the
-  records are kept for 5 years.
+- It covers employees, private and public. The self-organising exemption (§ 1, stk. 6) is narrow: hours that can't be
+  measured or set in advance, or set by the person themselves with independent decisions or management duties. The
+  employment contract must say so, and the person must also be exempt from the rest-time rules. Collective
+  agreements that secure the directive's rights replace §§ 3, 4 and 5-7 (§ 1, stk. 2), not the registration duty
+  in § 4 b.
+- The system must be objective, reliable and accessible and measure each employee's daily working time; the method is
+  free and start and end times aren't required. The employee must be able to see their own records (stk. 2).
+- Records are kept for 5 years after the end of the reference period for average weekly hours (stk. 3): 4 months by
+  law, up to 12 under a collective agreement.
 
 The owner's requirement is that time is recorded **on the work items it was spent on**, so the records show what the
 working time went on, not only how long the day was. The day's length follows as the sum.
@@ -111,13 +117,16 @@ Owner sees this history per member, and a member sees the history of their own e
 
 ### Retention and privacy
 
-- While the workspace exists, entries and their history are kept for 5 years after the day they record, also after
+- While the workspace exists, entries and their history are kept for 6 years after the day they record (the law's 5
+  years after a reference period of up to 12 months, wherever that period starts), also after
   the member is deactivated, and are still exported. A nightly job deletes them after that, by the recorded day, not by when the row changed.
-- The legal basis is the employer's legal obligation, so an erasure request doesn't delete entries inside the 5 years.
-  The privacy policy and the DPA say so (a manual step).
+- The legal basis is the employer's legal obligation for as long as § 4 b requires the entry: 5 years after its
+  reference period ends. Kupro doesn't know a workspace's reference periods, so the rest of the 6 years is Kupro's own
+  rule, one length that covers every period; inside it an erasure request doesn't delete entries. The privacy policy
+  and the DPA say which part is the law (a manual step).
 - Deleting an issue is not possible in Kupro, so an entry never loses its issue. If issue deletion is added, an issue
   with time entries can't be deleted.
-- The 5 years bind Kupro only while the workspace exists. The retention duty is the employer's, and the export is
+- The 6 years bind Kupro only while the workspace exists. The retention duty is the employer's, and the export is
   their copy: when a workspace is deleted, its entries and their history go with it, as the DPA says for the end of
   processing. This covers the unpaid trial deletion in [ADR-013](ADR-013-seats-billing.md): the read-only and
   deletion emails tell an Owner to export time entries first, and the export page says why.
@@ -191,7 +200,8 @@ has only a completed-work total per item, which stays in the details block.
 - **NEG-002**: Scope grows in v1: a new table pair, a timesheet screen, a setting, an export, and an MCP tool merge.
 - **NEG-003**: Overhead time needs a work item to log on, such as a "Meetings" task, and members log every day.
 - **NEG-004**: Merging `relate_issues` and `unrelate_issues` changes the MCP surface for existing agent setups.
-- **NEG-005**: Compliance rests on our reading of the law until the legal check is done.
+- **NEG-005**: The reading is checked against the bill and employer guidance, not a lawyer's opinion, so the site says
+  Kupro records daily working time as the act asks and never that it makes an employer compliant.
 
 ## Alternatives Considered
 
@@ -242,6 +252,10 @@ has only a completed-work total per item, which stays in the details block.
   close-and-log save is one request (log time with a target state), so the service applies both in one transaction.
 - **IMP-004**: A test holds the latency budget for a week's timesheet with a year of entries for 50 members.
 - **IMP-005**: Danish term "tidsregistrering", to add to the [branding.md](../branding.md) glossary.
+- **IMP-006**: The legal check (2026-11-29) changed: retention from 5 to 6 years after the recorded day, as the law's 5
+  years run from the end of the reference period; the act's name and paragraph; and a hint in the setting and on My
+  time to log meetings and admin on an issue, so each day's total is complete (NEG-003). The privacy policy and the
+  DPA state the 6 years.
 
 ## Related Decisions
 
@@ -256,5 +270,6 @@ has only a completed-work total per item, which stays in the details block.
 ## References
 
 - **REF-001**: [Task 034](../../tasks/034-time-registration.md)
-- **REF-002**: Lov om tilrettelæggelse af arbejdstiden, the registration duty in force since 1 July 2024
+- **REF-002**: Lov om gennemførelse af dele af arbejdstidsdirektivet § 4 b, added by [bill L 68 (2023-24)](https://retsinformation.dk/eli/ft/202312L00068/dan/pdf),
+  in force since 1 July 2024
 - **REF-003**: EU Court of Justice, judgment C-55/18 (CCOO), 14 May 2019
