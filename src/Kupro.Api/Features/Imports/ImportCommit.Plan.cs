@@ -1,4 +1,5 @@
 using Kupro.Api.Features.Plan;
+using Kupro.Api.Features.Time;
 using Kupro.Import.Snapshot;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,12 @@ public sealed partial class ImportCommit
     {
         Start(import, snapshot, mapping);
         await LoadKnownAsync(ct);
+        // As the commit sets it, so an item whose hours become entries doesn't compare as changed.
+        var timeRegistration = await TimeRegistrationAsync(ct);
+        if (timeRegistration)
+        {
+            _description.HeldMinutes = await HeldMinutesAsync(snapshot, ct);
+        }
 
         var read = await SourceRead.ReadAsync(snapshot, _source, Tree, counting: true, ct);
         var fit = read.Fit;
@@ -34,6 +41,7 @@ public sealed partial class ImportCommit
         var notes = await CompareAllAsync(snapshot, fit, checklists, references, ct);
         var tops = await TopTitlesAsync(snapshot, fit, ct);
         var (labelsToCreate, effort) = await LabelsAndEffortAsync(snapshot, read, tops, ct);
+        var worklogs = await WorklogPlanAsync(snapshot, fit, timeRegistration, ct);
         var counted = await ImportPlanner.PlanAsync(snapshot, read, new ImportedHistory((kind, ids) => DoneAsync(kind, ids, ct), await ChangeMarksAsync(ct)), keysTaken, ct);
 
         return counted with
@@ -47,7 +55,56 @@ public sealed partial class ImportCommit
             SprintsToCreate = sprintsToCreate,
             MilestonesToCreate = milestones,
             EffortByProject = effort,
+            Worklogs = worklogs.Entries,
+            WorklogsSummed = worklogs.Summed,
+            LongDays = worklogs.LongDays,
         };
+    }
+
+    /// <summary>The worklogs a commit would write as entries, the ones that stay summed, and the days over 24 hours.</summary>
+    private async Task<(int Entries, int Summed, PlanCount LongDays)> WorklogPlanAsync(SnapshotReader snapshot, FitResult fit, bool on, CancellationToken ct)
+    {
+        var holds = Holds();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var held = new List<(string Id, string Author, DateOnly Date, int Minutes)>();
+        var summed = 0;
+        await foreach (var worklog in snapshot.ReadWorklogsAsync(ct))
+        {
+            if (!seen.Add(worklog.Id) || fit.HolderOf(worklog.Item) is null)
+            {
+                continue;
+            }
+
+            if (on && holds(worklog))
+            {
+                held.Add((worklog.Id, worklog.Author!, worklog.Date, worklog.Minutes));
+            }
+            else
+            {
+                summed++;
+            }
+        }
+
+        var written = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var chunk in held.Chunk(BatchSize))
+        {
+            written.UnionWith(await DoneAsync(ImportedKinds.Worklog, chunk.Select(w => w.Id), ct));
+        }
+
+        var todo = held.Where(w => !written.Contains(w.Id)).ToList();
+        // By whose day it becomes: people mapped to one member share theirs; anyone else is their own.
+        string Destination(string author) =>
+            _mapping.People.TryGetValue(author, out var target) && target is { Action: PersonAction.Member, MemberId: { } member } ? member.ToString() : author;
+        var longDays = todo.GroupBy(w => (Who: Destination(w.Author), w.Date))
+            .Where(g => g.Sum(w => w.Minutes) > TimeLimits.MinutesPerDay)
+            .OrderBy(g => g.Key.Date).ThenBy(g => g.Key.Who, StringComparer.Ordinal)
+            .Select(g =>
+            {
+                var authors = g.Select(w => w.Author).Distinct().Order(StringComparer.Ordinal).ToList();
+                return new PlanSample(authors[0], null, $"{string.Join(" + ", authors.Select(PersonName))}, {g.Key.Date:yyyy-MM-dd}");
+            })
+            .ToList();
+        return (todo.Count, summed, new PlanCount(longDays.Count, [.. longDays.Take(MaxReportSamples)]));
     }
 
     /// <summary>The commit's own checks on projects, numbers and milestones, without writing.</summary>

@@ -107,12 +107,17 @@ the backup console's, on `127.0.0.1`, reached over SSH. Still allow only 22, 80 
 ## GitHub configuration
 
 The workflows are `ci.yml` (build, test, publish images), `staging.yml` (E2E on the published images, then deploy) and
-`cd.yml` (deploy one image tag; run it by hand to roll back).
+`cd.yml` (deploy one image tag; run it by hand to roll back). A ruleset on `main` requires **CI result** on a branch that is up to date with
+main, and auto-merge (squash) merges it (ADR-023 §1). The merge queue needs an organization-owned repository; CI and
+`e2e.yml` already run on `merge_group` for when the repo moves to one. CI runs only the jobs a change
+needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and a push to main runs every CI job except E2E, which
+`staging.yml` runs on the published images.
 
 | Where | Name | Value | Notes |
 |---|---|---|---|
 | Repository variable | `KEYCLOAK_PUBLIC_URL` | `https://auth.<domain>` | Baked into the web image. CI publishes no web image while it is unset. |
 | Repository variable | `APP_URL` | `https://app.<domain>` | Turns deploys on. CD checks `$APP_URL/api/v1/status` after each deploy. Also the site's sign-in links. |
+| Repository variable | `LAST_GOOD_TAG` | `sha-<commit>` | The last release that passed every CD step ([ADR-023](../adr/ADR-023-safe-delivery.md)). E2E's N-1 job runs that release on each PR's schema and is skipped while it is unset. CD sets it once part D of task 039 is built; until then, set it by hand to the tag running in production. |
 | Repository variable | `SITE_URL` | `https://<domain>` | Canonical links baked into the site image. CI publishes no site image while it is unset, and CD needs one. |
 | Environment `production`, secret | `DOKPLOY_URL` | `https://<dokploy host>` | No trailing slash. |
 | Environment `production`, secret | `DOKPLOY_API_KEY` | Dokploy → Settings → Profile → API keys | |
