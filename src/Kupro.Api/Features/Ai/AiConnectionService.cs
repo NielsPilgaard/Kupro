@@ -402,7 +402,7 @@ public sealed partial class AiConnectionService(
     private static EmailMessage RejectedMessage(string to, string locale, string workspaceName, string connection, string error) =>
         locale.StartsWith("da", StringComparison.OrdinalIgnoreCase)
             ? new EmailMessage(to, $"{connection} afviste nøglen i {workspaceName}",
-                string.Create(CultureInfo.GetCultureInfo("da-DK"), $"{connection} afviste arbejdsområdets nøgle ({error}). Mikrofonen er slået fra, og tekst bliver til forslag med en enklere søgning på nøgleord. Kupro skifter ikke til sin egen nøgle. Udskift nøglen under Indstillinger → AI, eller fjern forbindelsen for at gå tilbage til de inkluderede timer."))
+                string.Create(CultureInfo.GetCultureInfo("da-DK"), $"{connection} afviste arbejdsområdets nøgle ({error}). Mikrofonen er slået fra, og skrevet tekst tolkes kun ud fra nøgleord. Kupro skifter ikke til sin egen nøgle. Udskift nøglen under Indstillinger → AI, eller fjern forbindelsen for at gå tilbage til de inkluderede timer."))
             : new EmailMessage(to, $"{connection} rejected the key in {workspaceName}",
                 $"{connection} rejected the workspace's key ({error}). The microphone is off, and typed text turns into proposals with a simpler keyword matcher. Kupro doesn't switch to its own key. Replace the key in Settings → AI, or remove the connection to go back to the included hours.");
 

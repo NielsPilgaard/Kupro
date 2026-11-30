@@ -310,9 +310,9 @@ public sealed partial class MeetingBudget(
         return (danish, full) switch
         {
             (true, true) => new EmailMessage(to, $"Mødetimerne i {workspaceName} er brugt op",
-                $"Alle {included} mødetimer er brugt denne måned. Mikrofonen er slået fra til {on}. Tekst sendt via API, CLI eller MCP bliver stadig til forslag med en enklere søgning på nøgleord."),
+                $"Alle {included} mødetimer er brugt denne måned. Mikrofonen er slået fra indtil {on}. Tekst, der sendes via API, CLI eller MCP, bliver stadig til forslag, men med en enklere søgning på nøgleord."),
             (true, false) => new EmailMessage(to, $"80 % af mødetimerne i {workspaceName} er brugt",
-                $"Der er brugt 80 % af de {included} mødetimer denne måned. Når de er brugt op, stopper mikrofonen til {on}."),
+                $"I har brugt 80 % af de {included} mødetimer i denne måned. Når de er brugt op, er mikrofonen slået fra indtil {on}."),
             (false, true) => new EmailMessage(to, $"The meeting hours in {workspaceName} are used up",
                 $"All {included} meeting hours are used this month. The microphone is off until {on}. Text sent through the API, CLI or MCP still turns into proposals with a simpler keyword matcher."),
             (false, false) => new EmailMessage(to, $"80% of the meeting hours in {workspaceName} are used",
