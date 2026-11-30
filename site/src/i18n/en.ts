@@ -9,6 +9,7 @@ export const en = {
       'Every task, bug and plan in one place, for developers and sales alike. Just talk in your meetings and Kupro suggests the changes. Hosted in the EU.',
     pricingTitle: 'Pricing · Kupro',
     pricingDescription: '€9 per person a month or €90 a year. 30-day free trial with the meeting agent included. No card needed.',
+    pricingDescriptionLaunch: 'A 30-day free trial with the meeting agent included. No card needed. Want to keep going after it? Get in touch.',
     newsTitle: 'News · Kupro',
     newsDescription: 'What changed in Kupro, week by week.',
     switchJiraTitle: 'Switch from Jira · Kupro',
@@ -145,7 +146,7 @@ export const en = {
     vendors: [
       { who: 'OVHcloud', what: 'Servers, database, file storage', where: 'France' },
       { who: 'Scaleway', what: 'Email, meeting transcription', where: 'France' },
-      { who: 'Alunta', what: 'Subscriptions and invoices', where: 'Denmark' },
+      { who: 'Alunta', what: 'Subscriptions and invoices', where: 'Denmark', paid: true },
     ],
     points: [
       'No tracking or advertising cookies, and no cookie banner.',
@@ -155,8 +156,12 @@ export const en = {
   },
   strip: {
     title: '€9 per person a month',
-    body: 'Or €90 a year, two months free. Agents and guests don’t need a seat. 30-day free trial, meeting agent included.',
+    body: 'Or €90 a year, two months free. Each seat includes an agent, and guests are free. 30-day free trial, meeting agent included.',
     cta: 'See pricing',
+    launch: {
+      title: 'Free for 30 days',
+      body: 'Every feature, meeting agent included, no card. Want to keep going after the trial? Get in touch.',
+    },
   },
   closing: {
     title: 'Try it in your next standup',
@@ -199,18 +204,29 @@ export const en = {
         points: ['A yearly invoice, purchase orders, your terms', 'A price for your number of seats', 'Tell us what you need'],
         cta: 'Get in touch',
       },
+      /** Shown instead of Monthly, Yearly and Custom while prices aren't public. */
+      access: {
+        name: 'After the trial',
+        price: 'Let’s talk',
+        unit: 'for teams that want to keep going',
+        points: ['Tell us about your team', 'We set up your access', 'Everything stays where it is'],
+        cta: 'Get in touch',
+      },
     },
+    subLaunch: 'Try everything free for 30 days. Want to keep going after it? Write to us.',
+    trialEndLaunch: 'Read-only after 30 days, unless we agree otherwise',
     contact: 'contact@kupro.app',
     faqTitle: 'Questions',
+    /** `paid`: only shown when prices are public. `launch`: the answer while they aren't. */
     faq: [
       { q: 'What counts as a seat?', a: 'Every active Owner or Member of a workspace. Invited people don’t take a seat until they accept, and deactivated people don’t take one at all.' },
-      { q: 'What about people who stop using it?', a: 'They still take a seat until you deactivate them. Kupro marks members who haven’t used it for 30 days, and before a yearly renewal it emails owners the list, so you can tidy up first.' },
-      { q: 'Do agents and guests need a seat?', a: 'No. Agents get their own name and token and don’t take a seat. Guests can read, comment and attach files, free for up to 5 per seat.' },
-      { q: 'What happens when the trial ends?', a: 'The workspace turns read-only until you subscribe. You can still export everything. If you don’t subscribe, it is deleted 30 days later, and we email you before each step.' },
+      { q: 'What about people who stop using it?', a: 'They still take a seat until you deactivate them. Kupro marks members who haven’t used it for 30 days, and before a yearly renewal it emails owners the list, so you can tidy up first.', paid: true },
+      { q: 'Do agents and guests cost extra?', a: 'No. Each seat includes one agent, with its own name and token. Guests can read, comment and attach files, free for up to 5 per seat.' },
+      { q: 'What happens when the trial ends?', a: 'The workspace turns read-only until you subscribe. You can still export everything. If you don’t subscribe, it is deleted 30 days later, and we email you before each step.', launch: 'The workspace turns read-only, and you can still export everything. Want to keep going? Write to us before it ends. If nothing is agreed, it is deleted 30 days later, and we email you before each step.' },
       { q: 'What if we use up the meeting hours?', a: 'The microphone stops until next month. Text sent through the API, CLI or MCP still turns into proposals with a simpler keyword matcher.' },
       { q: 'Can we register working hours?', a: 'Yes. Kupro records each person’s daily working time, as the Working Time Act has asked since 1 July 2024. An owner turns on time registration for the workspace. Everyone then logs time on the issues they worked on, in the app, the CLI or through an agent, and sees their week. Every edit is kept, and owners export a month as CSV.' },
-      { q: 'Can we cancel?', a: 'Yes, in the app, any time. The plan runs to the end of the month or year you paid for. We don’t refund part periods.' },
-      { q: 'Non-profits and education?', a: 'The paid plan is free on request, without the meeting agent: every meeting hour costs us about €0.70 in AI fees, and a free plan pays none of it back.' },
+      { q: 'Can we cancel?', a: 'Yes, in the app, any time. The plan runs to the end of the month or year you paid for. We don’t refund part periods.', paid: true },
+      { q: 'Non-profits and education?', a: 'The paid plan is free on request, without the meeting agent: every meeting hour costs us about €0.70 in AI fees, and a free plan pays none of it back.', paid: true },
       { q: 'Can we host it ourselves?', a: 'Yes. Kupro is open source under AGPL. Self-hosted has no seat limit; you bring your own servers and AI keys.' },
     ],
   },
