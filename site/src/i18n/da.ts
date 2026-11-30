@@ -151,7 +151,7 @@ export const da: Copy = {
     points: [
       'Ingen sporings- eller reklamecookies og intet cookiebanner.',
       'Jeres opgaver bruges aldrig til at træne modeller.',
-      'Open source under AGPL. Læs koden, eller host den selv.',
+      'Koden er offentlig: læs den, eller host den selv. Hver version bliver open source efter to år.',
     ],
   },
   strip: {
@@ -225,7 +225,7 @@ export const da: Copy = {
       { q: 'Kan vi registrere arbejdstid?', a: 'Ja. Kupro registrerer hver persons daglige arbejdstid, som arbejdstidsloven har krævet siden 1. juli 2024. En ejer slår tidsregistrering til for arbejdsområdet. Så registrerer alle tid på de opgaver, de har arbejdet på, i appen, i CLI’en eller gennem en agent, og ser deres uge. Alle rettelser gemmes, og ejere kan eksportere en måned som CSV.' },
       { q: 'Kan vi opsige?', a: 'Ja, i appen, når som helst. Planen løber til slutningen af den måned eller det år, I har betalt for. Vi refunderer ikke dele af en periode.', paid: true },
       { q: 'Foreninger og uddannelse?', a: 'Den betalte plan er gratis efter aftale, men uden mødeagenten: hver mødetime koster os omkring 5 kr. i AI-gebyrer, og en gratis plan betaler intet af det tilbage.', paid: true },
-      { q: 'Kan vi selv hoste det?', a: 'Ja. Kupro er open source under AGPL. Selvhostet er der ingen grænse for pladser, men I står selv for servere og AI-nøgler.' },
+      { q: 'Kan vi selv hoste det?', a: 'Ja. Licensen lader jer køre Kupro gratis til jeres eget team eller firma, uden grænse for pladser. I står selv for servere og AI-nøgler.' },
     ],
   },
   news: {

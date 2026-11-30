@@ -18,17 +18,21 @@ that You intentionally submit to Pilgaard Development for inclusion in Kupro. "S
 verbal or written communication sent to Pilgaard Development or its representatives, including pull requests, issues,
 comments and email, but excluding communication that You conspicuously mark in writing as "Not a Contribution".
 
-"**Pilgaard Development**" means Pilgaard Development, CVR 41249269, and any successor or assignee of its rights in
-Kupro, including a company it is transferred to.
+"**Pilgaard Development**" means Niels Pilgaard Grøndahl, trading as Pilgaard Development, CVR 41249269, and any
+successor or assignee of his rights in Kupro, including a company they are transferred to.
+
+"**Kupro**" means the software in the Kupro repository that Pilgaard Development publishes, and related projects it
+maintains.
 
 ## 2. Grant of copyright license
 
-You grant Pilgaard Development, and recipients of software it distributes, a perpetual, worldwide, non-exclusive,
-no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display,
-publicly perform, sublicense, and distribute Your Contributions and such derivative works.
+You grant Pilgaard Development a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright
+license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and distribute Your
+Contributions and such derivative works.
 
-This includes the right to license Your Contributions under terms other than the AGPL-3.0, including proprietary
-licenses, and to offer them as part of a hosted service.
+This includes the right to license Your Contributions under any terms, including the Functional Source License,
+the Apache License 2.0 and commercial licenses, and to offer them as part of a hosted service. Others receive Your
+Contributions only under the license Pilgaard Development distributes them under.
 
 ## 3. Grant of patent license
 
@@ -75,6 +79,7 @@ trademarks and license agreements) of which You are personally aware, and conspi
 You agree to notify Pilgaard Development of any facts or circumstances of which You become aware that would make
 these representations inaccurate in any respect.
 
-## 9. Governing law
+## 9. Governing law and venue
 
-This agreement is governed by Danish law.
+This agreement is governed by Danish law. Disputes go to the Danish courts, with Sø- og Handelsretten as the court of
+first instance where its rules allow.

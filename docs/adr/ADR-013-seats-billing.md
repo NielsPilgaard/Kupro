@@ -11,7 +11,7 @@ description: >-
   or €90 a year, plus a Custom plan for large organisations. Kupro flags seats nobody uses so owners can free them
   before renewal. 30-day trial, no free plan. The meeting agent is in every plan, limited by a monthly AI budget per
   workspace. Guests are free up to 5 per seat, agents 1 per seat; billing access is a per-member flag Owners grant.
-  Hosted Kupro launches without payment: trials, plus free access the operator grants. Billing code is in `ee/`, outside the AGPL.
+  Hosted Kupro launches without payment: trials, plus free access the operator grants. Billing code is in the main codebase (FSL, ADR-024).
 ---
 
 # ADR-013: Seats and Billing Model
@@ -34,7 +34,7 @@ description: >-
 - Guests (view and comment) are free, up to 5 per seat. Agents are included, 1 per seat: a seat is a person and their
   agent. Billing access is a flag on any human member; Owners always have it.
 - Launch without payment: hosted Kupro opens with trials and with free access the operator grants from a backoffice.
-  Paid plans and the payment vendor (OQ-5) come later. Billing code lives in `ee/`, not the AGPL core (OQ-3).
+  Paid plans and the payment vendor (OQ-5) come later. Billing code lives in the main codebase (OQ-3).
 
 ## Status
 
@@ -96,7 +96,7 @@ running a fleet of agents.
   the API and CLI, and a web backoffice, the operator lists workspaces with their owners, seat, guest and agent
   counts, trial state and AI usage, extends trials and grants or ends free access. The operator sees no workspace
   content (issues, comments, files, meetings), and every operator action is logged.
-- **Self-hosted**: no seat limit. Entitlement checks resolve to "unlimited" when the `ee/` module is not present.
+- **Self-hosted**: no seat limit. Entitlement checks resolve to "unlimited" when no access or billing configuration is present.
 - **Non-profits and education** (decided 2026-10-18): the paid plan free on request, without the meeting agent (an AI
   allowance of 0 hours). Seats cost us next to nothing, but every meeting hour is about €0.69 in vendor fees
   ([ADR-015](ADR-015-meeting-agent-vendors.md)) and a free workspace pays none of it back. Typed transcripts still get
@@ -132,9 +132,9 @@ workspace leaving the agent on all day must not cost more than it pays.
 
 - **OQ-1**: Resolved 2026-10-18: guests are free, up to 5 per seat (see Decision).
 - **OQ-2**: Resolved 2026-11-29: agents are included, 1 per seat (see Decision). Revisit with usage data.
-- **OQ-3**: Resolved 2026-11-30: the core owns member status, seat counting and an `IEntitlements` seam that
-  resolves to "unlimited". Trial and free-access state, the agent cap, plan definitions, the operator backoffice and
-  the payment integration live in `ee/` under its own license ([ADR-007](ADR-007-licensing.md)).
+- **OQ-3**: Resolved 2026-11-30: billing code, the payment integration included, lives in the main codebase, which
+  is under the FSL ([ADR-024](ADR-024-licensing-fsl.md)); there is no `ee/` folder. An `IEntitlements` seam resolves
+  to "unlimited" when no access or billing configuration is present, so self-hosters get no limits.
 - **OQ-4**: A higher seat tier with a larger meeting allowance. Not at launch; revisit with usage data.
 - **OQ-5**: Payment vendor, decided when paid plans open. Leaning (2026-11-29): a Danish acquirer, QuickPay or
   OnPay, with or without Alunta on top for subscriptions, so the sub-processor list stays EU
@@ -219,7 +219,7 @@ workspace leaving the agent on all day must not cost more than it pays.
 
 - [ADR-005](ADR-005-auth-keycloak.md) — identity and tokens; roles live in Kupro
 - [ADR-006](ADR-006-eu-vendor-policy.md) — Alunta as billing vendor
-- [ADR-007](ADR-007-licensing.md) — billing code is in `ee/` (OQ-3)
+- [ADR-024](ADR-024-licensing-fsl.md) — licensing; billing code is in the main codebase (OQ-3)
 - [ADR-008](ADR-008-work-item-model.md) — agents as members
 - [ADR-009](ADR-009-multi-tenancy.md) — workspace as tenant and billing unit
 - [ADR-015](ADR-015-meeting-agent-vendors.md) — the speech and LLM vendors the AI budget pays for
