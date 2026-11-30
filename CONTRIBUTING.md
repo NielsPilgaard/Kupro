@@ -34,6 +34,10 @@ Markdown link check (`scripts/verify.ps1` prints the install command when it's m
   never raw colors or fonts ([design guide](docs/design-guide.md)).
 - **EU only**: a new vendor or SaaS needs a row in the [ADR-006](docs/adr/ADR-006-eu-vendor-policy.md) register.
   Libraries of any origin are fine.
+- **Migrations only add** ([ADR-023](docs/adr/ADR-023-safe-delivery.md)): the release before yours must still run on
+  your schema, so production can roll back. Add tables, nullable columns, columns with a default and indexes. Drop or
+  rename in a later PR, once no deployed code uses the old shape, and put `// contract: #<PR that stopped using it>` in
+  that migration. `MigrationLintTests` fails on a destructive step without it.
 - **Decisions live in ADRs** ([index](docs/adr/INDEX.md)). If your change needs a new decision, propose it in the issue.
 
 ## Check your change
@@ -46,7 +50,12 @@ This runs what CI runs: web lint, typecheck and tests, the i18n guard, `dotnet f
 errors, the integration tests (need Docker), and the Markdown link check. It fixes formatting by default. A PR is ready
 when it exits 0.
 
-End-to-end tests need the stack running: `cd tests/e2e && bun install && bunx playwright test`.
+End-to-end tests need the stack running: `cd tests/e2e && bun install && bunx playwright test`. They run in parallel,
+one Keycloak user per worker (`e2e-1` … `e2e-8`), and each test makes its own project. A new user-facing flow goes in
+`tests/e2e/flows.ts` with a test tagged `@flow:<id>`; `bun run flows:check` fails otherwise.
+
+CI runs only the jobs your change needs (`scripts/ci-changes.sh`), so a docs-only PR finishes in seconds. A path
+the script doesn't know runs everything; give a new folder a rule there.
 
 If you change an API endpoint, build once and commit the regenerated `openapi/kupro.json`. If you change the AppHost,
 run `dotnet aspire publish -o deploy` and commit `deploy/`. CI fails on drift in either.

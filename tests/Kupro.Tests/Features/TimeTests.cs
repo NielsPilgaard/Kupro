@@ -218,12 +218,12 @@ public sealed class TimeTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
-    public async Task Entries_older_than_five_years_are_purged_by_the_day_they_record()
+    public async Task Entries_older_than_six_years_are_purged_by_the_day_they_record()
     {
         await TurnOnAsync();
-        var old = await ReadAsync<TimeEntryResponse>(await LogAsync(_owner, new LogTimeRequest("KUP-1", 60, Today.AddYears(-5).AddDays(-1))),
+        var old = await ReadAsync<TimeEntryResponse>(await LogAsync(_owner, new LogTimeRequest("KUP-1", 60, Today.AddYears(-6).AddDays(-1))),
             HttpStatusCode.Created);
-        var kept = await ReadAsync<TimeEntryResponse>(await LogAsync(_owner, new LogTimeRequest("KUP-1", 60, Today.AddYears(-5))),
+        var kept = await ReadAsync<TimeEntryResponse>(await LogAsync(_owner, new LogTimeRequest("KUP-1", 60, Today.AddYears(-6))),
             HttpStatusCode.Created);
 
         await using (var scope = Factory.Services.CreateAsyncScope())

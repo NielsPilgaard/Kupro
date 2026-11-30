@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The merge queue tests the merged commit before it reaches main (ADR-023).
+  merge_group:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,8 +20,44 @@ permissions:
   contents: read
 
 jobs:
+  # Which jobs the change needs (scripts/ci-changes.sh): a docs-only PR runs none. Main always runs everything, since
+  # it publishes the images. "CI result" at the end is the one check to require.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      dotnet: ${{ steps.paths.outputs.dotnet }}
+      cli: ${{ steps.paths.outputs.cli }}
+      web: ${{ steps.paths.outputs.web }}
+      site: ${{ steps.paths.outputs.site }}
+      grafana: ${{ steps.paths.outputs.grafana }}
+      e2e: ${{ steps.paths.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        # Fails unless all six answers come back: empty outputs would skip every job and pass "CI result".
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            out=$(echo .github/everything | bash scripts/ci-changes.sh)
+          else
+            out=$(git diff --no-renames --name-only "$BASE" HEAD | tee /dev/stderr | bash scripts/ci-changes.sh)
+          fi
+          echo "$out"
+          test "$(grep -cE '^[a-z0-9]+=(true|false)$' <<< "$out")" -eq 6
+          echo "$out" >> "$GITHUB_OUTPUT"
+
   dotnet:
     name: .NET build, test, drift
+    needs: [changes]
+    if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -50,6 +88,8 @@ jobs:
 
   web:
     name: Web lint, typecheck, test, build
+    needs: [changes]
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -70,6 +110,8 @@ jobs:
 
   site:
     name: Site typecheck and build
+    needs: [changes]
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -87,6 +129,8 @@ jobs:
 
   grafana:
     name: Grafana dashboards drift
+    needs: [changes]
+    if: needs.changes.outputs.grafana == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -97,6 +141,8 @@ jobs:
 
   cli:
     name: CLI AOT (${{ matrix.rid }})
+    needs: [changes]
+    if: needs.changes.outputs.cli == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -131,15 +177,30 @@ jobs:
           name: kupro-${{ matrix.rid }}
           path: out/kupro*
 
-  # Playwright against the production compose file, with images built from the PR's code. Pushes to main get the
-  # same suite in Staging, against the published images, before deploy.
+  # Playwright against the production compose file, with images built from the PR's or the merge queue's code. Pushes
+  # to main get the same suite in Staging, against the published images, before deploy.
   e2e:
     name: E2E
-    if: github.event_name == 'pull_request'
+    needs: [changes]
+    if: github.event_name != 'push' && needs.changes.outputs.e2e == 'true'
     permissions:
       contents: read
       packages: read
     uses: ./.github/workflows/e2e.yml
+
+  # The check branch protection requires: every job passed or was skipped as not needed. A skipped job's own check
+  # can't be required, as it never reports under its inner name.
+  result:
+    name: CI result
+    needs: [changes, dotnet, web, site, grafana, cli, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every needed job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'to_entries | map(select(.value.result != "success" and .value.result != "skipped")) | if length == 0 then true else (map("\(.key): \(.value.result)") | join(", ") | halt_error) end' <<< "$NEEDS"
 
   # Images are tagged sha-<commit>; Staging tests and deploys exactly that tag (cd.yml).
   publish-api:

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // README screenshots (task 022), light and dark. Opt-in: needs the workspace from scripts/demo-seed.ps1, signed in as
 // the user who ran it. other@kupro.local has no other workspaces, so the sidebar stays clean:
