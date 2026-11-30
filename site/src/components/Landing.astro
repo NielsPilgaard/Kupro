@@ -1,6 +1,6 @@
 ---
 // Landing page, same structure in both languages (ADR-017): meeting agent, speed, delivery plan, agents, EU, price.
-import { appUrl, path, t, type Locale } from '../i18n';
+import { appUrl, path, pricesPublic, t, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -213,7 +213,7 @@ const capacity = [
         <div class="tbl">
           <table>
             <thead><tr><th>{c.eu.who}</th><th>{c.eu.what}</th><th>{c.eu.where}</th></tr></thead>
-            <tbody>{c.eu.vendors.map((v) => <tr><td>{v.who}</td><td>{v.what}</td><td>{v.where}</td></tr>)}</tbody>
+            <tbody>{c.eu.vendors.filter((v) => pricesPublic || !v.paid).map((v) => <tr><td>{v.who}</td><td>{v.what}</td><td>{v.where}</td></tr>)}</tbody>
           </table>
         </div>
         <ul>{c.eu.points.map((p) => <li><svg aria-hidden="true"><use href="#i-check" /></svg>{p}</li>)}</ul>
@@ -223,7 +223,7 @@ const capacity = [
 
   <section class="block" aria-label={c.nav.pricing}>
     <div class="strip">
-      <div><div class="big">{c.strip.title}</div><p>{c.strip.body}</p></div>
+      <div><div class="big">{pricesPublic ? c.strip.title : c.strip.launch.title}</div><p>{pricesPublic ? c.strip.body : c.strip.launch.body}</p></div>
       <a class="btn sec" href={path(locale, 'pricing')}>{c.strip.cta}</a>
     </div>
   </section>

@@ -112,3 +112,7 @@ Copyright (C) 2026 Pilgaard Development.
 
 Kupro is free software under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as
 a network service, you must offer its source code to the users of that service.
+
+The exception is the `ee/` folder: billing, the operator backoffice and enterprise features, under the
+[Kupro Enterprise License](ee/LICENSE). You may read, modify and test it, but running it in production needs an
+agreement with us. Kupro builds and runs without it ([ADR-007](docs/adr/ADR-007-licensing.md)).

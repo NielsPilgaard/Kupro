@@ -28,7 +28,8 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | # | Task | Priority | Phase | Depends on | Status |
 |---|---|---|---|---|---|
 | 3 | [013 Production deploy on OVHcloud + Dokploy](013-deploy.md) | P1 | 0 | 001, 002 | Todo |
-| 4 | [039 Safe delivery: merge queue, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
+| 4 | [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
+| 5 | [040 Trials, free access and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | Todo |
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
@@ -46,7 +47,8 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-11-29. The build order above is not the same as what is buildable. **Pick up next**: 036's Playwright
+Checked 2026-11-29. The build order above is not the same as what is buildable. **Pick up next**: 040 (launch without
+payment: needs nothing from a person until its web part, which waits on the prototype pick), and 036's Playwright
 mobile run; 039 part D needs 013 live. Every other open row waits on a person.
 Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
@@ -66,6 +68,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
 | 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
+| 040 | Spec written 2026-11-29 | Nothing to start; the owner's review of `ee/LICENSE` and prototype pick for `/operator` to close, and the site pricing call |
 
 ## Completed
 
@@ -108,6 +111,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 - **Import is P1** ([ADR-019](../docs/adr/ADR-019-import.md)): teams with history in another tool don't switch
   without it. 023 is built ahead of 013, but closes only after one run against production storage and jobs; Jira and Azure DevOps
   (024, 025) are the largest switcher pools. Linear, Trello and the rest (026, 027) are P2.
+- **040 is P1**: hosted Kupro launches without payment ([ADR-013](../docs/adr/ADR-013-seats-billing.md)), so trials
+  must end and free access must be grantable before the first external user.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 
 When adding a task: give it a row here with a priority, and move the row to Completed when its status becomes Done.
