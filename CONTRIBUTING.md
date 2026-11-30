@@ -83,7 +83,7 @@ The CLA lets Pilgaard Development publish your contribution under Kupro's [licen
 License, which becomes Apache-2.0 after two years) and under commercial terms. You keep the copyright in your work.
 
 Commits must be authored by someone who has signed. If a coding agent writes code for you, commit it as yourself:
-only Dependabot and GitHub Actions are exempt from the CLA check.
+only the maintainer, Dependabot and GitHub Actions are exempt from the CLA check.
 
 ## Conduct
 
