@@ -48,7 +48,10 @@ purpose: 'Implementation spec for task 040.'
   default resolves to `Free`.
 - **Read-only**: every write in a workspace returns 403 `workspace_read_only`, checked in two places and not per
   endpoint: a filter beside `WorkspaceAccessFilter` for REST (and so the CLI), and `McpWorkspace.EnterAsync` for MCP
-  tools, which bypass MVC filters (writes enter with role Member or higher; reads with Guest). Reads and export (task 016) keep working. The SPA shows a banner with the
+  tools, which bypass MVC filters. Read or write is stated explicitly, never inferred from the minimum role (the
+  `comment` tool writes as a Guest; `imports` only reads as an Owner): REST treats every method but GET and HEAD as
+  a write, with an attribute for the few POSTs that only read; every MCP `EnterAsync` call passes read or write, per
+  action for tools that do both. Reads and export (task 016) keep working. The SPA shows a banner with the
   end date and a contact link, and hides write controls.
 - **Deletion**: 30 days after the trial ends, the workspace and its files are deleted by a background job, which
   re-resolves access right before deleting and deletes only `PendingDeletion` (free access granted at any point
@@ -105,6 +108,8 @@ purpose: 'Implementation spec for task 040.'
 - [ ] `WorkspaceAccess.Resolve` unit tests: trial, expired, free open-ended, free until a past date, no `Access` config.
 - [ ] With `ee/` deleted, the solution and SPA build and the core tests pass (a CI job); every workspace is `free`.
 - [ ] A read-only workspace: writes return 403 over API, CLI and MCP; reads and export work (integration tests).
+- [ ] A test walks every REST operation and MCP tool action and checks its read/write mark: `comment` add is a
+      write for a Guest, `imports` is a read for an Owner.
 - [ ] Expiry and deletion emails sent once per notice and date, again after the operator moves a date
       (time-provider tests); deletion removes files and skips a workspace given free access meanwhile.
 - [ ] Trial workspaces draw from the trial AI allowance; free-access ones from the seat allowance.
