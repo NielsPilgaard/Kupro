@@ -55,7 +55,8 @@ purpose: 'Implementation spec for task 040.'
   end date and a contact link, and hides write controls.
 - **Deletion**: 30 days after the trial ends, the workspace and its files are deleted by a background job, which
   re-resolves access right before deleting and deletes only `PendingDeletion` (free access granted at any point
-  stops it). Emails to Owners and billing members ([task 018](completed/018-members-billing-access.md)) 7 days and
+  stops it), and only once the deletion notice for the current date was sent at least 7 days earlier, so a shortened
+  date never deletes without notice. Emails to Owners and billing members ([task 018](completed/018-members-billing-access.md)) 7 days and
   1 day before the trial ends, at read-only, and 7 days before deletion. EN/DA templates
   ([ADR-011](../docs/adr/ADR-011-i18n.md)).
 - **Changed dates**: notices are computed from the current dates on each run, never scheduled ahead, and deduplicated
@@ -83,7 +84,8 @@ purpose: 'Implementation spec for task 040.'
   - `GET operator/workspaces`: paged, filter by access state and search by name or owner email. Per row: name, slug,
     created, owners, seats, guests, agents, access state and dates, AI spend this month, last activity.
   - `GET operator/workspaces/{slug}`: the same plus the access history.
-  - `POST operator/workspaces/{slug}/trial` `{ endsAt }`: extend (or shorten) a trial.
+  - `POST operator/workspaces/{slug}/trial` `{ endsAt }`: extend (or shorten) a trial. A date before today is
+    refused (400); the same goes for a free-access `until` or end date.
   - `POST operator/workspaces/{slug}/free-access` `{ until?, note }`: grant; `DELETE` ends it (from a date, with the
     notice email).
 - Reads cross tenants: query with `IgnoreQueryFilters([TenantFilter])` in one `OperatorService`, with the comment
@@ -111,7 +113,8 @@ purpose: 'Implementation spec for task 040.'
 - [ ] A test walks every REST operation and MCP tool action and checks its read/write mark: `comment` add is a
       write for a Guest, `imports` is a read for an Owner.
 - [ ] Expiry and deletion emails sent once per notice and date, again after the operator moves a date
-      (time-provider tests); deletion removes files and skips a workspace given free access meanwhile.
+      (time-provider tests); deletion removes files, skips a workspace given free access meanwhile, and waits
+      7 days after the deletion notice when a date was shortened; past dates from the operator are refused.
 - [ ] Trial workspaces draw from the trial AI allowance; free-access ones from the seat allowance.
 - [ ] Agent cap: the second agent in a one-seat workspace gets 409; existing agents keep working after a seat leaves.
 - [ ] Operator endpoints: 403 for non-operators and for agent tokens (tests).
