@@ -30,7 +30,7 @@ export const changelog: ChangelogEntry[] = [
     da: {
       title: 'Forbind dine agenter med to kommandoer',
       items: [
-        'Installer CLI’en med én kommando, og kør `kupro install mcp` for at forbinde Claude Code, Claude Desktop, Cursor, VS Code eller Codex.',
+        'Installér CLI’en med én kommando, og kør `kupro install mcp` for at forbinde Claude Code, Claude Desktop, Cursor, VS Code eller Codex.',
         'Under Indstillinger kan du se, trin for trin, hvordan du forbinder en agent.',
         'Agenter får færre MCP-værktøjer at vælge imellem og kortere svar, så de bruger mindre af deres kontekst.',
         'Agenter og CLI’en kan læse mange opgaver og deres aktivitet på én gang, og `kupro issue list` tager `--fields`, så du kun får det, du skal bruge.',
@@ -55,7 +55,7 @@ export const changelog: ChangelogEntry[] = [
       title: 'Mødeagenten er med til standup',
       items: [
         'Start mødeagenten fra mødepanelet. Den lytter med og foreslår de ændringer til opgaver, folk nævner, så du kan godkende dem.',
-        'Del en fane eller din skærm med Teams, Meet eller Zoom, så hører mødeagenten opkaldet og ikke kun lokalet.',
+        'Del en browserfane eller din skærm med Teams, Meet eller Zoom, så hører mødeagenten også opkaldet og ikke kun lokalet.',
         'Når to mikrofoner hører den samme sætning, får du ét forslag og ikke to.',
         'Som standard slettes transskriptionen, når mødet slutter.',
         'Ejere kan eksportere et helt arbejdsområde som en ZIP-fil.',
@@ -79,12 +79,12 @@ export const changelog: ChangelogEntry[] = [
     da: {
       title: 'Den første udgave af Kupro',
       items: [
-        'Opret epics, features og tasks med labels og relationer, og arbejd med dem som liste eller board.',
+        'Opret epics, features og tasks med labels og relationer, og arbejd med dem som liste eller tavle.',
         'Planlæg sprints, og se alle projekters epics på leveranceplanen med milepæle og kapacitet.',
         'Ctrl K finder enhver opgave og kører enhver kommando.',
         'Skriv kommentarer, vedhæft filer, og følg aktiviteten på hver opgave. Ændringer dukker op hos alle uden genindlæsning.',
         'Alt, hvad du kan i webappen, kan du også med `kupro`-CLI’en eller via MCP.',
-        'Log ind, opret et arbejdsområde, inviter dit team, og giv agenter deres egne tokens.',
+        'Log ind, opret et arbejdsområde, invitér dit team, og giv agenter deres egne tokens.',
       ],
     },
   },
