@@ -18,8 +18,8 @@ description: >-
 
 - This repo: AGPL-3.0, except `ee/`.
 - `ee/` (decided 2026-11-30): a folder in this repo under its own proprietary license, readable but not free to run
-  in production. It holds billing and plans, the trial and free-access lifecycle, the operator backoffice, and later
-  SAML/SCIM, audit export and advanced admin. The core builds and runs without it.
+  in production. It holds billing and plans, the beta waitlist and invites, the trial and free-access lifecycle, the
+  operator backoffice, and later SAML/SCIM, audit export and advanced admin. The core builds and runs without it.
 - Copyright holder: Pilgaard Development (and its successors, e.g. a future ApS).
 - External contributions require the [CLA](../../CLA.md) to preserve dual-licensing rights.
 
