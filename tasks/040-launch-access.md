@@ -32,7 +32,8 @@ purpose: 'Implementation spec for task 040.'
   the reverse; pick how hosted Kupro loads it (ADR-007 IMP-005) and say why in the PR. Its tests go in
   `ee/tests/Kupro.Ee.Tests/`; CI builds and tests with and without `ee/`.
 - **In the core**: an `IEntitlements` seam (access state, agent cap, which AI allowance applies) whose default says
-  `free`, no cap and the seat allowance; the read-only filter, `WorkspaceResponse.access`, the SPA banner, the agent
+  `free`, no cap and today's AI rule (task 017: the seat allowance when `MeetingAgent:Budget` has a `EuroPerHour`, no limit
+  when it isn't, so self-hosted stays unlimited); the read-only filter, `WorkspaceResponse.access`, the SPA banner, the agent
   count check and the "agents: n of m" display, all driven by the seam. Nothing in the core names a trial date.
 - **In `ee/`**: everything below that stores or decides access: its own tables through its own `DbContext` and
   migrations (no `ee` columns on core entities), the expiry and deletion jobs and their emails, the
@@ -45,12 +46,19 @@ purpose: 'Implementation spec for task 040.'
 - Pure rule `WorkspaceAccess.Resolve(workspace, now)` → `Trial`, `Free`, `ReadOnly` or `PendingDeletion`, unit-tested.
   Free access wins over an expired trial. Without `ee/`, or with `ee/` but no `Access` configuration, the core's
   default resolves to `Free`.
-- **Read-only**: every write in a workspace returns 403 `workspace_read_only`, through one filter beside
-  `WorkspaceAccessFilter`, not per endpoint. Reads and export (task 016) keep working. The SPA shows a banner with the
+- **Read-only**: every write in a workspace returns 403 `workspace_read_only`, checked in two places and not per
+  endpoint: a filter beside `WorkspaceAccessFilter` for REST (and so the CLI), and `McpWorkspace.EnterAsync` for MCP
+  tools, which bypass MVC filters (writes enter with role Member or higher; reads with Guest). Reads and export (task 016) keep working. The SPA shows a banner with the
   end date and a contact link, and hides write controls.
-- **Deletion**: 30 days after the trial ends, the workspace and its files are deleted by a background job. Emails to
-  Owners and billing members ([task 018](completed/018-members-billing-access.md)) 7 days and 1 day before the trial
-  ends, at read-only, and 7 days before deletion. EN/DA templates ([ADR-011](../docs/adr/ADR-011-i18n.md)).
+- **Deletion**: 30 days after the trial ends, the workspace and its files are deleted by a background job, which
+  re-resolves access right before deleting and deletes only `PendingDeletion` (free access granted at any point
+  stops it). Emails to Owners and billing members ([task 018](completed/018-members-billing-access.md)) 7 days and
+  1 day before the trial ends, at read-only, and 7 days before deletion. EN/DA templates
+  ([ADR-011](../docs/adr/ADR-011-i18n.md)).
+- **Changed dates**: notices are computed from the current dates on each run, never scheduled ahead, and deduplicated
+  per (workspace, notice, date it refers to). Moving the trial end or the free-access end re-arms every notice for
+  the new date; notices sent for the old date are not repeated or withdrawn. Free access ending uses the same
+  read-only and deletion steps, counted from its end date.
 - **AI allowance**: trials get the trial allowance (2 h in total, ADR-013 "Meeting agent usage"); free access gets the
   seat allowance. Replace the "trial's own allowance comes with billing" stand-in in `MeetingBudget.cs`.
 - `WorkspaceResponse` gains `access` (`trial` / `free` / `readOnly` / `pendingDeletion`) and the relevant date.
@@ -97,7 +105,8 @@ purpose: 'Implementation spec for task 040.'
 - [ ] `WorkspaceAccess.Resolve` unit tests: trial, expired, free open-ended, free until a past date, no `Access` config.
 - [ ] With `ee/` deleted, the solution and SPA build and the core tests pass (a CI job); every workspace is `free`.
 - [ ] A read-only workspace: writes return 403 over API, CLI and MCP; reads and export work (integration tests).
-- [ ] Expiry and deletion emails sent once each, at the right times (time-provider tests); deletion removes files.
+- [ ] Expiry and deletion emails sent once per notice and date, again after the operator moves a date
+      (time-provider tests); deletion removes files and skips a workspace given free access meanwhile.
 - [ ] Trial workspaces draw from the trial AI allowance; free-access ones from the seat allowance.
 - [ ] Agent cap: the second agent in a one-seat workspace gets 409; existing agents keep working after a seat leaves.
 - [ ] Operator endpoints: 403 for non-operators and for agent tokens (tests).

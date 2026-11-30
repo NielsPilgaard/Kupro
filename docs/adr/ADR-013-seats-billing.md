@@ -18,11 +18,12 @@ description: >-
 
 ## TL;DR
 
-- Billing unit = workspace. One subscription per workspace, billed by Alunta ([ADR-006](ADR-006-eu-vendor-policy.md)).
+- Billing unit = workspace. One subscription per workspace, billed by the payment vendor (Alunta in the
+  register, [ADR-006](ADR-006-eu-vendor-policy.md); OQ-5 decides when paid plans open).
 - Seat = member with kind `human`, role Owner or Member, status `active`. Counted from the Member table, with no
   separate seat entity. A seat costs whether or not the person uses it.
 - Plans, paid in advance: **Monthly** €9 / 69 kr a seat, **Yearly** €90 / 690 kr a seat (two months free), and
-  **Custom** for large organisations ("get in touch with your requirements"), set up by hand in Alunta.
+  **Custom** for large organisations ("get in touch with your requirements"), set up by hand with the payment vendor.
 - Idle seats (no activity in 30 days) are flagged, and owners are told before a yearly renewal so they can deactivate them.
 - Members have a status (`invited` / `active` / `deactivated`) from task 003, so seat counting needs no migration later.
   Imports add `placeholder` (no login, no seat).
@@ -58,7 +59,7 @@ running a fleet of agents.
   - **Monthly**: €9 / 69 kr a seat a month.
   - **Yearly**: €90 / 690 kr a seat a year, two months free.
   - **Custom**: for large organisations with their own requirements (a yearly invoice, purchase orders, a negotiated
-    price or terms). The pricing page says "get in touch"; the subscription is set up by hand in Alunta.
+    price or terms). The pricing page says "get in touch"; the subscription is set up by hand with the payment vendor.
   - Adding a seat mid-period is charged pro rata from that day. Removing one takes effect at the next renewal, with
     no refund for the rest of the period.
 - **Idle seats**: a seat with no activity for 30 days is flagged in member settings and in the members list over the
@@ -72,7 +73,7 @@ running a fleet of agents.
   guests and only blocks new ones. Trials use the same ratio. Self-hosted has no cap.
 - **Billing access** (decided 2026-10-18): a `CanManageBilling` flag on a human member, not a role, so it combines
   with any role and doesn't add a seat. Owners always have it. It allows seeing usage and cost and managing the
-  subscription; card details stay in Alunta's hosted pages and never reach Kupro. A finance person with no project
+  subscription; card details stay in the payment vendor's hosted pages and never reach Kupro. A finance person with no project
   work joins as a guest with the flag. Agents never get it.
 - **Member status**:
   - `invited`: no seat until the invite is accepted.
@@ -147,7 +148,7 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **POS-001**: Seat count is a single indexed query over Member, with no sync between two sources of truth.
 - **POS-002**: Deactivation keeps activity history intact while freeing the seat.
 - **POS-003**: The AI budget caps the cost of a workspace at a known share of its price, whatever model ADR-015 picks.
-- **POS-004**: Both plans are Alunta license plans: seat changes, proration and renewals need no billing logic of ours.
+- **POS-004**: With Alunta (OQ-5), both plans are license plans: seat changes, proration and renewals need no billing logic of ours.
 - **POS-005**: Yearly brings cash up front, and the next invoice can be read off the member list.
 
 ### Negative
@@ -200,7 +201,8 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **IMP-006**: `Member.LastActiveAt`, set where a request's member is resolved (an agent token sets it for the human
   it acts for). At most one write per member per day, behind an in-memory guard ([ADR-010](ADR-010-performance-budget.md)).
   Drives the idle-seat flag and the renewal emails.
-- **IMP-007**: Alunta mapping ([API reference](https://app.alunta.com/docs/v1)), checked 2026-10-18:
+- **IMP-007**: Alunta mapping ([API reference](https://app.alunta.com/docs/v1)), checked 2026-10-18. It applies if
+  OQ-5 keeps Alunta; another vendor needs the same four parts:
   - Two `license_based` plans, Monthly (€9) and Yearly (€90), with `license_decrease_behavior: next_renewal`: an added
     seat is prorated from the day it is added, a removed one is billed until renewal.
   - Kupro sets the subscription's quantity to the seat count whenever it changes
