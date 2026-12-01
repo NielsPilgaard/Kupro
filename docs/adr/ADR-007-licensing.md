@@ -1,11 +1,11 @@
 ---
 title: 'ADR-007: Licensing — Open-Core under AGPL-3.0'
-status: 'Accepted'
+status: 'Superseded'
 date: '2026-10-03'
 authors: 'Niels'
 tags: ['licensing', 'business']
 supersedes: ''
-superseded_by: ''
+superseded_by: 'ADR-024'
 description: >-
   Core product is AGPL-3.0, copyright Pilgaard Development. Billing, the operator backoffice and enterprise features
   live in an `ee/` folder in this repo under a separate, proprietary license. Contributions require a CLA (CLA.md,
@@ -18,14 +18,15 @@ description: >-
 
 - This repo: AGPL-3.0, except `ee/`.
 - `ee/` (decided 2026-11-30): a folder in this repo under its own proprietary license, readable but not free to run
-  in production. It holds billing and plans, the beta waitlist and invites, the trial and free-access lifecycle, the
-  operator backoffice, and later SAML/SCIM, audit export and advanced admin. The core builds and runs without it.
+  in production. It holds billing and plans, the trial and free-access lifecycle, the operator backoffice, and later
+  SAML/SCIM, audit export and advanced admin. The core builds and runs without it.
 - Copyright holder: Pilgaard Development (and its successors, e.g. a future ApS).
 - External contributions require the [CLA](../../CLA.md) to preserve dual-licensing rights.
 
 ## Status
 
-**Accepted**
+**Superseded** by [ADR-024](ADR-024-licensing-fsl.md) (2026-11-30): the whole repo moved to the Functional Source
+License, with no `ee/` folder.
 
 ## Context
 
@@ -51,7 +52,7 @@ per change. The license, not secrecy, protects it.
 ## Implementation Notes
 
 - **IMP-001**: `LICENSE` holds the unmodified AGPL-3.0 text ([task 022](../../tasks/022-open-source-readiness.md)).
-- **IMP-002**: [`ee/LICENSE`](../../ee/LICENSE) holds the proprietary terms; the root `LICENSE` stays unmodified and the README's License
+- **IMP-002**: `ee/LICENSE` held the proprietary terms (removed with ADR-024); the root `LICENSE` stays unmodified and the README's License
   section says which folder is not AGPL. Everything outside `ee/` is AGPL.
 - **IMP-003**: The CLA is adapted from the Apache Individual CLA: a non-exclusive copyright and patent license to
   Pilgaard Development and its successors, including the right to relicense, so contributors keep their copyright.

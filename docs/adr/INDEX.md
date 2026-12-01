@@ -15,7 +15,8 @@ purpose: 'Lookup table from concept to the ADR that owns it.'
 | Hosting, deployment, object storage | [ADR-004](ADR-004-hosting.md) | Accepted |
 | Authentication, API tokens, MCP OAuth | [ADR-005](ADR-005-auth-keycloak.md) | Accepted |
 | EU vendor policy, vendor register | [ADR-006](ADR-006-eu-vendor-policy.md) | Accepted |
-| Licensing, open-core split | [ADR-007](ADR-007-licensing.md) | Accepted |
+| Licensing (FSL-1.1-ALv2, source available), CLA | [ADR-024](ADR-024-licensing-fsl.md) | Accepted |
+| Licensing: AGPL core with a proprietary `ee/` folder (superseded by ADR-024) | [ADR-007](ADR-007-licensing.md) | Superseded |
 | Work item model: types, hierarchy, states, effort, sprints, relations, milestones, project capacity | [ADR-008](ADR-008-work-item-model.md) | Accepted |
 | Multi-tenancy, workspace isolation | [ADR-009](ADR-009-multi-tenancy.md) | Accepted |
 | Performance budget and enforcement, workspace cache, search at scale | [ADR-010](ADR-010-performance-budget.md) | Accepted |

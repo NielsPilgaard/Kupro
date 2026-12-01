@@ -77,7 +77,7 @@ The CLI talks to the hosted app by default. Against your own server or a local o
 
 ## Self-hosting
 
-Kupro is AGPL-3.0, so you can run it yourself. The production stack is the generated
+The [license](#license) lets you run Kupro yourself, for your own team or company. The production stack is the generated
 [deploy/docker-compose.yaml](deploy/docker-compose.yaml): Postgres with continuous backups, Keycloak, the API, the web
 app and a Grafana-based observability stack. The [deploy runbook](docs/runbooks/deploy.md) describes how we run it on
 a single VPS; adapt it to your setup. `dotnet aspire deploy` runs the same stack locally.
@@ -108,11 +108,12 @@ Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-Copyright (C) 2026 Pilgaard Development.
+Copyright (C) 2026 Niels Pilgaard Grøndahl, trading as Pilgaard Development.
 
-Kupro is free software under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as
-a network service, you must offer its source code to the users of that service.
+Kupro is source available under the [Functional Source License 1.1](LICENSE) (FSL-1.1-ALv2). You may read, change and
+contribute to the code, self-host it, and use it inside your company, for free. You may not offer Kupro, or something
+substantially like it, to others as a commercial product or service. Each version becomes
+[Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) two years after it is published. Third-party files keep their
+own licenses. Why: [ADR-024](docs/adr/ADR-024-licensing-fsl.md).
 
-The exception is the `ee/` folder: billing, the operator backoffice and enterprise features, under the
-[Kupro Enterprise License](ee/LICENSE). You may read, modify and test it, but running it in production needs an
-agreement with us. Kupro builds and runs without it ([ADR-007](docs/adr/ADR-007-licensing.md)).
+Versions published before the switch to the FSL were under the GNU Affero General Public License v3.0 and stay under it.

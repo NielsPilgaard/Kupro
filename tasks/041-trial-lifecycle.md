@@ -22,19 +22,18 @@ purpose: 'Implementation spec for task 041.'
   and the operator's trial and free-access actions.
 - **When**: starts once paid plans have a date (ADR-013 OQ-5), alongside the billing task. Nothing here runs during
   the beta.
-- **Where**: `ee/` ([ADR-007](../docs/adr/ADR-007-licensing.md)), on the seams task 040 adds. The core gains the
-  read-only guard and the banner, driven by `IEntitlements`; nothing in the core names a trial date.
+- **Where**: the main codebase ([ADR-024](../docs/adr/ADR-024-licensing-fsl.md)), on the `IEntitlements` service
+  task 040 adds. Without `Access` configuration, as when self-hosted, every workspace is `Free`.
 
 ## Scope
 
 ### Access state
 
-- An `ee` table keyed by workspace with `TrialEndsAt` (creation + 30 days) and `FreeAccessUntil` (null = none, a
-  far-future sentinel or a separate flag for open-ended; pick one and say why in the PR). One `ee` migration, which
+- A table keyed by workspace with `TrialEndsAt` (creation + 30 days) and `FreeAccessUntil` (null = none, a
+  far-future sentinel or a separate flag for open-ended; pick one and say why in the PR). One migration, which
   gives every workspace task 040 created during the beta open-ended free access.
 - Pure rule `WorkspaceAccess.Resolve(workspace, now)` → `Trial`, `Free`, `ReadOnly` or `PendingDeletion`, unit-tested.
-  Free access wins over an expired trial. Without `ee/`, or with `ee/` but no `Access` configuration, the core's
-  default resolves to `Free`.
+  Free access wins over an expired trial. Without `Access` configuration it resolves to `Free`.
 - `IEntitlements` gains the access state; task 040's workspace-creation gate gives way to "a new workspace starts on
   its trial" once `Access:TrialsOpen` is set.
 - **Read-only**: every write in a workspace returns 403 `workspace_read_only`, checked in two places and not per

@@ -4,7 +4,7 @@ description: >-
   Hosted Kupro launches as a free private beta. Build the waitlist on the site, invites the operator sends in
   batches, the gate that lets only invited people create a workspace, the 1-agent-per-seat cap, and an operator
   backoffice over API, CLI and web to see workspaces and work the waitlist. Implements the private beta, agent and
-  operator decisions in ADR-013, and sets up the separately licensed `ee/` folder (ADR-007) that holds most of it.
+  operator decisions in ADR-013.
 status: 'Todo'
 phase: 1
 depends_on: ['003', '017', '018']
@@ -20,26 +20,22 @@ purpose: 'Implementation spec for task 040.'
   batch, and to see who is using Kupro.
 - **What**: a waitlist form on the site with double opt-in, invites, a gate on creating workspaces, the agent cap,
   and an operator role with a backoffice (API, CLI, then web after a prototype pick).
-- **Where**: the first code in `ee/` ([ADR-007](../docs/adr/ADR-007-licensing.md)). The core gets seams with
-  "unlimited" defaults; `ee/` holds the waitlist, invites, the gate, the cap value and the operator.
+- **Where**: the main codebase ([ADR-024](../docs/adr/ADR-024-licensing-fsl.md): one license, no `ee/` folder).
+  Without `Beta` or `Members:AgentsPerSeat` configuration, as when self-hosted, anyone can create a workspace and
+  agents are unlimited; the AI budget still follows `MeetingAgent:Budget` (task 017).
 - **Not**: trial expiry, read-only, deletion and ending free access: [task 041](041-trial-lifecycle.md), when paid
   plans open. Checkout, invoices and payment: the billing task (ADR-013 OQ-5).
 
 ## Scope
 
-### Core and `ee/`
+### Entitlements
 
-- **`ee/` setup**: [`ee/LICENSE`](../ee/LICENSE) and the README and CONTRIBUTING notes are in (2026-11-30, a draft
-  the owner reviews). `ee/src/Kupro.Ee/` references `Kupro.Api`, never
-  the reverse; pick how hosted Kupro loads it (ADR-007 IMP-005) and say why in the PR. Its tests go in
-  `ee/tests/Kupro.Ee.Tests/`; CI builds and tests with and without `ee/`.
-- **In the core**: an `IEntitlements` seam whose default allows creating workspaces and sets no agent cap, so
-  self-hosted stays unlimited. The core asks it in `WorkspaceService.CreateAsync` and in the agent count check, and
-  shows "agents: n of m" from it. The AI allowance is unchanged: every beta workspace has free access, which gets
-  the seat allowance (task 017's current rule).
-- **In `ee/`**: everything below that stores or decides access: its own tables through its own `DbContext` and
-  migrations (no `ee` columns on core entities), the `IEntitlements` implementation, the waitlist and invite
-  services and emails, and the operator's service, controller, MCP tools and web screens.
+- An `IEntitlements` service that `WorkspaceService.CreateAsync`, the agent count check and the "agents: n of m"
+  display ask. Without configuration it allows creating workspaces and sets no agent cap, so self-hosted stays
+  unlimited. The AI allowance is unchanged: every beta workspace has free access, which gets the seat allowance
+  (task 017's current rule).
+- The waitlist, invites, the gate and the operator are one feature folder (`Features/Beta/`, `Features/Operator/`)
+  with their own tables and one migration; nothing beta-specific goes on core entities.
 
 ### Waitlist
 
@@ -68,7 +64,7 @@ purpose: 'Implementation spec for task 040.'
   issues a new link and voids the old.
 - Opening the link signed in (or after signing up through Keycloak, which stays open so member invites from task 003
   keep working) binds the invite to that user, whatever email they signed up with.
-- **Gate**: in hosted Kupro, `IEntitlements` lets a user create a workspace only with a bound invite that has not
+- **Gate**: with `Beta:InviteOnly` set (hosted), `IEntitlements` lets a user create a workspace only with a bound invite that has not
   been used; creating one uses it, so one invite is one workspace. Otherwise `POST workspaces` returns 403
   `beta_invite_required`, over REST, CLI and MCP. Joining a workspace as an invited member is never gated.
 - Every workspace created through an invite has free access, open-ended (ADR-013); the invite record (who, when,
@@ -77,7 +73,7 @@ purpose: 'Implementation spec for task 040.'
 
 ### Agent cap
 
-- `Members:AgentsPerSeat` (1 on hosted), read by the `ee` `IEntitlements`; the core default is no cap.
+- `Members:AgentsPerSeat` (1 on hosted), read by `IEntitlements`; unset means no cap.
 - `EnsureAgentMemberAsync` refuses a *new* agent member once active agents ≥ seats × cap; the token request returns
   409 `agent_cap_reached` with the cap in the body. Existing agents keep working. Reactivating an agent counts too.
 - Members page and `kupro member list` show "agents: n of m".
@@ -103,8 +99,7 @@ purpose: 'Implementation spec for task 040.'
   send|resend|void`. **MCP**: read tools only (workspaces, waitlist); invites are an explicit opt-out
   ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): they email real people.
 - **Web**: `/operator` in the SPA, shown only to operators, with a workspaces view and a waitlist view where entries
-  can be selected and invited in a batch. Its screens live in `ee/web/` and the SPA builds without them. The CLI
-  commands are thin HTTP clients and stay in the core CLI. Prototype first (AGENTS.md rule 11):
+  can be selected and invited in a batch. Prototype first (AGENTS.md rule 11):
   [`prototypes/operator/`](../prototypes/operator/index.html) (made 2026-11-30: 01 Tables, 02 Triage queue, 03 Batch
   builder); the owner's pick is recorded here before any `web/` code. **Pick**: _not yet_.
 
@@ -124,7 +119,7 @@ purpose: 'Implementation spec for task 040.'
 
 ## Acceptance
 
-- [ ] With `ee/` deleted, the solution and SPA build and the core tests pass (a CI job); anyone can create a workspace.
+- [ ] Without `Beta` configuration anyone can create a workspace, with no agent cap (integration test).
 - [ ] Waitlist: the same 202 for new, existing and invited emails; confirmation link works once; unconfirmed entries
       deleted after 7 days and uninvited ones after 12 months (time-provider tests); the removal link deletes at once.
 - [ ] Rate limit and honeypot reject abuse; CORS refuses other origins.
@@ -138,6 +133,6 @@ purpose: 'Implementation spec for task 040.'
 - [ ] CLI commands and MCP read tools in the parity test; invite opt-outs recorded.
 - [ ] Prototype picks recorded; `/operator` and the beta page built to them; E2E: join the waitlist, confirm, the
       operator invites, the invitee creates a workspace.
-- [ ] The owner has reviewed `ee/LICENSE`, and the terms and privacy changes.
+- [ ] The owner has reviewed the terms and privacy changes.
 - [ ] Deploy runbook: the operator role step and any new parameter (`Members:AgentsPerSeat`, `Beta:*`, the site
       origin for CORS).
