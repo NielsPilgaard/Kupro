@@ -32,8 +32,13 @@ purpose: 'Implementation spec for task 041.'
 - A table keyed by workspace with `TrialEndsAt` (creation + 30 days) and `FreeAccessUntil` (null = none, a
   far-future sentinel or a separate flag for open-ended; pick one and say why in the PR). One migration, which
   gives every workspace task 040 created during the beta open-ended free access.
-- Pure rule `WorkspaceAccess.Resolve(workspace, now)` → `Trial`, `Free`, `ReadOnly` or `PendingDeletion`, unit-tested.
+- Pure rule `WorkspaceAccess.Resolve(workspace, now)` → `Trial`, `Free`, `Paid`, `ReadOnly` or `PendingDeletion`, unit-tested.
   Free access wins over an expired trial. Without `Access` configuration it resolves to `Free`.
+- **Subscribed workspaces**: `Resolve` also takes whether the workspace has an active subscription (false until the
+  billing task adds subscriptions) and returns `Paid`, which wins over trial and free access, so a paying workspace
+  never turns read-only or pending deletion from its trial ending. Read-only for an unpaid subscription is the
+  billing task's state, driven by its webhooks ([ADR-013](../docs/adr/ADR-013-seats-billing.md)); it uses the same
+  `workspace_read_only` check below, and the deletion job never deletes a workspace with a subscription.
 - `IEntitlements` gains the access state; task 040's workspace-creation gate gives way to "a new workspace starts on
   its trial" once `Access:TrialsOpen` is set.
 - **Read-only**: every write in a workspace returns 403 `workspace_read_only`, checked in two places and not per
@@ -55,7 +60,7 @@ purpose: 'Implementation spec for task 041.'
   read-only and deletion steps, counted from its end date.
 - **AI allowance**: trials get the trial allowance (2 h in total, ADR-013 "Meeting agent usage"); free access gets the
   seat allowance. Replace the "trial's own allowance comes with billing" stand-in in `MeetingBudget.cs`.
-- `WorkspaceResponse` gains `access` (`trial` / `free` / `readOnly` / `pendingDeletion`) and the relevant date.
+- `WorkspaceResponse` gains `access` (`trial` / `free` / `paid` / `readOnly` / `pendingDeletion`) and the relevant date.
 
 ### Operator
 
@@ -66,7 +71,7 @@ On task 040's operator surface:
 - `POST operator/workspaces/{slug}/free-access` `{ until?, note }`: grant; `DELETE` ends it (from a date, with the
   notice email).
 - The workspace list filters by access state and shows the dates; the detail shows the access history.
-- Every write leaves an `OperatorAction` row and an activity entry, as in task 040.
+- Every write leaves an `OperatorAction` row, as in task 040.
 - **CLI**: `kupro operator workspace extend-trial|grant-free|end-free`. **MCP**: an explicit opt-out
   ([ADR-001](../docs/adr/ADR-001-agent-parity.md)), like task 040's other operator writes.
 - **Web**: the actions on `/operator`'s workspace view, to the prototype picked in task 040.
@@ -78,7 +83,8 @@ On task 040's operator surface:
 
 ## Acceptance
 
-- [ ] `WorkspaceAccess.Resolve` unit tests: trial, expired, free open-ended, free until a past date, no `Access` config.
+- [ ] `WorkspaceAccess.Resolve` unit tests: trial, expired, free open-ended, free until a past date, no `Access` config, and
+      a subscribed workspace after its trial ends (`Paid`; the deletion job skips it).
 - [ ] Beta workspaces resolve to `Free` after the migration.
 - [ ] A read-only workspace: writes return 403 over API, CLI and MCP; reads and export work (integration tests).
 - [ ] A test walks every REST operation and MCP tool action and checks its read/write mark: `comment` add is a
@@ -87,6 +93,6 @@ On task 040's operator surface:
       (time-provider tests); deletion removes files, skips a workspace given free access meanwhile, and waits
       7 days after the deletion notice when a date was shortened; past dates from the operator are refused.
 - [ ] Trial workspaces draw from the trial AI allowance; free-access ones from the seat allowance.
-- [ ] Operator writes: 403 for non-operators and agent tokens; each leaves an `OperatorAction` row and an activity entry.
+- [ ] Operator writes: 403 for non-operators and agent tokens; each leaves an `OperatorAction` row.
 - [ ] CLI commands in the parity test, MCP opt-outs recorded.
 - [ ] Deploy runbook: any new `Access:*` parameter.

@@ -243,8 +243,8 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:v
 
     <!-- 3 Done -->
     <div class="card" id="s-done" hidden>
-      <span class="ok">✓ Thanks, you're on the list</span>
-      <p>Confirm your email if you haven't yet. We'll write when there's a place for your team.</p>
+      <span class="ok">✓ Thanks, we got your request</span>
+      <p>You're on the list once you click the link in the email we sent. We'll write when there's a place for your team.</p>
       <p class="hint">Changed your mind? Every email from us has a link that removes you at once.</p>
     </div>
 
@@ -276,7 +276,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:v
 const $=id=>document.getElementById(id);
 const parts={form:['s-form','s-consent','s-incl','s-next'],ask:['s-ask'],done:['s-done','s-next'],mail:['s-mail']};
 const all=['s-form','s-consent','s-incl','s-next','s-ask','s-done','s-mail'];
-const heads={form:['Kupro is letting teams in a few at a time',1],ask:['You\'re nearly on the list',0],done:['You\'re on the list',0],mail:['The confirmation email',0]};
+const heads={form:['Kupro is letting teams in a few at a time',1],ask:['You\'re nearly on the list',0],done:['Almost there: confirm your email',0],mail:['The confirmation email',0]};
 function show(s){all.forEach(i=>$(i).hidden=!parts[s].includes(i));$('h1').textContent=heads[s][0];$('lede').hidden=!heads[s][1];$('err').hidden=true;$('st').value=s;}
 $('st').onchange=e=>show(e.target.value);
 $('s-form').onsubmit=e=>{e.preventDefault();const v=$('em').value.trim();

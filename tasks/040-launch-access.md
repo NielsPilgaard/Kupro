@@ -44,8 +44,8 @@ purpose: 'Implementation spec for task 040.'
   other, none), uses AI coding agents (yes, sometimes, no), plus a short free-text "what would make you switch"
   (max 500 characters). A consent checkbox is required; its text and the time are stored with the entry.
 - Always answers 202 with the same body, whether the email is new, already listed or already invited, so the
-  endpoint doesn't reveal who is on the list. A repeat sign-up updates the answers and re-sends the confirmation
-  if the entry isn't confirmed.
+  endpoint doesn't reveal who is on the list. A repeat sign-up for an unconfirmed entry updates the answers and
+  re-sends the confirmation; a confirmed entry is left unchanged, since the request is anonymous.
 - **Double opt-in**: a confirmation email (EN/DA, [ADR-011](../docs/adr/ADR-011-i18n.md)) with a single-use link;
   the entry counts only once confirmed. Unconfirmed entries are deleted after 7 days.
 - **Abuse**: rate limit per IP and per email, a honeypot field, input length limits. No CAPTCHA (it would be a new
@@ -54,8 +54,9 @@ purpose: 'Implementation spec for task 040.'
   never invited are deleted 12 months after confirming. Once an invite is accepted, the free-text and answers are
   kept with the account's invite record and the entry itself is removed.
 - **Signed-in, no invite**: a signed-in user who may not create a workspace sees, on the SPA's create-workspace
-  screen, that Kupro is in private beta, with a one-click "Join the waitlist" that uses their account email and
-  skips the confirmation (the email is theirs). A small change to an existing screen (AGENTS.md rule 11 exempt).
+  screen, that Kupro is in private beta, with a one-click "Join the waitlist" that uses their account email. It
+  skips the confirmation only when Keycloak has verified that email; otherwise the usual confirmation email goes
+  out. A small change to an existing screen (AGENTS.md rule 11 exempt).
 
 ### Invites and the gate
 
@@ -119,7 +120,8 @@ purpose: 'Implementation spec for task 040.'
 
 ## Acceptance
 
-- [ ] Without `Beta` configuration anyone can create a workspace, with no agent cap (integration test).
+- [ ] Without `Beta` and `Members:AgentsPerSeat` configuration anyone can create a workspace, with no agent cap;
+      with only `Members:AgentsPerSeat` set, workspace creation is open and the cap applies (integration tests).
 - [ ] Waitlist: the same 202 for new, existing and invited emails; confirmation link works once; unconfirmed entries
       deleted after 7 days and uninvited ones after 12 months (time-provider tests); the removal link deletes at once.
 - [ ] Rate limit and honeypot reject abuse; CORS refuses other origins.

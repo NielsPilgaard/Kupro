@@ -221,11 +221,11 @@ tr.open td{white-space:normal}
       <div class="head"><div><h1>Waitlist</h1><p class="sub" id="wl-sub"></p></div><span class="sp"></span><button class="btn" id="inv-email">Invite an email…</button></div>
       <div class="filters">
         <input class="f" id="q" type="search" placeholder="Search email" style="width:200px">
-        <select class="f" id="fs"><option value="waiting">Waiting, confirmed</option><option value="unconfirmed">Not confirmed</option><option value="invited">Invited</option><option value="accepted">In the beta</option><option value="">All</option></select>
-        <select class="f" id="ft"><option value="">Any tool</option><option>Jira</option><option>Azure DevOps</option><option>Linear</option><option>GitHub Issues</option><option>Trello</option><option>Something else</option><option>Nothing yet</option></select>
-        <select class="f" id="fz"><option value="">Any team size</option><option value="1">Just me</option><option value="2-5">2–5</option><option value="6-20">6–20</option><option value="21+">21+</option></select>
-        <select class="f" id="fa"><option value="">Agents: any</option><option>Daily</option><option>Sometimes</option><option>No</option></select>
-        <select class="f" id="fl"><option value="">Any language</option><option value="da">Danish</option><option value="en">English</option></select>
+        <select class="f" id="fs" aria-label="Status"><option value="waiting">Waiting, confirmed</option><option value="unconfirmed">Not confirmed</option><option value="invited">Invited</option><option value="accepted">In the beta</option><option value="">All</option></select>
+        <select class="f" id="ft" aria-label="Tool used today"><option value="">Any tool</option><option>Jira</option><option>Azure DevOps</option><option>Linear</option><option>GitHub Issues</option><option>Trello</option><option>Something else</option><option>Nothing yet</option></select>
+        <select class="f" id="fz" aria-label="Team size"><option value="">Any team size</option><option value="1">Just me</option><option value="2-5">2–5</option><option value="6-20">6–20</option><option value="21+">21+</option></select>
+        <select class="f" id="fa" aria-label="Uses AI agents"><option value="">Agents: any</option><option>Daily</option><option>Sometimes</option><option>No</option></select>
+        <select class="f" id="fl" aria-label="Language"><option value="">Any language</option><option value="da">Danish</option><option value="en">English</option></select>
         <span class="sp"></span><span class="hint">Oldest first</span>
       </div>
       <div class="tw"><table class="t"><thead><tr><th style="width:34px"><input type="checkbox" id="all" aria-label="Select all"></th><th>Email</th><th>Lang</th><th>Team</th><th>Today</th><th>Agents</th><th>Why switch</th><th>Joined</th><th>Status</th></tr></thead><tbody id="wl"></tbody></table></div>
@@ -338,8 +338,10 @@ function render(){const r=list();
 $('ws-h').innerHTML=WS_HEAD;$('ws').innerHTML=wsRows();
 ['q','fs','ft','fz','fa','fl'].forEach(i=>$(i).addEventListener('input',()=>{render()}));
 $('wl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=+tr.dataset.id;
-  if(e.target.type==='checkbox'){e.target.checked?sel.add(id):sel.delete(id)}else{open=open===id?null:id}render()};
-$('wl').onkeydown=e=>{const tr=e.target.closest('tr[data-id]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=+tr.dataset.id;open=open===id?null:id;render()}};
+  const box=e.target.type==='checkbox';if(box){e.target.checked?sel.add(id):sel.delete(id)}else{open=open===id?null:id}render();refocus(id,box)};
+// Rows are re-rendered, so focus goes back to the same row or checkbox.
+function refocus(id,box){const tr=document.querySelector(`#wl tr[data-id="${id}"]`);(box?tr?.querySelector('input'):tr)?.focus()}
+$('wl').onkeydown=e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.target===tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=+tr.dataset.id;open=open===id?null:id;render();refocus(id,false)}};
 $('all').onchange=e=>{list().filter(x=>x.st==='waiting').forEach(x=>e.target.checked?sel.add(x.id):sel.delete(x.id));render()};
 $('bulk-x').onclick=()=>{sel.clear();render()};
 $('bulk-inv').onclick=()=>{const p=W.filter(e=>sel.has(e.id)),da=p.filter(e=>e.lang==='da').length,seats=p.reduce((s,e)=>s+SEATS[e.team],0);
@@ -353,6 +355,9 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.p
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'))});
 $('iv').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rs){toast('New link sent to '+INV[b.dataset.rs].email+'; the old one no longer works')}else{INV[b.dataset.vd].st='void';render();toast('Invite voided')}};
 document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.side button').forEach(x=>x.setAttribute('aria-current',x===b));['waitlist','invites','workspaces','log'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);$('bulk').hidden=b.dataset.v!=='waitlist'||!sel.size});
+// Modal dialogs: the page behind is inert while one is open; focus returns to the opener on close.
+(()=>{let last=null,open=null;document.addEventListener('focusin',e=>{if(!e.target.closest('.pop'))last=e.target});
+new MutationObserver(()=>{const on=document.querySelector('.pop.on');if(on===open)return;document.querySelectorAll('body>:not(.pop):not(script)').forEach(n=>n.inert=!!on);if(!on&&last?.isConnected)last.focus();open=on}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})();
 render();
 </script>
 </body>

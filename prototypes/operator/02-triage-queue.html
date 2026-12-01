@@ -313,7 +313,7 @@ function render(){const r=items();if(!r.find(e=>e.id===cur))cur=r[0]?.id??null;
   $('items').innerHTML=r.length?r.map(e=>`<div class="it ${e.id===cur?'cur':''} ${batch.has(e.id)?'inb':''}" data-id="${e.id}"><span class="e">${esc(e.email)}</span><span class="m"><span>${TEAM[e.team]}</span>·<span>${esc(e.tool)}</span>·<span>agents ${e.agents.toLowerCase()}</span>·<span>${e.joined}</span></span></div>`).join(''):'<div class="empty">Nothing here.</div>';
   const e=W.find(x=>x.id===cur);
   $('det').innerHTML=!e?'<div class="empty">Pick an entry on the left.</div>':`
-    <div><div class="big">${esc(e.email)}</div><div class="row" style="margin-top:6px">${stChip(batch.has(e.id)?'invited':e.st).replace('Invited','In batch')}<span class="mute">Joined ${e.joined}, ${e.days} days ago · ${e.lang==='da'?'Danish':'English'}</span></div></div>
+    <div><div class="big">${esc(e.email)}</div><div class="row" style="margin-top:6px">${batch.has(e.id)?stChip('invited').replace('Invited','In batch'):stChip(e.st)}<span class="mute">Joined ${e.joined}, ${e.days} days ago · ${e.lang==='da'?'Danish':'English'}</span></div></div>
     ${e.why?`<blockquote>${esc(e.why)}</blockquote>`:'<p class="mute" style="margin:0">Didn\'t say what would make them switch.</p>'}
     <div class="ans"><div><small>Team</small><b>${TEAM[e.team]}</b></div><div><small>Uses today</small><b>${esc(e.tool)}</b></div><div><small>AI agents</small><b>${e.agents}</b></div><div><small>Seats, roughly</small><b>${SEATS[e.team]}</b></div></div>
     <div class="signal">${signals(e)}</div>
@@ -334,10 +334,13 @@ function openSend(){const p=W.filter(x=>batch.has(x.id));if(!p.length)return;con
 $('send').onclick=openSend;
 $('d-go').onclick=()=>{const n=batch.size;W.forEach(e=>{if(batch.has(e.id))e.st='invited'});batch.clear();$('dlg').classList.remove('on');render();toast(`${n} invites sent`)};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.pop').classList.remove('on'));
-document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='Escape'){$('dlg').classList.remove('on');return}if($('dlg').classList.contains('on'))return;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('dlg').classList.remove('on');return}if(e.target.matches('input,textarea')||$('dlg').classList.contains('on')||$('v-queue').hidden)return;
   if(e.key==='j')move(1);else if(e.key==='k')move(-1);else if(e.key==='b')act('b');else if(e.key==='l')act('l');else if(e.key==='Enter')openSend()});
 $('ws-h').innerHTML=WS_HEAD;$('ws').innerHTML=wsRows();
 document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.side button').forEach(x=>x.setAttribute('aria-current',x===b));$('v-queue').hidden=b.dataset.v!=='queue';$('v-workspaces').hidden=b.dataset.v!=='workspaces'});
+// Modal dialogs: the page behind is inert while one is open; focus returns to the opener on close.
+(()=>{let last=null,open=null;document.addEventListener('focusin',e=>{if(!e.target.closest('.pop'))last=e.target});
+new MutationObserver(()=>{const on=document.querySelector('.pop.on');if(on===open)return;document.querySelectorAll('body>:not(.pop):not(script)').forEach(n=>n.inert=!!on);if(!on&&last?.isConnected)last.focus();open=on}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})();
 render();
 </script>
 </body>

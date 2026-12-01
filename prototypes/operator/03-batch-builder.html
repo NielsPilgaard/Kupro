@@ -245,7 +245,7 @@ input[type=range]{accent-color:var(--acc);width:180px}
       <div class="card">
         <div class="row"><h2 style="margin:0">Next batch</h2><span class="sp"></span>
           <label class="row hint">Size <input type="range" id="size" min="1" max="12" value="5"> <b id="size-v" class="mono">5</b></label>
-          <select class="f" id="order"><option value="old">Oldest first</option><option value="agents">Agents daily first</option><option value="big">Largest teams first</option></select></div>
+          <label class="row hint" for="order">Order</label><select class="f" id="order"><option value="old">Oldest first</option><option value="agents">Agents daily first</option><option value="big">Largest teams first</option></select></div>
         <div class="est" id="est"></div>
         <div class="tw"><table class="t"><thead><tr><th style="width:34px"></th><th>Email</th><th>Team</th><th>Today</th><th>Agents</th><th>Why switch</th><th>Waiting</th></tr></thead><tbody id="pick"></tbody></table></div>
         <div class="row" style="margin-top:12px"><span class="hint" id="pick-hint"></span><span class="sp"></span><button class="btn" id="add-email">Add an email…</button><button class="btn pri" id="go">Invite batch</button></div>
@@ -267,6 +267,7 @@ input[type=range]{accent-color:var(--acc);width:180px}
 <div class="pop" id="dlg-em" role="dialog" aria-modal="true" aria-labelledby="de-h"><div class="dlg">
   <h2 id="de-h">Add an email to the batch</h2>
   <div class="fld"><label for="de-e">Email</label><input class="f" id="de-e" type="email" placeholder="name@company.dk"></div>
+  <div class="fld"><label for="de-l">Invite language</label><select class="f" id="de-l"><option value="da">Danish</option><option value="en">English</option></select></div>
   <div class="fld"><label for="de-n">Note (optional)</label><input class="f" id="de-n" placeholder="Met at Driving IT"></div>
   <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="de-go">Add</button></div>
 </div></div>
@@ -337,23 +338,27 @@ function render(){
   const size=+$('size').value;$('size-v').textContent=size;
   const p=pool();const chosen=p.filter(e=>!skip.has(e.id)).slice(0,size);
   const rows=[...chosen.map(e=>({e,on:true})),...p.filter(e=>skip.has(e.id)).map(e=>({e,on:false}))];
-  $('pick').innerHTML=(rows.length||extra.length)?rows.map(({e,on})=>`<tr data-id="${e.id}" class="${on?'':'mute'}"><td><input type="checkbox" ${on?'checked':''} aria-label="Include ${esc(e.email)}"></td><td>${esc(e.email)}</td><td>${TEAM[e.team]}</td><td>${esc(e.tool)}</td><td>${e.agents}</td><td class="why">${esc(e.why)||'–'}</td><td class="n">${e.days} d</td></tr>`).join('')+extra.map(x=>`<tr><td><input type="checkbox" checked disabled></td><td>${esc(x.email)}</td><td colspan="4" class="mute">Not on the waitlist · ${esc(x.note||'')}</td><td></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No one waiting matches. Clear a filter.</td></tr>';
+  $('pick').innerHTML=(rows.length||extra.length)?rows.map(({e,on})=>`<tr data-id="${e.id}" class="${on?'':'mute'}"><td><input type="checkbox" ${on?'checked':''} aria-label="Include ${esc(e.email)}"></td><td>${esc(e.email)}</td><td>${TEAM[e.team]}</td><td>${esc(e.tool)}</td><td>${e.agents}</td><td class="why">${esc(e.why)||'–'}</td><td class="n">${e.days} d</td></tr>`).join('')+extra.map((x,i)=>`<tr><td><input type="checkbox" checked disabled aria-label="Include ${esc(x.email)}"></td><td>${esc(x.email)}</td><td colspan="4" class="mute">Not on the waitlist · ${x.lang==='da'?'Danish':'English'}${x.note?' · '+esc(x.note):''}</td><td><button class="btn ghost" data-rm="${i}" aria-label="Remove ${esc(x.email)}">Remove</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No one waiting matches. Clear a filter.</td></tr>';
   const seats=chosen.reduce((s,e)=>s+SEATS[e.team],0)+extra.length*4,n=chosen.length+extra.length;
-  $('est').innerHTML=`<div><small>Invites</small><b>${n}</b></div><div><small>Seats if all accept</small><b>≈ ${seats}</b></div><div><small>Meeting agent, at most</small><b>${eur(seats*PER_SEAT)}</b><small>a month</small></div><div><small>Languages</small><b>${chosen.filter(e=>e.lang==='da').length} da · ${chosen.filter(e=>e.lang==='en').length} en</b></div>`;
+  $('est').innerHTML=`<div><small>Invites</small><b>${n}</b></div><div><small>Seats if all accept</small><b>≈ ${seats}</b></div><div><small>Meeting agent, at most</small><b>${eur(seats*PER_SEAT)}</b><small>a month</small></div><div><small>Languages</small><b>${[...chosen,...extra].filter(e=>e.lang==='da').length} da · ${[...chosen,...extra].filter(e=>e.lang==='en').length} en</b></div>`;
   $('pick-hint').textContent=p.length>size?`${p.length-size} more match; raise the size to include them.`:'';
   $('go').disabled=!n;$('go').textContent=n?`Invite ${n}`:'Invite batch';render.cur={chosen,seats,n};
 }
 $('facets').onclick=e=>{const b=e.target.closest('.fb');if(!b)return;const s=F[b.dataset.k];s.has(b.dataset.v)?s.delete(b.dataset.v):s.add(b.dataset.v);render()};
 $('size').oninput=render;$('order').onchange=render;
+$('pick').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){extra.splice(+b.dataset.rm,1);render()}};
 $('pick').onchange=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=+tr.dataset.id;e.target.checked?skip.delete(id):skip.add(id);render()};
 $('go').onclick=()=>{const c=render.cur;$('d-sum').textContent=`${c.n} invites, about ${c.seats} seats if all accept, at most ${eur(c.seats*PER_SEAT)} a month for the meeting agent.`;
   const f=Object.entries(F).filter(([,s])=>s.size).map(([,s])=>[...s].map(v=>LBL[v]||v).join('/')).join(', ');$('d-note').value=f?`Batch: ${f}`:'Batch';$('dlg').classList.add('on')};
-$('d-go').onclick=()=>{const c=render.cur;c.chosen.forEach(e=>{e.st='invited';INV.push({email:e.email,st:'pending'})});extra.forEach(x=>INV.push({email:x.email,st:'pending'}));extra.length=0;skip.clear();$('dlg').classList.remove('on');render();toast(`${c.n} invites sent`)};
+$('d-go').onclick=()=>{const c=render.cur;c.chosen.forEach(e=>{e.st='invited';INV.push({email:e.email,st:'pending'})});extra.forEach(x=>INV.push({email:x.email,lang:x.lang,st:'pending'}));extra.length=0;skip.clear();$('dlg').classList.remove('on');render();toast(`${c.n} invites sent`)};
 $('add-email').onclick=()=>{$('dlg-em').classList.add('on');$('de-e').focus()};
-$('de-go').onclick=()=>{const v=$('de-e').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){$('de-e').focus();return}extra.push({email:v,note:$('de-n').value});$('de-e').value='';$('de-n').value='';$('dlg-em').classList.remove('on');render()};
+$('de-go').onclick=()=>{const v=$('de-e').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){$('de-e').focus();return}extra.push({email:v,lang:$('de-l').value,note:$('de-n').value});$('de-e').value='';$('de-n').value='';$('dlg-em').classList.remove('on');render()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.pop').classList.remove('on'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'))});
 $('ws-h').innerHTML=WS_HEAD;$('ws').innerHTML=wsRows();
+// Modal dialogs: the page behind is inert while one is open; focus returns to the opener on close.
+(()=>{let last=null,open=null;document.addEventListener('focusin',e=>{if(!e.target.closest('.pop'))last=e.target});
+new MutationObserver(()=>{const on=document.querySelector('.pop.on');if(on===open)return;document.querySelectorAll('body>:not(.pop):not(script)').forEach(n=>n.inert=!!on);if(!on&&last?.isConnected)last.focus();open=on}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})();
 render();
 </script>
 </body>
