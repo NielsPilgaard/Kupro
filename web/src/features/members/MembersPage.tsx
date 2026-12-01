@@ -55,6 +55,11 @@ export function MembersPage() {
                 ? t('members.guests', { count: info.guests })
                 : t('members.guestsOfLimit', { count: info.guests, limit: info.guestLimit })}
             </span>
+            <span>
+              {info.agentLimit == null
+                ? t('members.agentCount', { count: info.agents ?? 0 })
+                : t('members.agentsOfLimit', { count: info.agents ?? 0, limit: info.agentLimit })}
+            </span>
           </p>
         )}
         {isOwner && <InviteForm workspace={workspace} showError={lastAction === inviteAction} onAction={() => setLastAction(inviteAction)} />}

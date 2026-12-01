@@ -544,6 +544,24 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
         result.Content.OfType<TextContentBlock>().Single().Text.ShouldContain("workspace_not_found");
     }
 
+    [Fact]
+    public async Task Only_operators_see_and_use_the_operator_tool()
+    {
+        await using var agent = await ConnectAsync();
+        (await agent.ListToolsAsync(cancellationToken: Ct)).ShouldNotContain(t => t.Name == "operator");
+
+        await using var person = await ConnectAsync(token: KuproApiFactory.CreateJwt(TestUser.New(), "mcp"));
+        var refused = await person.CallToolAsync("operator", new Dictionary<string, object?> { ["action"] = "workspaces" }, cancellationToken: Ct);
+        refused.IsError.ShouldBe(true);
+        refused.Content.OfType<TextContentBlock>().Single().Text.ShouldContain("operator_only");
+
+        await using var staff = await ConnectAsync(token: KuproApiFactory.CreateJwt(TestUser.New(), "mcp", ["kupro-operator"]));
+        (await staff.ListToolsAsync(cancellationToken: Ct)).ShouldContain(t => t.Name == "operator");
+        (await CallAsync(staff, "operator", new() { ["action"] = "waitlist", ["limit"] = 1 })).TryGetProperty("counts", out _).ShouldBeTrue();
+        var workspaces = await CallAsync(staff, "operator", new() { ["action"] = "workspaces", ["search"] = _workspace });
+        workspaces.GetProperty("items")[0].GetProperty("slug").GetString().ShouldBe(_workspace);
+    }
+
     private async Task<McpClient> ConnectAsync(string? protocolVersion = null, string? token = null)
     {
         var http = Factory.CreateClient();

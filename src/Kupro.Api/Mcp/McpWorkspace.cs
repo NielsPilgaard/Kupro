@@ -24,6 +24,9 @@ public sealed class McpWorkspace(
 
     public Guid? TokenWorkspaceId => http.HttpContext?.User.GetTokenWorkspaceId();
 
+    /// <summary>Kupro staff (<see cref="AuthExtensions.Policies.Operator"/>): never an API token.</summary>
+    public bool IsOperator => http.HttpContext?.User is { } user && AuthExtensions.IsOperator(user);
+
     /// <summary>The caller's role in the workspace entered last.</summary>
     public WorkspaceRole Role => context.Role;
 

@@ -369,6 +369,9 @@ services:
       KeyStorage__AccessKey: "${KEYS_ACCESS_KEY}"
       KeyStorage__SecretKey: "${KEYS_SECRET_KEY}"
       Members__GuestsPerSeat: "${MEMBERS_GUESTS_PER_SEAT}"
+      Members__AgentsPerSeat: "${MEMBERS_AGENTS_PER_SEAT}"
+      Beta__InviteOnly: "${BETA_INVITE_ONLY}"
+      Beta__SiteUrl: "${SITE_PUBLIC_URL}"
       Imports__TrelloKey: "${TRELLO_API_KEY}"
     depends_on:
       migrations:

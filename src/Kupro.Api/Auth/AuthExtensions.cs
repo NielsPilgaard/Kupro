@@ -31,7 +31,17 @@ public static class AuthExtensions
         /// workspace (ADR-005 IMP-007).
         /// </summary>
         public const string Human = "human";
+
+        /// <summary>
+        /// Kupro's own staff (ADR-013 "Operator"): a Keycloak session from one of our clients with the
+        /// <see cref="OperatorRole"/> realm role. API tokens never pass, personal or agent, so a leaked token can't
+        /// reach across workspaces.
+        /// </summary>
+        public const string Operator = "operator";
     }
+
+    /// <summary>The Keycloak realm role an operator holds, given by hand in the admin console.</summary>
+    public const string OperatorRole = "kupro-operator";
 
     public static IHostApplicationBuilder AddKuproAuth(this IHostApplicationBuilder builder)
     {
@@ -77,12 +87,39 @@ public static class AuthExtensions
             .AddPolicy(Policies.Human, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireAssertion(context => !context.User.HasClaim(c =>
-                    c.Type is KuproClaims.AgentName or KuproClaims.WorkspaceId)));
+                    c.Type is KuproClaims.AgentName or KuproClaims.WorkspaceId)))
+            .AddPolicy(Policies.Operator, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context => IsOperator(context.User)));
 
         builder.Services.AddScoped<UserService>();
         builder.Services.AddScoped<ApiTokenService>();
 
         return builder;
+    }
+
+    /// <summary>See <see cref="Policies.Operator"/>. Also used by MCP tools, which aren't controller actions.</summary>
+    public static bool IsOperator(ClaimsPrincipal user)
+    {
+        if (user.HasClaim(c => c.Type is KuproClaims.TokenId or KuproClaims.AgentName or KuproClaims.WorkspaceId)
+            || user.FindFirstValue("azp") is not { } azp || !FirstPartyClients.Contains(azp)
+            || user.FindFirstValue("realm_access") is not { } realmAccess)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(realmAccess);
+            return json.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                   && json.RootElement.TryGetProperty("roles", out var roles)
+                   && roles.ValueKind == System.Text.Json.JsonValueKind.Array
+                   && roles.EnumerateArray().Any(r => r.ValueKind == System.Text.Json.JsonValueKind.String && r.GetString() == OperatorRole);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A Kupro API token from the Bearer header, or from the realtime hub's query string.</summary>

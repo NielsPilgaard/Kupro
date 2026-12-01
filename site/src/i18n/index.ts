@@ -2,7 +2,7 @@ import { da } from './da';
 import { en, type Copy } from './en';
 
 export type Locale = 'en' | 'da';
-export type Page = 'home' | 'pricing' | 'news' | 'privacy' | 'terms' | 'dpa' | 'subprocessors' | 'cookies' | 'switchJira' | 'switchAzureDevOps' | 'switchLinear' | 'switchTrello' | 'switchGithub' | 'switchMonday' | 'switchYoutrack';
+export type Page = 'home' | 'pricing' | 'beta' | 'news' | 'privacy' | 'terms' | 'dpa' | 'subprocessors' | 'cookies' | 'switchJira' | 'switchAzureDevOps' | 'switchLinear' | 'switchTrello' | 'switchGithub' | 'switchMonday' | 'switchYoutrack';
 
 const copy: Record<Locale, Copy> = { en, da };
 
@@ -11,6 +11,7 @@ const paths: Record<Locale, Record<Page, string>> = {
   en: {
     home: '/',
     pricing: '/pricing',
+    beta: '/beta',
     news: '/news',
     privacy: '/privacy',
     terms: '/terms',
@@ -28,6 +29,7 @@ const paths: Record<Locale, Record<Page, string>> = {
   da: {
     home: '/da',
     pricing: '/da/priser',
+    beta: '/da/beta',
     news: '/da/nyheder',
     privacy: '/da/privatliv',
     terms: '/da/vilkaar',
@@ -55,5 +57,12 @@ export const other = (locale: Locale): Locale => (locale === 'en' ? 'da' : 'en')
  * stays in place; set this to true when they open.
  */
 export const pricesPublic = false;
+
+/**
+ * Hosted Kupro opens as a free private beta (ADR-013 "Private beta", task 040): every "Start a free trial" becomes
+ * "Join the private beta" and points at the beta page's waitlist. The trial's copy stays for task 041; set this to
+ * false when trials open.
+ */
+export const privateBeta = true;
 
 export const appUrl: string = import.meta.env.PUBLIC_APP_URL ?? 'http://localhost:5180';

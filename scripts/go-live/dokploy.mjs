@@ -4,7 +4,7 @@ import path from "node:path";
 import { ROOT, http, step, log, ok, warn, fail, capture } from "./lib.mjs";
 
 // Variables that may stay empty: CD sets the images; the rest switch optional features off.
-const MAY_BE_EMPTY = /^(\w+_IMAGE|ELMAHIO_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT)$/;
+const MAY_BE_EMPTY = /^(\w+_IMAGE|ELMAHIO_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY)$/;
 
 function client(kit) {
     const base = kit.need("DOKPLOY_URL").replace(/\/$/, "");

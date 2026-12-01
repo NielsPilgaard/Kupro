@@ -51,6 +51,15 @@ export const flows: Flow[] = [
 
   { id: 'meeting', area: 'Meeting', name: 'Meeting agent' },
 
+  { id: 'operator-waitlist', area: 'Beta', name: 'Operator: waitlist with filters' },
+  { id: 'operator-invites', area: 'Beta', name: 'Operator: invite an email, void, log' },
+  {
+    id: 'beta-invite',
+    area: 'Beta',
+    name: 'Confirm the waitlist, accept a beta invite, create a workspace',
+    gap: 'Needs the links from the confirmation and invite emails; the API only logs emails until outgoing email is wired (task 040)',
+  },
+
   { id: 'api-token', area: 'Agents', name: 'API token create and revoke' },
   { id: 'cli-sign-in', area: 'Agents', name: 'CLI sign-in with a token' },
   { id: 'cli-issues', area: 'Agents', name: 'CLI issue create, list, update' },

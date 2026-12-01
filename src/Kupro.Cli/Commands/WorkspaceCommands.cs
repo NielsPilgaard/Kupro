@@ -32,6 +32,7 @@ internal static class WorkspaceCommands
             await c.Out.ItemAsync(w!, ("Name", w!.Name), ("Slug", w.Slug), ("Your role", Cli.Dashed(w.Role.ToString()!)),
                 ("Billing access", w.CanManageBilling == true ? "yes" : "no"), ("Seats", w.Seats?.ToString()),
                 ("Guests", w.GuestLimit is { } limit ? $"{w.Guests} of {limit}" : w.Guests?.ToString()),
+                ("Agents", w.AgentLimit is { } agentLimit ? $"{w.Agents} of {agentLimit}" : w.Agents?.ToString()),
                 ("Hours/week", w.HoursPerWeek?.ToString()), ("Time registration", w.TimeRegistration == true ? "on" : "off"));
         }));
 
@@ -124,10 +125,17 @@ internal static class WorkspaceCommands
 
         member.Subcommands.Add(new ApiCommand("list", "List members, invites, deactivated members and placeholders from imports.", "listMembers").Handle(async (c, ct) =>
         {
-            var members = await (await c.InWorkspaceAsync(ct)).Members.GetAsync(cancellationToken: ct) ?? [];
+            var api = await c.InWorkspaceAsync(ct);
+            var members = await api.Members.GetAsync(cancellationToken: ct) ?? [];
             await c.Out.ListAsync(members, ["ID", "KIND", "ROLE", "BILLING", "STATUS", "NAME"],
                 m => [m.Id?.ToString(), Cli.Dashed(m.Kind.ToString()!), Cli.Dashed(m.Role.ToString()!), Billing(m), Cli.Dashed(m.Status.ToString()!),
                     m.Kind == MemberKind.Agent ? $"{m.Name} (for {m.OwnerName})" : m.Email is { } e && e != m.Name ? $"{m.Name} <{e}>" : m.Name]);
+            if (!c.Out.Json)
+            {
+                // Agents are included, one per seat on hosted Kupro (ADR-013).
+                var w = await api.GetAsync(cancellationToken: ct);
+                await c.Out.MessageAsync(w!.AgentLimit is { } limit ? $"agents: {w.Agents} of {limit}" : $"agents: {w.Agents}");
+            }
         }));
 
         var email = new Argument<string>("email") { Description = "Email to invite." };

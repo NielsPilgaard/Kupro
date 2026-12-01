@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Realtime;
@@ -41,6 +42,8 @@ public sealed record WorkspaceSummary(Guid Id, string Slug, string Name, Workspa
 /// <param name="GuestLimit">Most guests the seats allow (5 per seat on hosted Kupro); null when uncapped.</param>
 /// <param name="CanManageBilling">Whether you have billing access: Owners, and members an Owner granted it.</param>
 /// <param name="TimeRegistration">Whether members log time on issues (ADR-021).</param>
+/// <param name="Agents">Active agent members.</param>
+/// <param name="AgentLimit">Most agents the seats allow (1 per seat on hosted Kupro); null when uncapped.</param>
 public sealed record WorkspaceResponse(
     Guid Id,
     string Slug,
@@ -51,7 +54,9 @@ public sealed record WorkspaceResponse(
     int Guests,
     int? GuestLimit,
     bool CanManageBilling,
-    bool TimeRegistration);
+    bool TimeRegistration,
+    int Agents = 0,
+    int? AgentLimit = null);
 
 /// <param name="Email">Who to invite.</param>
 /// <param name="Role">Role they get on accepting.</param>
@@ -131,6 +136,15 @@ public enum MemberChangeResult
     ImportRunning,
 }
 
+public enum CreateWorkspaceResult
+{
+    Created,
+    SlugTaken,
+
+    /// <summary>The private beta is invite-only and the user holds no unused invite (task 040).</summary>
+    InviteRequired,
+}
+
 /// <summary>Guests counted against the cap, and the cap, when a new guest is refused.</summary>
 public sealed record GuestLimit(int Guests, int Limit);
 
@@ -141,6 +155,9 @@ public sealed class MembersOptions
 
     /// <summary>Free guests allowed per seat (ADR-013): 5 on hosted Kupro. Unset: no cap (self-hosted).</summary>
     public int? GuestsPerSeat { get; set; }
+
+    /// <summary>Agents included per seat (ADR-013): 1 on hosted Kupro. Unset: no cap (self-hosted). Read by <see cref="IEntitlements"/>.</summary>
+    public int? AgentsPerSeat { get; set; }
 }
 
 /// <summary>Workspaces, members, invites and seats (task 003). Owns the Workspace and Member entities.</summary>
@@ -151,7 +168,8 @@ public sealed class WorkspaceService(
     TimeProvider clock,
     IOptions<MembersOptions> options,
     WorkspaceConnections connections,
-    WorkspaceCache cache)
+    WorkspaceCache cache,
+    IEntitlements entitlements)
 {
     public const decimal DefaultHoursPerWeek = 37m;
 
@@ -159,6 +177,13 @@ public sealed class WorkspaceService(
     internal static readonly Expression<Func<Member, bool>> IsSeat = m =>
         m.Kind == MemberKind.Human && m.Status == MemberStatus.Active
         && (m.Role == WorkspaceRole.Owner || m.Role == WorkspaceRole.Member);
+
+    /// <summary>
+    /// An agent under the cap (ADR-013): an active agent member. The meeting agent is Kupro's own, not one a person
+    /// pilots, so it is never counted.
+    /// </summary>
+    internal static readonly Expression<Func<Member, bool>> IsActiveAgent = m =>
+        m.Kind == MemberKind.Agent && m.Status == MemberStatus.Active && m.AgentName != Meetings.MeetingService.AgentName;
 
     /// <summary>A guest under the cap (ADR-013): an active guest or a pending guest invite.</summary>
     private static readonly Expression<Func<Member, bool>> IsGuest = m =>
@@ -222,8 +247,12 @@ public sealed class WorkspaceService(
             : WorkspaceAccess.Deactivated;
     }
 
-    /// <summary>Creates a workspace with the caller as Owner. Null if the slug is taken.</summary>
-    public async Task<WorkspaceSummary?> CreateAsync(Guid userId, CreateWorkspaceRequest request, CancellationToken ct)
+    /// <summary>
+    /// Creates a workspace with the caller as Owner. While the beta is invite-only, it uses the caller's invite in the
+    /// same transaction (task 040), so one invite makes one workspace.
+    /// </summary>
+    public async Task<(CreateWorkspaceResult Result, WorkspaceSummary? Created)> CreateAsync(
+        Guid userId, CreateWorkspaceRequest request, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var created = new Workspace
@@ -236,23 +265,44 @@ public sealed class WorkspaceService(
         };
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        if (!await entitlements.CanCreateWorkspaceAsync(userId, ct))
+        {
+            return (CreateWorkspaceResult.InviteRequired, null);
+        }
+
         if (await db.Workspaces.AnyAsync(w => w.Slug == request.Slug, ct))
         {
-            return null;
+            return (CreateWorkspaceResult.SlugTaken, null);
         }
 
         db.Workspaces.Add(created);
         db.Members.Add(NewMember(created.Id, MemberKind.Human, userId, WorkspaceRole.Owner, MemberStatus.Active, now));
         try
         {
-            await db.SaveChangesAsync(ct);
+            // Retrying execution strategy: the transaction must run inside it as one retriable unit.
+            var result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                await db.SaveChangesAsync(ct);
+                if (!await entitlements.UseWorkspaceAllowanceAsync(db, userId, created.Id, ct))
+                {
+                    return CreateWorkspaceResult.InviteRequired;
+                }
+
+                await tx.CommitAsync(ct);
+                return CreateWorkspaceResult.Created;
+            });
+            if (result != CreateWorkspaceResult.Created)
+            {
+                return (result, null);
+            }
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            return null;
+            return (CreateWorkspaceResult.SlugTaken, null);
         }
 
-        return new WorkspaceSummary(created.Id, created.Slug, created.Name, WorkspaceRole.Owner);
+        return (CreateWorkspaceResult.Created, new WorkspaceSummary(created.Id, created.Slug, created.Name, WorkspaceRole.Owner));
     }
 
     /// <summary>Workspaces the user is an active member of.</summary>
@@ -277,10 +327,20 @@ public sealed class WorkspaceService(
         var id = workspace.RequireWorkspaceId();
         var row = await db.Workspaces.AsNoTracking()
             .Where(w => w.Id == id)
-            .Select(w => new { w.Slug, w.Name, w.HoursPerWeek, w.TimeRegistration, Seats = db.Members.Count(IsSeat), Guests = db.Members.Count(IsGuest) })
+            .Select(w => new
+            {
+                w.Slug,
+                w.Name,
+                w.HoursPerWeek,
+                w.TimeRegistration,
+                Seats = db.Members.Count(IsSeat),
+                Guests = db.Members.Count(IsGuest),
+                Agents = db.Members.Count(IsActiveAgent),
+            })
             .SingleAsync(ct);
         return new WorkspaceResponse(id, row.Slug, row.Name, row.HoursPerWeek, workspace.Role, row.Seats, row.Guests,
-            row.Seats * options.Value.GuestsPerSeat, workspace.CanManageBilling, row.TimeRegistration);
+            row.Seats * options.Value.GuestsPerSeat, workspace.CanManageBilling, row.TimeRegistration, row.Agents,
+            row.Seats * entitlements.AgentsPerSeat);
     }
 
     public async Task<WorkspaceResponse> UpdateAsync(UpdateWorkspaceRequest request, CancellationToken ct)
@@ -647,9 +707,12 @@ public sealed class WorkspaceService(
 
     /// <summary>
     /// For agent tokens: the workspace id if the user may create an agent there (active Member or Owner), creating
-    /// or reusing the agent member. Null if not allowed or the name belongs to another user's agent.
+    /// or reusing the agent member. Null if not allowed or the name belongs to another user's agent. A new agent past
+    /// the agent cap (ADR-013) is refused with the count and cap; existing agents keep working.
     /// </summary>
-    public async Task<Guid?> EnsureAgentMemberAsync(string slug, Guid userId, string agentName, CancellationToken ct)
+    /// <param name="capped">False for the meeting agent: Kupro's own, outside the cap.</param>
+    public async Task<(Guid? WorkspaceId, AgentLimit? Limit)> EnsureAgentMemberAsync(
+        string slug, Guid userId, string agentName, bool capped, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         // Called outside a workspace route (token creation), so the tenant is resolved explicitly from the slug.
@@ -657,22 +720,43 @@ public sealed class WorkspaceService(
         var workspaceId = await WorkspaceIdForActiveMemberAsync(db, slug, userId, WorkspaceRole.Member, ct);
         if (workspaceId is null)
         {
-            return null;
+            return (null, null);
         }
 
         var agent = await members.SingleOrDefaultAsync(
             m => m.WorkspaceId == workspaceId && m.Kind == MemberKind.Agent && m.AgentName == agentName, ct);
         if (agent is not null)
         {
-            return agent.UserId == userId && agent.Status == MemberStatus.Active ? workspaceId : null;
+            return (agent.UserId == userId && agent.Status == MemberStatus.Active ? workspaceId : null, null);
         }
 
         var created = NewMember(workspaceId.Value, MemberKind.Agent, userId, WorkspaceRole.Member, MemberStatus.Active,
             clock.GetUtcNow());
         created.AgentName = agentName;
         db.Members.Add(created);
-        await db.SaveChangesAsync(ct);
-        return workspaceId;
+        if (entitlements.AgentsPerSeat is null || !capped)
+        {
+            await db.SaveChangesAsync(ct);
+            return (workspaceId, null);
+        }
+
+        // Check and save under a per-workspace lock, so two parallel tokens can't both take the last place.
+        var limit = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({"agents:" + workspaceId}, 0))", ct);
+            var current = await entitlements.AgentLimitAsync(db, workspaceId.Value, ct);
+            if (current is not null && current.Agents >= current.Limit)
+            {
+                return current;
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return null;
+        });
+        return limit is null ? (workspaceId, null) : (null, limit);
     }
 
     /// <summary>Workspace id for a personal token scoped to a workspace the user is active in.</summary>

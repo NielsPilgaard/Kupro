@@ -20,6 +20,8 @@ public sealed class DiscoveryController(IOptions<McpServerOptions> mcp) : Contro
 {
     private IEnumerable<(string Name, string? Description)> Tools =>
         (mcp.Value.ToolCollection ?? [])
+            // Staff only, and listed to operators alone (task 040).
+            .Where(t => t.ProtocolTool.Name != Mcp.McpSetup.OperatorTool)
             .Select(t => (t.ProtocolTool.Name, t.ProtocolTool.Description))
             .OrderBy(t => t.Name, StringComparer.Ordinal);
 

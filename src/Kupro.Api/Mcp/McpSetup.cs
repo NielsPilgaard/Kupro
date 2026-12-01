@@ -14,6 +14,9 @@ public static class McpSetup
 {
     public const string Path = "/mcp";
 
+    /// <summary>Listed only to operators (task 040).</summary>
+    internal const string OperatorTool = "operator";
+
     internal const string Instructions =
         "Kupro is an issue tracker. Work happens in a workspace; issues live in projects and are addressed by key " +
         "(KUP-12). Types: epic > feature > task. States: backlog, todo, inProgress, inReview, done, canceled. " +
@@ -51,7 +54,10 @@ public static class McpSetup
                 var result = await next(context, ct);
                 result.TimeToLive = ToolListTimeToLive;
                 // Sorted, so the list is byte-identical across instances and restarts and client prompt caches keep hitting.
-                result.Tools = [.. result.Tools.OrderBy(t => t.Name, StringComparer.Ordinal)];
+                // The operator tool is for Kupro's staff only: nobody else pays for it in their list (ADR-001 IMP-003).
+                var isOperator = context.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User is { } user
+                                 && Auth.AuthExtensions.IsOperator(user);
+                result.Tools = [.. result.Tools.Where(t => isOperator || t.Name != OperatorTool).OrderBy(t => t.Name, StringComparer.Ordinal)];
                 foreach (var tool in result.Tools)
                 {
                     var schema = JsonNode.Parse(tool.InputSchema.GetRawText())!;

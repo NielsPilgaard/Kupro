@@ -16,16 +16,27 @@ public sealed class WorkspacesController(WorkspaceService workspaces) : Controll
     public async Task<IReadOnlyList<WorkspaceSummary>> List(CancellationToken ct) =>
         await workspaces.ListMineAsync(User.GetUserId(), User.GetTokenWorkspaceId(), ct);
 
-    /// <summary>Create a workspace. You become its Owner.</summary>
+    /// <summary>
+    /// Create a workspace. You become its Owner. While hosted Kupro is a private beta, this needs an invite
+    /// (403 <c>beta_invite_required</c>); joining a workspace you were invited to never does.
+    /// </summary>
     [HttpPost(Name = "createWorkspace")]
     [NoAgentSurface(AgentSurface.Mcp, "Workspace administration is for people; agents are capped at Member.")]
     [Authorize(Policy = AuthExtensions.Policies.Human)]
     [ProducesResponseType<WorkspaceSummary>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<WorkspaceSummary>> Create(CreateWorkspaceRequest request, CancellationToken ct) =>
-        await workspaces.CreateAsync(User.GetUserId(), request, ct) is { } created
-            ? StatusCode(StatusCodes.Status201Created, created)
-            : this.Problem(StatusCodes.Status409Conflict, "slug_taken", $"The slug '{request.Slug}' is taken.");
+    public async Task<ActionResult<WorkspaceSummary>> Create(CreateWorkspaceRequest request, CancellationToken ct)
+    {
+        var (result, created) = await workspaces.CreateAsync(User.GetUserId(), request, ct);
+        return result switch
+        {
+            CreateWorkspaceResult.Created => StatusCode(StatusCodes.Status201Created, created),
+            CreateWorkspaceResult.InviteRequired => this.Problem(StatusCodes.Status403Forbidden, "beta_invite_required",
+                "Kupro is in private beta: creating a workspace needs an invite. Join the waitlist, or accept an invite to a workspace someone else runs."),
+            _ => this.Problem(StatusCodes.Status409Conflict, "slug_taken", $"The slug '{request.Slug}' is taken."),
+        };
+    }
 
     /// <summary>Get a workspace, your role and billing access in it, its seat count and its guests against the cap.</summary>
     [HttpGet("{workspace}", Name = "getWorkspace")]

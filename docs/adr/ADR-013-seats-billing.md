@@ -230,6 +230,15 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **IMP-008**: The billing-access flag, a `[BillingAccess]` guard, the guest cap (`Members:GuestsPerSeat`, 5 on
   hosted, unset on self-hosted) and the members page are [task 018](../../tasks/completed/018-members-billing-access.md).
   Task 017's usage view and budget emails use that guard.
+- **IMP-009**: [Task 040](../../tasks/040-launch-access.md) built the private beta. `IEntitlements` (`Features/Beta/`)
+  reads `Beta:InviteOnly` and `Members:AgentsPerSeat`; unset, workspaces are open and agents uncapped. Creating a
+  workspace uses a bound invite in the same transaction. The meeting agent's own member (`meeting-agent`) is Kupro's,
+  not one a person pilots, so it is outside the agent cap. The operator guard accepts only a Keycloak session from one
+  of our clients with the `kupro-operator` realm role: every API token is refused, personal ones too, so a leaked token
+  can't read across workspaces; `kupro operator` needs `kupro login`, and the MCP `operator` tool is read-only and listed
+  only to operators. Confirmed waitlist entries go 12 months after confirming unless an invite to them is live or
+  was accepted. Invite and confirmation links are random tokens stored as hashes; the removal link carries the address
+  encrypted with Data Protection, so it works from every email without a stored token.
 
 ## Related Decisions
 

@@ -75,6 +75,9 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `KEYS_SECRET_KEY` | yes | S3 user secret key | `api` | |
 | `SCALEWAY_AI_KEY` | yes | Scaleway API secret key | `api` | Meeting agent transcription and proposals ([ADR-015](../adr/ADR-015-meeting-agent-vendors.md)). Key needs Generative APIs permissions only. Empty: no microphone, proposals from the keyword fallback. |
 | `MEMBERS_GUESTS_PER_SEAT` | | `5` | `api` | Free guests per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `5`. Empty: no guest cap. |
+| `MEMBERS_AGENTS_PER_SEAT` | | `1` | `api` | Agents included per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `1`. Empty: no agent cap. |
+| `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
+| `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
 | `TRELLO_API_KEY` | | Trello Power-Up API key | `api` | Kupro's own key, paired with each user's Trello token for server-side imports ([ADR-019](../adr/ADR-019-import.md)). Empty: Trello imports only through a snapshot upload. |
 
 Optional, with defaults in the compose file: `BACKUP_AGENT_MEMORY` (`1536m`), `DRILL_TMPFS_SIZE` (`1g`; must hold the
@@ -204,6 +207,10 @@ the site.
    from the image, with `REALM_*` placeholders filled from the variables above. No dev users are in the image. In realm
    `kupro`, check that client `web` has `https://app.<domain>/*` as redirect URI, then go to Realm settings → Email →
    **Test connection** and confirm the mail arrives in Kupro's look.
+   **Operators** ([task 040](../../tasks/040-launch-access.md)): sign up in the app as each staff member, then in realm
+   `kupro` → Users → the user → Role mapping → **Assign role** → `kupro-operator`. Never give it to a customer: it reads
+   every workspace's counts and the waitlist. The role is in the realm file; a realm imported before it existed needs
+   it created once under Realm roles (see [Realm drift](#open-gaps)). Sign out and in again, and `/operator` appears.
 7. **Grafana**: sign in at `https://grafana.<domain>` as `admin`. Go to Alerting → Contact points → `kupro-email`
    → **Test** and confirm the mail arrives. For agent access, create a service account with role **Viewer**
    ([observability README](../../infrastructure/observability/README.md#querying-from-an-agent)).

@@ -42,7 +42,8 @@
     "ai": "AI",
     "myTime": "Min tid",
     "teamTime": "Teamets tid",
-    "workspaceSettings": "Indstillinger for arbejdsområdet"
+    "workspaceSettings": "Indstillinger for arbejdsområdet",
+    "operator": "Operatør"
   },
   "views": {
     "label": "Visning",
@@ -640,7 +641,10 @@
       "alreadyMember": "Den e-mail er allerede medlem eller inviteret.",
       "lastOwner": "Et arbejdsområde skal have mindst én aktiv ejer. Gør en anden til ejer først.",
       "failed": "Det lykkedes ikke. Prøv igen."
-    }
+    },
+    "agentCount_one": "{{count}} agent",
+    "agentCount_other": "{{count}} agenter",
+    "agentsOfLimit": "Agenter: {{count}} af {{limit}}"
   },
   "sprintClose": {
     "loadFailed": "Sprintet kunne ikke hentes.",
@@ -1439,5 +1443,168 @@
       "turnedOff": "Tidsregistrering er slået fra. Registreringerne gemmes."
     },
     "aiOpen": "Åbn AI-indstillinger"
+  },
+  "beta": {
+    "title": "Kupro er i lukket beta",
+    "lede": "Vi lukker teams ind lidt ad gangen, så det kræver en invitation at oprette et arbejdsområde. Skriv dig på ventelisten, så skriver vi, når der er plads til dit team.",
+    "join": "Skriv mig på ventelisten",
+    "consent": "Kupro må gemme {{email}} for at invitere dig til betaen. Du kan fjerne den fra alle mails, vi sender.",
+    "joinFailed": "Kunne ikke skrive dig på ventelisten. Prøv igen.",
+    "onList": "Du står på ventelisten. Vi sender dig en invitation, når der er plads til dit team.",
+    "checkInbox": "Tjek din indbakke: klik på linket, vi har sendt til {{email}}, for at bekræfte din plads.",
+    "memberInvites": "Inviteret til en andens arbejdsområde? Det kræver ingen betainvitation: acceptér ovenfor, eller bed dem invitere denne mail.",
+    "inviteRequired": "Det kræver en betainvitation at oprette et arbejdsområde.",
+    "inviteOpening": "Åbner din invitation…",
+    "inviteReady": "Din plads i betaen er klar",
+    "inviteReadyLede": "Invitationen hører nu til denne konto. Giv dit arbejdsområde et navn: betaen er gratis, mødeagenten inklusive.",
+    "inviteUsedTitle": "Invitationen er brugt",
+    "inviteUsed": "Der er allerede oprettet et arbejdsområde med denne invitation. Én invitation giver ét arbejdsområde.",
+    "inviteInvalidTitle": "Linket til invitationen virker ikke",
+    "inviteInvalid": "Det er annulleret, ældre end 30 dage, eller en anden konto har åbnet det. Bed os om et nyt ved at svare på invitationsmailen.",
+    "toKupro": "Gå til Kupro"
+  },
+  "operator": {
+    "title": "Kupro-operatør",
+    "role": "kupro-operator",
+    "notOperator": "Siden er for Kupros medarbejdere. Din konto har ikke operatørrollen.",
+    "metadataOnly": "Kun tal og metadata. Intet indhold fra arbejdsområder vises her.",
+    "nav": {
+      "waitlist": "Venteliste",
+      "invites": "Invitationer",
+      "workspaces": "Arbejdsområder",
+      "log": "Log"
+    },
+    "empty": "Ingen passer på filtrene.",
+    "more": "Vis flere",
+    "waitlistCounts": "{{waiting}} venter · {{unconfirmed}} ikke bekræftet · {{invited}} inviteret · {{accepted}} i betaen",
+    "inviteEmail": "Invitér en mail…",
+    "searchEmail": "Søg i mail",
+    "searchWorkspace": "Navn eller ejers mail",
+    "oldestFirst": "Ældste først",
+    "filter": {
+      "status": "Status",
+      "all": "Alle",
+      "tool": "Værktøj i dag",
+      "anyTool": "Alle værktøjer",
+      "team": "Teamstørrelse",
+      "anyTeam": "Alle teamstørrelser",
+      "agents": "Bruger AI-agenter",
+      "anyAgents": "Agenter: alle",
+      "language": "Sprog",
+      "anyLanguage": "Alle sprog"
+    },
+    "status": {
+      "waiting": "Venter, bekræftet",
+      "unconfirmed": "Ikke bekræftet",
+      "invited": "Inviteret",
+      "accepted": "I betaen"
+    },
+    "inviteStatus": {
+      "pending": "Afventer",
+      "expired": "Udløbet",
+      "accepted": "Åbnet",
+      "used": "Arbejdsområde oprettet",
+      "voided": "Annulleret"
+    },
+    "team": {
+      "one": "Kun mig",
+      "twoToFive": "2–5",
+      "sixToTwenty": "6–20",
+      "twentyOnePlus": "21+"
+    },
+    "tool": {
+      "jira": "Jira",
+      "azureDevOps": "Azure DevOps",
+      "linear": "Linear",
+      "gitHubIssues": "GitHub Issues",
+      "trello": "Trello",
+      "other": "Noget andet",
+      "none": "Ingenting endnu"
+    },
+    "agents": {
+      "yes": "Ja, dagligt",
+      "sometimes": "Nogle gange",
+      "no": "Nej"
+    },
+    "language": {
+      "da": "Dansk",
+      "en": "Engelsk"
+    },
+    "col": {
+      "email": "Mail",
+      "language": "Sprog",
+      "team": "Team",
+      "tool": "I dag",
+      "agents": "Agenter",
+      "why": "Hvorfor skifte",
+      "joined": "Tilmeldt",
+      "status": "Status",
+      "sent": "Sendt",
+      "by": "Af",
+      "expires": "Udløber",
+      "note": "Note",
+      "actions": "Handlinger",
+      "workspace": "Arbejdsområde",
+      "owner": "Ejer",
+      "seats": "Pladser",
+      "guests": "Gæster",
+      "agentCount": "Agenter",
+      "betaSince": "I betaen siden",
+      "ai": "AI denne måned",
+      "lastActivity": "Seneste aktivitet",
+      "when": "Hvornår",
+      "who": "Hvem",
+      "what": "Hvad"
+    },
+    "selectAll": "Vælg alle",
+    "select": "Vælg {{email}}",
+    "noWhy": "Intet svar på “hvad ville få jer til at skifte”.",
+    "detail": "Tilmeldt {{joined}} · bekræftet {{confirmed}} · {{language}}",
+    "detailUnconfirmed": "Tilmeldt {{joined}} · ikke bekræftet · {{language}}",
+    "detailAccepted": "Tilmeldt {{joined}} · i betaen siden {{accepted}} · {{language}}",
+    "retention": "Klik på en række for at læse hele svaret. Tilmeldinger, der aldrig bliver inviteret, slettes 12 måneder efter bekræftelsen.",
+    "selected_one": "{{count}} valgt",
+    "selected_other": "{{count}} valgt",
+    "invite": "Invitér…",
+    "clear": "Ryd",
+    "inviteCount_one": "Invitér {{count}} person",
+    "inviteCount_other": "Invitér {{count}} personer",
+    "languages": "{{da}} på dansk, {{en}} på engelsk.",
+    "mailSubjectLabel": "Emne:",
+    "mailSubject": "Din plads i Kupros beta er klar",
+    "mailBody": "Et link til at oprette et arbejdsområde, gyldigt i 30 dage. Sendes på hver persons sprog.",
+    "note": "Note til loggen (valgfri)",
+    "noteOptional": "Note (valgfri)",
+    "notePlaceholder": "Hold 4: Jira-teams med agenter",
+    "emailNotePlaceholder": "Mødt til et meetup",
+    "emailPlaceholder": "navn@firma.dk",
+    "cancel": "Annullér",
+    "sendInvites": "Send invitationer",
+    "sendInvite": "Send invitation",
+    "sent_one": "{{count}} invitation sendt.",
+    "sent_other": "{{count}} invitationer sendt.",
+    "skipped_one": "{{count}} sprunget over: ikke bekræftet eller allerede inviteret.",
+    "skipped_other": "{{count}} sprunget over: ikke bekræftet eller allerede inviteret.",
+    "sentTo": "Invitation sendt til {{email}}",
+    "failed": "Det lykkedes ikke. Prøv igen.",
+    "alreadyInvited": "Den mail har allerede en invitation, eller er i betaen.",
+    "inviteEmailTitle": "Invitér en mail",
+    "inviteEmailLede": "Til nogen, der ikke står på ventelisten, fx et team, du har mødt.",
+    "invitesLede": "Links virker én gang og i 30 dage. Sender du igen, holder det gamle link op med at virke.",
+    "resend": "Send igen",
+    "void": "Annullér",
+    "resent": "Nyt link sendt til {{email}}; det gamle virker ikke længere.",
+    "voided": "Invitationen er annulleret",
+    "workspacesLede": "Alle hostede arbejdsområder. Alle er gratis i betaen.",
+    "ofLimit": "{{count}} af {{limit}}",
+    "beforeBeta": "Før betaen",
+    "ownKey": "Egen nøgle",
+    "logLede": "Alle operatørhandlinger.",
+    "kind": {
+      "invite": "Inviterede {{email}}",
+      "resendInvite": "Sendte invitationen til {{email}} igen",
+      "voidInvite": "Annullerede invitationen til {{email}}"
+    },
+    "removedAddress": "en fjernet adresse"
   }
 }

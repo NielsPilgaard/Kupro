@@ -1,0 +1,70 @@
+using Kupro.Api.Auth;
+using Kupro.Api.Features.Beta;
+using Kupro.Api.Features.Users;
+using Kupro.Api.Features.Workspaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Kupro.Api.Features.Operators;
+
+/// <summary>Guards <c>/api/v1/operator/*</c>: Kupro's own staff only, never an API token (<see cref="AuthExtensions.Policies.Operator"/>).</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public sealed class OperatorAttribute : AuthorizeAttribute
+{
+    public OperatorAttribute() => Policy = AuthExtensions.Policies.Operator;
+}
+
+public enum OperatorActionKind
+{
+    /// <summary>Sent a beta invite.</summary>
+    Invite,
+
+    /// <summary>Re-sent an invite: a new link, the old one void.</summary>
+    ResendInvite,
+
+    /// <summary>Voided an unused invite.</summary>
+    VoidInvite,
+}
+
+/// <summary>
+/// Every operator write, for the log (ADR-013 "Operator"). Points at the invite rather than copying its address, so
+/// removing someone from the waitlist leaves no email behind here.
+/// </summary>
+public sealed class OperatorAction
+{
+    public Guid Id { get; set; }
+
+    /// <summary>The operator's user.</summary>
+    public Guid OperatorId { get; set; }
+
+    public OperatorActionKind Kind { get; set; }
+
+    /// <summary>The invite acted on; null once the person removed themselves.</summary>
+    public Guid? InviteId { get; set; }
+
+    /// <summary>The waitlist entry it was for, if any. No foreign key: entries are deleted, the log stays.</summary>
+    public Guid? EntryId { get; set; }
+
+    /// <summary>The workspace acted on, for actions on workspaces (task 041 adds them). Not a tenant key: the log is global.</summary>
+    public Guid? TargetWorkspaceId { get; set; }
+
+    public string? Note { get; set; }
+    public DateTimeOffset At { get; set; }
+}
+
+internal sealed class OperatorActionConfiguration : IEntityTypeConfiguration<OperatorAction>
+{
+    public void Configure(EntityTypeBuilder<OperatorAction> builder)
+    {
+        builder.ToTable("operator_actions");
+        builder.HasIndex(a => a.At);
+        builder.HasIndex(a => a.InviteId);
+        builder.HasIndex(a => a.TargetWorkspaceId);
+        builder.HasOne<User>().WithMany().HasForeignKey(a => a.OperatorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<BetaInvite>().WithMany().HasForeignKey(a => a.InviteId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<Workspace>().WithMany().HasForeignKey(a => a.TargetWorkspaceId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(a => a.Kind).HasConversion<string>().HasMaxLength(24);
+        builder.Property(a => a.Note).HasMaxLength(BetaConfiguration.NoteLength);
+    }
+}

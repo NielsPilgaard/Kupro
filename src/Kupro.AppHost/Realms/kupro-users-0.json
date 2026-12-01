@@ -32,6 +32,26 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "id": "5f0d6a2e-8c1b-4e7a-9d3f-2b6c4a1e9f70",
+      "username": "operator@kupro.local",
+      "email": "operator@kupro.local",
+      "firstName": "Olga",
+      "lastName": "Operator",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "operator",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-kupro",
+        "kupro-operator"
+      ]
     }
   ]
 }

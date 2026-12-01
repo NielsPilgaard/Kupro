@@ -13,9 +13,12 @@ ARG SITE_URL=http://localhost:4321
 ARG PUBLIC_APP_URL=http://localhost:5180
 ENV SITE_URL=$SITE_URL PUBLIC_APP_URL=$PUBLIC_APP_URL ASTRO_TELEMETRY_DISABLED=1
 RUN bun run build
+# The CSP lets the beta page post to the app's API (task 040): its origin, without a path.
+RUN origin=$(printf '%s' "$PUBLIC_APP_URL" | sed -E 's#^(https?://[^/]+).*#\1#') \
+    && sed -i "s#__APP_ORIGIN__#${origin}#" headers.conf && ! grep -q __APP_ORIGIN__ headers.conf
 
 FROM nginx:1.31-alpine AS runtime
 COPY --from=build /app/site/dist /usr/share/nginx/html
-COPY site/headers.conf /etc/nginx/snippets/headers.conf
+COPY --from=build /app/site/headers.conf /etc/nginx/snippets/headers.conf
 COPY site/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80

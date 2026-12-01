@@ -25,6 +25,20 @@ public sealed class WorkspaceTests(PostgresFixture postgres) : ApiTestBase(postg
     }
 
     [Fact]
+    public async Task Without_beta_or_agent_configuration_anyone_creates_workspaces_and_agents_are_unlimited()
+    {
+        var (client, workspace, _) = await NewWorkspaceAsync();
+        await NewTokenAsync(client, new("one", ApiTokenKind.Agent, "one-bot", null, workspace.Slug));
+        await NewTokenAsync(client, new("two", ApiTokenKind.Agent, "two-bot", null, workspace.Slug));
+
+        var detail = await GetAsync<WorkspaceResponse>(client, $"/api/v1/workspaces/{workspace.Slug}");
+
+        (detail.Seats, detail.Agents, detail.AgentLimit).ShouldBe((1, 2, (int?)null));
+        (await GetAsync<Kupro.Api.Features.Beta.BetaStatus>(client, "/api/v1/beta"))
+            .ShouldBe(new Kupro.Api.Features.Beta.BetaStatus(false, true, false, false));
+    }
+
+    [Fact]
     public async Task Slug_must_be_unique()
     {
         var (client, workspace, _) = await NewWorkspaceAsync();

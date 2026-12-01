@@ -1,5 +1,6 @@
 using Kupro.Api.Auth;
 using Kupro.Api.Common;
+using Kupro.Api.Features.Beta;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,17 +24,30 @@ public sealed class TokensController(ApiTokenService tokens) : ControllerBase
     [ProducesResponseType<CreatedApiTokenResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CreatedApiTokenResponse>> Create(CreateApiTokenRequest request, CancellationToken ct)
     {
-        var (created, error) = await tokens.CreateAsync(User.GetUserId(), User.GetTokenId(), request, ct);
+        var (created, error, limit) = await tokens.CreateAsync(User.GetUserId(), User.GetTokenId(), request, ct);
         return (created, error) switch
         {
             ({ } token, _) => StatusCode(StatusCodes.Status201Created, token),
             (_, CreateApiTokenError.OutlivesCaller) => this.Problem(StatusCodes.Status403Forbidden, "token_outlives_caller",
                 "A token can't create a token that expires later than itself; set expiresInDays."),
+            (_, CreateApiTokenError.AgentCapReached) => AgentCapProblem(limit!),
             _ => this.Problem(StatusCodes.Status403Forbidden, "workspace_not_allowed",
                 $"Cannot create this token in that workspace ({error})."),
         };
+    }
+
+    /// <summary>409 <c>agent_cap_reached</c> with <c>agents</c> and <c>agentLimit</c>, so clients can show both.</summary>
+    private ObjectResult AgentCapProblem(AgentLimit limit)
+    {
+        var result = this.Problem(StatusCodes.Status409Conflict, "agent_cap_reached",
+            $"{limit.Agents} of {limit.Limit} agents are in use: one agent per seat. Add a seat, or deactivate an agent.");
+        var problem = (ProblemDetails)result.Value!;
+        problem.Extensions["agents"] = limit.Agents;
+        problem.Extensions["agentLimit"] = limit.Limit;
+        return result;
     }
 
     /// <summary>Revoke an API token. Takes effect immediately.</summary>

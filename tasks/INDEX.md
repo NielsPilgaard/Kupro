@@ -29,7 +29,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 |---|---|---|---|---|---|
 | 3 | [013 Production deploy on OVHcloud + Dokploy](013-deploy.md) | P1 | 0 | 001, 002 | Todo |
 | 4 | [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
-| 5 | [040 Private beta, waitlist and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | Todo |
+| 5 | [040 Private beta, waitlist and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | In progress |
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
@@ -48,10 +48,10 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 040 (the private
-beta: the prototype picks are made, so all of it can be built; the Danish CTA wording and the legal text review come
-from the owner), and 036's Playwright
-mobile run; 039 part D needs 013 live. Every other open row waits on a person.
+Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 036's Playwright
+mobile run, and outgoing email: the API only logs its emails (`LoggingEmailSender`), and the beta's confirmations and
+invites need them sent (Scaleway TEM, ADR-006; no task yet). 039 part D needs 013 live. Every other open row waits on
+a person.
 Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -70,7 +70,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
 | 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
-| 040 | Spec rewritten 2026-11-30 for the private beta | Nothing to start; to close: the Danish CTA wording and the owner's review of the terms and privacy changes (prototype picks and hidden prices decided 2026-12-01) |
+| 040 | Built 2026-12-01: waitlist, invites, gate, agent cap, operator API/CLI/MCP/web, beta page and site copy | To close: the owner's review of the terms and privacy changes and the Danish CTA wording (manual steps), and the E2E email legs once outgoing email works |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed

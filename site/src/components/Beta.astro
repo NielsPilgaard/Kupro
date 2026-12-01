@@ -1,0 +1,108 @@
+---
+// The private beta's waitlist page (task 040, prototype 01 Email first). Static like the rest of the site; one small
+// script (public/beta.js) posts the form to the API and switches between the steps below. Every word is in i18n.
+import { appUrl, path, t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const b = t(locale).beta;
+const [sentBefore, sentAfter] = b.sentBody.split('{email}');
+const questions = [
+  { name: 'teamSize', label: b.teamQ, options: Object.entries(b.team) },
+  { name: 'currentTool', label: b.toolQ, options: Object.entries(b.tool) },
+  { name: 'aiAgents', label: b.agentsQ, options: Object.entries(b.agents) },
+];
+---
+
+<div class="wrap beta" data-beta data-api={appUrl} data-language={locale} data-consent={b.consent}>
+  <section class="beta-hero" aria-labelledby="beta-h">
+    <span class="eyebrow">{b.eyebrow}</span>
+
+    <div data-step="form">
+      <h1 id="beta-h">{b.title}</h1>
+      <p class="lede">{b.lede}</p>
+      <form id="beta-form" class="signup" novalidate>
+        <input name="email" type="email" required autocomplete="email" placeholder={b.emailPlaceholder} aria-label={b.emailLabel} />
+        <input name="website" class="trap" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn pri" type="submit">{b.submit}</button>
+        <label class="consent">
+          <input name="consent" type="checkbox" />
+          <span>{b.consent} <a href={path(locale, 'privacy')}>{b.privacy}</a></span>
+        </label>
+      </form>
+      <p id="beta-err" class="err" role="alert" hidden data-email={b.errEmail} data-consent={b.errConsent} data-busy={b.errBusy} data-failed={b.errFailed}></p>
+      <noscript><p class="err">{b.noscript}</p></noscript>
+      <div class="incl">{b.includes.map((x) => <span>{x}</span>)}</div>
+    </div>
+
+    <form id="beta-ask" class="beta-card" data-step="ask" hidden>
+      <div>
+        <span class="ok">{b.sentCheck}</span>
+        <p class="hint">{sentBefore}<b data-email></b>{sentAfter}</p>
+      </div>
+      <h2 tabindex="-1">{b.askTitle}</h2>
+      <p class="hint">{b.askHint}</p>
+      {
+        questions.map((q) => (
+          <fieldset class="q">
+            <legend>{q.label}</legend>
+            <div class="pills">
+              {q.options.map(([value, label]) => (
+                <label>
+                  <input type="radio" name={q.name} value={value} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+      <div class="q">
+        <label for="beta-why"><b>{b.whyQ}</b></label>
+        <textarea id="beta-why" name="switchReason" maxlength="500" placeholder={b.whyPlaceholder}></textarea>
+        <span class="hint">{b.whyHint}</span>
+      </div>
+      <div class="row">
+        <button class="btn pri" type="submit">{b.send}</button>
+        <button class="btn sec" type="button" id="beta-skip">{b.skip}</button>
+      </div>
+    </form>
+
+    <div class="beta-card" data-step="done" hidden>
+      <h2 tabindex="-1">{b.doneTitle}</h2>
+      <span class="ok">{b.doneOk}</span>
+      <p>{b.doneBody}</p>
+      <p class="hint">{b.doneHint}</p>
+    </div>
+
+    <p data-step="confirming" role="status" hidden>{b.confirming}</p>
+    <div class="beta-card" data-step="confirmed" hidden>
+      <h1 tabindex="-1">{b.confirmedTitle}</h1>
+      <p>{b.confirmedBody}</p>
+    </div>
+    <div class="beta-card" data-step="confirm-failed" hidden>
+      <h2 tabindex="-1">{b.confirmFailedTitle}</h2>
+      <p>{b.confirmFailedBody}</p>
+    </div>
+
+    <div class="beta-card" data-step="remove" hidden>
+      <h1 tabindex="-1">{b.removeTitle}</h1>
+      <p>{b.removeBody}</p>
+      <div class="row"><button class="btn pri" type="button" id="beta-remove">{b.removeButton}</button></div>
+    </div>
+    <div class="beta-card" data-step="removed" hidden>
+      <h1 tabindex="-1">{b.removedTitle}</h1>
+      <p>{b.removedBody}</p>
+    </div>
+    <p class="err" data-step="remove-failed" role="alert" hidden>{b.removeFailed}</p>
+  </section>
+
+  <section class="beta-next" data-step="next" aria-labelledby="beta-next-h">
+    <h2 id="beta-next-h">{b.nextTitle}</h2>
+    <ol class="steps">{b.steps.map((s) => <li><b>{s.t}</b><p>{s.d}</p></li>)}</ol>
+  </section>
+</div>
+<script is:inline src="/beta.js" defer></script>

@@ -3,11 +3,13 @@ using Kupro.Api.Common;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Operators;
 using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
@@ -64,6 +66,9 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<IssueAlias> IssueAliases => Set<IssueAlias>();
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
     public DbSet<TimeEntryChange> TimeEntryChanges => Set<TimeEntryChange>();
+    public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
+    public DbSet<BetaInvite> BetaInvites => Set<BetaInvite>();
+    public DbSet<OperatorAction> OperatorActions => Set<OperatorAction>();
 
     /// <summary>
     /// Workspace of the current request; null outside a workspace route, which makes every tenant-owned query empty
