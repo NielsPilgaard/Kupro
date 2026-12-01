@@ -1,6 +1,6 @@
 name: CLA
 
-# CLA Assistant Lite (ADR-007): contributors sign CLA.md by commenting on their first PR; signatures are committed to
+# CLA Assistant Lite (ADR-024): contributors sign CLA.md by commenting on their first PR; signatures are committed to
 # the cla-signatures branch. pull_request_target never checks out PR code here, so the write token is safe.
 on:
   issue_comment:
@@ -32,4 +32,5 @@ jobs:
           path-to-document: https://github.com/${{ github.repository }}/blob/main/CLA.md
           path-to-signatures: signatures/v1/cla.json
           branch: cla-signatures
-          allowlist: NielsPilgaard,*[bot]
+          # Named bots only: coding-agent bots author commits for outside contributors and must sign (ADR-024).
+          allowlist: NielsPilgaard,dependabot[bot],github-actions[bot]

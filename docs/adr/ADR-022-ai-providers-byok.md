@@ -36,7 +36,7 @@ description: >-
   in the EU and controlled by them; the confirmation is logged.
 - **Who**: Owners and members with billing access manage connections over REST, web and CLI. MCP can read their
   status and opts out of writing them, so keys never pass through a model's context.
-- **Where**: core (AGPL, [ADR-007](ADR-007-licensing.md)), so self-hosters get the same setup.
+- **Where**: the main codebase ([ADR-024](ADR-024-licensing-fsl.md)), so self-hosters get the same setup.
 
 ## Status
 
@@ -266,7 +266,7 @@ Saving a new key, or a check that passes, sets the connection back to `healthy`.
 - [ADR-001](ADR-001-agent-parity.md): parity, and the MCP opt-out for writes.
 - [ADR-006](ADR-006-eu-vendor-policy.md): named provider types must be in the register; custom endpoints are the
   customer's processors.
-- [ADR-007](ADR-007-licensing.md): core, not `ee/`.
+- [ADR-024](ADR-024-licensing-fsl.md): licensing (ADR-007, which had an `ee/` folder, is superseded).
 - [ADR-009](ADR-009-multi-tenancy.md): connections and routes are tenant-owned.
 - [ADR-013](ADR-013-seats-billing.md): the AI budget a workspace's own key skips; changes its "Not now" line.
 - [ADR-015](ADR-015-meeting-agent-vendors.md): Kupro's default models and server routes.
