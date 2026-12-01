@@ -102,7 +102,7 @@ purpose: 'Implementation spec for task 040.'
 - **Web**: `/operator` in the SPA, shown only to operators, with a workspaces view and a waitlist view where entries
   can be selected and invited in a batch. Prototype first (AGENTS.md rule 11):
   [`prototypes/operator/`](../prototypes/operator/index.html) (made 2026-11-30: 01 Tables, 02 Triage queue, 03 Batch
-  builder); the owner's pick is recorded here before any `web/` code. **Pick**: _not yet_.
+  builder); the owner's pick is recorded here before any `web/` code. **Pick** (2026-12-01): 01 Tables.
 
 ### Site
 
@@ -111,9 +111,9 @@ purpose: 'Implementation spec for task 040.'
   beta page (`/beta`, `/da/beta`) with the form, a line on why there is a wait ("a small Danish team, EU-hosted,
   letting teams in by batch"), and a confirmation state. Prototypes:
   [`prototypes/beta/`](../prototypes/beta/index.html) (made 2026-11-30: 01 Email first, 02 Form and the why); the
-  owner's pick is recorded here. **Pick**: _not yet_.
+  owner's pick is recorded here. **Pick** (2026-12-01): 01 Email first.
 - Pricing: one tier, "Free during the private beta", every feature and the meeting agent; below it, the paid plans
-  as "after the beta" with the prices hidden or shown (the `pricesPublic` switch, the owner's call); a FAQ line that
+  as "after the beta" without prices (`pricesPublic` stays `false` during the beta, the owner's call on 2026-12-01); a FAQ line that
   beta workspaces stay free until we give notice. The trial copy stays in the i18n files for task 041.
 - Terms get a beta clause in place of the trial clause; the privacy policy gains the waitlist (what is stored, why,
   the retention above, how to remove it). The CSP in `site/headers.conf` allows the form's request to the API.
