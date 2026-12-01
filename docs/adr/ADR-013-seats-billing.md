@@ -11,7 +11,8 @@ description: >-
   or €90 a year, plus a Custom plan for large organisations. Kupro flags seats nobody uses so owners can free them
   before renewal. 30-day trial, no free plan. The meeting agent is in every plan, limited by a monthly AI budget per
   workspace. Guests are free up to 5 per seat, agents 1 per seat; billing access is a per-member flag Owners grant.
-  Hosted Kupro launches without payment: trials, plus free access the operator grants. Billing code is in the main codebase (FSL, ADR-024).
+  Hosted Kupro launches as a free private beta: a waitlist, invites in batches, free access for invited workspaces.
+  Trials open with paid plans. Billing code is in the main codebase (FSL, ADR-024).
 ---
 
 # ADR-013: Seats and Billing Model
@@ -33,8 +34,9 @@ description: >-
   skips the budget, in every plan ([ADR-022](ADR-022-ai-providers-byok.md)).
 - Guests (view and comment) are free, up to 5 per seat. Agents are included, 1 per seat: a seat is a person and their
   agent. Billing access is a flag on any human member; Owners always have it.
-- Launch without payment: hosted Kupro opens with trials and with free access the operator grants from a backoffice.
-  Paid plans and the payment vendor (OQ-5) come later. Billing code lives in the main codebase (OQ-3).
+- Launch as a free private beta: people join a waitlist on the site, the operator invites them in batches, and an
+  invited person's workspace has free access. Trials, paid plans and the payment vendor (OQ-5) come later. Billing
+  code lives in the main codebase (OQ-3).
 
 ## Status
 
@@ -84,18 +86,30 @@ running a fleet of agents.
 - **Trial, no free plan** (decided 2026-10-15): a new workspace gets 30 days of the full product, meeting agent
   included, with no card, for any number of people. Then it subscribes for the seats it has at that point.
   Unpaid, it turns read-only (export still works, task 016) and is deleted 30 days later, with emails before each step.
+  Trials open with paid plans, not before (see "Private beta").
 - **Agents** (decided 2026-11-29, OQ-2): included, 1 per seat, pooled across the workspace like guests. A seat is a
   person and the agent they pilot. Active agent members count; creating an agent past the cap is refused, and
   agents that already exist keep working when the cap drops. Trials and free access use the same ratio. Self-hosted
   has no cap.
-- **Launch without payment** (decided 2026-11-29): hosted Kupro opens with no checkout. A workspace is either on its
-  trial or has **free access**, which the operator grants by hand, open-ended or until a date. A free-access
-  workspace is treated as paid for every rule here (seat-based AI allowance, guest and agent caps); only the charge
-  is missing. When paid plans open, free-access workspaces stay free until the operator ends it, with notice.
+- **Private beta** (decided 2026-11-30, replaces "launch with trials" from 2026-11-29): hosted Kupro opens with no
+  checkout and no self-serve trial. People join a **waitlist** on the site (email, three optional questions, double
+  opt-in) and the operator **invites** them in batches. An invite lets its holder create a workspace; anyone can
+  still sign up to join a workspace they were invited to as a member. Every beta workspace has **free access**,
+  open-ended: it is treated as paid for every rule here (seat-based AI allowance, guest and agent caps); only the
+  charge is missing. When paid plans open, the trial above starts for new workspaces, and beta workspaces stay free
+  until the operator ends it, with notice.
+  - Why: a free beta is an easier ask than a trial that ends in a payment decision; batches keep AI spend and
+    support load in step with what we can carry before revenue; the operator picks who comes in first (teams leaving
+    Jira or Azure DevOps, teams running coding agents); the list is the audience for the paid launch. It also moves
+    the trial's expiry, read-only and deletion machinery to when there is something to subscribe to.
+  - The waitlist is stored in Kupro's own database, not a newsletter service, so it adds no vendor
+    ([ADR-006](ADR-006-eu-vendor-policy.md)). Entries never confirmed are deleted after 7 days, entries never invited
+    after 12 months, and every email has a link that removes the entry.
 - **Operator** (decided 2026-11-29): Kupro's own staff, a Keycloak realm role, separate from workspace roles. Over
   the API and CLI, and a web backoffice, the operator lists workspaces with their owners, seat, guest and agent
-  counts, trial state and AI usage, extends trials and grants or ends free access. The operator sees no workspace
-  content (issues, comments, files, meetings), and every operator action is logged.
+  counts, access state and AI usage, works the waitlist and sends invites; once trials open, the operator also
+  extends trials and grants or ends free access. The operator sees no workspace content (issues, comments, files,
+  meetings), and every operator action is logged.
 - **Self-hosted**: no seat limit. Entitlement checks resolve to "unlimited" when no access or billing configuration is present.
 - **Non-profits and education** (decided 2026-10-18): the paid plan free on request, without the meeting agent (an AI
   allowance of 0 hours). Seats cost us next to nothing, but every meeting hour is about €0.69 in vendor fees
@@ -193,10 +207,11 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **IMP-001**: Task 003 adds `Member.Status` and deactivate (not delete) semantics.
 - **IMP-002**: Deactivating a member revokes their API tokens ([ADR-005](ADR-005-auth-keycloak.md)), and their agent tokens with them.
 - **IMP-003**: Member count index: `(workspace_id, kind, status)`.
-- **IMP-004**: [Task 040](../../tasks/040-launch-access.md) builds the trial lifecycle, free access, the agent cap and
-  the operator backoffice. The billing task (checkout, webhooks, quantity sync) is written once OQ-5 is decided; it is
-  not part of v1.
-- **IMP-005**: The AI budget, meters and guards are [task 017](../../tasks/completed/017-meeting-agent-budget.md). Until task 040
+- **IMP-004**: [Task 040](../../tasks/040-launch-access.md) builds the private beta (waitlist, invites, the
+  workspace-creation gate), the agent cap and the operator backoffice. [Task 041](../../tasks/041-trial-lifecycle.md)
+  builds the trial lifecycle and the free-access end when paid plans open. The billing task (checkout, webhooks,
+  quantity sync) is written once OQ-5 is decided; it is not part of v1.
+- **IMP-005**: The AI budget, meters and guards are [task 017](../../tasks/completed/017-meeting-agent-budget.md). Until task 041
   adds the trial state, every workspace gets the paid allowance for its active human Owners and Members, and a Scaleway billing alert
   is the outer brake.
 - **IMP-006**: `Member.LastActiveAt`, set where a request's member is resolved (an agent token sets it for the human

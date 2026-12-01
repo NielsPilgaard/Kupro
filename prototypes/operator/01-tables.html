@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 Tables · Operator prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc-ink)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative;z-index:20}
+.proto span.t{flex:1;min-width:180px}
+.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+h1{font:600 22px var(--font-display);margin:0}
+h2{font:600 16px var(--font-display);margin:0 0 8px}
+.sub{color:var(--mute);margin:2px 0 0}
+.btn{height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--acc-ink)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.f:focus-visible,.side button:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.f{height:var(--control);border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:0 8px;min-width:0}
+textarea.f{height:auto;padding:6px 8px;resize:vertical;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.mono{font-family:var(--font-mono)}
+.hint{font-size:12px;color:var(--mute)}
+kbd{font:11px var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--sunk);color:var(--mute);white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.acc{background:var(--sel);color:var(--acc-ink)}
+.chip.prog{background:color-mix(in srgb,var(--prog) 15%,transparent);color:var(--prog)}
+.chip.rev{background:color-mix(in srgb,var(--rev) 15%,transparent);color:var(--rev)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:calc(100vh - 30px)}
+.side{background:var(--side);color:var(--side-ink);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.side .ws{font:600 15px var(--font-display);padding:6px 10px 2px}
+.side .ws-sub{font:11px var(--font-mono);opacity:.7;padding:0 10px 14px}
+.side button{all:unset;cursor:pointer;height:var(--nav-item);padding:0 10px;border-radius:var(--r1);display:flex;align-items:center;gap:8px}
+.side button .n{margin-left:auto;font:11px var(--font-mono);opacity:.75}
+.side button[aria-current=true]{background:var(--side-sel);font-weight:600}
+.side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:10px}
+.main{padding:20px 24px 80px;min-width:0}
+.head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+table.t{border-collapse:collapse;width:100%}
+.t th,.t td{padding:0 10px;height:var(--row);border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.t th{font-size:12px;color:var(--mute);font-weight:500;background:var(--sunk);position:sticky;top:0}
+.t tr:last-child td{border-bottom:0}
+.t td.n,.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+.t td.why{max-width:320px;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.t tbody tr:hover{background:color-mix(in srgb,var(--sel) 50%,transparent)}
+.t tr.sel{background:var(--sel)}
+.t input[type=checkbox]{accent-color:var(--acc)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--side-ink);padding:8px 14px;border-radius:var(--r1);display:none;z-index:40;box-shadow:var(--shadow-float);max-width:calc(100vw - 32px)}
+.toast.on{display:block}
+.pop{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:30}
+.pop.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);width:min(520px,calc(100vw - 32px));padding:18px;max-height:80vh;overflow:auto;display:grid;gap:12px}
+.fld{display:grid;gap:4px}
+.fld>label{font-size:12px;color:var(--mute)}
+.mailprev{background:var(--sunk);border-radius:var(--r1);padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+[hidden]{display:none!important}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:6px}.side .ws,.side .ws-sub,.side .foot{display:none}.main{padding:16px}}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bulk{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:var(--side-ink);border-radius:var(--r2);padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:var(--shadow-float);z-index:25}
+.bulk .btn{height:28px}
+tr.open td{white-space:normal}
+.detail td{background:var(--sunk);white-space:normal;padding:10px 10px 12px 44px}
+</style>
+</head>
+<body>
+<div class="proto"><span class="t">PROTOTYPE · app.kupro.app/operator · 01 Tables</span><a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="theme()">Theme</button></div>
+<div class="app">
+  <nav class="side" aria-label="Operator">
+    <div class="ws">Kupro operator</div><div class="ws-sub">niels · kupro-operator</div>
+    <button data-v="waitlist" aria-current="true">Waitlist <span class="n" id="n-wait"></span></button>
+    <button data-v="invites">Invites <span class="n" id="n-inv"></span></button>
+    <button data-v="workspaces">Workspaces <span class="n">6</span></button>
+    <button data-v="log">Log</button>
+    <div class="foot">Counts and metadata only. No workspace content is shown here.</div>
+  </nav>
+  <main class="main">
+    <!-- Waitlist -->
+    <section id="v-waitlist">
+      <div class="head"><div><h1>Waitlist</h1><p class="sub" id="wl-sub"></p></div><span class="sp"></span><button class="btn" id="inv-email">Invite an email…</button></div>
+      <div class="filters">
+        <input class="f" id="q" type="search" placeholder="Search email" style="width:200px">
+        <select class="f" id="fs" aria-label="Status"><option value="waiting">Waiting, confirmed</option><option value="unconfirmed">Not confirmed</option><option value="invited">Invited</option><option value="accepted">In the beta</option><option value="">All</option></select>
+        <select class="f" id="ft" aria-label="Tool used today"><option value="">Any tool</option><option>Jira</option><option>Azure DevOps</option><option>Linear</option><option>GitHub Issues</option><option>Trello</option><option>Something else</option><option>Nothing yet</option></select>
+        <select class="f" id="fz" aria-label="Team size"><option value="">Any team size</option><option value="1">Just me</option><option value="2-5">2–5</option><option value="6-20">6–20</option><option value="21+">21+</option></select>
+        <select class="f" id="fa" aria-label="Uses AI agents"><option value="">Agents: any</option><option>Daily</option><option>Sometimes</option><option>No</option></select>
+        <select class="f" id="fl" aria-label="Language"><option value="">Any language</option><option value="da">Danish</option><option value="en">English</option></select>
+        <span class="sp"></span><span class="hint">Oldest first</span>
+      </div>
+      <div class="tw"><table class="t"><thead><tr><th style="width:34px"><input type="checkbox" id="all" aria-label="Select all"></th><th>Email</th><th>Lang</th><th>Team</th><th>Today</th><th>Agents</th><th>Why switch</th><th>Joined</th><th>Status</th></tr></thead><tbody id="wl"></tbody></table></div>
+      <p class="hint" style="margin-top:8px">Click a row to read the full answer. Entries never invited are deleted 12 months after confirming.</p>
+    </section>
+
+    <!-- Invites -->
+    <section id="v-invites" hidden>
+      <div class="head"><div><h1>Invites</h1><p class="sub">Links are single use and valid 30 days. Resending voids the old link.</p></div></div>
+      <div class="tw"><table class="t"><thead><tr><th>Email</th><th>Sent</th><th>By</th><th>Expires</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody id="iv"></tbody></table></div>
+    </section>
+
+    <!-- Workspaces -->
+    <section id="v-workspaces" hidden>
+      <div class="head"><div><h1>Workspaces</h1><p class="sub">Every hosted workspace. All are free during the beta.</p></div><span class="sp"></span><input class="f" type="search" placeholder="Name or owner email" style="width:220px"></div>
+      <div class="tw"><table class="t"><thead id="ws-h"></thead><tbody id="ws"></tbody></table></div>
+    </section>
+
+    <!-- Log -->
+    <section id="v-log" hidden>
+      <div class="head"><div><h1>Log</h1><p class="sub">Every operator action.</p></div></div>
+      <div class="tw"><table class="t"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Note</th></tr></thead><tbody id="lg"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<div class="bulk" id="bulk" hidden><span id="bulk-n"></span><button class="btn pri" id="bulk-inv">Invite…</button><button class="btn ghost" id="bulk-x" style="color:var(--side-ink)">Clear</button></div>
+
+<div class="pop" id="dlg-inv" role="dialog" aria-modal="true" aria-labelledby="di-h"><div class="dlg">
+  <h2 id="di-h">Invite 0 people</h2>
+  <p class="mute" id="di-sum" style="margin:0"></p>
+  <div class="mailprev"><b>Subject:</b> <span>Your place in the Kupro beta is ready</span><span class="mute">Link to create a workspace, valid 30 days. Sent in each person's language.</span></div>
+  <div class="fld"><label for="di-note">Note for the log (optional)</label><textarea class="f" id="di-note" rows="2" placeholder="Batch 4: Jira teams with agents"></textarea></div>
+  <p class="hint" style="margin:0" id="di-cost"></p>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="di-go">Send invites</button></div>
+</div></div>
+
+<div class="pop" id="dlg-em" role="dialog" aria-modal="true" aria-labelledby="de-h"><div class="dlg">
+  <h2 id="de-h">Invite an email</h2>
+  <p class="mute" style="margin:0">For someone who isn't on the waitlist, like a team you met.</p>
+  <div class="fld"><label for="de-e">Email</label><input class="f" id="de-e" type="email" placeholder="name@company.dk"></div>
+  <div class="fld"><label for="de-l">Language</label><select class="f" id="de-l"><option value="da">Danish</option><option value="en">English</option></select></div>
+  <div class="fld"><label for="de-n">Note (optional)</label><input class="f" id="de-n" placeholder="Met at Driving IT"></div>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="de-go">Send invite</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// Sample data, the same in every operator prototype.
+const W=[
+ {id:1,email:'mette@fjordlogistik.dk',lang:'da',team:'6-20',tool:'Jira',agents:'Sometimes',why:"Jira Data Center goes away for us in 2027 and we don't want our boards in a US cloud.",joined:'2 Nov',days:28,st:'waiting'},
+ {id:2,email:'jonas.b@nordvaerk.dk',lang:'da',team:'2-5',tool:'Linear',agents:'Daily',why:'We run Claude Code all day; the agents need to file and close issues themselves.',joined:'4 Nov',days:26,st:'waiting'},
+ {id:3,email:'a.lindqvist@sundbyte.se',lang:'en',team:'21+',tool:'Azure DevOps',agents:'No',why:'Procurement wants EU-only vendors from next year.',joined:'5 Nov',days:25,st:'waiting'},
+ {id:4,email:'freja@kodehuset.dk',lang:'da',team:'1',tool:'GitHub Issues',agents:'Daily',why:'',joined:'6 Nov',days:24,st:'waiting'},
+ {id:5,email:'p.hansen@aarhusmedtech.dk',lang:'da',team:'21+',tool:'Jira',agents:'Sometimes',why:'Time registration and our Jira history in one place.',joined:'7 Nov',days:23,st:'waiting'},
+ {id:6,email:'tom@brightloop.nl',lang:'en',team:'6-20',tool:'Jira',agents:'Daily',why:"Our agents can't use Jira's API without a fight.",joined:'9 Nov',days:21,st:'waiting'},
+ {id:7,email:'sofie@groenplan.dk',lang:'da',team:'2-5',tool:'Trello',agents:'No',why:'Trello got too small for us.',joined:'10 Nov',days:20,st:'invited'},
+ {id:8,email:'k.nielsen@havnelab.dk',lang:'da',team:'6-20',tool:'Azure DevOps',agents:'Daily',why:'',joined:'12 Nov',days:18,st:'accepted'},
+ {id:9,email:'lena@monomer.de',lang:'en',team:'6-20',tool:'Linear',agents:'Sometimes',why:'Customers ask GDPR questions about our tools every week.',joined:'14 Nov',days:16,st:'waiting'},
+ {id:10,email:'rasmus@tidsrum.dk',lang:'da',team:'2-5',tool:'Nothing yet',agents:'Daily',why:'Starting a new product and want agents in from day one.',joined:'15 Nov',days:15,st:'waiting'},
+ {id:11,email:'j.virtanen@kesto.fi',lang:'en',team:'21+',tool:'Jira',agents:'No',why:'',joined:'18 Nov',days:12,st:'unconfirmed'},
+ {id:12,email:'ida@lilleskib.dk',lang:'da',team:'2-5',tool:'Something else',agents:'Sometimes',why:'We use Monday and the price keeps going up.',joined:'20 Nov',days:10,st:'waiting'},
+ {id:13,email:'m.berg@fjeldsoft.no',lang:'en',team:'6-20',tool:'GitHub Issues',agents:'Daily',why:'The meeting agent for our standups.',joined:'22 Nov',days:8,st:'waiting'},
+ {id:14,email:'anne@vejle-el.dk',lang:'da',team:'21+',tool:'Jira',agents:'No',why:'IT wants self-hosted later, cloud now.',joined:'25 Nov',days:5,st:'waiting'},
+ {id:15,email:'olivia@pixelfold.dk',lang:'en',team:'1',tool:'Linear',agents:'Daily',why:'',joined:'27 Nov',days:3,st:'unconfirmed'},
+ {id:16,email:'h.madsen@kommunedata.dk',lang:'da',team:'21+',tool:'Azure DevOps',agents:'No',why:'Public sector: our data must stay in the EU.',joined:'28 Nov',days:2,st:'waiting'}
+];
+const WS=[
+ {name:'Havnelab',slug:'havnelab',owner:'k.nielsen@havnelab.dk',seats:9,guests:2,agents:7,since:'19 Nov',ai:6.9,last:'today'},
+ {name:'Nordlys Energi',slug:'nordlys',owner:'c.dahl@nordlys-energi.dk',seats:14,guests:6,agents:3,since:'21 Nov',ai:11.2,last:'today'},
+ {name:'Bølge Studio',slug:'boelge',owner:'line@boelge.studio',seats:5,guests:0,agents:4,since:'21 Nov',ai:2.8,last:'yesterday'},
+ {name:'Ravnsborg IT',slug:'ravnsborg',owner:'ops@ravnsborg-it.dk',seats:4,guests:1,agents:4,since:'24 Nov',ai:0,own:true,last:'today'},
+ {name:'Grønplan',slug:'groenplan',owner:'sofie@groenplan.dk',seats:3,guests:0,agents:1,since:'26 Nov',ai:0.4,last:'2 days ago'},
+ {name:'Kupro',slug:'kupro',owner:'niels@kupro.app',seats:2,guests:0,agents:2,since:'before the beta',ai:3.1,last:'today'}
+];
+const INV=[
+ {email:'sofie@groenplan.dk',sent:'24 Nov',by:'niels',exp:'24 Dec',st:'accepted'},
+ {email:'k.nielsen@havnelab.dk',sent:'18 Nov',by:'niels',exp:'18 Dec',st:'accepted'},
+ {email:'c.dahl@nordlys-energi.dk',sent:'20 Nov',by:'niels',exp:'20 Dec',st:'accepted',note:'Met at Driving IT'},
+ {email:'line@boelge.studio',sent:'20 Nov',by:'niels',exp:'20 Dec',st:'accepted',note:'Friend of Havnelab'},
+ {email:'ops@ravnsborg-it.dk',sent:'23 Nov',by:'niels',exp:'23 Dec',st:'accepted'},
+ {email:'kasper@umbra.dk',sent:'26 Nov',by:'niels',exp:'26 Dec',st:'pending',note:'Asked on LinkedIn'}
+];
+const SEATS={'1':1,'2-5':4,'6-20':12,'21+':30}; // rough seats per team size, for estimates
+const PER_SEAT=1.4; // max meeting-agent spend per seat a month (ADR-013: 2 h ≈ €1.38)
+const TEAM={'1':'Just me','2-5':'2–5','6-20':'6–20','21+':'21+'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>'€'+n.toFixed(2);
+function stChip(s){return {waiting:'<span class="chip">Waiting</span>',invited:'<span class="chip acc">Invited</span>',accepted:'<span class="chip ok">In the beta</span>',unconfirmed:'<span class="chip warn">Not confirmed</span>',pending:'<span class="chip acc">Pending</span>',expired:'<span class="chip warn">Expired</span>',void:'<span class="chip">Void</span>'}[s]}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+function theme(){const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'}
+function wsRows(){return WS.map(w=>`<tr><td><b>${esc(w.name)}</b> <span class="mute mono">${w.slug}</span></td><td>${esc(w.owner)}</td><td class="n">${w.seats}</td><td class="n">${w.guests}</td><td class="n">${w.agents} of ${w.seats}</td><td>${w.since}</td><td class="n">${w.own?'<span class="chip">own key</span>':eur(w.ai)}</td><td class="mute">${w.last}</td></tr>`).join('')}
+const WS_HEAD='<tr><th>Workspace</th><th>Owner</th><th class="n">Seats</th><th class="n">Guests</th><th class="n">Agents</th><th>Beta since</th><th class="n">AI this month</th><th>Last activity</th></tr>';
+
+const sel=new Set();let open=null;
+const LOG=[['26 Nov 14:02','niels','Invited kasper@umbra.dk','Asked on LinkedIn'],['24 Nov 09:15','niels','Invited 2 from the waitlist','Batch 3'],['23 Nov 16:40','niels','Invited ops@ravnsborg-it.dk',''],['20 Nov 10:01','niels','Invited 2 emails','Driving IT']];
+function list(){const q=$('q').value.toLowerCase(),s=$('fs').value,t=$('ft').value,z=$('fz').value,a=$('fa').value,l=$('fl').value;
+  return W.filter(e=>(!s||e.st===s)&&(!t||e.tool===t)&&(!z||e.team===z)&&(!a||e.agents===a)&&(!l||e.lang===l)&&(!q||e.email.includes(q)))}
+function render(){const r=list();
+  $('wl').innerHTML=r.length?r.map(e=>{const can=e.st==='waiting';return `<tr class="${sel.has(e.id)?'sel':''}" data-id="${e.id}" tabindex="0"><td><input type="checkbox" ${sel.has(e.id)?'checked':''} ${can?'':'disabled'} aria-label="Select ${esc(e.email)}"></td><td>${esc(e.email)}</td><td class="mono">${e.lang}</td><td>${TEAM[e.team]}</td><td>${esc(e.tool)}</td><td>${e.agents}</td><td class="why">${esc(e.why)||'<span class="mute">–</span>'}</td><td>${e.joined}</td><td>${stChip(e.st)}</td></tr>`+(open===e.id?`<tr class="detail"><td colspan="9">${e.why?'“'+esc(e.why)+'”':'<span class="mute">No answer to “what would make you switch”.</span>'}<div class="hint" style="margin-top:6px">Joined ${e.joined}, ${e.days} days ago · ${e.st==='unconfirmed'?'not confirmed':'confirmed'} · ${e.lang==='da'?'Danish':'English'}</div></td></tr>`:'')}).join(''):'<tr><td colspan="9" class="empty">No one matches these filters.</td></tr>';
+  const w=W.filter(e=>e.st==='waiting').length;$('n-wait').textContent=w;
+  $('wl-sub').textContent=`${w} waiting · ${W.filter(e=>e.st==='unconfirmed').length} not confirmed · ${W.filter(e=>e.st==='invited').length} invited · ${W.filter(e=>e.st==='accepted').length} in the beta`;
+  $('bulk').hidden=$('v-waitlist').hidden||!sel.size;$('bulk-n').textContent=`${sel.size} selected`;
+  const can=r.filter(e=>e.st==='waiting');$('all').checked=can.length&&can.every(e=>sel.has(e.id));
+  $('iv').innerHTML=INV.map((v,i)=>`<tr><td>${esc(v.email)}</td><td>${v.sent}</td><td>${v.by}</td><td>${v.exp}</td><td class="mute">${esc(v.note||'')}</td><td>${stChip(v.st)}</td><td>${v.st==='pending'?`<button class="btn ghost" data-rs="${i}">Resend</button><button class="btn ghost danger" data-vd="${i}">Void</button>`:''}</td></tr>`).join('');
+  $('n-inv').textContent=INV.filter(v=>v.st==='pending').length||'';
+  $('lg').innerHTML=LOG.map(l=>`<tr><td class="mono">${l[0]}</td><td>${l[1]}</td><td>${esc(l[2])}</td><td class="mute">${esc(l[3])}</td></tr>`).join('');
+}
+$('ws-h').innerHTML=WS_HEAD;$('ws').innerHTML=wsRows();
+['q','fs','ft','fz','fa','fl'].forEach(i=>$(i).addEventListener('input',()=>{render()}));
+$('wl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=+tr.dataset.id;
+  const box=e.target.type==='checkbox';if(box){e.target.checked?sel.add(id):sel.delete(id)}else{open=open===id?null:id}render();refocus(id,box)};
+// Rows are re-rendered, so focus goes back to the same row or checkbox.
+function refocus(id,box){const tr=document.querySelector(`#wl tr[data-id="${id}"]`);(box?tr?.querySelector('input'):tr)?.focus()}
+$('wl').onkeydown=e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.target===tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=+tr.dataset.id;open=open===id?null:id;render();refocus(id,false)}};
+$('all').onchange=e=>{list().filter(x=>x.st==='waiting').forEach(x=>e.target.checked?sel.add(x.id):sel.delete(x.id));render()};
+$('bulk-x').onclick=()=>{sel.clear();render()};
+$('bulk-inv').onclick=()=>{const p=W.filter(e=>sel.has(e.id)),da=p.filter(e=>e.lang==='da').length,seats=p.reduce((s,e)=>s+SEATS[e.team],0);
+  $('di-h').textContent=`Invite ${p.length} ${p.length===1?'person':'people'}`;$('di-sum').textContent=`${da} in Danish, ${p.length-da} in English.`;
+  $('di-cost').textContent=`If all accept: about ${seats} seats, and at most ${eur(seats*PER_SEAT)} a month for the meeting agent.`;$('dlg-inv').classList.add('on');$('di-note').focus()};
+$('di-go').onclick=()=>{const n=sel.size;W.forEach(e=>{if(sel.has(e.id)){e.st='invited';INV.unshift({email:e.email,sent:'30 Nov',by:'niels',exp:'30 Dec',st:'pending',note:$('di-note').value})}});
+  LOG.unshift(['30 Nov '+new Date().toTimeString().slice(0,5),'niels',`Invited ${n} from the waitlist`,$('di-note').value]);sel.clear();$('dlg-inv').classList.remove('on');render();toast(`${n} invites sent`)};
+$('inv-email').onclick=()=>{$('dlg-em').classList.add('on');$('de-e').focus()};
+$('de-go').onclick=()=>{const v=$('de-e').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){$('de-e').focus();return}INV.unshift({email:v,sent:'30 Nov',by:'niels',exp:'30 Dec',st:'pending',note:$('de-n').value});LOG.unshift(['30 Nov','niels','Invited '+v,$('de-n').value]);$('dlg-em').classList.remove('on');render();toast('Invite sent to '+v)};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.pop').classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'))});
+$('iv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const at='30 Nov '+new Date().toTimeString().slice(0,5);if(b.dataset.rs){const v=INV[b.dataset.rs];LOG.unshift([at,'niels','Resent the invite to '+v.email,'']);render();toast('New link sent to '+v.email+'; the old one no longer works')}else{const v=INV[b.dataset.vd];v.st='void';LOG.unshift([at,'niels','Voided the invite to '+v.email,'']);render();toast('Invite voided')}};
+document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.side button').forEach(x=>x.setAttribute('aria-current',x===b));['waitlist','invites','workspaces','log'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);$('bulk').hidden=b.dataset.v!=='waitlist'||!sel.size});
+// Modal dialogs: the page behind is inert while one is open; focus returns to the opener on close.
+(()=>{let last=null,open=null;document.addEventListener('focusin',e=>{if(!e.target.closest('.pop'))last=e.target});
+new MutationObserver(()=>{const on=document.querySelector('.pop.on');if(on===open)return;document.querySelectorAll('body>:not(.pop):not(script)').forEach(n=>n.inert=!!on);if(!on&&last?.isConnected)last.focus();open=on}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})();
+render();
+</script>
+</body>
+</html>

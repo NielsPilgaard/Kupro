@@ -29,7 +29,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 |---|---|---|---|---|---|
 | 3 | [013 Production deploy on OVHcloud + Dokploy](013-deploy.md) | P1 | 0 | 001, 002 | Todo |
 | 4 | [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
-| 5 | [040 Trials, free access and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | Todo |
+| 5 | [040 Private beta, waitlist and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | Todo |
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
@@ -44,11 +44,13 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
+| 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-11-29. The build order above is not the same as what is buildable. **Pick up next**: 040 (launch without
-payment: needs nothing from a person until its web part, which waits on the prototype pick), and 036's Playwright
+Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 040 (the private
+beta: the prototype picks are made, so all of it can be built; the Danish CTA wording and the legal text review come
+from the owner), and 036's Playwright
 mobile run; 039 part D needs 013 live. Every other open row waits on a person.
 Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
@@ -68,7 +70,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
 | 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
-| 040 | Spec written 2026-11-29 | Nothing to start; the owner's prototype pick for `/operator` to close, and the site pricing call |
+| 040 | Spec rewritten 2026-11-30 for the private beta | Nothing to start; to close: the Danish CTA wording and the owner's review of the terms and privacy changes (prototype picks and hidden prices decided 2026-12-01) |
+| 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed
 
@@ -111,8 +114,9 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 - **Import is P1** ([ADR-019](../docs/adr/ADR-019-import.md)): teams with history in another tool don't switch
   without it. 023 is built ahead of 013, but closes only after one run against production storage and jobs; Jira and Azure DevOps
   (024, 025) are the largest switcher pools. Linear, Trello and the rest (026, 027) are P2.
-- **040 is P1**: hosted Kupro launches without payment ([ADR-013](../docs/adr/ADR-013-seats-billing.md)), so trials
-  must end and free access must be grantable before the first external user.
+- **040 is P1**: hosted Kupro launches as a free private beta ([ADR-013](../docs/adr/ADR-013-seats-billing.md)), so
+  the waitlist, invites and the workspace-creation gate must exist before the first external user.
+- **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 
 When adding a task: give it a row here with a priority, and move the row to Completed when its status becomes Done.
