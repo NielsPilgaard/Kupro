@@ -10,19 +10,20 @@ description: >-
   Hosted Kupro is billed per workspace by seat: every active human Owner or Member, paid in advance, €9 a month
   or €90 a year, plus a Custom plan for large organisations. Kupro flags seats nobody uses so owners can free them
   before renewal. 30-day trial, no free plan. The meeting agent is in every plan, limited by a monthly AI budget per
-  workspace. Guests are free up to 5 per seat; billing access is a per-member flag Owners grant. Agent pricing and
-  where billing code lives are open questions.
+  workspace. Guests are free up to 5 per seat, agents 1 per seat; billing access is a per-member flag Owners grant.
+  Hosted Kupro launches without payment: trials, plus free access the operator grants. Billing code is in the main codebase (FSL, ADR-024).
 ---
 
 # ADR-013: Seats and Billing Model
 
 ## TL;DR
 
-- Billing unit = workspace. One subscription per workspace, billed by Alunta ([ADR-006](ADR-006-eu-vendor-policy.md)).
+- Billing unit = workspace. One subscription per workspace, billed by the payment vendor (Alunta in the
+  register, [ADR-006](ADR-006-eu-vendor-policy.md); OQ-5 decides when paid plans open).
 - Seat = member with kind `human`, role Owner or Member, status `active`. Counted from the Member table, with no
   separate seat entity. A seat costs whether or not the person uses it.
 - Plans, paid in advance: **Monthly** €9 / 69 kr a seat, **Yearly** €90 / 690 kr a seat (two months free), and
-  **Custom** for large organisations ("get in touch with your requirements"), set up by hand in Alunta.
+  **Custom** for large organisations ("get in touch with your requirements"), set up by hand with the payment vendor.
 - Idle seats (no activity in 30 days) are flagged, and owners are told before a yearly renewal so they can deactivate them.
 - Members have a status (`invited` / `active` / `deactivated`) from task 003, so seat counting needs no migration later.
   Imports add `placeholder` (no login, no seat).
@@ -30,9 +31,10 @@ description: >-
 - Meeting agent: in the trial and the paid plan. Monthly AI budget per workspace (2 h per seat pooled, 2 h for the
   whole trial); when spent, the microphone stops and typed text uses keyword matching. A workspace's own AI key
   skips the budget, in every plan ([ADR-022](ADR-022-ai-providers-byok.md)).
-- Guests (view and comment) are free, up to 5 per seat. Billing access is a flag on any human member; Owners always have it.
-- Open: are agents free (OQ-2), and does billing code live in core or `ee/` (OQ-3)?
-- Billing implementation stays after v1 ([product.md](../product.md)); only the data model is decided now.
+- Guests (view and comment) are free, up to 5 per seat. Agents are included, 1 per seat: a seat is a person and their
+  agent. Billing access is a flag on any human member; Owners always have it.
+- Launch without payment: hosted Kupro opens with trials and with free access the operator grants from a backoffice.
+  Paid plans and the payment vendor (OQ-5) come later. Billing code lives in the main codebase (OQ-3).
 
 ## Status
 
@@ -57,7 +59,7 @@ running a fleet of agents.
   - **Monthly**: €9 / 69 kr a seat a month.
   - **Yearly**: €90 / 690 kr a seat a year, two months free.
   - **Custom**: for large organisations with their own requirements (a yearly invoice, purchase orders, a negotiated
-    price or terms). The pricing page says "get in touch"; the subscription is set up by hand in Alunta.
+    price or terms). The pricing page says "get in touch"; the subscription is set up by hand with the payment vendor.
   - Adding a seat mid-period is charged pro rata from that day. Removing one takes effect at the next renewal, with
     no refund for the rest of the period.
 - **Idle seats**: a seat with no activity for 30 days is flagged in member settings and in the members list over the
@@ -71,7 +73,7 @@ running a fleet of agents.
   guests and only blocks new ones. Trials use the same ratio. Self-hosted has no cap.
 - **Billing access** (decided 2026-10-18): a `CanManageBilling` flag on a human member, not a role, so it combines
   with any role and doesn't add a seat. Owners always have it. It allows seeing usage and cost and managing the
-  subscription; card details stay in Alunta's hosted pages and never reach Kupro. A finance person with no project
+  subscription; card details stay in the payment vendor's hosted pages and never reach Kupro. A finance person with no project
   work joins as a guest with the flag. Agents never get it.
 - **Member status**:
   - `invited`: no seat until the invite is accepted.
@@ -82,7 +84,19 @@ running a fleet of agents.
 - **Trial, no free plan** (decided 2026-10-15): a new workspace gets 30 days of the full product, meeting agent
   included, with no card, for any number of people. Then it subscribes for the seats it has at that point.
   Unpaid, it turns read-only (export still works, task 016) and is deleted 30 days later, with emails before each step.
-- **Self-hosted**: no seat limit. Entitlement checks resolve to "unlimited" when no billing module is present.
+- **Agents** (decided 2026-11-29, OQ-2): included, 1 per seat, pooled across the workspace like guests. A seat is a
+  person and the agent they pilot. Active agent members count; creating an agent past the cap is refused, and
+  agents that already exist keep working when the cap drops. Trials and free access use the same ratio. Self-hosted
+  has no cap.
+- **Launch without payment** (decided 2026-11-29): hosted Kupro opens with no checkout. A workspace is either on its
+  trial or has **free access**, which the operator grants by hand, open-ended or until a date. A free-access
+  workspace is treated as paid for every rule here (seat-based AI allowance, guest and agent caps); only the charge
+  is missing. When paid plans open, free-access workspaces stay free until the operator ends it, with notice.
+- **Operator** (decided 2026-11-29): Kupro's own staff, a Keycloak realm role, separate from workspace roles. Over
+  the API and CLI, and a web backoffice, the operator lists workspaces with their owners, seat, guest and agent
+  counts, trial state and AI usage, extends trials and grants or ends free access. The operator sees no workspace
+  content (issues, comments, files, meetings), and every operator action is logged.
+- **Self-hosted**: no seat limit. Entitlement checks resolve to "unlimited" when no access or billing configuration is present.
 - **Non-profits and education** (decided 2026-10-18): the paid plan free on request, without the meeting agent (an AI
   allowance of 0 hours). Seats cost us next to nothing, but every meeting hour is about €0.69 in vendor fees
   ([ADR-015](ADR-015-meeting-agent-vendors.md)) and a free workspace pays none of it back. Typed transcripts still get
@@ -112,17 +126,21 @@ workspace leaving the agent on all day must not cost more than it pays.
   Scaleway key or EU endpoint in any plan, the trial and non-profits included. Calls on it skip the budget and the
   daily ceiling, and a failing key never falls back to Kupro's ([ADR-022](ADR-022-ai-providers-byok.md)).
 - **Not now**: extra-hour packs (only if customers ask), a higher seat tier with more hours (later, OQ-4).
-  Self-hosters configure their own endpoints and keys and have no budget.
+  Self-hosters configure their own endpoints and keys and have no budget unless they set `MeetingAgent:Budget`.
 
 ## Open questions
 
 - **OQ-1**: Resolved 2026-10-18: guests are free, up to 5 per seat (see Decision).
-- **OQ-2**: Agents: free and unlimited, free up to N per paid seat, or metered by usage?
-  Leaning: free up to N per paid seat in v1, then revisit with usage data. Agent adoption is the differentiator, so it shouldn't be taxed early.
-- **OQ-3**: Where billing code lives: the AGPL core or proprietary `ee/` ([ADR-007](ADR-007-licensing.md))?
-  Leaning: core owns seat counting and an `IEntitlements` seam; the Alunta integration and plan definitions live in `ee/`.
-
+- **OQ-2**: Resolved 2026-11-29: agents are included, 1 per seat (see Decision). Revisit with usage data.
+- **OQ-3**: Resolved 2026-11-30: billing code, the payment integration included, lives in the main codebase, which
+  is under the FSL ([ADR-024](ADR-024-licensing-fsl.md)); there is no `ee/` folder. An `IEntitlements` seam resolves
+  to "unlimited" when no access or billing configuration is present, so self-hosters get no seat, guest or agent
+  limits. The AI budget is separate: it applies only when the server sets `MeetingAgent:Budget` (task 017).
 - **OQ-4**: A higher seat tier with a larger meeting allowance. Not at launch; revisit with usage data.
+- **OQ-5**: Payment vendor, decided when paid plans open. Leaning (2026-11-29): a Danish acquirer, QuickPay or
+  OnPay, with or without Alunta on top for subscriptions, so the sub-processor list stays EU
+  ([ADR-006](ADR-006-eu-vendor-policy.md)). Stripe was considered for its fee-per-payment pricing before revenue, but
+  is US-owned. Compare fixed fees when the time comes; until then nothing is charged, so nothing is paid.
 
 ## Consequences
 
@@ -131,13 +149,13 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **POS-001**: Seat count is a single indexed query over Member, with no sync between two sources of truth.
 - **POS-002**: Deactivation keeps activity history intact while freeing the seat.
 - **POS-003**: The AI budget caps the cost of a workspace at a known share of its price, whatever model ADR-015 picks.
-- **POS-004**: Both plans are Alunta license plans: seat changes, proration and renewals need no billing logic of ours.
+- **POS-004**: With Alunta (OQ-5), both plans are license plans: seat changes, proration and renewals need no billing logic of ours.
 - **POS-005**: Yearly brings cash up front, and the next invoice can be read off the member list.
 
 ### Negative
 
 - **NEG-001**: Status adds a check to every authorization path (deactivated members must be rejected).
-- **NEG-002**: Until OQ-2 is settled, agent-heavy workspaces have no clear price.
+- **NEG-002**: A team that runs more agents than people must add seats or deactivate agents.
 - **NEG-003**: Allowances in hours are approximate: an hour of dense speech with a large workspace costs more than a quiet one.
 - **NEG-004**: Every invite is a purchase decision, so some organisations will onboard fewer people. Idle-seat
   alerts help owners clean up before renewal.
@@ -175,14 +193,17 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **IMP-001**: Task 003 adds `Member.Status` and deactivate (not delete) semantics.
 - **IMP-002**: Deactivating a member revokes their API tokens ([ADR-005](ADR-005-auth-keycloak.md)), and their agent tokens with them.
 - **IMP-003**: Member count index: `(workspace_id, kind, status)`.
-- **IMP-004**: Billing task is written once OQ-2 and OQ-3 are resolved; it is not part of v1.
-- **IMP-005**: The AI budget, meters and guards are [task 017](../../tasks/completed/017-meeting-agent-budget.md). Until billing
-  exists, every workspace gets the paid allowance for its active human Owners and Members, and a Scaleway billing alert
+- **IMP-004**: [Task 040](../../tasks/040-launch-access.md) builds the trial lifecycle, free access, the agent cap and
+  the operator backoffice. The billing task (checkout, webhooks, quantity sync) is written once OQ-5 is decided; it is
+  not part of v1.
+- **IMP-005**: The AI budget, meters and guards are [task 017](../../tasks/completed/017-meeting-agent-budget.md). Until task 040
+  adds the trial state, every workspace gets the paid allowance for its active human Owners and Members, and a Scaleway billing alert
   is the outer brake.
 - **IMP-006**: `Member.LastActiveAt`, set where a request's member is resolved (an agent token sets it for the human
   it acts for). At most one write per member per day, behind an in-memory guard ([ADR-010](ADR-010-performance-budget.md)).
   Drives the idle-seat flag and the renewal emails.
-- **IMP-007**: Alunta mapping ([API reference](https://app.alunta.com/docs/v1)), checked 2026-10-18:
+- **IMP-007**: Alunta mapping ([API reference](https://app.alunta.com/docs/v1)), checked 2026-10-18. It applies if
+  OQ-5 keeps Alunta; another vendor needs the same four parts:
   - Two `license_based` plans, Monthly (€9) and Yearly (€90), with `license_decrease_behavior: next_renewal`: an added
     seat is prorated from the day it is added, a removed one is billed until renewal.
   - Kupro sets the subscription's quantity to the seat count whenever it changes
@@ -199,7 +220,7 @@ workspace leaving the agent on all day must not cost more than it pays.
 
 - [ADR-005](ADR-005-auth-keycloak.md) — identity and tokens; roles live in Kupro
 - [ADR-006](ADR-006-eu-vendor-policy.md) — Alunta as billing vendor
-- [ADR-007](ADR-007-licensing.md) — open-core boundary (OQ-3)
+- [ADR-024](ADR-024-licensing-fsl.md) — licensing; billing code is in the main codebase (OQ-3)
 - [ADR-008](ADR-008-work-item-model.md) — agents as members
 - [ADR-009](ADR-009-multi-tenancy.md) — workspace as tenant and billing unit
 - [ADR-015](ADR-015-meeting-agent-vendors.md) — the speech and LLM vendors the AI budget pays for

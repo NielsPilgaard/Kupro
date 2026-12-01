@@ -14,7 +14,7 @@ purpose: 'Canonical source for product vision, target customer, principles and v
 Danish, EU-sovereign, agent-first issue tracker and planner. Linear's speed, Jira's planning depth without the bloat,
 fully controllable by agents (CLI + MCP), and a meeting agent that updates tickets while the team talks. Why: [vision.md](vision.md).
 First users: developers and sales at Danish/EU startups and scaleups — and the team building it.
-Bootstrapped; offered as SaaS, open-core AGPL.
+Bootstrapped; offered as SaaS, source available under the FSL ([ADR-024](adr/ADR-024-licensing-fsl.md)).
 
 ## Pitch
 
@@ -65,4 +65,4 @@ and delivery dates over the year and shows whether the team you have can deliver
 ## After v1
 
 - Self-hosting package (single compose file).
-- Webhooks, billing ([ADR-013](adr/ADR-013-seats-billing.md)), enterprise SSO (open-core, see [ADR-007](adr/ADR-007-licensing.md)).
+- Webhooks, billing ([ADR-013](adr/ADR-013-seats-billing.md)), enterprise SSO.
