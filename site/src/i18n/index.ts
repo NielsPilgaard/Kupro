@@ -50,4 +50,10 @@ export const path = (locale: Locale, page: Page): string => paths[locale][page];
 export const other = (locale: Locale): Locale => (locale === 'en' ? 'da' : 'en');
 
 /** Where "Sign in" and "Start a free trial" go: the app (app.<domain> in production). */
+/**
+ * Hosted Kupro launches without payment (ADR-013): the site shows the trial and "get in touch". The paid plans' copy
+ * stays in place; set this to true when they open.
+ */
+export const pricesPublic = false;
+
 export const appUrl: string = import.meta.env.PUBLIC_APP_URL ?? 'http://localhost:5180';

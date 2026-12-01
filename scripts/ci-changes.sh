@@ -5,7 +5,7 @@
 #   git diff --name-only "$base" HEAD | scripts/ci-changes.sh
 set -euo pipefail
 
-other=false web=false site=false grafana=false
+other=false server=false cli=false web=false site=false grafana=false
 while IFS= read -r path; do
   [ -z "$path" ] && continue
   case "$path" in
@@ -15,16 +15,23 @@ while IFS= read -r path; do
     src/*.md | docs/*.json | docs/design/brand/*) other=true ;;
     # No job reads these.
     *.md | docs/* | tasks/* | notes/* | prototypes/* | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
+    # The CLI and what it links: the native builds as well as .NET and E2E.
+    src/Kupro.Cli/* | src/Kupro.Import/*) cli=true ;;
+    # Server code and the Keycloak image: .NET and E2E only. The CLI links neither, and an API change that alters the
+    # contract also changes openapi/, which runs everything.
+    src/Kupro.Api/* | src/Kupro.ServiceDefaults/* | src/Kupro.AppHost/* | infrastructure/keycloak/*) server=true ;;
     web/*) web=true ;;
     infrastructure/observability/*) grafana=true ;;
     *) other=true ;;
   esac
 done
 
+any() { for flag in "$@"; do [ "$flag" = true ] && { echo true; return; }; done; echo false; }
+
 # The site uses the web app's tokens; E2E runs the web image against everything else.
-echo "dotnet=$other"
-echo "cli=$other"
-echo "web=$([ "$web" = true ] || [ "$other" = true ] && echo true || echo false)"
-echo "site=$([ "$site" = true ] || [ "$web" = true ] || [ "$other" = true ] && echo true || echo false)"
-echo "grafana=$([ "$grafana" = true ] || [ "$other" = true ] && echo true || echo false)"
-echo "e2e=$([ "$web" = true ] || [ "$other" = true ] && echo true || echo false)"
+echo "dotnet=$(any "$other" "$server" "$cli")"
+echo "cli=$(any "$other" "$cli")"
+echo "web=$(any "$other" "$web")"
+echo "site=$(any "$other" "$web" "$site")"
+echo "grafana=$(any "$other" "$grafana")"
+echo "e2e=$(any "$other" "$web" "$server" "$cli")"

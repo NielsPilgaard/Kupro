@@ -44,7 +44,7 @@ search engines must read and that should load instantly on a phone. The public p
 - **Languages**: Astro i18n routing, `en` default without prefix, `da` under `/da/`. Copy lives in
   `site/src/i18n/{en,da}.ts`; pages never contain literal copy. Legal text is long-form, so each legal page is one
   HTML partial per language in `site/src/legal/{en,da}/`, carried over from the drafts; Danish legal text follows
-  lawyer review (manual step E2).
+  the in-house legal review (manual step E2).
 - **Design**: imports the app's `tokens.css` and the same `@fontsource` packages, so there is one palette and the
   [design guide](../design-guide.md) rules apply unchanged (no hex or font names outside `tokens.css`). Light and dark
   follow the visitor's system setting.

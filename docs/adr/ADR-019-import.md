@@ -186,7 +186,7 @@ Connectors live in a shared `Kupro.Import` library referenced by the API and the
 - **No size limits**. One import runs at a time per workspace, in its own job queue with capped concurrency across
   workspaces, so a large import can't starve exports or the meeting agent. Throttling follows each source's rate
   limits (`Retry-After`).
-- **Licensing**: AGPL core ([ADR-007](ADR-007-licensing.md) IMP-002: nothing is enterprise until a paying customer asks).
+- **Licensing**: the main codebase, under the FSL ([ADR-024](ADR-024-licensing-fsl.md)); there is no enterprise split.
 - **Vendors**: a source the customer connects is not a Kupro vendor: Kupro only reads from the customer's own account,
   and no Kupro or customer data is sent to it. It is not added to the [ADR-006](ADR-006-eu-vendor-policy.md) register.
 
