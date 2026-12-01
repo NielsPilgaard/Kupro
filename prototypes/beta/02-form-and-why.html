@@ -205,7 +205,7 @@ textarea.inp{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
 <body>
 <div class="proto"><span>PROTOTYPE · kupro.app/beta · 02 Form and the why</span>
 <label>State <select id="st"><option value="form">Form</option><option value="sent">Sent</option></select></label>
-<a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Theme</button></div>
+<a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
 <header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a><nav><a href="#">Meeting agent</a><a href="#">Delivery plan</a><a href="#">Switch</a><a href="#">Pricing</a></nav><span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
 
 <main class="wrap grid">

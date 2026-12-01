@@ -172,7 +172,7 @@ footer{border-top:1px solid var(--line);margin-top:72px;padding:28px 0;color:var
 .card h2{font-size:24px}
 .ok{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-weight:600}
 .q{display:grid;gap:8px}
-.q>b{font-size:15px}
+.q>b,.q>label>b{font-size:15px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pills label{position:relative}
 .pills input{position:absolute;opacity:0;inset:0;cursor:pointer}
@@ -203,7 +203,7 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:v
 <body>
 <div class="proto"><span>PROTOTYPE · kupro.app/beta · 01 Email first</span>
 <label>State <select id="st"><option value="form">1 Form</option><option value="ask">2 After submit: optional questions</option><option value="done">3 Answers sent</option><option value="mail">Confirmation email</option></select></label>
-<a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Theme</button></div>
+<a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
 <header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a><nav><a href="#">Meeting agent</a><a href="#">Delivery plan</a><a href="#">Switch</a><a href="#">Pricing</a></nav><span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
 
 <main class="wrap">
@@ -235,8 +235,8 @@ textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:v
         <div class="pills"><label><input type="radio" name="c" checked><span>Jira</span></label><label><input type="radio" name="c"><span>Azure DevOps</span></label><label><input type="radio" name="c"><span>Linear</span></label><label><input type="radio" name="c"><span>GitHub Issues</span></label><label><input type="radio" name="c"><span>Trello</span></label><label><input type="radio" name="c"><span>Something else</span></label><label><input type="radio" name="c"><span>Nothing yet</span></label></div></div>
       <div class="q"><b>Do you use AI coding agents?</b>
         <div class="pills"><label><input type="radio" name="a"><span>Yes, daily</span></label><label><input type="radio" name="a" checked><span>Sometimes</span></label><label><input type="radio" name="a"><span>No</span></label></div></div>
-      <div class="q"><b>What would make you switch?</b>
-        <textarea maxlength="500" placeholder="A sentence is plenty.">Jira Data Center goes away for us in 2027 and we don't want our boards in a US cloud.</textarea>
+      <div class="q"><label for="why"><b>What would make you switch?</b></label>
+        <textarea id="why" maxlength="500" placeholder="A sentence is plenty.">Jira Data Center goes away for us in 2027 and we don't want our boards in a US cloud.</textarea>
         <span class="hint">Up to 500 characters.</span></div>
       <div class="row"><button class="btn pri" type="submit">Send answers</button><button class="btn sec" type="button" id="skip">Skip</button></div>
     </form>

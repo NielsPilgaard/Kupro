@@ -146,7 +146,7 @@ code{font-family:var(--font-mono);font-size:14px}
 </style>
 </head>
 <body>
-<div class="proto"><span>PROTOTYPE · Beta page prototype · Index</span><button type="button" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Theme</button></div>
+<div class="proto"><span>PROTOTYPE · Beta page prototype · Index</span><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
 <main class="wrap"><div class="g"><h1>Beta page: two directions</h1><p style="color:var(--mute)">The public site's <code>/beta</code> page (<code>/da/beta</code>) for task 040: join the waitlist, then the confirmation. Pick one.</p>
 <a href="01-email-first.html"><b>01 Email first</b><span>Centred hero with only an email field and the consent line. The three questions come after submitting, as an optional "help us decide who goes first" step. Least friction; fewer people answer the questions. Includes the confirmation email.</span></a>
 <a href="02-form-and-why.html"><b>02 Form and the why</b><span>Two columns: why there is a wait, what the beta includes, what happens next and a short FAQ on the left; the whole form, questions included, in a sticky card on the right. Answers every doubt on one page; a longer form up front.</span></a>

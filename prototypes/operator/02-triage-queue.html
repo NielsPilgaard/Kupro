@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const eur=n=>'€'+n.toFixed(2);
 function stChip(s){return {waiting:'<span class="chip">Waiting</span>',invited:'<span class="chip acc">Invited</span>',accepted:'<span class="chip ok">In the beta</span>',unconfirmed:'<span class="chip warn">Not confirmed</span>',pending:'<span class="chip acc">Pending</span>',expired:'<span class="chip warn">Expired</span>',void:'<span class="chip">Void</span>'}[s]}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
-function theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}
+function theme(){const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'}
 function wsRows(){return WS.map(w=>`<tr><td><b>${esc(w.name)}</b> <span class="mute mono">${w.slug}</span></td><td>${esc(w.owner)}</td><td class="n">${w.seats}</td><td class="n">${w.guests}</td><td class="n">${w.agents} of ${w.seats}</td><td>${w.since}</td><td class="n">${w.own?'<span class="chip">own key</span>':eur(w.ai)}</td><td class="mute">${w.last}</td></tr>`).join('')}
 const WS_HEAD='<tr><th>Workspace</th><th>Owner</th><th class="n">Seats</th><th class="n">Guests</th><th class="n">Agents</th><th>Beta since</th><th class="n">AI this month</th><th>Last activity</th></tr>';
 

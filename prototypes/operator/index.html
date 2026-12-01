@@ -146,7 +146,7 @@ code{font-family:var(--font-mono);font-size:14px}
 </style>
 </head>
 <body>
-<div class="proto"><span>PROTOTYPE · Operator prototype · Index</span><button type="button" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Theme</button></div>
+<div class="proto"><span>PROTOTYPE · Operator prototype · Index</span><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
 <main class="wrap"><div class="g"><h1>Operator backoffice: three directions</h1><p style="color:var(--mute)">The <code>/operator</code> screens for task 040: work the waitlist, send invites, see beta workspaces. Same sample data in all three. Pick one.</p>
 <a href="01-tables.html"><b>01 Tables</b><span>Waitlist, Invites, Workspaces and Log as filterable tables. Tick rows, invite from a bar at the bottom; the dialog shows the languages and the most the batch can cost. Closest to the API; plainest to build.</span></a>
 <a href="02-triage-queue.html"><b>02 Triage queue</b><span>An inbox: one entry at a time with the free-text answer large, signals like "Leaving Jira" or "Agents daily", and keys to add to the batch or put off for later. Best for reading every answer; slower with hundreds.</span></a>
