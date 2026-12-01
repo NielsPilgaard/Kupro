@@ -1,6 +1,6 @@
 ---
 // Pricing page (ADR-013 prices), same structure in both languages.
-import { appUrl, t, type Locale } from '../i18n';
+import { appUrl, pricesPublic, t, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -11,22 +11,36 @@ const c = t(locale);
 const p = c.pricing;
 const tiers = p.tiers;
 const mailto = `mailto:${p.contact}`;
+// While prices aren't public, the trial's last point (subscribe) changes and paid-only questions are hidden.
+const trialPoints = pricesPublic ? tiers.trial.points : [...tiers.trial.points.slice(0, -1), p.trialEndLaunch];
+const faq = p.faq
+  .filter((f) => pricesPublic || !f.paid)
+  .map((f) => ({ q: f.q, a: (!pricesPublic && f.launch) || f.a }));
 ---
 
 <div class="wrap">
   <header class="p-head">
     <span class="eyebrow">{p.eyebrow}</span>
     <h1>{p.title}</h1>
-    <p>{p.sub}</p>
+    <p>{pricesPublic ? p.sub : p.subLaunch}</p>
   </header>
 
   <div class="tiers">
     <section class="tier" aria-labelledby="t-trial">
       <div class="tier-h"><h2 id="t-trial">{tiers.trial.name}</h2></div>
       <div class="amt">{tiers.trial.price}<small>{tiers.trial.unit}</small></div>
-      <ul>{tiers.trial.points.map((x) => <li>{x}</li>)}</ul>
+      <ul>{trialPoints.map((x) => <li>{x}</li>)}</ul>
       <a class="btn pri" href={appUrl}>{tiers.trial.cta}</a>
     </section>
+    {!pricesPublic && (
+      <section class="tier" aria-labelledby="t-access">
+        <div class="tier-h"><h2 id="t-access">{tiers.access.name}</h2></div>
+        <div class="amt">{tiers.access.price}<small>{tiers.access.unit}</small></div>
+        <ul>{tiers.access.points.map((x) => <li>{x}</li>)}</ul>
+        <a class="btn sec" href={mailto}>{tiers.access.cta}</a>
+      </section>
+    )}
+    {pricesPublic && <>
     <section class="tier" aria-labelledby="t-monthly">
       <div class="tier-h"><h2 id="t-monthly">{tiers.monthly.name}</h2></div>
       <div class="amt">{tiers.monthly.price}<small>{p.perSeatMonth} · {tiers.monthly.alt}</small></div>
@@ -45,13 +59,14 @@ const mailto = `mailto:${p.contact}`;
       <ul>{tiers.custom.points.map((x) => <li>{x}</li>)}</ul>
       <a class="btn sec" href={mailto}>{tiers.custom.cta}</a>
     </section>
+    </>}
   </div>
 
   <section class="block" aria-labelledby="faq-h">
     <div class="sec-h"><h2 id="faq-h">{p.faqTitle}</h2></div>
     <div class="faq">
       {
-        p.faq.map((f) => (
+        faq.map((f) => (
           <details>
             <summary>{f.q}</summary>
             <p>{f.a}</p>
