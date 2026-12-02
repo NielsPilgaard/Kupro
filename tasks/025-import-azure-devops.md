@@ -95,7 +95,7 @@ per connection after DNS; `Imports:AllowPrivateAddresses` for self-hosting). The
 
 ### Site
 
-- `kupro.app/switch/azure-devops` (EN/DA): what comes across, how the four levels fold, the three steps.
+- `kupro.dk/switch/azure-devops` (EN/DA): what comes across, how the four levels fold, the three steps.
 
 ## Acceptance criteria
 

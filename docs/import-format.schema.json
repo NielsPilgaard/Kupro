@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://kupro.app/schemas/import-format-1.json",
+  "$id": "https://kupro.dk/schemas/import-format-1.json",
   "title": "Kupro import snapshot, format 1",
   "description": "Records of a Kupro import snapshot. snapshot.json is a header; each NDJSON part holds one record per line: items/ an item, relations/ a relation, comments/ a comment, attachments/ an attachment, changes/ a change. See docs/import-format.md.",
   "$ref": "#/$defs/header",

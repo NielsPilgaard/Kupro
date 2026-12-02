@@ -207,7 +207,7 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **IMP-001**: Task 003 adds `Member.Status` and deactivate (not delete) semantics.
 - **IMP-002**: Deactivating a member revokes their API tokens ([ADR-005](ADR-005-auth-keycloak.md)), and their agent tokens with them.
 - **IMP-003**: Member count index: `(workspace_id, kind, status)`.
-- **IMP-004**: [Task 040](../../tasks/040-launch-access.md) builds the private beta (waitlist, invites, the
+- **IMP-004**: [Task 040](../../tasks/completed/040-launch-access.md) builds the private beta (waitlist, invites, the
   workspace-creation gate), the agent cap and the operator backoffice. [Task 041](../../tasks/041-trial-lifecycle.md)
   builds the trial lifecycle and the free-access end when paid plans open. The billing task (checkout, webhooks,
   quantity sync) is written once OQ-5 is decided; it is not part of v1.
@@ -230,7 +230,7 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **IMP-008**: The billing-access flag, a `[BillingAccess]` guard, the guest cap (`Members:GuestsPerSeat`, 5 on
   hosted, unset on self-hosted) and the members page are [task 018](../../tasks/completed/018-members-billing-access.md).
   Task 017's usage view and budget emails use that guard.
-- **IMP-009**: [Task 040](../../tasks/040-launch-access.md) built the private beta. `IEntitlements` (`Features/Beta/`)
+- **IMP-009**: [Task 040](../../tasks/completed/040-launch-access.md) built the private beta. `IEntitlements` (`Features/Beta/`)
   reads `Beta:InviteOnly` and `Members:AgentsPerSeat`; unset, workspaces are open and agents uncapped. Creating a
   workspace uses a bound invite in the same transaction. The meeting agent's own member (`meeting-agent`) is Kupro's,
   not one a person pilots, so it is outside the agent cap. The operator guard accepts only a Keycloak session from one

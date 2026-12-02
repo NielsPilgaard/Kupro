@@ -29,7 +29,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 |---|---|---|---|---|---|
 | 3 | [013 Production deploy on OVHcloud + Dokploy](013-deploy.md) | P1 | 0 | 001, 002 | Todo |
 | 4 | [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
-| 5 | [040 Private beta, waitlist and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | In progress |
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
@@ -68,7 +67,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
 | 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
-| 040 | Built 2026-12-01: waitlist, invites, gate, agent cap, operator API/CLI/MCP/web, beta page and site copy; outgoing email over SMTP and the full E2E flow 2026-12-02 | To close: the owner's approval of the terms and privacy changes and the Danish wording |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed
@@ -99,6 +97,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [031 Agent token budget](completed/031-agent-token-budget.md) | 1 | Done |
 | [030 In-memory plan cache with FusionCache](completed/030-plan-cache.md) | 1 | Done |
 | [033 Pick the import UI direction](completed/033-import-ui-direction.md) | 1 | Done |
+| [040 Private beta, waitlist and the operator backoffice](completed/040-launch-access.md) | 1 | Done |
 
 ## Rationale
 

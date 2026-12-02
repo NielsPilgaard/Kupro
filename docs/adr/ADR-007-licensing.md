@@ -62,7 +62,7 @@ per change. The license, not secrecy, protects it.
 - **IMP-005**: The core never depends on `ee/`. It defines seams (for example `IEntitlements`) with defaults that
   mean "unlimited", and `ee/`, which references the core, replaces them. Deleting `ee/` leaves a working AGPL build.
   How hosted Kupro loads `ee/` (a host project in `ee/` that wraps the API, or loading its assembly at startup) is
-  [task 040](../../tasks/040-launch-access.md)'s call; its features run only when configured.
+  [task 040](../../tasks/completed/040-launch-access.md)'s call; its features run only when configured.
 - **IMP-006**: A feature goes in `ee/` only if a self-hosted team can do without it. Member status, seat counting,
   roles, export and the AI budget stay in the core ([ADR-022](ADR-022-ai-providers-byok.md) keeps AI connections
   there too).

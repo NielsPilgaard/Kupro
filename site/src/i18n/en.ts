@@ -242,7 +242,7 @@ export const en = {
     subLaunch: 'Try everything free for 30 days. Want to keep going after it? Write to us.',
     subBeta: 'Kupro is in private beta: free, with every feature. We let teams in a few at a time.',
     trialEndLaunch: 'Read-only after 30 days, unless we agree otherwise',
-    contact: 'contact@kupro.app',
+    contact: 'contact@kupro.dk',
     faqTitle: 'Questions',
     /** `paid`: only shown when prices are public. `launch`: the answer while they aren't. */
     faq: [
@@ -487,7 +487,7 @@ export const en = {
     errConsent: 'Tick the box so we may keep your email.',
     errBusy: 'Too many sign-ups from here. Try again in an hour.',
     errFailed: 'Couldn’t reach Kupro. Check your connection and try again.',
-    noscript: 'The waitlist form needs JavaScript. Or write to contact@kupro.app and we’ll add you.',
+    noscript: 'The waitlist form needs JavaScript. Or write to contact@kupro.dk and we’ll add you.',
     includes: ['Every feature', 'Meeting agent', 'Import from Jira, Azure DevOps and more', 'No card'],
     sentTitle: 'You’re nearly on the list',
     sentCheck: 'Check your inbox',
@@ -526,7 +526,7 @@ export const en = {
     removeButton: 'Remove me',
     removedTitle: 'You’re off the list',
     removedBody: 'We deleted your email and anything you told us. You can join again any time.',
-    removeFailed: 'This isn’t a link from one of our emails, or we couldn’t reach Kupro. Try again, or write to contact@kupro.app.',
+    removeFailed: 'This isn’t a link from one of our emails, or we couldn’t reach Kupro. Try again, or write to contact@kupro.dk.',
   },
   footer: {
     company: 'Pilgaard Development',

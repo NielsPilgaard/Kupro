@@ -26,7 +26,7 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   check       What is still TODO, DNS, HTTPS endpoints; --test-email sends Grafana's test alert`;
 
 const TEMPLATE = `# Credentials for scripts/go-live. Gitignored. Move the keys to your password manager after go-live, then delete this file.
-DOMAIN=kupro.app
+DOMAIN=kupro.dk
 VPS_IP=TODO
 # The SSH login, e.g. ubuntu@1.2.3.4. Log in with your key once before 'vps'.
 VPS_SSH=TODO
@@ -47,7 +47,7 @@ SCW_SECRET_KEY=TODO
 # then Settings → Profile → API keys. Plain http only through the tunnel; https://<DOKPLOY_PANEL_HOST> once it loads.
 DOKPLOY_URL=TODO
 DOKPLOY_API_KEY=TODO
-DOKPLOY_PANEL_HOST=deploy.kupro.app
+DOKPLOY_PANEL_HOST=deploy.kupro.dk
 LETSENCRYPT_EMAIL=TODO
 
 # Your permanent Keycloak admin (master realm).

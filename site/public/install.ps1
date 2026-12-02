@@ -1,4 +1,4 @@
-# Installs the kupro CLI: irm https://kupro.app/install.ps1 | iex
+# Installs the kupro CLI: irm https://kupro.dk/install.ps1 | iex
 # Downloads one binary from our EU bucket, checks it against SHA256SUMS and adds it to your user PATH (ADR-018).
 #
 # KUPRO_VERSION       a version instead of the latest

@@ -239,7 +239,7 @@ export const da: Copy = {
     subLaunch: 'Prøv det hele gratis i 30 dage. Vil I fortsætte bagefter? Skriv til os.',
     subBeta: 'Kupro er i lukket beta: gratis, med alle funktioner. Vi lukker teams ind lidt ad gangen.',
     trialEndLaunch: 'Skrivebeskyttet efter 30 dage, medmindre vi aftaler andet',
-    contact: 'contact@kupro.app',
+    contact: 'contact@kupro.dk',
     faqTitle: 'Spørgsmål',
     faq: [
       { q: 'Hvad tæller som en plads?', a: 'Alle aktive ejere og medlemmer i et arbejdsområde. Inviterede tager først en plads, når de siger ja, og deaktiverede tager ingen.' },
@@ -480,7 +480,7 @@ export const da: Copy = {
     errConsent: 'Sæt flueben, så vi må gemme din mail.',
     errBusy: 'For mange tilmeldinger herfra. Prøv igen om en time.',
     errFailed: 'Kunne ikke få fat i Kupro. Tjek din forbindelse, og prøv igen.',
-    noscript: 'Formularen til ventelisten kræver JavaScript. Du kan også skrive til contact@kupro.app, så skriver vi dig op.',
+    noscript: 'Formularen til ventelisten kræver JavaScript. Du kan også skrive til contact@kupro.dk, så skriver vi dig op.',
     includes: ['Alle funktioner', 'Mødeagent', 'Import fra Jira, Azure DevOps og flere', 'Intet kort'],
     sentTitle: 'Du er næsten på listen',
     sentCheck: 'Tjek din indbakke',
@@ -518,7 +518,7 @@ export const da: Copy = {
     removeButton: 'Fjern mig',
     removedTitle: 'Du er fjernet fra listen',
     removedBody: 'Vi har slettet din mail og alt, du har fortalt os. Du kan skrive dig op igen når som helst.',
-    removeFailed: 'Det er ikke et link fra en af vores mails, eller vi kunne ikke få fat i Kupro. Prøv igen, eller skriv til contact@kupro.app.',
+    removeFailed: 'Det er ikke et link fra en af vores mails, eller vi kunne ikke få fat i Kupro. Prøv igen, eller skriv til contact@kupro.dk.',
   },
   footer: {
     company: 'Pilgaard Development',

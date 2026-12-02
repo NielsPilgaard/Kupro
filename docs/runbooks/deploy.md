@@ -78,7 +78,7 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `SCALEWAY_AI_KEY` | yes | Scaleway API secret key | `api` | Meeting agent transcription and proposals ([ADR-015](../adr/ADR-015-meeting-agent-vendors.md)). Key needs Generative APIs permissions only. Empty: no microphone, proposals from the keyword fallback. |
 | `MEMBERS_GUESTS_PER_SEAT` | | `5` | `api` | Free guests per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `5`. Empty: no guest cap. |
 | `MEMBERS_AGENTS_PER_SEAT` | | `1` | `api` | Agents included per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `1`. Empty: no agent cap. |
-| `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
+| `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/completed/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
 | `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
 
 The go-live kit's `dokploy` writes the hosted values of `MEMBERS_GUESTS_PER_SEAT`, `MEMBERS_AGENTS_PER_SEAT`,
@@ -213,7 +213,7 @@ the site.
    from the image, with `REALM_*` placeholders filled from the variables above. No dev users are in the image. In realm
    `kupro`, check that client `web` has `https://app.<domain>/*` as redirect URI, then go to Realm settings → Email →
    **Test connection** and confirm the mail arrives in Kupro's look.
-   **Operators** ([task 040](../../tasks/040-launch-access.md)): sign up in the app as each staff member, then run the
+   **Operators** ([task 040](../../tasks/completed/040-launch-access.md)): sign up in the app as each staff member, then run the
    kit's `keycloak` (before `--delete-bootstrap`): it gives `OPERATOR_EMAILS` the `kupro-operator` role, creating the
    role if the realm predates it. Never give it to a customer: it reads every workspace's counts and the waitlist. Later
    staff: realm `kupro` → Users → the user → Role mapping → **Assign role**. Sign out and in again, and `/operator`

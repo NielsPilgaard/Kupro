@@ -63,7 +63,7 @@ screenshots above through the CLI.
 ## Connect an agent
 
 ```sh
-curl -fsSL https://kupro.app/install.sh | sh  # Windows: irm https://kupro.app/install.ps1 | iex
+curl -fsSL https://kupro.dk/install.sh | sh  # Windows: irm https://kupro.dk/install.ps1 | iex
 kupro install mcp                             # signs in, then sets up every agent client it finds, with the Kupro skill
 kupro issue list --state todo                 # tables in a terminal, JSON when piped or with --json
 ```

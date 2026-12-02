@@ -160,7 +160,7 @@ A GitHub board's number field is still picked by name. Known cost: a delta still
 
 ### Site
 
-- `kupro.app/switch/<source>` page per connector (EN/DA).
+- `kupro.dk/switch/<source>` page per connector (EN/DA).
 
 ## Acceptance criteria
 

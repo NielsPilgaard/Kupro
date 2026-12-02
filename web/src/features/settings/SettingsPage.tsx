@@ -108,9 +108,9 @@ function ConnectAgent() {
   const { t } = useTranslation();
   const origin = window.location.origin;
   const install = navigator.userAgent.includes('Windows')
-    ? 'irm https://kupro.app/install.ps1 | iex'
-    : 'curl -fsSL https://kupro.app/install.sh | sh';
-  const connect = origin === 'https://app.kupro.app' ? 'kupro install mcp' : `kupro install mcp --url ${origin}`;
+    ? 'irm https://kupro.dk/install.ps1 | iex'
+    : 'curl -fsSL https://kupro.dk/install.sh | sh';
+  const connect = origin === 'https://app.kupro.dk' ? 'kupro install mcp' : `kupro install mcp --url ${origin}`;
   const steps = [
     { label: t('settings.connectInstall'), command: install },
     { label: t('settings.connectMcp'), command: connect },
