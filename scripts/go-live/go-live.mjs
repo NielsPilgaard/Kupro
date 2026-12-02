@@ -7,7 +7,7 @@ import { Resolver } from "node:dns/promises";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { ROOT, KIT_ENV, kitEnv, prodEnv, http, run, capture, step, log, ok, warn, fail } from "./lib.mjs";
-import { storage, tokenUrl } from "./ovh.mjs";
+import { mailbox, storage, tokenUrl } from "./ovh.mjs";
 import { email, emailRecords } from "./scaleway.mjs";
 import { dokploy } from "./dokploy.mjs";
 
@@ -17,6 +17,7 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   vps         Harden the VPS, install Dokploy, create the data volumes (over SSH)
   storage     OVHcloud: 5 buckets, one S3 user each, CORS; keys into production.env
   email       Scaleway: TEM domain + SMTP key, Generative APIs key; into production.env
+  mailbox     OVHcloud: the contact@ account on your MX Plan (order the plan first); prints its password
   dns         The records to add at your DNS host, and which ones already resolve
   dokploy     Panel domain, compose app, environment, domains (needs DOKPLOY_URL + DOKPLOY_API_KEY)
   github      production environment (main only) + Dokploy secrets, CLI download secrets, the URL variables, auto-merge
@@ -50,8 +51,8 @@ DOKPLOY_API_KEY=TODO
 DOKPLOY_PANEL_HOST=deploy.kupro.dk
 LETSENCRYPT_EMAIL=TODO
 
-# The mailbox for contact@<DOMAIN>, which the app's emails reply to: 'ovh' (OVHcloud MX Plan or Email Pro, already our
-# vendor) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
+# The mailbox for contact@<DOMAIN>, which the app's emails reply to: 'ovh' (an OVHcloud MX Plan; 'mailbox' creates the
+# account) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
 MAILBOX=ovh
 
 # Your permanent Keycloak admin (master realm).
@@ -74,7 +75,7 @@ function init() {
     log("Fill in the TODOs in notes/go-live.env. 'vps' then writes notes/production.env with generated secrets. Where the values come from:");
     log(`  OVH token (pre-filled rights): ${tokenUrl()}`);
     log("  Scaleway key: https://console.scaleway.com/iam/api-keys");
-    log("Then run: vps, storage, email, dns, dokploy, github.");
+    log("Then run: vps, storage, email, mailbox (after ordering the MX Plan), dns, dokploy, github.");
 }
 
 function vps() {
@@ -318,6 +319,7 @@ const commands = {
     init,
     vps,
     storage: () => storage(kitEnv(), prodEnv()),
+    mailbox: () => mailbox(kitEnv()),
     email: () => email(kitEnv(), prodEnv()),
     dns,
     dokploy: () => dokploy(kitEnv(), prodEnv()),

@@ -49,7 +49,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 036's Playwright
 mobile run. 039 part D needs 013 live. Every other open row waits on a person.
-Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
+Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
 | Task | State | What unblocks an agent |
@@ -66,7 +66,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
-| 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
+| 037 | Spec written; prototypes made 2026-12-02 (`prototypes/onboarding/`) | The owner's pick |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed

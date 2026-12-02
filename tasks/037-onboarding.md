@@ -32,6 +32,8 @@ purpose: 'Implementation spec for task 037.'
   preference (`PATCH /me`, the CLI and profile settings).
 - **Prototype first** (AGENTS.md rule 11): a new flow, so `prototypes/onboarding/` with a few directions (a card on
   the first screen, a full-screen step, a banner) before `web/` code. The owner picks; this file records it.
+  [`prototypes/onboarding/`](../prototypes/onboarding/index.html) (made 2026-12-02: 01 Card on the first screen,
+  02 Full-screen step, 03 Banner). **Pick**: waiting for the owner.
 - i18n EN/DA ([ADR-011](../docs/adr/ADR-011-i18n.md)), design tokens only ([design guide](../docs/design-guide.md)),
   keyboard and screen reader friendly, works at 360 px.
 

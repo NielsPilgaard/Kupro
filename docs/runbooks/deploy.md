@@ -169,6 +169,7 @@ gitignored. Every command is safe to rerun.
 | `vps` | Copies and runs `infrastructure/vps/harden.sh` and `dokploy.sh`: hardening, Dokploy, the five data volumes. Sets `BACKUP_CONSOLE_SSH`. | step 0, G4, Backups step 4 |
 | `storage` | Creates five encrypted buckets through the OVHcloud API (attachments, keys with versioning, backup repo, ops, CLI downloads), each with its own S3 user limited to that bucket, and sets the attachments CORS. Writes the keys. | step 2, Backups step 1, CLI releases |
 | `email` | Adds the domain to Scaleway TEM, then creates two IAM applications with one permission set each (TEM, Generative APIs) and their keys. | `SMTP_*`, `SCALEWAY_AI_KEY` |
+| `mailbox` | Creates the `contact@<domain>` account on your OVHcloud MX Plan (order it first, for an external domain) and prints its password once. | `EMAIL_REPLY_TO` |
 | `dns` | Prints the A and mail records for the DNS host and shows which already resolve. With `MAILBOX=ovh`, adds the mailbox's MX records for `contact@<domain>` and folds its SPF include into the one SPF record. | step 1 |
 | `dokploy` | First run: gives the panel its domain and stops. Run it again with `DOKPLOY_URL` set to that HTTPS domain: it creates the project and compose app (git source, autodeploy off), fills in the hosted limits and beta settings, saves the environment, adds the domains. Refuses while a value is `TODO` or a compose variable is missing. Keeps the image tags CD set. | step 4 |
 | `github` | Creates the `production` environment (deploys from `main` only) with the three Dokploy secrets, plus the CLI download secrets; sets the `KEYCLOAK_PUBLIC_URL`, `SITE_URL` and `APP_URL` variables from `production.env`; turns on auto-merge and the "Update branch" button for the merge gate. | [GitHub configuration](#github-configuration) |
@@ -181,8 +182,8 @@ right after `vps`, because the first visitor gets the account. Create an API key
 `DOKPLOY_URL=http://localhost:3000` for the first `dokploy` run. The kit sends Dokploy credentials only over HTTPS or a
 loopback address. Once the panel domain loads, close port 3000: `docker service update --publish-rm 3000 dokploy`.
 
-Still by hand: ordering the VPS and the mailbox for `contact@<domain>` (OVHcloud MX Plan or Email Pro; `dns` prints
-its records with `MAILBOX=ovh`), the DNS records, the Dokploy admin account and API key, making the GHCR packages
+Still by hand: ordering the VPS and the OVHcloud MX Plan for `contact@<domain>` (`mailbox` then creates the account
+and `dns` prints its records), the DNS records, the Dokploy admin account and API key, making the GHCR packages
 public (or a Dokploy registry), elmah.io, PingPuffin, the password manager and the smoke test. The `www.` redirect to the apex is a Dokploy middleware; the kit routes `www.` to
 the site.
 
