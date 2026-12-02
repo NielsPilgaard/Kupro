@@ -216,7 +216,10 @@ public sealed partial class BetaTests(PostgresFixture postgres) : ApiTestBase(po
         sent.GetProperty("sent")[0].GetProperty("status").GetString().ShouldBe("pending");
         var listed = await CliJsonAsync(operatorJwt, "operator", "invite", "list", "--status", "pending", "--search", invitee.Email);
         listed.GetProperty("items").EnumerateArray().ShouldHaveSingleItem().GetProperty("note").GetString().ShouldBe("Met at a meetup");
-        (await CliJsonAsync(operatorJwt, "operator", "log", "--limit", "1")).GetProperty("items")[0].GetProperty("kind").GetString().ShouldBe("invite");
+        // Its own row, not the newest: other tests in the class move their clocks ahead.
+        (await CliJsonAsync(operatorJwt, "operator", "log", "--limit", "200")).GetProperty("items").EnumerateArray()
+            .Where(i => i.TryGetProperty("email", out var e) && e.GetString() == invitee.Email)
+            .ShouldHaveSingleItem().GetProperty("kind").GetString().ShouldBe("invite");
         (await CliJsonAsync(operatorJwt, "operator", "waitlist", "list", "--status", "waiting")).TryGetProperty("counts", out _).ShouldBeTrue();
 
         var link = Regex.Match(_email.To(invitee.Email).Single().Body, @"https?://\S+/beta/invite\?token=\S+|/beta/invite\?token=\S+").Value;
@@ -374,13 +377,16 @@ public sealed partial class BetaTests(PostgresFixture postgres) : ApiTestBase(po
         (await _operator.DeleteAsync($"/api/v1/operator/invites/{invite.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _operator.DeleteAsync($"/api/v1/operator/invites/{invite.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        var log = await GetAsync<OperatorLogPage>(_operator, "/api/v1/operator/actions?limit=4");
+        // Only this test's rows: other tests in the class move their clocks ahead, so their actions sort first.
+        var log = await GetAsync<OperatorLogPage>(_operator, "/api/v1/operator/actions?limit=200");
         log.Total.ShouldBe(before + 4);
-        log.Items.Select(i => i.Kind).ShouldBe([OperatorActionKind.VoidInvite, OperatorActionKind.ResendInvite,
-            OperatorActionKind.Invite, OperatorActionKind.Invite]);
-        log.Items.ShouldAllBe(i => i.Operator == "Olga Operator");
-        log.Items[0].Email.ShouldBe(invite.Email);
-        log.Items[^1].Note.ShouldBe("Batch 1");
+        var mine = log.Items.Where(i => i.Email == invite.Email).ToList();
+        mine.Select(i => i.Kind).ShouldBe([OperatorActionKind.VoidInvite, OperatorActionKind.ResendInvite, OperatorActionKind.Invite]);
+        var other = log.Items.Where(i => i.Email == batch.Sent[1].Email).ShouldHaveSingleItem();
+        other.Kind.ShouldBe(OperatorActionKind.Invite);
+        mine.Append(other).ShouldAllBe(i => i.Operator == "Olga Operator");
+        mine[^1].Note.ShouldBe("Batch 1");
+        other.Note.ShouldBe("Batch 1");
     }
 
     [Fact]
