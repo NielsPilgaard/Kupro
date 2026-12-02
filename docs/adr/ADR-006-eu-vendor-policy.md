@@ -39,6 +39,7 @@ Sovereignty is a core selling point. Customers will ask for a sub-processor list
 | Identity | Keycloak (self-hosted OSS) | — | Chosen |
 | Subscription billing | Alunta | DK | Chosen — card acquiring via OnPay or QuickPay (DK), **not** Alunta's Stripe option |
 | Transactional email | Scaleway Transactional Email | FR | Chosen; Keycloak, Grafana and the API send through its SMTP relay |
+| Mailbox (`contact@`, replies to the app's emails) | OVHcloud (MX Plan or Email Pro) | FR | Candidate: already our hosting vendor, so the sub-processor list stays as it is. Zoho is out (IN) |
 | Speech-to-text, LLM (meeting agent) | Scaleway Generative APIs | FR | Chosen, see [ADR-015](ADR-015-meeting-agent-vendors.md) |
 | Speech-to-text, Danish (alternative) | syv.ai (Hviske) | DK | Candidate — no public streaming API; per-language routing in [ADR-015](ADR-015-meeting-agent-vendors.md) |
 | Source + CI | GitHub | US | Exception (no customer data) |

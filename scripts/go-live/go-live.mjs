@@ -19,7 +19,7 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   email       Scaleway: TEM domain + SMTP key, Generative APIs key; into production.env
   dns         The records to add at your DNS host, and which ones already resolve
   dokploy     Panel domain, compose app, environment, domains (needs DOKPLOY_URL + DOKPLOY_API_KEY)
-  github      production environment (main only) + Dokploy secrets, CLI download secrets
+  github      production environment (main only) + Dokploy secrets, CLI download secrets, the URL variables, auto-merge
   keycloak    Create your permanent Keycloak admin (2FA on first sign-in), and give the operator role to
               OPERATOR_EMAILS once they have signed up in the app
               --delete-bootstrap  then delete the bootstrap admin, once yours has 2FA and the operators have the role
@@ -50,6 +50,10 @@ DOKPLOY_API_KEY=TODO
 DOKPLOY_PANEL_HOST=deploy.kupro.dk
 LETSENCRYPT_EMAIL=TODO
 
+# The mailbox for contact@<DOMAIN>, which the app's emails reply to: 'ovh' (OVHcloud MX Plan or Email Pro, already our
+# vendor) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
+MAILBOX=ovh
+
 # Your permanent Keycloak admin (master realm).
 KC_ADMIN_USER=TODO
 KC_ADMIN_EMAIL=TODO
@@ -67,8 +71,7 @@ CLI_STORAGE_SECRET_KEY=
 function init() {
     if (existsSync(KIT_ENV)) ok("notes/go-live.env exists");
     else { writeFileSync(KIT_ENV, TEMPLATE, { mode: 0o600 }); ok("created notes/go-live.env"); }
-    prodEnv();
-    log("Fill in the TODOs in notes/go-live.env. Where the values come from:");
+    log("Fill in the TODOs in notes/go-live.env. 'vps' then writes notes/production.env with generated secrets. Where the values come from:");
     log(`  OVH token (pre-filled rights): ${tokenUrl()}`);
     log("  Scaleway key: https://console.scaleway.com/iam/api-keys");
     log("Then run: vps, storage, email, dns, dokploy, github.");
@@ -91,10 +94,11 @@ function vps() {
 async function dns() {
     const kit = kitEnv();
     const domain = kit.need("DOMAIN"), ip = kit.need("VPS_IP");
-    const records = [["@", "A", ip], ["*", "A", ip], ...(await emailRecords(kit))];
+    const records = [["@", "A", ip], ["*", "A", ip], ...mailboxRecords(kit, await emailRecords(kit))];
     step(`DNS for ${domain}`);
     log("At one.com: Advanced settings → DNS settings → DNS records → create each missing record.");
     log("Hostname '@' is the domain itself; leave the hostname empty if the form has no '@'. '*' covers app, auth, grafana, www, deploy.");
+    log("An MX value is '<priority> <host>': put each in the form's priority and host fields. Keep a single SPF (v=spf1) record.");
     const r = new Resolver();
     r.setServers(["1.1.1.1", "9.9.9.9"]);
     const fqdn = n => (n === "@" ? domain : `${n}.${domain}`);
@@ -110,10 +114,15 @@ async function dns() {
                 found = bad.length === 0;
                 if (!found) warn(`not resolving to ${value}: ${bad.map(h => `${h}.${domain}`).join(", ")}`);
             } else if (type === "A") found = (await r.resolve4(fqdn(name))).includes(value);
+            else if (type === "MX") {
+                const [priority, host] = value.split(" ");
+                found = (await r.resolveMx(fqdn(name))).some(m => m.exchange === host && m.priority === Number(priority));
+            }
             else {
                 const txt = (await r.resolveTxt(fqdn(name))).map(c => c.join(""));
+                // SPF: one record holding every include (Scaleway's, and the mailbox's).
                 found = value.startsWith("v=spf1")
-                    ? txt.some(t => t.startsWith("v=spf1") && t.includes(value.match(/include:\S+/)?.[0] ?? value))
+                    ? txt.some(t => t.startsWith("v=spf1") && (value.match(/include:\S+/g) ?? [value]).every(i => t.includes(i)))
                     : txt.includes(value);
                 if (!found && value.startsWith("v=spf1") && txt.some(t => t.startsWith("v=spf1"))) {
                     warn("An SPF record exists already: add the include to it instead of a second SPF record.");
@@ -128,8 +137,22 @@ async function dns() {
     return missing;
 }
 
+/**
+ * The mailbox's records for contact@<DOMAIN> (MAILBOX in go-live.env): its MX hosts, and its include folded into the
+ * one SPF record Scaleway's sending already needs. A second SPF record would make both fail.
+ */
+function mailboxRecords(kit, sending) {
+    if (kit.get("MAILBOX") !== "ovh") return sending;
+    const include = "include:mx.ovh.com";
+    const spf = sending.find(([n, t, v]) => n === "@" && t === "TXT" && v.startsWith("v=spf1"));
+    const merged = spf
+        ? sending.map(rec => (rec === spf && !rec[2].includes(include) ? ["@", "TXT", rec[2].replace(/\s+([~-]all)$/, ` ${include} $1`)] : rec))
+        : [...sending, ["@", "TXT", `v=spf1 ${include} -all`]];
+    return [...merged, ["@", "MX", "1 mx1.mail.ovh.net"], ["@", "MX", "5 mx2.mail.ovh.net"], ["@", "MX", "100 mx3.mail.ovh.net"]];
+}
+
 function github() {
-    const kit = kitEnv();
+    const kit = kitEnv(), prod = prodEnv();
     const repo = capture("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"]).out || fail("gh is not signed in");
     const url = kit.need("DOKPLOY_URL");
     if (!url.startsWith("https://")) fail("DOKPLOY_URL must be https (the panel domain), or the API key crosses the internet in clear text");
@@ -155,6 +178,14 @@ function github() {
     };
     for (const k of ["DOKPLOY_URL", "DOKPLOY_API_KEY", "DOKPLOY_COMPOSE_ID"]) secret(k, kit.need(k).replace(/\/$/, ""), ["--env", "production"]);
     if (kit.isSet("CLI_STORAGE_ACCESS_KEY")) for (const k of ["CLI_STORAGE_ACCESS_KEY", "CLI_STORAGE_SECRET_KEY"]) secret(k, kit.get(k), []);
+    // The images are built with these, and APP_URL turns deploys on (runbook: GitHub configuration).
+    for (const [name, key] of [["KEYCLOAK_PUBLIC_URL", "KEYCLOAK_PUBLIC_URL"], ["SITE_URL", "SITE_PUBLIC_URL"], ["APP_URL", "API_PUBLIC_URL"]]) {
+        must(capture("gh", ["variable", "set", name, "--repo", repo, "--body", prod.need(key)]));
+        ok(`variable ${name}=${prod.get(key)}`);
+    }
+    // The merge gate (ADR-023 §1): the ruleset requires CI result on an up-to-date branch; auto-merge (squash) lands it.
+    must(capture("gh", ["api", "-X", "PATCH", `repos/${repo}`, "-F", "allow_auto_merge=true", "-F", "allow_update_branch=true"]));
+    ok("auto-merge and 'Update branch' on");
     log("CD is on. Push to main, or run cd.yml by hand, for the first deploy.");
 }
 
