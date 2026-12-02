@@ -18,20 +18,24 @@ public sealed record ExternalIdentity(
 /// <param name="Agent">Agent name when the caller is an agent token acting for this user; otherwise null.</param>
 /// <param name="VoiceButton">Push-to-talk button style in the web app: <c>topBar</c> (default) or <c>thumb</c>.</param>
 /// <param name="VoiceAutoApply">Voice control applies sure changes without asking.</param>
+/// <param name="Onboarded">The person answered or skipped the web's first-run question (task 037); false shows it.</param>
 public sealed record MeResponse(
-    Guid Id, string Email, string DisplayName, string Locale, string TimeZone, string? Agent, VoiceButton VoiceButton, bool VoiceAutoApply);
+    Guid Id, string Email, string DisplayName, string Locale, string TimeZone, string? Agent, VoiceButton VoiceButton, bool VoiceAutoApply,
+    bool Onboarded);
 
 /// <param name="DisplayName">New display name.</param>
 /// <param name="Locale">UI language: <c>en</c> or <c>da</c>.</param>
 /// <param name="TimeZone">IANA time zone id, e.g. <c>Europe/Copenhagen</c>.</param>
 /// <param name="VoiceButton">Push-to-talk button style: <c>topBar</c> or <c>thumb</c>.</param>
 /// <param name="VoiceAutoApply">Apply sure voice changes without asking. Held ones (unsure, ambiguous, cancelling, new issues) still wait.</param>
+/// <param name="Onboarded">True once the first-run question is answered or skipped; false shows it again.</param>
 public sealed record UpdateMeRequest(
     [StringLength(200, MinimumLength = 1)] string? DisplayName = null,
     [AllowedValues("en", "da", null)] string? Locale = null,
     [StringLength(64)] string? TimeZone = null,
     VoiceButton? VoiceButton = null,
-    bool? VoiceAutoApply = null);
+    bool? VoiceAutoApply = null,
+    bool? Onboarded = null);
 
 public sealed class UserService(IDbContextFactory<KuproDbContext> dbFactory, IMemoryCache cache, TimeProvider clock)
 {
@@ -84,7 +88,8 @@ public sealed class UserService(IDbContextFactory<KuproDbContext> dbFactory, IMe
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return await db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new MeResponse(u.Id, u.Email, u.DisplayName, u.Locale, u.TimeZone, agent, u.VoiceButton, u.VoiceAutoApply))
+            .Select(u => new MeResponse(u.Id, u.Email, u.DisplayName, u.Locale, u.TimeZone, agent, u.VoiceButton, u.VoiceAutoApply,
+                u.OnboardedAt != null))
             .SingleOrDefaultAsync(ct);
     }
 
@@ -108,8 +113,15 @@ public sealed class UserService(IDbContextFactory<KuproDbContext> dbFactory, IMe
         user.TimeZone = request.TimeZone ?? user.TimeZone;
         user.VoiceButton = request.VoiceButton ?? user.VoiceButton;
         user.VoiceAutoApply = request.VoiceAutoApply ?? user.VoiceAutoApply;
+        user.OnboardedAt = request.Onboarded switch
+        {
+            true => user.OnboardedAt ?? clock.GetUtcNow(),
+            false => null,
+            null => user.OnboardedAt,
+        };
         await db.SaveChangesAsync(ct);
 
-        return new MeResponse(user.Id, user.Email, user.DisplayName, user.Locale, user.TimeZone, agent, user.VoiceButton, user.VoiceAutoApply);
+        return new MeResponse(user.Id, user.Email, user.DisplayName, user.Locale, user.TimeZone, agent, user.VoiceButton, user.VoiceAutoApply,
+            user.OnboardedAt != null);
     }
 }

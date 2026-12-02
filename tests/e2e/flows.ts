@@ -8,6 +8,7 @@ export const flows: Flow[] = [
   { id: 'sign-out', area: 'Account', name: 'Sign out' },
   { id: 'onboarding', area: 'Account', name: 'Create a workspace' },
   { id: 'language', area: 'Account', name: 'Switch language EN/DA' },
+  { id: 'first-run', area: 'Account', name: 'First-run voice question' },
 
   { id: 'project-create', area: 'Projects', name: 'Create a project' },
 

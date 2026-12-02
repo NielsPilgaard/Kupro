@@ -14,6 +14,7 @@ import { IssuePanel } from '../features/issues/IssuePanel';
 import { MeetingPanel } from '../features/meetings/MeetingPanel';
 import { TopBarMic, VoiceProvider } from '../features/voice/VoiceControl';
 import { LogTimeDialog } from '../features/time/LogTimeDialog';
+import { FirstRun } from '../features/onboarding/FirstRun';
 import { useTimeRegistration } from '../api/time';
 import { useShortcuts } from '../lib/shortcuts';
 import { projectColorClass } from '../lib/issues';
@@ -61,6 +62,7 @@ export function AppShell() {
         <CreateIssueDialog workspace={workspace} />
         <LogTimeDialog workspace={workspace} />
       </div>
+      <FirstRun workspace={workspace} />
     </VoiceProvider>
   );
 }

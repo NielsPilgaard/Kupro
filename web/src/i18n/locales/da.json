@@ -189,7 +189,25 @@
     "slug": "Adresse: /w/{{slug}}",
     "workspaceHint": "Typisk dit team eller firma.",
     "create": "Opret arbejdsområde",
-    "slugTaken": "Adressen er optaget. Prøv et andet navn."
+    "slugTaken": "Adressen er optaget. Prøv et andet navn.",
+    "firstRun": {
+      "welcome": "Velkommen til {{workspace}}, {{name}} · 1 spørgsmål",
+      "title": "Vil du tale med Kupro?",
+      "lede": "Tryk for at tale, så flytter Kupro opgaver, åbner det, du beder om, eller skriver det, du siger. Smart i marken, eller hvis det er bøvlet at skrive.",
+      "yes": "Ja, en stor taleknap",
+      "yesHint": "En rund knap inden for tommelfingerens rækkevidde på alle skærme. Tryk for at tale og ændre opgaver, gå et sted hen eller diktere.",
+      "no": "Nej, jeg vil hellere skrive",
+      "noHint": "Tal forbliver en lille knap ved søgning, til når du vil bruge den.",
+      "continue": "Fortsæt",
+      "skip": "Spring over",
+      "later": "Du kan altid ændre det under Indstillinger.",
+      "failed": "Kunne ikke gemme dit svar. Prøv igen.",
+      "done": {
+        "thumb": "Tale er slået til: den runde knap. Hold den, eller Ctrl+Mellemrum, nede og tal. Skift under Indstillinger.",
+        "topBar": "Uændret: Tal ligger ved søgning, når du vil bruge den. Skift under Indstillinger.",
+        "skip": "Sprunget over. Du kan altid slå den store taleknap til under Indstillinger."
+      }
+    }
   },
   "project": {
     "newTitle": "Nyt projekt",

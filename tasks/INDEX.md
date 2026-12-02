@@ -39,7 +39,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
-| 37 | [037 First-run onboarding](037-onboarding.md) | P2 | 2 | 036 | Todo |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
@@ -66,7 +65,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
-| 037 | Spec written; prototypes made 2026-12-02 (`prototypes/onboarding/`) | The owner's pick |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed
@@ -98,6 +96,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [030 In-memory plan cache with FusionCache](completed/030-plan-cache.md) | 1 | Done |
 | [033 Pick the import UI direction](completed/033-import-ui-direction.md) | 1 | Done |
 | [040 Private beta, waitlist and the operator backoffice](completed/040-launch-access.md) | 1 | Done |
+| [037 First-run onboarding](completed/037-onboarding.md) | 2 | Done |
 
 ## Rationale
 

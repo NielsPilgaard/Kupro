@@ -1,4 +1,5 @@
 import { expect, test as setup } from '@playwright/test';
+import { bearerOf } from './helpers';
 import { credentials, userFile, users } from './users';
 
 // One Keycloak sign-in per user and run; the tests reuse its SSO cookie. Signing in once per test trips Keycloak's
@@ -12,6 +13,9 @@ for (let n = 1; n <= users; n++) {
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     await page.getByRole('button', { name: /sign in/i }).click();
     await expect(page.getByRole('heading', { name: 'Create your workspace' }).or(page.getByRole('navigation', { name: 'Main' }))).toBeVisible();
+    // The first-run question (task 037) would cover every test's first screen; first-run.spec.ts asks it on purpose.
+    const answered = await page.request.patch('/api/v1/me', { headers: { authorization: await bearerOf(page) }, data: { onboarded: true } });
+    expect(answered.ok()).toBe(true);
     await page.context().storageState({ path: userFile(n) });
   });
 }

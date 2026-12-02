@@ -980,7 +980,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "Update the current user's profile (display name, language, time zone, voice button).",
+        "summary": "Update the current user's profile (display name, language, time zone, voice button, first-run question).",
         "operationId": "updateMe",
         "parameters": [
           {
@@ -11856,7 +11856,8 @@
           "timeZone",
           "agent",
           "voiceButton",
-          "voiceAutoApply"
+          "voiceAutoApply",
+          "onboarded"
         ],
         "type": "object",
         "properties": {
@@ -11895,6 +11896,10 @@
           "voiceAutoApply": {
             "type": "boolean",
             "description": "Voice control applies sure changes without asking."
+          },
+          "onboarded": {
+            "type": "boolean",
+            "description": "The person answered or skipped the web's first-run question (task 037); false shows it."
           }
         }
       },
@@ -14993,6 +14998,13 @@
               "boolean"
             ],
             "description": "Apply sure voice changes without asking. Held ones (unsure, ambiguous, cancelling, new issues) still wait."
+          },
+          "onboarded": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True once the first-run question is answered or skipped; false shows it again."
           }
         }
       },

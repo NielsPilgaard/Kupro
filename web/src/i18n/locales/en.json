@@ -189,7 +189,25 @@
     "slug": "Address: /w/{{slug}}",
     "workspaceHint": "Usually your team or company.",
     "create": "Create workspace",
-    "slugTaken": "That address is taken. Try another name."
+    "slugTaken": "That address is taken. Try another name.",
+    "firstRun": {
+      "welcome": "Welcome to {{workspace}}, {{name}} · 1 question",
+      "title": "Do you want to talk to Kupro?",
+      "lede": "Push to talk, and Kupro moves issues, opens what you ask for, or types what you say. Handy in the field, or if typing is a chore.",
+      "yes": "Yes, a big talk button",
+      "yesHint": "A round button within thumb reach on every screen. Push to talk to change issues, go somewhere, or dictate.",
+      "no": "No, I'd rather type",
+      "noHint": "Talk stays a small button next to search, for when you want it.",
+      "continue": "Continue",
+      "skip": "Skip",
+      "later": "You can change it any time in Settings.",
+      "failed": "Couldn't save your answer. Try again.",
+      "done": {
+        "thumb": "Voice is on: the round button. Hold it, or Ctrl+Space, and talk. Change it in Settings.",
+        "topBar": "Kept as it is: Talk is next to search when you want it. Change it in Settings.",
+        "skip": "Skipped. You can turn on the big talk button in Settings any time."
+      }
+    }
   },
   "project": {
     "newTitle": "New project",

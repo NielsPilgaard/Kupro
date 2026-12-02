@@ -17,7 +17,7 @@ public sealed class MeController(UserService users) : ControllerBase
             ? me
             : this.Problem(StatusCodes.Status404NotFound, "user_not_found");
 
-    /// <summary>Update the current user's profile (display name, language, time zone, voice button).</summary>
+    /// <summary>Update the current user's profile (display name, language, time zone, voice button, first-run question).</summary>
     [HttpPatch(Name = "updateMe")]
     [NoAgentSurface(AgentSurface.Mcp, "Profile settings (language, time zone, voice button) are personal.")]
     [ProducesResponseType(StatusCodes.Status200OK)]
