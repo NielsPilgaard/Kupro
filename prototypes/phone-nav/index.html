@@ -149,12 +149,13 @@ h1,h2{font-family:var(--font-display);margin:0}
 <body>
 <div class="proto"><span>PROTOTYPE · Phone navigation (task 042) · Index</span><button type="button" onclick="toggleTheme()">Theme</button></div>
 <div class="wrap">
-<h1>Phone navigation: three directions</h1>
+<h1>Phone navigation: four directions</h1>
 <p class="sub">Below 640 px the sidebar is hidden and nothing takes its place, so on a phone only voice, links and the issue panel move you around. Each direction gives the phone a way to every place the sidebar has (search, My issues, Delivery plan, Sprints, My time, the projects, the workspace pages, the other workspace, your settings, sign out) and leaves the desktop sidebar as it is. They differ in how visible the way is, how much screen it takes, and how far the thumb has to reach.</p>
 <div class="cards">
 <a class="card" href="01-drawer.html"><span class="key">01</span><h2>Drawer</h2><p class="mute">A menu button in the top bar, or a swipe from the left edge, slides in the desktop sidebar as it is. One way of moving around on every screen size and no space taken, but everything is two taps away and the button sits at the top, out of thumb reach.</p></a>
 <a class="card" href="02-tab-bar.html"><span class="key">02</span><h2>Tab bar</h2><p class="mute">A bar at the bottom: My issues, Projects, Plan, Sprints, More. The places used most are one tap away and always in view, within thumb reach. It costs 60 px on every screen, and the workspace pages sit behind More.</p></a>
 <a class="card" href="03-go-to.html"><span class="key">03</span><h2>Go to</h2><p class="mute">No bar. A "Go to" button bottom left (and the page title) opens one sheet with everything, recent places first and search at the bottom by the thumb. Go on the left, talk on the right. Everything is two taps or a few letters away; the button floats over the content.</p></a>
+<a class="card" href="04-tab-bar-go-to.html"><span class="key">04 · picked 02, with 03 as More</span><h2>Tab bar + Go to</h2><p class="mute">02's bar, but More opens 03's sheet: the places you visited last first, then the rest of the sidebar, and a search field at the bottom by the thumb that finds pages, projects and issues in place. The bar keeps one tap for the places used most; More becomes the way to everything else, and to anything by typing.</p></a>
 </div>
 <h2 style="margin-top:28px;font-size:18px">Side by side</h2>
 <table style="border-collapse:collapse;margin-top:10px;width:100%;background:var(--panel);border:1px solid var(--line)">
@@ -170,6 +171,7 @@ h1,h2{font-family:var(--font-display);margin:0}
 </tbody></table>
 <ul class="note">
 <li>Open a file on a phone, or in a desktop browser where it shows a 360 × 740 phone frame. Tap around: pages, a project, an issue (it fills the screen; Back returns), search.</li>
+<li>In 04, open More, close it, move around a bit and open More again: Recent fills in. Type in the field at the bottom.</li>
 <li>Switch "Talk button" to "Large round button" to see each direction with the thumb button from task 036; voice already navigates ("open Sprints").</li>
 <li>Keyboard and screen reader: the way in is a button with its state announced, Escape closes, and focus returns to where it was.</li>
 <li>In 01, swipe right from the left edge on a touch screen; in 02, a second tap on Projects or More closes its sheet; in 03, type in the search field at the bottom of the sheet.</li>
