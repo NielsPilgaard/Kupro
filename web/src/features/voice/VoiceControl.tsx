@@ -9,7 +9,7 @@ import { applyOperation, interpretAudio, interpretText, refreshIssues, transcrib
 import { useToast } from '../../components/Toasts';
 import { recordUtterance, type Recording } from '../../lib/microphone';
 import { VoiceCard, type CardState, type Selection } from './VoiceCard';
-import { appliesAtOnce, blockingCodes, dictationField, insertAtCursor, replaceRange, routeFor, type DictationField } from './voice';
+import { appliesAtOnce, blockedKeys, dictationField, insertAtCursor, replaceRange, routeFor, type DictationField } from './voice';
 
 type Phase = 'idle' | 'listening' | 'thinking';
 
@@ -72,8 +72,10 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
 
   const failed = useCallback((error: unknown) => {
     const code = error instanceof VoiceError ? error.code : 'failed';
-    setCard({ kind: 'blocked', code: blockingCodes.includes(code) ? code : 'failed' });
-    setAnnounce(t('voice.blocked.failed'));
+    const key = blockedKeys[code];
+    setCard({ kind: 'blocked', code: key ? code : 'failed' });
+    // Says why, as the card does: "try again" would be wrong when the server has no speech model or the budget is spent.
+    setAnnounce(t(key ? `voice.blocked.${key}Title` : 'voice.blocked.failed'));
   }, [t]);
 
   const placeName = useCallback(
@@ -310,6 +312,10 @@ function usePushToTalk(voice: VoiceApi) {
       latched.current = false;
       voice.release();
     },
+    // Enter is the button's own (its click): the list's Enter shortcut would otherwise take it.
+    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (e.key === 'Enter') e.stopPropagation();
+    },
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
       // Keyboard activation (detail 0) toggles; pointer clicks are handled above.
       if (e.detail !== 0) return;
@@ -372,8 +378,9 @@ function ThumbButton() {
       {...handlers}
       aria-label={label}
       title={label}
-      className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid size-16 touch-none place-items-center rounded-full shadow-float select-none ${
-        live ? 'scale-110 bg-acc text-on-acc ring-4 ring-sel' : 'bg-acc text-on-acc hover:brightness-110'
+      // Listening, it sits above the dictation sheet (z-40), so the tap that stops a latched microphone reaches it.
+      className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] grid size-16 touch-none place-items-center rounded-full shadow-float select-none ${
+        live ? 'z-50 scale-110 bg-acc text-on-acc ring-4 ring-sel' : 'z-30 bg-acc text-on-acc hover:brightness-110'
       } transition-transform duration-[var(--dur-1)]`}
     >
       {voice.phase === 'thinking' ? (

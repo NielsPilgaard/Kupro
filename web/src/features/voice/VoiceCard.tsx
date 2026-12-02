@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IssueState, VoiceInterpretation, VoiceOperation } from '../../api/gen/types.gen';
 import { Button } from '../../components/ui';
-import { tidyDiff } from './voice';
+import { blockedKeys, tidyDiff } from './voice';
 
 /** What the card shows: one utterance's way through listening, thinking and its result (task 036). */
 export type CardState =
@@ -48,6 +48,9 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
           e.stopPropagation();
           onClose();
         }
+        // Enter belongs to the card's focused button or field: the list's Enter shortcut (open the active issue) would
+        // otherwise take it and cancel the button's click.
+        if (e.key === 'Enter') e.stopPropagation();
       }}
     >
       {state.kind === 'listening' && <Status text={t(state.dictating ? 'voice.status.dictating' : 'voice.status.listening')} live />}
@@ -58,7 +61,7 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
       {state.kind === 'blocked' && (
         <>
           <Blocked code={state.code} />
-          <TypeInstead sheet={sheet} onType={onType} />
+          <TypeInstead sheet={sheet} onType={onType} focus />
           <Footer sheet={sheet} onClose={onClose} />
         </>
       )}
@@ -218,13 +221,7 @@ function Diff({ op }: { op: VoiceOperation }) {
 
 function Blocked({ code }: { code: string }) {
   const { t } = useTranslation();
-  const keys: Record<string, 'budget' | 'rejected' | 'unavailable' | 'microphone'> = {
-    ai_budget_spent: 'budget',
-    ai_connection_rejected: 'rejected',
-    transcription_unavailable: 'unavailable',
-    microphone: 'microphone',
-  };
-  const key = keys[code];
+  const key = blockedKeys[code];
   if (!key) return <p role="alert">{t('voice.blocked.failed')}</p>;
   return (
     <div role="alert" className={`flex flex-col gap-1 rounded-r2 border p-3 ${code === 'ai_connection_rejected' ? 'border-bad' : 'border-warn'}`}>
@@ -235,7 +232,7 @@ function Blocked({ code }: { code: string }) {
 }
 
 /** Typed text when talking didn't work: read the same way, with keyword matching when the model is off. */
-function TypeInstead({ sheet, onType }: { sheet: boolean; onType(text: string): void }) {
+function TypeInstead({ sheet, onType, focus }: { sheet: boolean; onType(text: string): void; focus?: boolean }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   return (
@@ -248,6 +245,8 @@ function TypeInstead({ sheet, onType }: { sheet: boolean; onType(text: string): 
     >
       <input
         value={text}
+        // With the microphone off, typing is the way on: the field takes focus, so a keyboard user needn't tab to it.
+        autoFocus={focus}
         onChange={(e) => setText(e.target.value)}
         aria-label={t('voice.typeLabel')}
         placeholder={t('voice.typePlaceholder')}

@@ -224,7 +224,7 @@ export function Topbar({ crumbs, tabs, actions }: { crumbs: string[]; tabs?: Rea
   const { t } = useTranslation();
   const ui = useUi();
   return (
-    <header className="flex h-[var(--topbar)] shrink-0 items-center gap-4 border-b border-line px-4">
+    <header className="flex h-[var(--topbar)] shrink-0 items-center gap-4 border-b border-line px-4 max-sm:gap-2 max-sm:px-2">
       <h1 className="flex min-w-0 items-center gap-1.5 text-base">
         {crumbs.map((c, i) => (
           <span key={i} className={`truncate ${i === crumbs.length - 1 ? 'font-semibold' : 'text-mute'}`}>
@@ -241,11 +241,12 @@ export function Topbar({ crumbs, tabs, actions }: { crumbs: string[]; tabs?: Rea
       <button
         type="button"
         onClick={() => ui.setCreateOpen(true)}
-        className="inline-flex h-[var(--control)] items-center gap-2 rounded-r1 bg-acc px-3 font-semibold whitespace-nowrap text-on-acc hover:brightness-110"
+        aria-label={t('issue.new')}
+        className="inline-flex h-[var(--control)] items-center gap-2 rounded-r1 bg-acc px-3 font-semibold whitespace-nowrap text-on-acc hover:brightness-110 max-sm:px-2.5"
       >
         <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
-        {t('issue.new')}
-        <kbd className="border-on-acc/40 text-on-acc/80">C</kbd>
+        <span className="max-sm:hidden">{t('issue.new')}</span>
+        <kbd className="border-on-acc/40 text-on-acc/80 max-sm:hidden">C</kbd>
       </button>
     </header>
   );

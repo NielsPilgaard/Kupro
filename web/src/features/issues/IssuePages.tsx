@@ -61,6 +61,9 @@ function StartMeetingButton({ workspace, project }: { workspace: string; project
   return (
     <Button
       disabled={start.isPending}
+      aria-label={t('meeting.start')}
+      title={t('meeting.start')}
+      className="max-sm:px-2.5"
       onClick={() =>
         start.mutate(
           { path: { workspace }, body: { project, type: 'standup', language: i18n.language === 'da' ? 'da' : 'en' } },
@@ -69,7 +72,7 @@ function StartMeetingButton({ workspace, project }: { workspace: string; project
       }
     >
       <Mic size={16} strokeWidth={1.5} aria-hidden="true" />
-      {t('meeting.start')}
+      <span className="max-sm:hidden">{t('meeting.start')}</span>
     </Button>
   );
 }

@@ -86,6 +86,15 @@ describe('VoiceCard', () => {
     expect(onApply).toHaveBeenCalledWith([{ op: comment, key: 'KUP-12' }]);
   });
 
+  it('keeps Enter from the page, whose shortcuts would cancel the focused button', () => {
+    show(reading([sprint]));
+    const onWindow = vi.fn();
+    window.addEventListener('keydown', onWindow);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Apply 1 change' }), { key: 'Enter' });
+    window.removeEventListener('keydown', onWindow);
+    expect(onWindow).not.toHaveBeenCalled();
+  });
+
   it('Escape closes it', () => {
     const { onClose } = show(reading([sprint]));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
@@ -96,6 +105,8 @@ describe('VoiceCard', () => {
     const { onType } = show({ kind: 'blocked', code: 'ai_budget_spent' }, 'sheet');
 
     expect(screen.getByRole('alert')).toHaveTextContent('This month’s AI hours are used up');
+    // The microphone is off, so the field for typing has focus: no tabbing through the page to reach it.
+    expect(screen.getByRole('textbox', { name: 'Or type it' })).toHaveFocus();
     fireEvent.change(screen.getByRole('textbox', { name: 'Or type it' }), { target: { value: 'open KUP-12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onType).toHaveBeenCalledWith('open KUP-12');

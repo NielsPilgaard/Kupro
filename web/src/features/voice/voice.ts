@@ -1,7 +1,15 @@
 import type { VoiceInterpretation, VoiceOperation, VoiceTarget } from '../../api/gen/types.gen';
 
-/** Codes that turn the microphone off; typing still works (ADR-022 decision 7, ADR-013). */
-export const blockingCodes = ['ai_budget_spent', 'ai_connection_rejected', 'transcription_unavailable', 'microphone'];
+/**
+ * Codes that turn the microphone off, with their `voice.blocked.*` messages; typing still works (ADR-022 decision 7,
+ * ADR-013). Any other error is `failed`.
+ */
+export const blockedKeys: Record<string, 'budget' | 'rejected' | 'unavailable' | 'microphone'> = {
+  ai_budget_spent: 'budget',
+  ai_connection_rejected: 'rejected',
+  transcription_unavailable: 'unavailable',
+  microphone: 'microphone',
+};
 
 /** Proposals that may apply at once when the person allows it: sure, one issue, not cancelling, not new (task 036). */
 export const isReady = (op: VoiceOperation) => op.held.length === 0 && !op.needsIssue;

@@ -11,8 +11,9 @@ export async function signInToProject(page: Page) {
   await page.goto('/');
 
   const onboarding = page.getByRole('heading', { name: 'Create your workspace' });
-  const shell = page.getByRole('navigation', { name: 'Main' });
-  await expect(onboarding.or(shell)).toBeVisible();
+  // A phone (the mobile project) has no sidebar; the talk button is on every workspace screen.
+  const shell = page.getByRole('navigation', { name: 'Main' }).or(page.getByRole('button', { name: /^Talk to Kupro/ }));
+  await expect(onboarding.or(shell).first()).toBeVisible();
   if (await onboarding.isVisible()) {
     await page.getByLabel('Workspace name').fill(`E2E ${crypto.randomUUID().slice(0, 8)}`);
     await page.getByRole('button', { name: 'Create workspace' }).click();
