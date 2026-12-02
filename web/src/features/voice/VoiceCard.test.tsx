@@ -86,15 +86,6 @@ describe('VoiceCard', () => {
     expect(onApply).toHaveBeenCalledWith([{ op: comment, key: 'KUP-12' }]);
   });
 
-  it('keeps Enter from the page, whose shortcuts would cancel the focused button', () => {
-    show(reading([sprint]));
-    const onWindow = vi.fn();
-    window.addEventListener('keydown', onWindow);
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Apply 1 change' }), { key: 'Enter' });
-    window.removeEventListener('keydown', onWindow);
-    expect(onWindow).not.toHaveBeenCalled();
-  });
-
   it('Escape closes it', () => {
     const { onClose } = show(reading([sprint]));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });

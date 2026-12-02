@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone navigation prototypes</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-ui)}
+h1,h2{font-family:var(--font-display);margin:0}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center}
+.proto span{flex:1}.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:28px 16px}
+.sub{color:var(--mute);max-width:70ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px;color:inherit;text-decoration:none;display:grid;gap:6px}
+.card:hover{border-color:var(--acc)}
+.key{font:12px var(--font-mono);color:var(--acc-ink)}
+.mute{color:var(--mute)}
+.note{color:var(--mute);margin-top:22px}
+</style>
+</head>
+<body>
+<div class="proto"><span>PROTOTYPE · Phone navigation (task 036 OQ-3) · Index</span><button type="button" onclick="toggleTheme()">Theme</button></div>
+<div class="wrap">
+<h1>Phone navigation: three directions</h1>
+<p class="sub">Below 640 px the sidebar is hidden and nothing takes its place, so on a phone only voice, links and the issue panel move you around. Each direction gives the phone a way to every place the sidebar has (search, My issues, Delivery plan, Sprints, My time, the projects, the workspace pages, the other workspace, your settings, sign out) and leaves the desktop sidebar as it is. They differ in how visible the way is, how much screen it takes, and how far the thumb has to reach.</p>
+<div class="cards">
+<a class="card" href="01-drawer.html"><span class="key">01</span><h2>Drawer</h2><p class="mute">A menu button in the top bar, or a swipe from the left edge, slides in the desktop sidebar as it is. One way of moving around on every screen size and no space taken, but everything is two taps away and the button sits at the top, out of thumb reach.</p></a>
+<a class="card" href="02-tab-bar.html"><span class="key">02</span><h2>Tab bar</h2><p class="mute">A bar at the bottom: My issues, Projects, Plan, Sprints, More. The places used most are one tap away and always in view, within thumb reach. It costs 60 px on every screen, and the workspace pages sit behind More.</p></a>
+<a class="card" href="03-go-to.html"><span class="key">03</span><h2>Go to</h2><p class="mute">No bar. A "Go to" button bottom left (and the page title) opens one sheet with everything, recent places first and search at the bottom by the thumb. Go on the left, talk on the right. Everything is two taps or a few letters away; the button floats over the content.</p></a>
+</div>
+<h2 style="margin-top:28px;font-size:18px">Side by side</h2>
+<table style="border-collapse:collapse;margin-top:10px;width:100%;background:var(--panel);border:1px solid var(--line)">
+<thead><tr style="text-align:left"><th style="padding:8px">&nbsp;</th><th style="padding:8px">01 Drawer</th><th style="padding:8px">02 Tab bar</th><th style="padding:8px">03 Go to</th></tr></thead>
+<tbody>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">My issues, Plan, Sprints</td><td style="padding:8px">2 taps</td><td style="padding:8px">1 tap</td><td style="padding:8px">2 taps</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">A project</td><td style="padding:8px">2 taps</td><td style="padding:8px">2 taps</td><td style="padding:8px">2 taps, or type</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">Members, AI, settings</td><td style="padding:8px">2 taps</td><td style="padding:8px">2 taps (More)</td><td style="padding:8px">2 taps</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">Screen it takes</td><td style="padding:8px">None</td><td style="padding:8px">60 px, always</td><td style="padding:8px">A floating button</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">Thumb reach</td><td style="padding:8px">Top left; the edge swipe helps</td><td style="padding:8px">Bottom</td><td style="padding:8px">Bottom left, search at the bottom</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">Where you are</td><td style="padding:8px">Title, and the drawer when open</td><td style="padding:8px">Title and the lit tab</td><td style="padding:8px">Title, and the sheet when open</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:8px" class="mute">Desktop sidebar</td><td style="padding:8px">The same thing</td><td style="padding:8px">A second layout</td><td style="padding:8px">A second layout</td></tr>
+</tbody></table>
+<ul class="note">
+<li>Open a file on a phone, or in a desktop browser where it shows a 360 × 740 phone frame. Tap around: pages, a project, an issue (it fills the screen; Back returns), search.</li>
+<li>Switch "Talk button" to "Large round button" to see each direction with the thumb button from task 036; voice already navigates ("open Sprints").</li>
+<li>Keyboard and screen reader: the way in is a button with its state announced, Escape closes, and focus returns to where it was.</li>
+<li>In 01, swipe right from the left edge on a touch screen; in 02, a second tap on Projects or More closes its sheet; in 03, type in the search field at the bottom of the sheet.</li>
+</ul>
+</div>
+<script>function toggleTheme(){var r=document.documentElement;var dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'}</script>
+</body>
+</html>

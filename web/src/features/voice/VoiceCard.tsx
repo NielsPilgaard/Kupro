@@ -48,9 +48,6 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
           e.stopPropagation();
           onClose();
         }
-        // Enter belongs to the card's focused button or field: the list's Enter shortcut (open the active issue) would
-        // otherwise take it and cancel the button's click.
-        if (e.key === 'Enter') e.stopPropagation();
       }}
     >
       {state.kind === 'listening' && <Status text={t(state.dictating ? 'voice.status.dictating' : 'voice.status.listening')} live />}

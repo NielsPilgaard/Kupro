@@ -312,10 +312,6 @@ function usePushToTalk(voice: VoiceApi) {
       latched.current = false;
       voice.release();
     },
-    // Enter is the button's own (its click): the list's Enter shortcut would otherwise take it.
-    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key === 'Enter') e.stopPropagation();
-    },
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
       // Keyboard activation (detail 0) toggles; pointer clicks are handled above.
       if (e.detail !== 0) return;

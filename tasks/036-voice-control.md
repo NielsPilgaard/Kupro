@@ -75,7 +75,8 @@ purpose: 'Implementation spec for task 036.'
     screen: Start meeting and New issue are icon-only below `sm`, and the top bar is tighter;
   - the dictation sheet covered the thumb button, so a latched microphone couldn't be stopped until the 25 s limit:
     the button sits above the sheet while listening;
-  - the list's Enter shortcut swallowed Enter on the Talk button and on Apply: the card and the button keep Enter;
+  - the list's Enter shortcut swallowed Enter on the Talk button and on Apply (and on every focused button on a list
+    page): `useShortcuts` now leaves Enter on a focused button or link to that control, issue rows excepted;
   - with the microphone off (no speech model, budget spent, refused key), focus stayed on the Talk button and the
     live region said "That didn't work. Try again.": the "Or type it" field takes focus, and the reason is announced.
 - [x] What was said on the activity entry: the web sends the operation's words in `X-Kupro-Said` (percent-encoded)
@@ -203,7 +204,8 @@ Different from the spec, on purpose:
 - **OQ-2**: The PWA or home-screen install for field use (offline is out of scope; the vendors are online).
 - **OQ-3**: The app has no phone navigation: the sidebar is hidden below `sm` and nothing replaces it, so on a phone
   voice ("open", "show"), links and the issue panel are the only ways around. Found by the 360 px run. A phone shell
-  is a major UI change, so it starts as prototypes and the owner's pick (AGENTS.md rule 11), as its own task.
+  is a major UI change, so it starts as prototypes and the owner's pick (AGENTS.md rule 11), as its own task:
+  [task 042](042-phone-navigation.md), with three prototypes waiting for the pick.
 
 ## Out of scope
 
