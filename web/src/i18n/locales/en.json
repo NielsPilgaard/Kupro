@@ -37,13 +37,15 @@
     "settings": "Settings",
     "sprints": "Sprints",
     "plan": "Delivery plan",
+    "planShort": "Plan",
     "members": "Members",
     "imports": "Import",
     "ai": "AI",
     "myTime": "My time",
     "teamTime": "Team time",
     "workspaceSettings": "Workspace settings",
-    "operator": "Operator"
+    "operator": "Operator",
+    "more": "More"
   },
   "views": {
     "label": "View",

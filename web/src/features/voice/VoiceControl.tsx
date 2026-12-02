@@ -227,18 +227,20 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     [toast, t],
   );
 
-  // Hold Ctrl+Space to talk, with either button style. Works in text fields too: that is dictation.
+  // Hold Ctrl+Space to talk, with either button style. Works in text fields too: that is dictation. Held lives outside
+  // the effect: data loading mid-hold gives release a new identity and re-registers the listeners, and the key-up must
+  // still find it.
+  const held = useRef(false);
   useEffect(() => {
-    let held = false;
     const down = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || !e.ctrlKey || e.repeat) return;
       e.preventDefault();
-      held = true;
+      held.current = true;
       press();
     };
     const up = (e: KeyboardEvent) => {
-      if (!held || (e.code !== 'Space' && e.key !== 'Control')) return;
-      held = false;
+      if (!held.current || (e.code !== 'Space' && e.key !== 'Control')) return;
+      held.current = false;
       release();
     };
     window.addEventListener('keydown', down);
@@ -375,7 +377,7 @@ function ThumbButton() {
       aria-label={label}
       title={label}
       // Listening, it sits above the dictation sheet (z-40), so the tap that stops a latched microphone reaches it.
-      className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] grid size-16 touch-none place-items-center rounded-full shadow-float select-none ${
+      className={`fixed right-4 bottom-[max(calc(var(--tabbar)+1rem),env(safe-area-inset-bottom))] grid size-16 touch-none place-items-center rounded-full shadow-float select-none ${
         live ? 'z-50 scale-110 bg-acc text-on-acc ring-4 ring-sel' : 'z-30 bg-acc text-on-acc hover:brightness-110'
       } transition-transform duration-[var(--dur-1)]`}
     >

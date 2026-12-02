@@ -65,7 +65,7 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   return (
     <aside
       aria-label={t('issue.detail', { key: issueKey })}
-      className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:z-30 max-md:w-full ${wide ? 'w-[min(920px,62vw)]' : 'w-[min(560px,100%)]'}`}
+      className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full ${wide ? 'w-[min(920px,62vw)]' : 'w-[min(560px,100%)]'}`}
     >
       <header className="flex h-[var(--topbar)] shrink-0 items-center gap-2 border-b border-line px-4">
         <span className="font-mono text-sm text-mute">{issueKey}</span>

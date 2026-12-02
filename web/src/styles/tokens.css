@@ -44,6 +44,8 @@
   --topbar: 48px;
   --control: 30px;
   --sidebar: 212px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
 
   --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
   /* Backdrop behind the palette and dialogs: dims in both themes. */
@@ -51,6 +53,12 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-1: 120ms;
   --dur-2: 160ms;
+}
+
+@media (max-width: 39.99rem) {
+  :root:has([data-tabbar]) {
+    --tabbar: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (prefers-color-scheme: dark) {

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { Mic } from 'lucide-react';
+import { UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getProjectOptions } from '../../api/gen/@tanstack/react-query.gen';
 import { useAllIssues } from '../../api/issues';
@@ -71,7 +71,7 @@ function StartMeetingButton({ workspace, project }: { workspace: string; project
         )
       }
     >
-      <Mic size={16} strokeWidth={1.5} aria-hidden="true" />
+      <UsersRound size={16} strokeWidth={1.5} aria-hidden="true" />
       <span className="max-sm:hidden">{t('meeting.start')}</span>
     </Button>
   );

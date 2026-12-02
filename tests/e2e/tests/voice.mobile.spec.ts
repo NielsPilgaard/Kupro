@@ -47,6 +47,8 @@ test('voice on a 360 px phone: thumb button, bottom sheet, apply, undo, open, di
     const viewport = page.viewportSize()!;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     const button = talkButton(page);
+    // Until the profile loads, the small top bar button (same name) shows; wait for the round one.
+    await expect.poll(async () => (await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
     const box = (await button.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);

@@ -77,6 +77,8 @@ purpose: 'Implementation spec for task 036.'
     the button sits above the sheet while listening;
   - the list's Enter shortcut swallowed Enter on the Talk button and on Apply (and on every focused button on a list
     page): `useShortcuts` now leaves Enter on a focused button or link to that control, issue rows excepted;
+  - holding Ctrl+Space while the page was still loading could lose the key-up (data arriving re-registered the
+    listeners and forgot the key was held), leaving the microphone open: the held state now outlives that;
   - with the microphone off (no speech model, budget spent, refused key), focus stayed on the Talk button and the
     live region said "That didn't work. Try again.": the "Or type it" field takes focus, and the reason is announced.
 - [x] What was said on the activity entry: the web sends the operation's words in `X-Kupro-Said` (percent-encoded)
@@ -205,7 +207,7 @@ Different from the spec, on purpose:
 - **OQ-3**: The app has no phone navigation: the sidebar is hidden below `sm` and nothing replaces it, so on a phone
   voice ("open", "show"), links and the issue panel are the only ways around. Found by the 360 px run. A phone shell
   is a major UI change, so it starts as prototypes and the owner's pick (AGENTS.md rule 11), as its own task:
-  [task 042](042-phone-navigation.md), with three prototypes waiting for the pick.
+  [task 042](completed/042-phone-navigation.md), done: a bottom tab bar (prototype 02).
 
 ## Out of scope
 

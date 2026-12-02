@@ -43,5 +43,4 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 024–027, 034 | Sandbox accounts (Jira, Azure DevOps, Linear, Trello, GitHub, Monday, YouTrack) for recorded fixtures and live runs | Accounts |
 | 035 | A second Scaleway account for the end-to-end try; the legal review | Account; legal |
 | 036 | A Scaleway key for the 3-second measurement | Account |
-| 042 | Pick a phone navigation direction in `prototypes/phone-nav/` (drawer, tab bar or "Go to" sheet) | The owner's choice (AGENTS.md rule 11) |
 | 039 | Auto-merge on: the kit's `github`, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true -F allow_update_branch=true` | Repository setting |

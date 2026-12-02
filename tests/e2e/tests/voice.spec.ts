@@ -21,6 +21,8 @@ test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Esc
   const stateOf = async () =>
     ((await (await page.request.get(`/api/v1/workspaces/${workspace}/issues/${key}`, { headers: { authorization } })).json()) as { state: string }).state;
   const before = await stateOf();
+  // Seeded straight after sign-in, possibly before the realtime connection joined: load the list afresh.
+  await page.reload();
   await expect(page.getByText(key)).toBeVisible();
 
   const live = page.locator('[role="status"][aria-live="polite"].sr-only');
