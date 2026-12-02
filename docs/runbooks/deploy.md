@@ -78,6 +78,10 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `MEMBERS_AGENTS_PER_SEAT` | | `1` | `api` | Agents included per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `1`. Empty: no agent cap. |
 | `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
 | `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
+
+The go-live kit's `dokploy` writes the hosted values of `MEMBERS_GUESTS_PER_SEAT`, `MEMBERS_AGENTS_PER_SEAT`,
+`BETA_INVITE_ONLY` and `SITE_PUBLIC_URL` (from `DOMAIN`) to `production.env` when it doesn't name them; set one there,
+empty included, to override.
 | `TRELLO_API_KEY` | | Trello Power-Up API key | `api` | Kupro's own key, paired with each user's Trello token for server-side imports ([ADR-019](../adr/ADR-019-import.md)). Empty: Trello imports only through a snapshot upload. |
 
 Optional, with defaults in the compose file: `BACKUP_AGENT_MEMORY` (`1536m`), `DRILL_TMPFS_SIZE` (`1g`; must hold the
@@ -162,9 +166,9 @@ gitignored. Every command is safe to rerun.
 | `storage` | Creates five encrypted buckets through the OVHcloud API (attachments, keys with versioning, backup repo, ops, CLI downloads), each with its own S3 user limited to that bucket, and sets the attachments CORS. Writes the keys. | step 2, Backups step 1, CLI releases |
 | `email` | Adds the domain to Scaleway TEM, then creates two IAM applications with one permission set each (TEM, Generative APIs) and their keys. | `SMTP_*`, `SCALEWAY_AI_KEY` |
 | `dns` | Prints the A and mail records for the DNS host and shows which already resolve. | step 1 |
-| `dokploy` | First run: gives the panel its domain and stops. Run it again with `DOKPLOY_URL` set to that HTTPS domain: it creates the project and compose app (git source, autodeploy off), saves the environment, adds the domains. Refuses while a value is `TODO` or a compose variable is missing. Keeps the image tags CD set. | step 4 |
+| `dokploy` | First run: gives the panel its domain and stops. Run it again with `DOKPLOY_URL` set to that HTTPS domain: it creates the project and compose app (git source, autodeploy off), fills in the hosted limits and beta settings, saves the environment, adds the domains. Refuses while a value is `TODO` or a compose variable is missing. Keeps the image tags CD set. | step 4 |
 | `github` | Creates the `production` environment (deploys from `main` only) with the three Dokploy secrets, plus the CLI download secrets. | [GitHub configuration](#github-configuration) |
-| `keycloak` | Creates your permanent master-realm admin, who must set a password and 2FA on first sign-in. `--delete-bootstrap` then deletes `admin`, but only after that. | step 5 |
+| `keycloak` | Creates your permanent master-realm admin, who must set a password and 2FA on first sign-in, and gives `kupro-operator` to each `OPERATOR_EMAILS` account (default `KC_ADMIN_EMAIL`) that has signed up in the app. `--delete-bootstrap` then deletes `admin`, but only once both are done. | steps 5, 6 |
 | `check` | Lists what is still `TODO`, the DNS state, and whether the site, app, realm, Grafana and panel answer. `--test-email` sends Grafana's test alert. | steps 6–7 |
 
 The panel has no TLS until it has its domain, so its first use goes through an SSH tunnel:
@@ -207,10 +211,11 @@ the site.
    from the image, with `REALM_*` placeholders filled from the variables above. No dev users are in the image. In realm
    `kupro`, check that client `web` has `https://app.<domain>/*` as redirect URI, then go to Realm settings → Email →
    **Test connection** and confirm the mail arrives in Kupro's look.
-   **Operators** ([task 040](../../tasks/040-launch-access.md)): sign up in the app as each staff member, then in realm
-   `kupro` → Users → the user → Role mapping → **Assign role** → `kupro-operator`. Never give it to a customer: it reads
-   every workspace's counts and the waitlist. The role is in the realm file; a realm imported before it existed needs
-   it created once under Realm roles (see [Realm drift](#open-gaps)). Sign out and in again, and `/operator` appears.
+   **Operators** ([task 040](../../tasks/040-launch-access.md)): sign up in the app as each staff member, then run the
+   kit's `keycloak` (before `--delete-bootstrap`): it gives `OPERATOR_EMAILS` the `kupro-operator` role, creating the
+   role if the realm predates it. Never give it to a customer: it reads every workspace's counts and the waitlist. Later
+   staff: realm `kupro` → Users → the user → Role mapping → **Assign role**. Sign out and in again, and `/operator`
+   appears.
 7. **Grafana**: sign in at `https://grafana.<domain>` as `admin`. Go to Alerting → Contact points → `kupro-email`
    → **Test** and confirm the mail arrives. For agent access, create a service account with role **Viewer**
    ([observability README](../../infrastructure/observability/README.md#querying-from-an-agent)).

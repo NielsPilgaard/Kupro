@@ -58,7 +58,9 @@ purpose: 'Implementation spec for task 040.'
       tier and the paid plans "after the beta" without prices; beta FAQ; terms beta clause; privacy waitlist section and
       retention rows; CSP allows the form's request to the app.
 - [x] Tests: `BetaTests`, `WaitlistAbuseTests`, `AgentCapTests`, workspace defaults, MCP operator tool, parity.
-- [x] Runbook: `MEMBERS_AGENTS_PER_SEAT`, `BETA_INVITE_ONLY`, `SITE_PUBLIC_URL` and the operator role step.
+- [x] Runbook: `MEMBERS_AGENTS_PER_SEAT`, `BETA_INVITE_ONLY`, `SITE_PUBLIC_URL` and the operator role step. The
+      go-live kit sets the hosted values (`dokploy`) and gives `OPERATOR_EMAILS` the role (`keycloak`), so neither is
+      a separate manual step.
 - [ ] To close: the owner's review of the terms and privacy changes and the Danish CTA wording (manual steps); the
       E2E for the email legs (confirm, invite link) waits on outgoing email: the API only logs emails until the
       transactional email integration (Scaleway TEM, ADR-006) is wired, which the beta also needs before launch.

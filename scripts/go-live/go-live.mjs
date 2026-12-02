@@ -20,8 +20,9 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   dns         The records to add at your DNS host, and which ones already resolve
   dokploy     Panel domain, compose app, environment, domains (needs DOKPLOY_URL + DOKPLOY_API_KEY)
   github      production environment (main only) + Dokploy secrets, CLI download secrets
-  keycloak    Create your permanent Keycloak admin (2FA on first sign-in)
-              --delete-bootstrap  then delete the bootstrap admin, once yours has 2FA
+  keycloak    Create your permanent Keycloak admin (2FA on first sign-in), and give the operator role to
+              OPERATOR_EMAILS once they have signed up in the app
+              --delete-bootstrap  then delete the bootstrap admin, once yours has 2FA and the operators have the role
   check       What is still TODO, DNS, HTTPS endpoints; --test-email sends Grafana's test alert`;
 
 const TEMPLATE = `# Credentials for scripts/go-live. Gitignored. Move the keys to your password manager after go-live, then delete this file.
@@ -52,6 +53,9 @@ LETSENCRYPT_EMAIL=TODO
 # Your permanent Keycloak admin (master realm).
 KC_ADMIN_USER=TODO
 KC_ADMIN_EMAIL=TODO
+# Kupro's staff, comma-separated: sign up in the app with these, then 'keycloak' gives them the operator role (task 040).
+# Empty: KC_ADMIN_EMAIL.
+OPERATOR_EMAILS=
 
 # Written by the kit:
 DOKPLOY_COMPOSE_ID=
@@ -167,6 +171,7 @@ async function keycloak(deleteBootstrap) {
     }
     const headers = { Authorization: `Bearer ${token.data.access_token}` };
     const kc = async (method, p, body, allow) => (await http(method, `${base}/admin/realms/master${p}`, { headers, body, allow })).data;
+    const operatorsReady = await operators(base, headers, kit, prod);
     const username = kit.need("KC_ADMIN_USER");
     if (username.toLowerCase() === "admin") fail("KC_ADMIN_USER must not be 'admin': that is the bootstrap account this replaces");
     const find = async () => (await kc("GET", `/users?exact=true&username=${encodeURIComponent(username)}`))[0];
@@ -181,6 +186,8 @@ async function keycloak(deleteBootstrap) {
         if (!creds.some(c => c.type === "otp") || user.requiredActions?.length) {
             fail(`${username} has not finished setting up 2FA and a password. Sign in at ${base}/admin first.`);
         }
+        // After this, roles are given in the admin console only: finish the operators while the kit still can.
+        if (!operatorsReady) fail("Not every OPERATOR_EMAILS account has the operator role yet; see above.");
         const bootstrap = (await kc("GET", "/users?exact=true&username=admin"))[0];
         if (bootstrap && bootstrap.id !== user.id) await kc("DELETE", `/users/${bootstrap.id}`);
         return ok("bootstrap admin deleted. KEYCLOAK_PASSWORD no longer signs in anywhere.");
@@ -202,6 +209,36 @@ async function keycloak(deleteBootstrap) {
     await kc("PUT", `/users/${user.id}/reset-password`, { type: "password", value: temp, temporary: true });
     ok(`one-time password: ${temp}`);
     log(`Sign in at ${base}/admin: set a password and scan the 2FA code. Then run: keycloak --delete-bootstrap`);
+}
+
+/**
+ * Gives the kupro-operator realm role (task 040) to every OPERATOR_EMAILS account (default: KC_ADMIN_EMAIL) in realm
+ * kupro. Accounts exist once the person has signed up in the app. True when all of them have it.
+ */
+async function operators(base, headers, kit, prod) {
+    const emails = (kit.isSet("OPERATOR_EMAILS") ? kit.get("OPERATOR_EMAILS") : kit.need("KC_ADMIN_EMAIL")).split(",").map(e => e.trim().toLowerCase()).filter(Boolean);
+    const kc = async (method, p, body, allow) => (await http(method, `${base}/admin/realms/kupro${p}`, { headers, body, allow })).data;
+    step(`Operators: ${emails.join(", ")}`);
+    // The realm file has the role; a realm imported before it existed doesn't (runbook: Realm drift).
+    let role = await kc("GET", "/roles/kupro-operator", undefined, [404]);
+    if (!role?.name) {
+        await kc("POST", "/roles", { name: "kupro-operator", description: "Kupro's own staff: the operator backoffice (task 040). Given by hand, never to customers." });
+        role = await kc("GET", "/roles/kupro-operator");
+        log("role kupro-operator created");
+    }
+    let ready = true;
+    for (const email of emails) {
+        const user = (await kc("GET", `/users?exact=true&email=${encodeURIComponent(email)}`))[0];
+        if (!user) {
+            ready = false;
+            warn(`${email} hasn't signed up yet: sign up at ${prod.need("API_PUBLIC_URL")}, then run 'keycloak' again`);
+            continue;
+        }
+        const roles = await kc("GET", `/users/${user.id}/role-mappings/realm`);
+        if (!roles.some(r => r.name === "kupro-operator")) await kc("POST", `/users/${user.id}/role-mappings/realm`, [role]);
+        ok(`${email} is an operator (sign out and in again to see /operator)`);
+    }
+    return ready;
 }
 
 async function check(testEmail) {
