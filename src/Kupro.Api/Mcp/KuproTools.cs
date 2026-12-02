@@ -36,7 +36,8 @@ public sealed partial class KuproTools(
     MeetingService meetings,
     Features.Imports.ImportService importService,
     TimeService time,
-    Features.Ai.AiConnectionService ai)
+    Features.Ai.AiConnectionService ai,
+    Features.Operators.OperatorService operators)
 {
     // Every tool takes an optional `workspace` slug. It has no description: the server instructions explain it once,
     // rather than every tool's schema repeating it (ADR-001 IMP-004).

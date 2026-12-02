@@ -1,13 +1,13 @@
 // OVHcloud Object Storage: one bucket per purpose, each with its own S3 user that can reach that bucket only.
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { http, step, log, ok, warn, fail, sleep } from "./lib.mjs";
 
 const API = "https://eu.api.ovh.com/1.0";
 
-// Rights the token needs, pre-filled on OVH's token page.
+// Rights the token needs, pre-filled on OVH's token page: Object Storage, and the MX Plan mailbox ('mailbox').
 export const tokenUrl = () =>
     "https://eu.api.ovh.com/createToken/?" +
-    ["GET", "POST", "PUT"].map(m => `${m}=/cloud/project/*`).join("&");
+    [...["GET", "POST", "PUT"].map(m => `${m}=/cloud/project/*`), "GET=/email/domain", ...["GET", "POST"].map(m => `${m}=/email/domain/*`)].join("&");
 
 function client(kit) {
     const ak = kit.need("OVH_APPLICATION_KEY"), as = kit.need("OVH_APPLICATION_SECRET"), ck = kit.need("OVH_CONSUMER_KEY");
@@ -36,6 +36,34 @@ const policy = (bucket, extra = []) => JSON.stringify({
         Resource: [`arn:aws:s3:::${bucket}`, `arn:aws:s3:::${bucket}/*`],
     }],
 });
+
+/**
+ * The contact@<DOMAIN> mailbox on an OVHcloud MX Plan (the vendor register's choice): replies to the app's emails and
+ * support land there. Ordering the plan is yours (it costs money); this creates the account on it, once.
+ */
+export async function mailbox(kit) {
+    const call = client(kit);
+    const domain = kit.need("DOMAIN");
+    step(`Mailbox contact@${domain}`);
+    let services;
+    try {
+        services = await call("GET", "/email/domain");
+    } catch (e) {
+        fail(`OVHcloud refused the email API (${e.message.slice(0, 120)}). The token needs email rights: make a new one with the URL 'init' prints, and update OVH_CONSUMER_KEY.`);
+    }
+    if (!services.includes(domain)) {
+        fail(`No MX Plan for ${domain} yet. In the OVHcloud Control Panel: Web Cloud → Emails → Order → MX Plan, for an external domain, ${domain}. Add the verification record it shows at one.com, then rerun 'mailbox'.`);
+    }
+    const accounts = await call("GET", `/email/domain/${domain}/account`);
+    if (accounts.includes("contact")) return ok(`contact@${domain} exists. Run 'dns' for its MX records.`);
+    // Letters and digits only: OVHcloud's password rules refuse some symbols. 27 characters.
+    const password = randomBytes(12).toString("hex") + "Kp7";
+    await call("POST", `/email/domain/${domain}/account`, { accountName: "contact", password, description: "Kupro: contact, support, replies to the app's emails" });
+    ok(`contact@${domain} created (OVHcloud finishes it within minutes)`);
+    ok(`password: ${password}`);
+    warn("Store it in your password manager now; it isn't saved anywhere. Webmail: https://www.ovh.com/fr/mail/ (or any IMAP client).");
+    log("Then run 'dns' (MAILBOX=ovh) for the MX records, and send a test mail to it.");
+}
 
 export async function storage(kit, prod) {
     const call = client(kit);

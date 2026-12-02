@@ -273,6 +273,23 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task The_first_run_question_is_asked_until_answered_and_can_be_shown_again()
+    {
+        var w = await WorkspaceAsync();
+        (await GetAsync<MeResponse>(w.Client, "/api/v1/me")).Onboarded.ShouldBeFalse("a new person sees it (task 037)");
+
+        var answered = await ReadAsync<MeResponse>(await w.Client.PatchAsJsonAsync("/api/v1/me",
+            new UpdateMeRequest(VoiceButton: VoiceButton.Thumb, Onboarded: true), Json.Options, Ct));
+        (answered.Onboarded, answered.VoiceButton).ShouldBe((true, VoiceButton.Thumb));
+        // Another profile change leaves it answered.
+        (await ReadAsync<MeResponse>(await w.Client.PatchAsJsonAsync("/api/v1/me",
+            new UpdateMeRequest(VoiceAutoApply: true), Json.Options, Ct))).Onboarded.ShouldBeTrue();
+
+        (await ReadAsync<MeResponse>(await w.Client.PatchAsJsonAsync("/api/v1/me",
+            new UpdateMeRequest(Onboarded: false), Json.Options, Ct))).Onboarded.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Kupro_say_shows_the_change_asks_and_applies_it()
     {
         var w = await WorkspaceAsync();

@@ -28,8 +28,9 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | [monday-columns/](monday-columns/index.html) | Import wizard: which Monday column holds what, per board: three directions | [Task 027](../tasks/027-import-github-monday-youtrack.md) |
 | [ai-connections/](ai-connections/index.html) | Workspace settings → AI: own Scaleway key, own EU endpoint, what runs where: three directions | [Task 035](../tasks/035-ai-connections.md) |
 | [voice-control/](voice-control/index.html) | Push to talk for changes, navigation and dictation: three directions | [Task 036](../tasks/036-voice-control.md) |
-| [beta/](beta/index.html) | Public-site `/beta` page: join the private beta waitlist: two directions | [Task 040](../tasks/040-launch-access.md) |
-| [operator/](operator/index.html) | Operator backoffice: waitlist, invites, beta workspaces: three directions | [Task 040](../tasks/040-launch-access.md) |
+| [beta/](beta/index.html) | Public-site `/beta` page: join the private beta waitlist: two directions | [Task 040](../tasks/completed/040-launch-access.md) |
+| [operator/](operator/index.html) | Operator backoffice: waitlist, invites, beta workspaces: three directions | [Task 040](../tasks/completed/040-launch-access.md) |
+| [onboarding/](onboarding/index.html) | First-run voice question: a card, a full-screen step or a banner: three directions | [Task 037](../tasks/completed/037-onboarding.md) |
 
 ## Conventions
 

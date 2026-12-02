@@ -1,6 +1,6 @@
 ---
 // A /switch/<source> page (tasks 024–027, prototype 01 Checklist): what comes across, what changes, three steps.
-import { appUrl, t, type Locale } from '../i18n';
+import { appUrl, path, privateBeta, t, type Locale } from '../i18n';
 import type { Copy } from '../i18n/en';
 
 interface Props {
@@ -22,7 +22,7 @@ const deadline = 'deadline' in s ? s.deadline : undefined;
     <h1>{s.title}</h1>
     <p>{s.sub}</p>
     <div class="acts">
-      <a class="btn pri" href={appUrl}>{c.cta}</a>
+      <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.ctaBeta : c.cta}</a>
       <a class="btn sec" href="#how">{c.how}</a>
     </div>
   </header>

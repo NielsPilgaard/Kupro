@@ -8,6 +8,7 @@ export const flows: Flow[] = [
   { id: 'sign-out', area: 'Account', name: 'Sign out' },
   { id: 'onboarding', area: 'Account', name: 'Create a workspace' },
   { id: 'language', area: 'Account', name: 'Switch language EN/DA' },
+  { id: 'first-run', area: 'Account', name: 'First-run voice question' },
 
   { id: 'project-create', area: 'Projects', name: 'Create a project' },
 
@@ -50,6 +51,10 @@ export const flows: Flow[] = [
   { id: 'snapshot-import', area: 'Data', name: 'Snapshot import' },
 
   { id: 'meeting', area: 'Meeting', name: 'Meeting agent' },
+
+  { id: 'operator-waitlist', area: 'Beta', name: 'Operator: waitlist with filters' },
+  { id: 'operator-invites', area: 'Beta', name: 'Operator: invite an email, void, log' },
+  { id: 'beta-invite', area: 'Beta', name: 'Confirm the waitlist, accept a beta invite, create a workspace' },
 
   { id: 'api-token', area: 'Agents', name: 'API token create and revoke' },
   { id: 'cli-sign-in', area: 'Agents', name: 'CLI sign-in with a token' },

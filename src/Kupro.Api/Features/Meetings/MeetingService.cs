@@ -900,7 +900,7 @@ public sealed partial class MeetingService(
             return existing;
         }
 
-        await workspaces.EnsureAgentMemberAsync(workspace.Slug, workspace.UserId, AgentName, ct);
+        await workspaces.EnsureAgentMemberAsync(workspace.Slug, workspace.UserId, AgentName, capped: false, ct);
         return await db.Members.Where(m => m.Kind == MemberKind.Agent && m.AgentName == AgentName)
             .Select(m => (Guid?)m.Id).SingleOrDefaultAsync(ct);
     }

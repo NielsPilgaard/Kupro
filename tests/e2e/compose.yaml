@@ -29,15 +29,27 @@ services:
       - "9000:9000"
     tmpfs:
       - /data
+  # The app's emails land here instead of Scaleway; tests read the waitlist and invite links from its API on :8025.
+  mailpit:
+    image: axllent/mailpit:v1.31.5
+    ports:
+      - "8025:8025"
+    networks:
+      - aspire
   api:
     depends_on:
       storage:
+        condition: "service_started"
+      mailpit:
         condition: "service_started"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       Storage__CreateBucket: "true"
       KeyStorage__CreateBucket: "true"
+      Email__Host: "mailpit"
+      Email__Port: "1025"
+      Email__StartTls: "false"
 # Production pins the data volumes as external (ADR-016). Here they belong to the E2E project instead, so they never
 # touch a local dev stack's volumes of the same name, and `down -v` removes them.
 volumes:

@@ -9,7 +9,7 @@ namespace Kupro.Cli;
 /// </summary>
 public sealed class CliConfig
 {
-    public const string DefaultUrl = "https://app.kupro.app";
+    public const string DefaultUrl = "https://app.kupro.dk";
 
     public string? Url { get; set; }
     public string? Workspace { get; set; }

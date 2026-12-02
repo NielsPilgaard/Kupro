@@ -1,5 +1,5 @@
 ---
-import { appUrl, other, path, t, type Locale, type Page } from '../i18n';
+import { appUrl, other, path, privateBeta, t, type Locale, type Page } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -26,7 +26,9 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${home}#${id}`);
     <div class="actions">
       <a class="btn ghost sm" href={path(alt, page ?? 'home')} hreflang={alt} lang={alt} aria-label={c.nav.languageLabel}>{c.nav.language}</a>
       <a class="btn sec sm signin" href={appUrl}>{c.nav.signIn}</a>
-      <a class="btn pri sm" href={appUrl}>{c.nav.trial}</a>
+      {privateBeta
+        ? <a class="btn pri sm" href={path(locale, 'beta')} aria-current={page === 'beta' ? 'page' : undefined}>{c.nav.beta}</a>
+        : <a class="btn pri sm" href={appUrl}>{c.nav.trial}</a>}
     </div>
   </div>
 </header>

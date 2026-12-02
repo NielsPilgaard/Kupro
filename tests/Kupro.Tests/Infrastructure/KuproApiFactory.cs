@@ -81,7 +81,9 @@ public sealed class KuproApiFactory(
 
     /// <summary>A client authenticated as a Keycloak user (created on first request).</summary>
     /// <param name="clientId">The realm client the token was issued to (<c>azp</c>); not one of ours for a DCR client.</param>
-    public HttpClient CreateUserClient(TestUser user, string clientId = "web") => CreateBearerClient(CreateJwt(user, clientId));
+    /// <param name="realmRoles">Keycloak realm roles in the token's <c>realm_access</c>, e.g. <c>kupro-operator</c>.</param>
+    public HttpClient CreateUserClient(TestUser user, string clientId = "web", string[]? realmRoles = null) =>
+        CreateBearerClient(CreateJwt(user, clientId, realmRoles));
 
     public HttpClient CreateBearerClient(string bearer)
     {
@@ -90,9 +92,13 @@ public sealed class KuproApiFactory(
         return client;
     }
 
-    public static string CreateJwt(TestUser user, string clientId = "web") =>
+    public static string CreateJwt(TestUser user, string clientId = "web", string[]? realmRoles = null) =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
+            Claims = realmRoles is null ? null : new Dictionary<string, object>
+            {
+                ["realm_access"] = new Dictionary<string, object> { ["roles"] = realmRoles },
+            },
             Issuer = Issuer,
             Audience = AuthExtensions.Audience,
             Expires = DateTime.UtcNow.AddMinutes(5),

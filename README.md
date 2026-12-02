@@ -51,7 +51,8 @@ dotnet aspire run     # starts Postgres, Keycloak, the API, the web app and the 
 ```
 
 Open the `web` URL from the dashboard (the terminal prints its address) and sign in as `dev@kupro.local` / `dev`.
-Keycloak's emails, such as password resets, land in Mailpit at http://localhost:8125.
+`operator@kupro.local` / `operator` has the operator role, for the backoffice at `/operator`.
+Keycloak's and the app's emails, such as password resets and waitlist links, land in Mailpit at http://localhost:8125.
 
 Keycloak imports the realm only into an empty `kupro-keycloak-data` volume. To pick up realm file changes, remove
 that volume; the dev users keep their ids, so existing dev data stays linked.
@@ -62,7 +63,7 @@ screenshots above through the CLI.
 ## Connect an agent
 
 ```sh
-curl -fsSL https://kupro.app/install.sh | sh  # Windows: irm https://kupro.app/install.ps1 | iex
+curl -fsSL https://kupro.dk/install.sh | sh  # Windows: irm https://kupro.dk/install.ps1 | iex
 kupro install mcp                             # signs in, then sets up every agent client it finds, with the Kupro skill
 kupro issue list --state todo                 # tables in a terminal, JSON when piped or with --json
 ```

@@ -353,7 +353,7 @@ public sealed partial class MeetingBudget(
 
     private static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Copenhagen).DateTime);
 
-    private static DateOnly Period(DateTimeOffset now)
+    internal static DateOnly Period(DateTimeOffset now)
     {
         var today = Today(now);
         return new DateOnly(today.Year, today.Month, 1);

@@ -5,7 +5,7 @@ description: >-
   batches, the gate that lets only invited people create a workspace, the 1-agent-per-seat cap, and an operator
   backoffice over API, CLI and web to see workspaces and work the waitlist. Implements the private beta, agent and
   operator decisions in ADR-013.
-status: 'Todo'
+status: 'Done'
 phase: 1
 depends_on: ['003', '017', '018']
 purpose: 'Implementation spec for task 040.'
@@ -16,15 +16,60 @@ purpose: 'Implementation spec for task 040.'
 ## TL;DR
 
 - **Why**: hosted Kupro opens as a free private beta, with no checkout and no self-serve trial
-  ([ADR-013](../docs/adr/ADR-013-seats-billing.md) "Private beta"). We need a waitlist, a way to let people in by
+  ([ADR-013](../../docs/adr/ADR-013-seats-billing.md) "Private beta"). We need a waitlist, a way to let people in by
   batch, and to see who is using Kupro.
 - **What**: a waitlist form on the site with double opt-in, invites, a gate on creating workspaces, the agent cap,
   and an operator role with a backoffice (API, CLI, then web after a prototype pick).
-- **Where**: the main codebase ([ADR-024](../docs/adr/ADR-024-licensing-fsl.md): one license, no `ee/` folder).
+- **Where**: the main codebase ([ADR-024](../../docs/adr/ADR-024-licensing-fsl.md): one license, no `ee/` folder).
   Without `Beta` or `Members:AgentsPerSeat` configuration, as when self-hosted, anyone can create a workspace and
   agents are unlimited; the AI budget still follows `MeetingAgent:Budget` (task 017).
-- **Not**: trial expiry, read-only, deletion and ending free access: [task 041](041-trial-lifecycle.md), when paid
+- **Not**: trial expiry, read-only, deletion and ending free access: [task 041](../041-trial-lifecycle.md), when paid
   plans open. Checkout, invoices and payment: the billing task (ADR-013 OQ-5).
+
+## Progress
+
+- [x] Entitlements (`Features/Beta/Entitlements.cs`): `IEntitlements` reads `Beta:InviteOnly` and
+      `Members:AgentsPerSeat`; without them workspaces are open and agents uncapped. `WorkspaceService.CreateAsync` uses
+      a bound invite in the creating transaction (one invite, one workspace); `POST workspaces` answers 403
+      `beta_invite_required` otherwise. Joining as an invited member is never gated.
+- [x] Agent cap: a new agent past seats × cap gets 409 `agent_cap_reached` (`agents`, `agentLimit`) under a
+      per-workspace lock; existing agents keep working. The meeting agent's own member is Kupro's and outside the cap.
+      `GET workspace` has `agents` and `agentLimit`; the members page and `kupro member list` show "agents: n of m".
+- [x] Waitlist (`Features/Beta/`): anonymous `POST /waitlist` (always 202, same body), double opt-in with
+      single-use confirmation links (re-sent at most every 10 minutes), removal link in every email (deletes the entry
+      and unused invites at once), honeypot, per-address rate limit (`Beta:WaitlistRequestsPerHour`, 10), length limits,
+      CORS for `Beta:SiteUrl` only. Retention job: unconfirmed after 7 days, uninvited 12 months after confirming. EN/DA
+      emails. Signed in: `GET /beta`, `POST /beta/waitlist` (a verified email skips the confirmation),
+      `POST /beta/invites/claim` binds an invite to whoever opens it; the answers move to the invite and the entry goes.
+- [x] Operator (`Features/Operators/`): `[Operator]` needs a Keycloak session from one of our clients with the
+      `kupro-operator` realm role; every API token is refused. Workspaces (list, show), waitlist (filters, counts),
+      invites (list, send to entries or an email, resend, void) and the action log; every write leaves an
+      `OperatorAction`. Cross-tenant reads in `OperatorService` only, counts and metadata. One migration (`PrivateBeta`).
+      Realm role in `kupro-realm.json`; dev operator `operator@kupro.local` / `operator` in `kupro-users-0.json`.
+- [x] CLI: `kupro operator workspace list|show`, `operator waitlist list`, `operator invite list|send|resend|void`,
+      `operator log`; `kupro beta status|join|accept <link>`. MCP: one read-only `operator` tool, listed only to
+      operators; invite writes and the beta endpoints are opt-outs.
+- [x] Web: the create-workspace screen shows the private beta and a one-click "Join the waitlist" without an invite;
+      `/beta/invite?token=` accepts the invite and offers the workspace form; `/operator` built to prototype 01 Tables
+      (waitlist with filters, batch and single invites, invites with resend and void, workspaces, log), linked in the
+      sidebar for operators only. EN and DA.
+- [x] Site: `/beta` and `/da/beta` built to prototype 01 Email first (the site's one script, `public/beta.js`, ADR-017
+      IMP-005); every "Start a free trial" is "Join the private beta" while `privateBeta` is true; pricing shows the beta
+      tier and the paid plans "after the beta" without prices; beta FAQ; terms beta clause; privacy waitlist section and
+      retention rows; CSP allows the form's request to the app.
+- [x] Tests: `BetaTests`, `WaitlistAbuseTests`, `AgentCapTests`, workspace defaults, MCP operator tool, parity.
+- [x] Runbook: `MEMBERS_AGENTS_PER_SEAT`, `BETA_INVITE_ONLY`, `SITE_PUBLIC_URL` and the operator role step. The
+      go-live kit sets the hosted values (`dokploy`) and gives `OPERATOR_EMAILS` the role (`keycloak`), so neither is
+      a separate manual step.
+- [x] Outgoing email: `SmtpEmailSender` (MailKit) when `Email:Host` is set: Scaleway TEM in production with the
+      SMTP credentials Keycloak and Grafana use, `EMAIL_FROM` and `EMAIL_REPLY_TO`; Mailpit under `aspire run`, in E2E
+      and in the backup rehearsal. Without a host, emails are only logged. A failed member invite email no longer fails
+      the request. `EmailTests` send through a Mailpit container.
+- [x] E2E (`beta.spec.ts`): join the waitlist, confirm with the emailed link, the operator invites from the waitlist,
+      the invitee opens the emailed link and creates a workspace. Every flow in `flows.ts` is covered.
+- [x] Approved by the owner on 2026-12-02: the terms beta clause and liability line, the privacy waitlist section and
+      rows, the Danish CTA ("Bliv en del af den lukkede beta"), the Danish beta page and the Danish emails. The domain
+      is kupro.dk (contact and install addresses, the CLI's default URL and the go-live kit follow it).
 
 ## Scope
 
@@ -46,10 +91,10 @@ purpose: 'Implementation spec for task 040.'
 - Always answers 202 with the same body, whether the email is new, already listed or already invited, so the
   endpoint doesn't reveal who is on the list. A repeat sign-up for an unconfirmed entry updates the answers and
   re-sends the confirmation; a confirmed entry is left unchanged, since the request is anonymous.
-- **Double opt-in**: a confirmation email (EN/DA, [ADR-011](../docs/adr/ADR-011-i18n.md)) with a single-use link;
+- **Double opt-in**: a confirmation email (EN/DA, [ADR-011](../../docs/adr/ADR-011-i18n.md)) with a single-use link;
   the entry counts only once confirmed. Unconfirmed entries are deleted after 7 days.
 - **Abuse**: rate limit per IP and per email, a honeypot field, input length limits. No CAPTCHA (it would be a new
-  vendor, [ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md)). CORS allows only the site's origin.
+  vendor, [ADR-006](../../docs/adr/ADR-006-eu-vendor-policy.md)). CORS allows only the site's origin.
 - **Retention and removal**: every waitlist and invite email has a link that deletes the entry at once. Entries
   never invited are deleted 12 months after confirming. Once an invite is accepted, the free-text and answers are
   kept with the account's invite record and the entry itself is removed.
@@ -98,19 +143,19 @@ purpose: 'Implementation spec for task 040.'
 - Every operator write goes to an `OperatorAction` row (who, what, when, workspace or entry, note).
 - **CLI**: `kupro operator workspace list|show`, `kupro operator waitlist list`, `kupro operator invite
   send|resend|void`. **MCP**: read tools only (workspaces, waitlist); invites are an explicit opt-out
-  ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): they email real people.
+  ([ADR-001](../../docs/adr/ADR-001-agent-parity.md)): they email real people.
 - **Web**: `/operator` in the SPA, shown only to operators, with a workspaces view and a waitlist view where entries
   can be selected and invited in a batch. Prototype first (AGENTS.md rule 11):
-  [`prototypes/operator/`](../prototypes/operator/index.html) (made 2026-11-30: 01 Tables, 02 Triage queue, 03 Batch
+  [`prototypes/operator/`](../../prototypes/operator/index.html) (made 2026-11-30: 01 Tables, 02 Triage queue, 03 Batch
   builder); the owner's pick is recorded here before any `web/` code. **Pick** (2026-12-01): 01 Tables.
 
 ### Site
 
 - Every "Start a free trial" (header, hero, pricing, switch pages) becomes "Join the private beta" / "Bliv en del af
-  den lukkede beta" (check the wording against the glossary in [branding.md](../docs/branding.md)), linking to a new
+  den lukkede beta" (check the wording against the glossary in [branding.md](../../docs/branding.md)), linking to a new
   beta page (`/beta`, `/da/beta`) with the form, a line on why there is a wait ("a small Danish team, EU-hosted,
   letting teams in by batch"), and a confirmation state. Prototypes:
-  [`prototypes/beta/`](../prototypes/beta/index.html) (made 2026-11-30: 01 Email first, 02 Form and the why); the
+  [`prototypes/beta/`](../../prototypes/beta/index.html) (made 2026-11-30: 01 Email first, 02 Form and the why); the
   owner's pick is recorded here. **Pick** (2026-12-01): 01 Email first.
 - Pricing: one tier, "Free during the private beta", every feature and the meeting agent; below it, the paid plans
   as "after the beta" without prices (`pricesPublic` stays `false` during the beta, the owner's call on 2026-12-01); a FAQ line that
@@ -120,21 +165,22 @@ purpose: 'Implementation spec for task 040.'
 
 ## Acceptance
 
-- [ ] Without `Beta` and `Members:AgentsPerSeat` configuration anyone can create a workspace, with no agent cap;
+- [x] Without `Beta` and `Members:AgentsPerSeat` configuration anyone can create a workspace, with no agent cap;
       with only `Members:AgentsPerSeat` set, workspace creation is open and the cap applies (integration tests).
-- [ ] Waitlist: the same 202 for new, existing and invited emails; confirmation link works once; unconfirmed entries
+- [x] Waitlist: the same 202 for new, existing and invited emails; confirmation link works once; unconfirmed entries
       deleted after 7 days and uninvited ones after 12 months (time-provider tests); the removal link deletes at once.
-- [ ] Rate limit and honeypot reject abuse; CORS refuses other origins.
-- [ ] Gate: creating a workspace without an invite returns 403 `beta_invite_required` over API, CLI and MCP; with a
+- [x] Rate limit and honeypot reject abuse; CORS refuses other origins.
+- [x] Gate: creating a workspace without an invite returns 403 `beta_invite_required` over API, CLI and MCP (no MCP
+      tool creates workspaces: an opt-out since task 006); with a
       bound invite it works once; an invited member joins a workspace without one (integration tests).
-- [ ] An invite link binds to a user who signed up with another email; a re-sent invite voids the old link.
-- [ ] Agent cap: the second agent in a one-seat workspace gets 409; existing agents keep working after a seat leaves.
-- [ ] Operator endpoints: 403 for non-operators and for agent tokens (tests).
-- [ ] No operator response contains workspace content (test asserts the DTO shape).
-- [ ] Every operator write leaves an `OperatorAction` row.
-- [ ] CLI commands and MCP read tools in the parity test; invite opt-outs recorded.
-- [ ] Prototype picks recorded; `/operator` and the beta page built to them; E2E: join the waitlist, confirm, the
+- [x] An invite link binds to a user who signed up with another email; a re-sent invite voids the old link.
+- [x] Agent cap: the second agent in a one-seat workspace gets 409; existing agents keep working after a seat leaves.
+- [x] Operator endpoints: 403 for non-operators and for agent tokens (tests).
+- [x] No operator response contains workspace content (test asserts the DTO shape).
+- [x] Every operator write leaves an `OperatorAction` row.
+- [x] CLI commands and MCP read tools in the parity test; invite opt-outs recorded.
+- [x] Prototype picks recorded; `/operator` and the beta page built to them; E2E: join the waitlist, confirm, the
       operator invites, the invitee creates a workspace.
-- [ ] The owner has reviewed the terms and privacy changes.
-- [ ] Deploy runbook: the operator role step and any new parameter (`Members:AgentsPerSeat`, `Beta:*`, the site
+- [x] The owner has reviewed the terms and privacy changes.
+- [x] Deploy runbook: the operator role step and any new parameter (`Members:AgentsPerSeat`, `Beta:*`, the site
       origin for CORS).

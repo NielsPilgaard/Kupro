@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 Banner · Onboarding prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--font-display);margin:0}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative;z-index:30}
+.proto span.t{flex:1;min-width:180px}.proto label{display:inline-flex;gap:6px;align-items:center}
+.proto button,.proto select{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+.proto select option{color:#000}
+.device{margin:0 auto;height:calc(100vh - 30px);display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+body.phone .device{width:360px;height:740px;margin:16px auto;border:1px solid var(--line);border-radius:22px}
+.app{flex:1;display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:0}
+body.phone .app{grid-template-columns:minmax(0,1fr)}
+.side{background:var(--side);color:var(--side-ink);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+body.phone .side{display:none}
+.side .ws{font:600 15px var(--font-display);padding:6px 10px 14px}
+.side a{height:var(--nav-item);padding:0 10px;border-radius:var(--r1);display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+.side a[aria-current]{background:var(--side-sel);font-weight:600}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.top{height:var(--topbar);display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);flex-shrink:0}
+.top h1{font:600 15px var(--font-ui);flex:1}
+.btn{height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--mute)}
+.btn:focus-visible,.choice:focus-within,.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.talk{color:var(--acc-ink)}
+.content{flex:1;overflow:auto;padding:16px}
+.list{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+.row{height:var(--row);display:flex;align-items:center;gap:10px;padding:0 12px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .key{font:12px var(--font-mono);color:var(--mute);width:56px;flex-shrink:0}
+.row .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--prog);flex-shrink:0}
+.dot.rev{border-color:var(--rev)}.dot.todo{border-color:var(--mute)}
+.thumb{position:absolute;right:18px;bottom:18px;width:68px;height:68px;border-radius:50%;background:var(--acc);color:var(--on-acc);border:0;box-shadow:var(--shadow-float);display:grid;place-items:center;cursor:pointer;z-index:10}
+.thumb svg{width:28px;height:28px}
+.thumb.new{animation:pop 700ms var(--ease) 2}
+@keyframes pop{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion: reduce){.thumb.new{animation:none}}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:var(--side);color:var(--side-ink);padding:9px 14px;border-radius:var(--r1);box-shadow:var(--shadow-float);max-width:calc(100% - 32px);z-index:20;display:flex;gap:10px;align-items:center}
+.toast a{color:inherit;font-weight:600}
+.heard{position:absolute;left:16px;right:16px;top:calc(var(--topbar) + 8px);background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);padding:12px 14px;z-index:15}
+.mute{color:var(--mute)}
+.hint{font-size:12px;color:var(--mute)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.phone .choices{grid-template-columns:minmax(0,1fr)}
+.choice{position:relative;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);padding:12px;display:grid;gap:8px;cursor:pointer}
+.choice input{position:absolute;opacity:0}
+.choice:has(input:checked){border-color:var(--acc);background:var(--sel)}
+.choice b{font-size:14px}
+.mini{height:58px;border:1px solid var(--line);border-radius:var(--r1);background:var(--bg);position:relative;overflow:hidden}
+.mini .bar{height:14px;border-bottom:1px solid var(--line);display:flex;justify-content:flex-end;align-items:center;padding:0 5px}
+.mini .pill{font:9px var(--font-ui);color:var(--acc-ink);border:1px solid var(--line);border-radius:3px;padding:0 4px;background:var(--panel)}
+.mini .round{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:50%;background:var(--acc)}
+.mini .l{height:4px;background:var(--line);border-radius:2px;margin:6px 8px 0}
+
+</style>
+</head>
+<body>
+
+<div class="proto"><span class="t">PROTOTYPE · First-run onboarding (task 037) · 03 Banner</span>
+<label>Device <select id="dev"><option value="desktop">Desktop</option><option value="phone">Phone 360</option></select></label>
+<button type="button" id="reset">Start over</button><a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="toggleTheme()">Theme</button></div>
+<div class="device"><div class="app">
+  <nav class="side" aria-label="Main"><div class="ws">Fjord Logistik</div>
+    <a href="#" aria-current="page">My issues</a><a href="#">Delivery plan</a><a href="#">Sprints</a><a href="#">KUP · Kupro web</a><a href="#">Members</a><a href="#">Settings</a></nav>
+  <div class="main" id="main">
+    <header class="top"><h1>My issues</h1><span id="talkslot"></span><button class="btn pri" type="button">+ New issue</button></header>
+    <div id="above"></div>
+    <div class="content" id="content">
+      <div id="incontent"></div>
+      <div class="list" role="list">
+        <div class="row" role="listitem"><span class="dot"></span><span class="key">KUP-12</span><span class="t">Fix login redirect loop</span></div>
+        <div class="row" role="listitem"><span class="dot rev"></span><span class="key">KUP-38</span><span class="t">Dark mode for the delivery plan</span></div>
+        <div class="row" role="listitem"><span class="dot todo"></span><span class="key">KUP-41</span><span class="t">Show VAT on the invoice PDF</span></div>
+        <div class="row" role="listitem"><span class="dot todo"></span><span class="key">KUP-44</span><span class="t">Import the Jira history for Havnelab</span></div>
+        <div class="row" role="listitem"><span class="dot todo"></span><span class="key">KUP-47</span><span class="t">Time registration export for payroll</span></div>
+      </div>
+      <p class="hint" style="margin-top:12px">Sample data. Signed in as Mette, first visit.</p>
+    </div>
+    <span id="thumbslot"></span><div id="float"></div>
+  </div>
+</div><div id="overlay"></div></div>
+
+<script>
+function toggleTheme(){var r=document.documentElement;var dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'}
+const $=id=>document.getElementById(id);
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+let voice='topBar';
+function setVoice(v,fresh){
+  voice=v;
+  $('talkslot').innerHTML=v==='topBar'?'<button class="btn ghost talk" type="button" id="talk" aria-label="Talk (hold Ctrl+Space)">'+MIC.replace('<svg','<svg width="16" height="16"')+' Talk</button>':'';
+  $('thumbslot').innerHTML=v==='thumb'?'<button class="thumb'+(fresh?' new':'')+'" type="button" id="talk" aria-label="Talk (hold Ctrl+Space)">'+MIC+'</button>':'';
+  $('talk').onclick=heard;
+}
+function heard(){
+  $('float').innerHTML='<div class="heard" role="status"><b>Listening…</b> <span class="mute">(prototype: nothing is recorded)</span><div class="hint" style="margin-top:6px">Say "Move KUP-12 to review" and Kupro shows the change before it applies it.</div></div>';
+  setTimeout(()=>{$('float').innerHTML=''},2600);
+}
+function toast(html){
+  $('float').innerHTML='<div class="toast" role="status">'+html+'</div>';
+  clearTimeout(toast.t);toast.t=setTimeout(()=>{$('float').innerHTML=''},6000);
+}
+const DONE={thumb:'Voice is on: the round button. Hold it, or Ctrl+Space, and talk. <a href="#">Change in Settings</a>',
+            topBar:'Kept as it is: Talk is next to search when you want it. <a href="#">Change in Settings</a>',
+            skip:'Skipped. You can turn on the big talk button in Settings any time. <a href="#">Settings</a>'};
+function finish(answer){setVoice(answer==='thumb'?'thumb':'topBar',answer==='thumb');toast(DONE[answer])}
+$('dev').onchange=e=>document.body.classList.toggle('phone',e.target.value==='phone');
+$('reset').onclick=()=>{$('float').innerHTML='';start()};
+
+function start(){
+  setVoice('topBar');
+  $('incontent').innerHTML='';$('overlay').innerHTML='';
+  $('above').innerHTML=`<div role="region" aria-label="Try voice" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:var(--sel);border-bottom:1px solid var(--line)">
+    <span style="flex:1;min-width:200px"><b>Talk to Kupro instead of typing?</b> <span class="mute">A big push-to-talk button that moves issues, opens things and dictates.</span></span>
+    <button class="btn pri" type="button" id="yes">Yes, give me the button</button>
+    <button class="btn" type="button" id="no">No thanks</button>
+    <button class="btn ghost" type="button" id="skip" aria-label="Close, and don't ask again">✕</button></div>`;
+  const close=a=>{$('above').innerHTML='';finish(a)};
+  $('yes').onclick=()=>close('thumb');$('no').onclick=()=>close('topBar');$('skip').onclick=()=>close('skip');
+}
+start();
+</script>
+</body>
+</html>

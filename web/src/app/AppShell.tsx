@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { ArrowDownToLine, AudioLines, CalendarRange, CircleUser, Clock, IterationCw, Inbox, Layers, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, UsersRound, Users } from 'lucide-react';
+import { ArrowDownToLine, AudioLines, CalendarRange, CircleUser, Clock, IterationCw, Inbox, Layers, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, ShieldCheck, UsersRound, Users } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getWorkspaceOptions, listProjectsOptions, listWorkspacesOptions } from '../api/gen/@tanstack/react-query.gen';
@@ -8,11 +8,13 @@ import { useRealtime } from '../api/realtime';
 import { signOut } from '../auth/auth';
 import { Kbd } from '../components/ui';
 import { CommandPalette } from '../features/palette/CommandPalette';
+import { useIsOperator } from '../auth/roles';
 import { CreateIssueDialog } from '../features/issues/CreateIssueDialog';
 import { IssuePanel } from '../features/issues/IssuePanel';
 import { MeetingPanel } from '../features/meetings/MeetingPanel';
 import { TopBarMic, VoiceProvider } from '../features/voice/VoiceControl';
 import { LogTimeDialog } from '../features/time/LogTimeDialog';
+import { FirstRun } from '../features/onboarding/FirstRun';
 import { useTimeRegistration } from '../api/time';
 import { useShortcuts } from '../lib/shortcuts';
 import { projectColorClass } from '../lib/issues';
@@ -60,6 +62,7 @@ export function AppShell() {
         <CreateIssueDialog workspace={workspace} />
         <LogTimeDialog workspace={workspace} />
       </div>
+      <FirstRun workspace={workspace} />
     </VoiceProvider>
   );
 }
@@ -70,6 +73,7 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
   const { data: workspaces } = useQuery(listWorkspacesOptions());
   const { data: projects } = useQuery(listProjectsOptions({ path: { workspace } }));
   const { data: info } = useQuery(getWorkspaceOptions({ path: { workspace } }));
+  const isOperator = useIsOperator();
   const current = workspaces?.find((w) => w.slug === workspace);
   const nav =
     'flex h-[var(--nav-item)] items-center gap-2 rounded-r1 px-2 text-side-ink hover:bg-side-sel 3xl:gap-2.5 3xl:text-md 3xl:[&>svg]:size-[18px]';
@@ -194,6 +198,12 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
           <Link to="/w/$workspace/settings" params={{ workspace }} className={nav} activeProps={active} activeOptions={{ exact: true }} aria-label={t('nav.workspaceSettings')}>
             <Settings size={16} strokeWidth={1.5} aria-hidden="true" />
             {!collapsed && t('nav.workspaceSettings')}
+          </Link>
+        )}
+        {isOperator && (
+          <Link to="/operator" className={nav} aria-label={t('nav.operator')}>
+            <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+            {!collapsed && t('nav.operator')}
           </Link>
         )}
         <Link to="/settings" className={nav}>

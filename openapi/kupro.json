@@ -33,7 +33,7 @@
         "tags": [
           "Workspaces"
         ],
-        "summary": "Create a workspace. You become its Owner.",
+        "summary": "Create a workspace. You become its Owner. While hosted Kupro is a private beta, this needs an invite\n(403 `beta_invite_required`); joining a workspace you were invited to never does.",
         "operationId": "createWorkspace",
         "parameters": [
           {
@@ -73,6 +73,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -970,7 +980,7 @@
         "tags": [
           "Me"
         ],
-        "summary": "Update the current user's profile (display name, language, time zone, voice button).",
+        "summary": "Update the current user's profile (display name, language, time zone, voice button, first-run question).",
         "operationId": "updateMe",
         "parameters": [
           {
@@ -1110,6 +1120,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -2969,6 +2989,476 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/workspaces": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Every workspace with its owners, seats, guests, agents, beta start, AI spend this month and last activity. Newest first.",
+        "operationId": "listOperatorWorkspaces",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search by name, slug or owner email.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorWorkspacePage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/workspaces/{slug}": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "One workspace's counts, the invite it was created with, and the operator actions on it.",
+        "operationId": "getOperatorWorkspace",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorWorkspaceDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/waitlist": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "The waitlist, oldest sign-up first, with the people who came in through it. Filter by status, answers and language.",
+        "operationId": "listOperatorWaitlist",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "unconfirmed, waiting, invited or accepted.",
+            "schema": {
+              "$ref": "#/components/schemas/WaitlistStatus"
+            }
+          },
+          {
+            "name": "teamSize",
+            "in": "query",
+            "description": "one, twoToFive, sixToTwenty or twentyOnePlus.",
+            "schema": {
+              "$ref": "#/components/schemas/TeamSize"
+            }
+          },
+          {
+            "name": "currentTool",
+            "in": "query",
+            "description": "jira, azureDevOps, linear, gitHubIssues, trello, other or none.",
+            "schema": {
+              "$ref": "#/components/schemas/CurrentTool"
+            }
+          },
+          {
+            "name": "aiAgents",
+            "in": "query",
+            "description": "yes, sometimes or no.",
+            "schema": {
+              "$ref": "#/components/schemas/AiAgentUse"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "en or da.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search by email.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorWaitlistPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/invites": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Beta invites, newest first.",
+        "operationId": "listOperatorInvites",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "pending, expired, accepted, used or voided.",
+            "schema": {
+              "$ref": "#/components/schemas/BetaInviteStatus"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search by email.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorInvitePage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Invite confirmed waitlist entries (one or a batch; ones not confirmed or already invited are skipped) or any\nemail. Each gets a single-use link to create a workspace, valid 30 days, in their language.",
+        "operationId": "createBetaInvites",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBetaInvitesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBetaInvitesRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBetaInvitesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetaInvitesSent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/invites/{id}/resend": {
+      "post": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Re-send an invite not opened yet: a new link for 30 days; the old link stops working.",
+        "operationId": "resendBetaInvite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorInvite"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/invites/{id}": {
+      "delete": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Void an invite no workspace was created with. Its link stops working.",
+        "operationId": "voidBetaInvite",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/actions": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Every operator action, newest first: who, what, when, and the note.",
+        "operationId": "listOperatorActions",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorLogPage"
                 }
               }
             }
@@ -6515,6 +7005,330 @@
         }
       }
     },
+    "/api/v1/waitlist": {
+      "post": {
+        "tags": [
+          "Waitlist"
+        ],
+        "summary": "Join the waitlist: emails a confirmation link. Always 202 with the same body, whether the address is new, listed\nor invited, so it tells no one who is on the list.",
+        "operationId": "joinWaitlist",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistReceived"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/waitlist/confirm": {
+      "post": {
+        "tags": [
+          "Waitlist"
+        ],
+        "summary": "Confirm a waitlist entry with the token from its email. The link works once.",
+        "operationId": "confirmWaitlist",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistConfirmed"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/waitlist/remove": {
+      "post": {
+        "tags": [
+          "Waitlist"
+        ],
+        "summary": "Remove yourself: deletes the waitlist entry and any invite not used yet for the address, at once.",
+        "operationId": "removeFromWaitlist",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/beta": {
+      "get": {
+        "tags": [
+          "Beta"
+        ],
+        "summary": "Whether you may create a workspace, and whether your account email is on the waitlist.",
+        "operationId": "getBetaStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetaStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/beta/waitlist": {
+      "post": {
+        "tags": [
+          "Beta"
+        ],
+        "summary": "Join the waitlist with your account email. A verified email is confirmed at once; otherwise a confirmation link\nis emailed.",
+        "operationId": "joinWaitlistSignedIn",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistSignedInRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistSignedInRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWaitlistSignedInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetaStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/beta/invites/claim": {
+      "post": {
+        "tags": [
+          "Beta"
+        ],
+        "summary": "Accept a beta invite: binds the link's invite to you, whatever email you signed up with, so you can create a\nworkspace. The link works for one account and 30 days.",
+        "operationId": "claimBetaInvite",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetaStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/attachments": {
       "post": {
         "tags": [
@@ -7291,6 +8105,13 @@
           }
         }
       },
+      "AiAgentUse": {
+        "enum": [
+          "yes",
+          "sometimes",
+          "no"
+        ]
+      },
       "AiCapability": {
         "enum": [
           "transcription",
@@ -7726,6 +8547,63 @@
           }
         }
       },
+      "BetaInvitesSent": {
+        "required": [
+          "sent",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorInvite"
+            },
+            "description": "The invites sent."
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Entries left out: not confirmed, already invited or in the beta, or not found.",
+            "format": "int32"
+          }
+        }
+      },
+      "BetaInviteStatus": {
+        "enum": [
+          "pending",
+          "expired",
+          "accepted",
+          "used",
+          "voided"
+        ]
+      },
+      "BetaStatus": {
+        "required": [
+          "inviteOnly",
+          "canCreateWorkspace",
+          "onWaitlist",
+          "waitlistConfirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "inviteOnly": {
+            "type": "boolean",
+            "description": "Hosted Kupro's private beta: creating a workspace needs an invite."
+          },
+          "canCreateWorkspace": {
+            "type": "boolean",
+            "description": "You may create a workspace now: no gate, or you hold an unused invite."
+          },
+          "onWaitlist": {
+            "type": "boolean",
+            "description": "Your account email is on the waitlist."
+          },
+          "waitlistConfirmed": {
+            "type": "boolean",
+            "description": "That entry is confirmed; false means a confirmation email is waiting in your inbox."
+          }
+        }
+      },
       "BurndownAssignee": {
         "required": [
           "assignee",
@@ -8141,6 +9019,43 @@
               "string"
             ],
             "description": "Issue key it belongs to, if any."
+          }
+        }
+      },
+      "CreateBetaInvitesRequest": {
+        "type": "object",
+        "properties": {
+          "entryIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Confirmed waitlist entries to invite; ones already invited or not confirmed are skipped."
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Or one address, on the waitlist or not (someone met in person)."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The email's language for a direct invite: `en` or `da`. Entries use their own."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For the log, e.g. \"Batch 4: Jira teams with agents\"."
           }
         }
       },
@@ -8591,6 +9506,17 @@
           }
         },
         "description": "What Kupro read from an uploaded CSV, for the column-mapping step."
+      },
+      "CurrentTool": {
+        "enum": [
+          "jira",
+          "azureDevOps",
+          "linear",
+          "gitHubIssues",
+          "trello",
+          "other",
+          "none"
+        ]
       },
       "ExportResponse": {
         "required": [
@@ -10411,6 +11337,97 @@
           }
         }
       },
+      "JoinWaitlistRequest": {
+        "required": [
+          "email",
+          "language",
+          "consent",
+          "consentText"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Where to send the confirmation link."
+          },
+          "language": {
+            "type": "string",
+            "description": "The page's language, `en` or `da`; every email to them uses it."
+          },
+          "consent": {
+            "type": "boolean",
+            "description": "The consent box was ticked. Required."
+          },
+          "consentText": {
+            "type": "string",
+            "description": "The consent text as shown next to the box; stored with the time."
+          },
+          "teamSize": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional: how many people would use Kupro.",
+                "$ref": "#/components/schemas/TeamSize"
+              }
+            ]
+          },
+          "currentTool": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional: the tracker used today.",
+                "$ref": "#/components/schemas/CurrentTool"
+              }
+            ]
+          },
+          "aiAgents": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Optional: whether the team uses AI coding agents.",
+                "$ref": "#/components/schemas/AiAgentUse"
+              }
+            ]
+          },
+          "switchReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional: what would make them switch, up to 500 characters."
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Leave empty: a field people never see, so a filled one marks a bot."
+          }
+        }
+      },
+      "JoinWaitlistSignedInRequest": {
+        "required": [
+          "language",
+          "consentText"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "The app's language, `en` or `da`, for the confirmation email if one is needed."
+          },
+          "consentText": {
+            "type": "string",
+            "description": "The text next to the button, stored as the consent."
+          }
+        }
+      },
       "JsonElement": { },
       "LabelResponse": {
         "required": [
@@ -10839,7 +11856,8 @@
           "timeZone",
           "agent",
           "voiceButton",
-          "voiceAutoApply"
+          "voiceAutoApply",
+          "onboarded"
         ],
         "type": "object",
         "properties": {
@@ -10878,6 +11896,10 @@
           "voiceAutoApply": {
             "type": "boolean",
             "description": "Voice control applies sure changes without asking."
+          },
+          "onboarded": {
+            "type": "boolean",
+            "description": "The person answered or skipped the web's first-run question (task 037); false shows it."
           }
         }
       },
@@ -11054,6 +12076,516 @@
           }
         },
         "description": "How suggest-mode proposals of one operation fared: the trust signal next to the full-auto toggle."
+      },
+      "OperatorActionKind": {
+        "enum": [
+          "invite",
+          "resendInvite",
+          "voidInvite"
+        ]
+      },
+      "OperatorInvite": {
+        "required": [
+          "id",
+          "email",
+          "language",
+          "note",
+          "fromWaitlist",
+          "sentAt",
+          "expiresAt",
+          "invitedBy",
+          "status",
+          "acceptedAt",
+          "usedAt",
+          "workspaceSlug"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Invite id.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "Where it was sent."
+          },
+          "language": {
+            "type": "string",
+            "description": "The email's language."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The operator's note."
+          },
+          "fromWaitlist": {
+            "type": "boolean",
+            "description": "Sent to a waitlist entry, not a direct invite."
+          },
+          "sentAt": {
+            "type": "string",
+            "description": "Last sent.",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "The link stops working then, unless opened.",
+            "format": "date-time"
+          },
+          "invitedBy": {
+            "type": "string",
+            "description": "The operator's name."
+          },
+          "status": {
+            "description": "Pending, expired, accepted, used or voided.",
+            "$ref": "#/components/schemas/BetaInviteStatus"
+          },
+          "acceptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was opened signed in.",
+            "format": "date-time"
+          },
+          "usedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When its workspace was created.",
+            "format": "date-time"
+          },
+          "workspaceSlug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The workspace created with it."
+          }
+        }
+      },
+      "OperatorInvitePage": {
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorInvite"
+            },
+            "description": "This page, newest first."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the filters.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "OperatorLogEntry": {
+        "required": [
+          "id",
+          "at",
+          "operator",
+          "kind",
+          "email",
+          "workspaceSlug",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Action id.",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          },
+          "operator": {
+            "type": "string",
+            "description": "Who: the operator's name."
+          },
+          "kind": {
+            "description": "What: invite, resendInvite or voidInvite.",
+            "$ref": "#/components/schemas/OperatorActionKind"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The invite's address; null once the person removed themselves."
+          },
+          "workspaceSlug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The workspace acted on, if any."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The operator's note."
+          }
+        }
+      },
+      "OperatorLogPage": {
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorLogEntry"
+            },
+            "description": "This page, newest first."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Every action.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "OperatorWaitlistPage": {
+        "required": [
+          "items",
+          "total",
+          "nextCursor",
+          "counts"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorWaitlistRow"
+            },
+            "description": "This page, oldest sign-up first."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the filters.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          },
+          "counts": {
+            "description": "The whole list by status, ignoring the filters.",
+            "$ref": "#/components/schemas/WaitlistCounts"
+          }
+        }
+      },
+      "OperatorWaitlistRow": {
+        "required": [
+          "entryId",
+          "inviteId",
+          "email",
+          "language",
+          "teamSize",
+          "currentTool",
+          "aiAgents",
+          "switchReason",
+          "joinedAt",
+          "confirmedAt",
+          "invitedAt",
+          "acceptedAt",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The waitlist entry; null once accepted (the entry is removed then).",
+            "format": "uuid"
+          },
+          "inviteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The latest invite, if any.",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "Their email."
+          },
+          "language": {
+            "type": "string",
+            "description": "`en` or `da`."
+          },
+          "teamSize": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How many would use Kupro.",
+                "$ref": "#/components/schemas/TeamSize"
+              }
+            ]
+          },
+          "currentTool": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The tracker used today.",
+                "$ref": "#/components/schemas/CurrentTool"
+              }
+            ]
+          },
+          "aiAgents": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whether they use AI coding agents.",
+                "$ref": "#/components/schemas/AiAgentUse"
+              }
+            ]
+          },
+          "switchReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What would make them switch."
+          },
+          "joinedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When they signed up.",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When they confirmed.",
+            "format": "date-time"
+          },
+          "invitedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the latest invite was sent.",
+            "format": "date-time"
+          },
+          "acceptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When they opened the invite signed in.",
+            "format": "date-time"
+          },
+          "status": {
+            "description": "Where they are in the line.",
+            "$ref": "#/components/schemas/WaitlistStatus"
+          }
+        }
+      },
+      "OperatorWorkspace": {
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "createdAt",
+          "owners",
+          "seats",
+          "guests",
+          "agents",
+          "agentLimit",
+          "betaSince",
+          "aiSpendEuro",
+          "ownAiKey",
+          "lastActivity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Workspace id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL id."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Emails of its active owners."
+          },
+          "seats": {
+            "type": "integer",
+            "description": "Active human owners and members.",
+            "format": "int32"
+          },
+          "guests": {
+            "type": "integer",
+            "description": "Active guests and pending guest invites.",
+            "format": "int32"
+          },
+          "agents": {
+            "type": "integer",
+            "description": "Active agents (the meeting agent not counted).",
+            "format": "int32"
+          },
+          "agentLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The agent cap, or null when uncapped.",
+            "format": "int32"
+          },
+          "betaSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was created with a beta invite; null for a workspace from before the gate.",
+            "format": "date-time"
+          },
+          "aiSpendEuro": {
+            "type": "number",
+            "description": "Kupro-paid AI usage this month, in euros (ADR-013): meetings and voice together.",
+            "format": "double"
+          },
+          "ownAiKey": {
+            "type": "boolean",
+            "description": "The workspace connected its own AI key (ADR-022): its usage costs Kupro nothing."
+          },
+          "lastActivity": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The latest change to any of its issues.",
+            "format": "date-time"
+          }
+        }
+      },
+      "OperatorWorkspaceDetail": {
+        "required": [
+          "workspace",
+          "invite",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "description": "The same counts as in the list.",
+            "$ref": "#/components/schemas/OperatorWorkspace"
+          },
+          "invite": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The beta invite it was created with, if any.",
+                "$ref": "#/components/schemas/OperatorInvite"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorLogEntry"
+            },
+            "description": "Operator actions on this workspace, newest first."
+          }
+        }
+      },
+      "OperatorWorkspacePage": {
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorWorkspace"
+            },
+            "description": "This page."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the filters.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
       },
       "PersonAction": {
         "enum": [
@@ -12738,6 +14270,14 @@
         ],
         "description": "Where an action came from; shown as \"via MCP\" in the UI (design guide, toasts)."
       },
+      "TeamSize": {
+        "enum": [
+          "one",
+          "twoToFive",
+          "sixToTwenty",
+          "twentyOnePlus"
+        ]
+      },
       "TimeChangeKind": {
         "enum": [
           "created",
@@ -13458,6 +14998,13 @@
               "boolean"
             ],
             "description": "Apply sure voice changes without asking. Held ones (unsure, ambiguous, cancelling, new issues) still wait."
+          },
+          "onboarded": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True once the first-run question is answered or skipped; false shows it again."
           }
         }
       },
@@ -13944,6 +15491,86 @@
         ],
         "description": "Where a navigation goes. Every view is in the person's own workspace."
       },
+      "WaitlistConfirmed": {
+        "required": [
+          "confirmed",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "boolean",
+            "description": "True: the entry is on the list."
+          },
+          "language": {
+            "type": "string",
+            "description": "The entry's language, for the page to answer in."
+          }
+        }
+      },
+      "WaitlistCounts": {
+        "required": [
+          "unconfirmed",
+          "waiting",
+          "invited",
+          "accepted"
+        ],
+        "type": "object",
+        "properties": {
+          "unconfirmed": {
+            "type": "integer",
+            "description": "Not confirmed yet.",
+            "format": "int32"
+          },
+          "waiting": {
+            "type": "integer",
+            "description": "Confirmed and waiting for an invite.",
+            "format": "int32"
+          },
+          "invited": {
+            "type": "integer",
+            "description": "Invite out.",
+            "format": "int32"
+          },
+          "accepted": {
+            "type": "integer",
+            "description": "In the beta.",
+            "format": "int32"
+          }
+        }
+      },
+      "WaitlistLinkRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the email's link."
+          }
+        }
+      },
+      "WaitlistReceived": {
+        "required": [
+          "received"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "description": "Always true: the answer is the same whether the email is new, listed or invited."
+          }
+        }
+      },
+      "WaitlistStatus": {
+        "enum": [
+          "unconfirmed",
+          "waiting",
+          "invited",
+          "accepted"
+        ]
+      },
       "WorkspaceResponse": {
         "required": [
           "id",
@@ -14006,6 +15633,20 @@
           "timeRegistration": {
             "type": "boolean",
             "description": "Whether members log time on issues (ADR-021)."
+          },
+          "agents": {
+            "type": "integer",
+            "description": "Active agent members.",
+            "format": "int32",
+            "default": 0
+          },
+          "agentLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Most agents the seats allow (1 per seat on hosted Kupro); null when uncapped.",
+            "format": "int32"
           }
         }
       },
@@ -14067,6 +15708,9 @@
       "name": "Attachments"
     },
     {
+      "name": "Beta"
+    },
+    {
       "name": "Comments"
     },
     {
@@ -14094,6 +15738,9 @@
       "name": "Members"
     },
     {
+      "name": "Operator"
+    },
+    {
       "name": "Plan"
     },
     {
@@ -14113,6 +15760,9 @@
     },
     {
       "name": "Voice"
+    },
+    {
+      "name": "Waitlist"
     },
     {
       "name": "Workspaces"

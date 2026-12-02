@@ -334,6 +334,206 @@ namespace Kupro.Api.Data.Migrations
                     b.ToTable("attachments", (string)null);
                 });
 
+            modelBuilder.Entity("Kupro.Api.Features.Beta.BetaInvite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AiAgents")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("ai_agents");
+
+                    b.Property<DateTimeOffset?>("BoundAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bound_at");
+
+                    b.Property<Guid?>("BoundUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bound_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_workspace_id");
+
+                    b.Property<string>("CurrentTool")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("current_tool");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<Guid?>("EntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entry_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("InvitedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invited_by_id");
+
+                    b.Property<DateTimeOffset?>("JoinedWaitlistAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_waitlist_at");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("SwitchReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("switch_reason");
+
+                    b.Property<string>("TeamSize")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("team_size");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_beta_invites");
+
+                    b.HasIndex("BoundUserId")
+                        .HasDatabaseName("ix_beta_invites_bound_user_id");
+
+                    b.HasIndex("CreatedWorkspaceId")
+                        .HasDatabaseName("ix_beta_invites_created_workspace_id");
+
+                    b.HasIndex("Email")
+                        .HasDatabaseName("ix_beta_invites_email");
+
+                    b.HasIndex("EntryId")
+                        .HasDatabaseName("ix_beta_invites_entry_id");
+
+                    b.HasIndex("InvitedById")
+                        .HasDatabaseName("ix_beta_invites_invited_by_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_beta_invites_token_hash");
+
+                    b.ToTable("beta_invites", (string)null);
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.WaitlistEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AiAgents")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("ai_agents");
+
+                    b.Property<DateTimeOffset?>("ConfirmSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirm_sent_at");
+
+                    b.Property<byte[]>("ConfirmTokenHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("confirm_token_hash");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset>("ConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_at");
+
+                    b.Property<string>("ConsentText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("consent_text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrentTool")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("current_tool");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("SwitchReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("switch_reason");
+
+                    b.Property<string>("TeamSize")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("team_size");
+
+                    b.HasKey("Id")
+                        .HasName("pk_waitlist_entries");
+
+                    b.HasIndex("ConfirmTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_waitlist_entries_confirm_token_hash");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_waitlist_entries_created_at");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("ix_waitlist_entries_email");
+
+                    b.ToTable("waitlist_entries", (string)null);
+                });
+
             modelBuilder.Entity("Kupro.Api.Features.Comments.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1398,6 +1598,62 @@ namespace Kupro.Api.Data.Migrations
                     b.ToTable("transcript_segments", (string)null);
                 });
 
+            modelBuilder.Entity("Kupro.Api.Features.Operators.OperatorAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid?>("EntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entry_id");
+
+                    b.Property<Guid?>("InviteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invite_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("OperatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operator_id");
+
+                    b.Property<Guid?>("TargetWorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_operator_actions");
+
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_operator_actions_at");
+
+                    b.HasIndex("InviteId")
+                        .HasDatabaseName("ix_operator_actions_invite_id");
+
+                    b.HasIndex("OperatorId")
+                        .HasDatabaseName("ix_operator_actions_operator_id");
+
+                    b.HasIndex("TargetWorkspaceId")
+                        .HasDatabaseName("ix_operator_actions_target_workspace_id");
+
+                    b.ToTable("operator_actions", (string)null);
+                });
+
             modelBuilder.Entity("Kupro.Api.Features.Plan.Milestone", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1917,6 +2173,10 @@ namespace Kupro.Api.Data.Migrations
                         .HasColumnType("character varying(8)")
                         .HasColumnName("locale");
 
+                    b.Property<DateTimeOffset?>("OnboardedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("onboarded_at");
+
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2194,6 +2454,34 @@ namespace Kupro.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_attachments_members_workspace_id_uploaded_by_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.BetaInvite", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("BoundUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_beta_invites_users_bound_user_id");
+
+                    b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedWorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_beta_invites_workspaces_created_workspace_id");
+
+                    b.HasOne("Kupro.Api.Features.Beta.WaitlistEntry", null)
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_beta_invites_waitlist_entries_entry_id");
+
+                    b.HasOne("Kupro.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("InvitedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_beta_invites_users_invited_by_id");
                 });
 
             modelBuilder.Entity("Kupro.Api.Features.Comments.Comment", b =>
@@ -2494,6 +2782,28 @@ namespace Kupro.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_transcript_segments_meetings_workspace_id_session_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Operators.OperatorAction", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Beta.BetaInvite", null)
+                        .WithMany()
+                        .HasForeignKey("InviteId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_operator_actions_beta_invites_invite_id");
+
+                    b.HasOne("Kupro.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_operator_actions_users_operator_id");
+
+                    b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("TargetWorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_operator_actions_workspaces_target_workspace_id");
                 });
 
             modelBuilder.Entity("Kupro.Api.Features.Plan.Milestone", b =>

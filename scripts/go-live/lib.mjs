@@ -1,6 +1,7 @@
 // Shared helpers for the go-live kit: the two env files, logging, HTTP and shell calls.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -53,9 +54,75 @@ export const kitEnv = () => {
     return new EnvFile(KIT_ENV);
 };
 export const prodEnv = () => {
-    if (!existsSync(PROD_ENV)) fail("notes/production.env is missing. Ask an agent to generate it (it holds the generated secrets).");
+    if (!existsSync(PROD_ENV)) createProdEnv(kitEnv());
     return new EnvFile(PROD_ENV);
 };
+
+const secret = () => randomBytes(32).toString("base64url");
+
+/**
+ * Writes notes/production.env once, on first use: the generated secrets, everything that follows from DOMAIN and
+ * OVH_REGION, and TODO where a later command ('vps', 'storage', 'email') or you fill in the value. 'dokploy' refuses
+ * to run while a TODO is left. Never overwritten: the secrets in it can't be regenerated once Postgres or the
+ * backups use them.
+ */
+function createProdEnv(kit) {
+    const domain = kit.need("DOMAIN");
+    const region = (kit.get("OVH_REGION") || "GRA").toLowerCase();
+    const s3 = `s3.${region}.io.cloud.ovh.net`;
+    const lines = [
+        "# Production environment for Dokploy, written by the go-live kit. Gitignored. Secrets: keep a copy in your password",
+        "# manager, BACKUP_CIPHER_PASS above all (no backup can be read without it). TODO: filled by 'vps', 'storage' and",
+        "# 'email', or by you (ALERT_EMAIL). Empty: the feature is off, or CD sets it (*_IMAGE).",
+        MARKER,
+        ...["API_IMAGE", "MIGRATIONS_IMAGE", "WEB_IMAGE", "KEYCLOAK_IMAGE", "SITE_IMAGE", "POSTGRES_IMAGE", "BACKUP_AGENT_IMAGE"].map(k => `${k}=`),
+        "API_PORT=8080",
+        `POSTGRES_PASSWORD=${secret()}`,
+        `KEYCLOAK_PASSWORD=${secret()}`,
+        `KEYCLOAK_DB_PASSWORD=${secret()}`,
+        `GRAFANA_ADMIN_PASSWORD=${secret()}`,
+        `BACKUP_CIPHER_PASS=${secret()}`,
+        `SITE_PUBLIC_URL=https://${domain}`,
+        `API_PUBLIC_URL=https://app.${domain}`,
+        `KEYCLOAK_PUBLIC_URL=https://auth.${domain}`,
+        `GRAFANA_PUBLIC_URL=https://grafana.${domain}`,
+        `KEYCLOAK_SMTP_FROM=no-reply@${domain}`,
+        `GRAFANA_SMTP_FROM=alerts@${domain}`,
+        `EMAIL_FROM=Kupro <no-reply@${domain}>`,
+        `EMAIL_REPLY_TO=contact@${domain}`,
+        `ALERT_EMAIL=${kit.isSet("KC_ADMIN_EMAIL") ? kit.get("KC_ADMIN_EMAIL") : "TODO"}`,
+        "MEMBERS_GUESTS_PER_SEAT=5",
+        "MEMBERS_AGENTS_PER_SEAT=1",
+        "BETA_INVITE_ONLY=true",
+        `STORAGE_URL=https://${s3}`,
+        `STORAGE_REGION=${region}`,
+        "STORAGE_BUCKET=kupro-attachments",
+        "STORAGE_ACCESS_KEY=TODO",
+        "STORAGE_SECRET_KEY=TODO",
+        "KEYS_BUCKET=kupro-keys",
+        "KEYS_ACCESS_KEY=TODO",
+        "KEYS_SECRET_KEY=TODO",
+        `BACKUP_S3_ENDPOINT=${s3}`,
+        `BACKUP_S3_REGION=${region}`,
+        "BACKUP_S3_BUCKET=kupro-pgbackrest",
+        "BACKUP_S3_KEY=TODO",
+        "BACKUP_S3_KEY_SECRET=TODO",
+        `BACKUP_OPS_URL=https://${s3}`,
+        "BACKUP_OPS_BUCKET=kupro-backup-ops",
+        "BACKUP_OPS_ACCESS_KEY=TODO",
+        "BACKUP_OPS_SECRET_KEY=TODO",
+        "BACKUP_CONSOLE_SSH=TODO",
+        "SMTP_USER=TODO",
+        "SMTP_PASSWORD=TODO",
+        "SCALEWAY_AI_KEY=TODO",
+        "TRELLO_API_KEY=",
+        ...["ELMAHIO_API_KEY", "ELMAHIO_LOG_ID", "ELMAHIO_HEARTBEAT_WAL", "ELMAHIO_HEARTBEAT_BACKUP", "ELMAHIO_HEARTBEAT_VERIFY", "ELMAHIO_HEARTBEAT_DRILL"].map(k => `${k}=`),
+        "",
+    ];
+    writeFileSync(PROD_ENV, lines.join("\n"), { mode: 0o600 });
+    ok(`created notes/production.env for ${domain}, with generated secrets`);
+    warn("Copy notes/production.env into your password manager now: BACKUP_CIPHER_PASS can never be recovered.");
+}
 
 export async function http(method, url, { headers = {}, body, form, allow = [] } = {}) {
     const init = { method, headers: { ...headers } };

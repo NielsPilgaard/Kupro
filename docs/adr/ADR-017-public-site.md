@@ -105,6 +105,10 @@ search engines must read and that should load instantly on a phone. The public p
 - **IMP-004**: The Markdown is generated from the built HTML (turndown), so it can't drift from the page. nginx picks
   it with a regex on `Accept`, not full q-value ranking; browsers never send `text/markdown`. Check a change with
   [agentready.md/tools](https://agentready.md/tools) and `curl -sI -H 'Accept: text/markdown' <url>`.
+- **IMP-005**: The beta page ([task 040](../../tasks/completed/040-launch-access.md)) has the site's one script,
+  `public/beta.js`: same origin, no dependencies, no words of its own. It posts the waitlist form to the app's API and
+  switches between steps the page already holds. The CSP allows `script-src 'self'` and `connect-src` to the app's
+  origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The other pages stay script-free.
 
 ## Related Decisions
 

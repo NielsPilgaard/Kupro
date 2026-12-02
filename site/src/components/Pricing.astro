@@ -1,6 +1,6 @@
 ---
 // Pricing page (ADR-013 prices), same structure in both languages.
-import { appUrl, pricesPublic, t, type Locale } from '../i18n';
+import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -13,19 +13,38 @@ const tiers = p.tiers;
 const mailto = `mailto:${p.contact}`;
 // While prices aren't public, the trial's last point (subscribe) changes and paid-only questions are hidden.
 const trialPoints = pricesPublic ? tiers.trial.points : [...tiers.trial.points.slice(0, -1), p.trialEndLaunch];
+// During the private beta (task 040) there is no trial: its questions give way to the beta's.
 const faq = p.faq
-  .filter((f) => pricesPublic || !f.paid)
-  .map((f) => ({ q: f.q, a: (!pricesPublic && f.launch) || f.a }));
+  .filter((f) => pricesPublic || !('paid' in f && f.paid))
+  .filter((f) => (privateBeta ? !('trial' in f && f.trial) : !('beta' in f && f.beta)))
+  .map((f) => ({ q: f.q, a: (!pricesPublic && 'launch' in f && f.launch) || f.a }));
+const sub = privateBeta ? p.subBeta : pricesPublic ? p.sub : p.subLaunch;
 ---
 
 <div class="wrap">
   <header class="p-head">
     <span class="eyebrow">{p.eyebrow}</span>
     <h1>{p.title}</h1>
-    <p>{pricesPublic ? p.sub : p.subLaunch}</p>
+    <p>{sub}</p>
   </header>
 
-  <div class="tiers">
+  {privateBeta && (
+    <div class="tiers">
+      <section class="tier rec" aria-labelledby="t-beta">
+        <div class="tier-h"><h2 id="t-beta">{tiers.beta.name}</h2></div>
+        <div class="amt">{tiers.beta.price}<small>{tiers.beta.unit}</small></div>
+        <ul>{tiers.beta.points.map((x) => <li>{x}</li>)}</ul>
+        <a class="btn pri" href={path(locale, 'beta')}>{tiers.beta.cta}</a>
+      </section>
+      <section class="tier" aria-labelledby="t-after">
+        <div class="tier-h"><h2 id="t-after">{tiers.afterBeta.name}</h2></div>
+        <div class="amt">{tiers.afterBeta.price}<small>{tiers.afterBeta.unit}</small></div>
+        <ul>{tiers.afterBeta.points.map((x) => <li>{x}</li>)}</ul>
+      </section>
+    </div>
+  )}
+
+  {!privateBeta && <div class="tiers">
     <section class="tier" aria-labelledby="t-trial">
       <div class="tier-h"><h2 id="t-trial">{tiers.trial.name}</h2></div>
       <div class="amt">{tiers.trial.price}<small>{tiers.trial.unit}</small></div>
@@ -60,7 +79,7 @@ const faq = p.faq
       <a class="btn sec" href={mailto}>{tiers.custom.cta}</a>
     </section>
     </>}
-  </div>
+  </div>}
 
   <section class="block" aria-labelledby="faq-h">
     <div class="sec-h"><h2 id="faq-h">{p.faqTitle}</h2></div>

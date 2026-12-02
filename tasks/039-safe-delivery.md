@@ -55,6 +55,7 @@ purpose: 'Implementation spec for task 039.'
 | Data | workspace export, CSV import, snapshot import |
 | Meeting | meeting agent flow (as today) |
 | Agents | API token create/revoke; CLI sign-in with token, issue create/list/update; MCP list tools, create and update an issue |
+| Beta (task 040) | operator: waitlist filters, invite an email, void, log; confirm the waitlist and accept a beta invite (links read from Mailpit) |
 
 - [x] `@smoke` on the flows that must work in production: sign in, open project, create and edit an issue, board,
       search, log time, CLI and MCP issue create.
@@ -65,8 +66,9 @@ purpose: 'Implementation spec for task 039.'
       non-null without default, fails unless the migration has `// contract: <PR>`. Documented in CONTRIBUTING.md.
 - [x] N-1 shard (the `previous` job in `e2e.yml`): migrations from this commit, then API and web of `LAST_GOOD_TAG`, then `@smoke`. Skipped while
       `LAST_GOOD_TAG` is unset.
-- [ ] Merge gate: ruleset on main with `CI result` required and branches up to date, auto-merge on (a manual step for
-      the settings). Keep the `merge_group` triggers: they are used once the repo moves to an organization and gets the
+- [ ] Merge gate: ruleset on main with `CI result` required and branches up to date (in place), auto-merge on: the
+      go-live kit's `github` turns it on, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true
+      -F allow_update_branch=true`. Keep the `merge_group` triggers: they are used once the repo moves to an organization and gets the
       merge queue (ADR-023 §1).
 
 ## Part D — CD with automatic rollback (needs 013)

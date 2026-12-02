@@ -9,6 +9,9 @@ import { ImportWizardPage, type WizardSearch } from './features/imports/ImportWi
 import type { StepId } from './features/imports/wizard';
 import { MyIssuesPage, ProjectIssuesPage, type View } from './features/issues/IssuePages';
 import { MembersPage } from './features/members/MembersPage';
+import { OperatorPage } from './features/operator/OperatorPage';
+import { operatorViews, type OperatorView } from './features/operator/views';
+import { BetaInvitePage } from './features/beta/BetaInvitePage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { WorkspaceSettingsPage } from './features/settings/WorkspaceSettingsPage';
 import { MyTimePage, type TimeSearch } from './features/time/MyTimePage';
@@ -63,6 +66,21 @@ const authedRoute = createRoute({
 
 const homeRoute = createRoute({ getParentRoute: () => authedRoute, path: '/', component: HomePage });
 const settingsRoute = createRoute({ getParentRoute: () => authedRoute, path: '/settings', component: SettingsPage });
+/** The link in a beta invite email (task 040). */
+const betaInviteRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/beta/invite',
+  component: BetaInvitePage,
+  validateSearch: (search: Record<string, unknown>): { token?: string } => (typeof search.token === 'string' ? { token: search.token } : {}),
+});
+/** Kupro's staff (task 040); the API refuses everyone else. */
+const operatorRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/operator',
+  component: OperatorPage,
+  validateSearch: (search: Record<string, unknown>): { view?: OperatorView } =>
+    operatorViews.includes(search.view as OperatorView) ? { view: search.view as OperatorView } : {},
+});
 
 const workspaceRoute = createRoute({ getParentRoute: () => authedRoute, path: '/w/$workspace', component: AppShell });
 const workspaceIndexRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/', component: WorkspaceIndexPage });
@@ -152,6 +170,8 @@ const routeTree = rootRoute.addChildren([
   authedRoute.addChildren([
     homeRoute,
     settingsRoute,
+    betaInviteRoute,
+    operatorRoute,
     workspaceRoute.addChildren([
       workspaceIndexRoute,
       newProjectRoute,

@@ -1521,3 +1521,269 @@ tr:last-child td {
 .notfound h1 {
   font: 700 clamp(32px, 5vw, 48px) / 1.1 var(--font-display);
 }
+
+/* Beta page (task 040, prototype 01 Email first). */
+
+/* Steps the script hides must stay hidden, whatever display a block has. */
+.beta [hidden] {
+  display: none !important;
+}
+
+.beta-hero {
+  padding: 72px 0 40px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.beta-hero>div[data-step="form"] {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.beta-hero h1 {
+  font-size: clamp(34px,5.4vw,56px);
+  max-width: 16ch;
+}
+
+.beta .lede {
+  font-size: 19px;
+  color: var(--mute);
+  max-width: 56ch;
+}
+
+.beta .signup {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 8px;
+  width: min(520px,100%);
+  margin-top: 8px;
+}
+
+.beta .signup input[type=email] {
+  min-width: 0;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--panel);
+  padding: 0 14px;
+  font-size: 16px;
+  color: inherit;
+}
+
+.beta .signup .btn {
+  height: 48px;
+}
+
+.beta .trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.beta .consent {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: var(--mute);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.beta .consent input {
+  margin-top: 3px;
+  accent-color: var(--acc);
+}
+
+.beta .err {
+  color: var(--bad);
+  font-size: 14px;
+}
+
+.beta .incl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: center;
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.beta .incl span::before {
+  content: '✓ ';
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.beta-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  padding: 24px;
+  width: min(620px,100%);
+  text-align: left;
+  display: grid;
+  gap: 18px;
+}
+
+.beta-card h1, .beta-card h2 {
+  font-size: 24px;
+  max-width: none;
+}
+
+.beta-card h1:focus, .beta-card h2:focus {
+  outline: none;
+}
+
+.beta .ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.beta .ok::before {
+  content: '✓';
+}
+
+.beta .hint {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.beta .q {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.beta .q legend, .beta .q label b {
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.beta .pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.beta .pills label {
+  position: relative;
+}
+
+.beta .pills input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.beta .pills span {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.beta .pills input:checked+span {
+  background: var(--sel);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+  font-weight: 600;
+}
+
+.beta .pills input:focus-visible+span {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.beta textarea {
+  width: 100%;
+  min-height: 84px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--panel);
+  padding: 10px 12px;
+  resize: vertical;
+  color: inherit;
+  font: inherit;
+}
+
+.beta .row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.beta-next {
+  padding: 24px 0 0;
+}
+
+.beta-next h2 {
+  text-align: center;
+  font-size: 28px;
+}
+
+.beta .steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap: 14px;
+  margin-top: 20px;
+  padding: 0;
+  counter-reset: s;
+}
+
+.beta .steps li {
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  padding: 18px;
+  counter-increment: s;
+}
+
+.beta .steps li::before {
+  content: counter(s);
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sel);
+  color: var(--acc-ink);
+  font: 600 13px var(--font-mono);
+  margin-bottom: 10px;
+}
+
+.beta .steps b {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.beta .steps p {
+  color: var(--mute);
+  font-size: 15px;
+}
+
+@media (max-width: 520px) {
+  .beta .signup {
+    grid-template-columns: 1fr;
+  }
+}

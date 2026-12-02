@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -74,6 +75,9 @@ public enum CreateApiTokenError
 
     /// <summary>The caller is an expiring API token and the new token would expire later (or never).</summary>
     OutlivesCaller,
+
+    /// <summary>A new agent past the workspace's agent cap (ADR-013).</summary>
+    AgentCapReached,
 }
 
 public sealed class ApiTokenService(
@@ -88,7 +92,7 @@ public sealed class ApiTokenService(
     private static readonly TimeSpan LastUsedResolution = TimeSpan.FromMinutes(1);
 
     /// <param name="callerTokenId">The API token the request came with, if any; the new token can't outlive it.</param>
-    public async Task<(CreatedApiTokenResponse? Created, CreateApiTokenError Error)> CreateAsync(
+    public async Task<(CreatedApiTokenResponse? Created, CreateApiTokenError Error, AgentLimit? Limit)> CreateAsync(
         Guid userId, Guid? callerTokenId, CreateApiTokenRequest request, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
@@ -102,19 +106,31 @@ public sealed class ApiTokenService(
                 .SingleAsync(ct);
             if (callerExpiresAt is not null && (expiresAt is null || expiresAt > callerExpiresAt))
             {
-                return (null, CreateApiTokenError.OutlivesCaller);
+                return (null, CreateApiTokenError.OutlivesCaller, null);
             }
         }
 
         Guid? workspaceId = null;
         if (request.Workspace is { } slug)
         {
-            workspaceId = request.Kind == ApiTokenKind.Agent
-                ? await workspaces.EnsureAgentMemberAsync(slug, userId, request.AgentName!, ct)
-                : await workspaces.WorkspaceIdForMemberAsync(slug, userId, ct);
+            AgentLimit? limit = null;
+            if (request.Kind == ApiTokenKind.Agent)
+            {
+                (workspaceId, limit) = await workspaces.EnsureAgentMemberAsync(slug, userId, request.AgentName!, capped: true, ct);
+            }
+            else
+            {
+                workspaceId = await workspaces.WorkspaceIdForMemberAsync(slug, userId, ct);
+            }
+
+            if (limit is not null)
+            {
+                return (null, CreateApiTokenError.AgentCapReached, limit);
+            }
+
             if (workspaceId is null)
             {
-                return (null, CreateApiTokenError.WorkspaceNotAllowed);
+                return (null, CreateApiTokenError.WorkspaceNotAllowed, null);
             }
         }
 
@@ -139,7 +155,7 @@ public sealed class ApiTokenService(
         db.ApiTokens.Add(token);
         await db.SaveChangesAsync(ct);
 
-        return (new CreatedApiTokenResponse(ToResponse(token), secret), CreateApiTokenError.None);
+        return (new CreatedApiTokenResponse(ToResponse(token), secret), CreateApiTokenError.None, null);
     }
 
     /// <summary>The user's tokens that are not revoked, newest first.</summary>

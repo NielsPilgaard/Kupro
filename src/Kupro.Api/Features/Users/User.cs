@@ -32,6 +32,9 @@ public sealed class User
     /// <summary>Voice control applies sure changes without asking; held ones still wait (task 036).</summary>
     public bool VoiceAutoApply { get; set; }
 
+    /// <summary>When the person answered or skipped the first-run question (task 037); null shows it once more.</summary>
+    public DateTimeOffset? OnboardedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

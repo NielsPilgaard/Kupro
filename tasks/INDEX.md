@@ -29,7 +29,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 |---|---|---|---|---|---|
 | 3 | [013 Production deploy on OVHcloud + Dokploy](013-deploy.md) | P1 | 0 | 001, 002 | Todo |
 | 4 | [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
-| 5 | [040 Private beta, waitlist and the operator backoffice](040-launch-access.md) | P1 | 1 | 003, 017, 018 | Todo |
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
@@ -40,7 +39,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
-| 37 | [037 First-run onboarding](037-onboarding.md) | P2 | 2 | 036 | Todo |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
@@ -48,11 +46,9 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 040 (the private
-beta: the prototype picks are made, so all of it can be built; the Danish CTA wording and the legal text review come
-from the owner), and 036's Playwright
-mobile run; 039 part D needs 013 live. Every other open row waits on a person.
-Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
+Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 036's Playwright
+mobile run. 039 part D needs 013 live. Every other open row waits on a person.
+Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
 | Task | State | What unblocks an agent |
@@ -65,12 +61,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Left: recorded fixtures and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 034 | ADR-021 accepted; API, CLI, MCP, the web UI (prototype 01), the Jira and YouTrack worklog import, the site lines and the legal check done | A Jira sandbox for the live run |
-| 039 | ADR-023 accepted; parts A to C built: sharded parallel E2E, a test for every flow, migration lint, N-1 job | Auto-merge on (manual step); 013 live for part D |
+| 039 | ADR-023 accepted; parts A to C built: sharded parallel E2E, a test for every flow, migration lint, N-1 job | Auto-merge on (the go-live kit's `github`, or one `gh api` call); 013 live for part D |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
-| 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
-| 040 | Spec rewritten 2026-11-30 for the private beta | Nothing to start; to close: the Danish CTA wording and the owner's review of the terms and privacy changes (prototype picks and hidden prices decided 2026-12-01) |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed
@@ -101,6 +95,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [031 Agent token budget](completed/031-agent-token-budget.md) | 1 | Done |
 | [030 In-memory plan cache with FusionCache](completed/030-plan-cache.md) | 1 | Done |
 | [033 Pick the import UI direction](completed/033-import-ui-direction.md) | 1 | Done |
+| [040 Private beta, waitlist and the operator backoffice](completed/040-launch-access.md) | 1 | Done |
+| [037 First-run onboarding](completed/037-onboarding.md) | 2 | Done |
 
 ## Rationale
 

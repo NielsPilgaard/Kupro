@@ -42,7 +42,8 @@
     "ai": "AI",
     "myTime": "My time",
     "teamTime": "Team time",
-    "workspaceSettings": "Workspace settings"
+    "workspaceSettings": "Workspace settings",
+    "operator": "Operator"
   },
   "views": {
     "label": "View",
@@ -188,7 +189,25 @@
     "slug": "Address: /w/{{slug}}",
     "workspaceHint": "Usually your team or company.",
     "create": "Create workspace",
-    "slugTaken": "That address is taken. Try another name."
+    "slugTaken": "That address is taken. Try another name.",
+    "firstRun": {
+      "welcome": "Welcome to {{workspace}}, {{name}} · 1 question",
+      "title": "Do you want to talk to Kupro?",
+      "lede": "Push to talk, and Kupro moves issues, opens what you ask for, or types what you say. Handy in the field, or if typing is a chore.",
+      "yes": "Yes, a big talk button",
+      "yesHint": "A round button within thumb reach on every screen. Push to talk to change issues, go somewhere, or dictate.",
+      "no": "No, I'd rather type",
+      "noHint": "Talk stays a small button next to search, for when you want it.",
+      "continue": "Continue",
+      "skip": "Skip",
+      "later": "You can change it any time in Settings.",
+      "failed": "Couldn't save your answer. Try again.",
+      "done": {
+        "thumb": "Voice is on: the round button. Hold it, or Ctrl+Space, and talk. Change it in Settings.",
+        "topBar": "Kept as it is: Talk is next to search when you want it. Change it in Settings.",
+        "skip": "Skipped. You can turn on the big talk button in Settings any time."
+      }
+    }
   },
   "project": {
     "newTitle": "New project",
@@ -640,7 +659,10 @@
       "alreadyMember": "That email is already a member or has an invite.",
       "lastOwner": "A workspace needs at least one active owner. Make someone else owner first.",
       "failed": "That didn't work. Try again."
-    }
+    },
+    "agentCount_one": "{{count}} agent",
+    "agentCount_other": "{{count}} agents",
+    "agentsOfLimit": "Agents: {{count}} of {{limit}}"
   },
   "sprintClose": {
     "loadFailed": "Couldn't load the sprint.",
@@ -1439,5 +1461,168 @@
       "turnedOff": "Time registration is off. Records are kept."
     },
     "aiOpen": "Open AI settings"
+  },
+  "beta": {
+    "title": "Kupro is in private beta",
+    "lede": "We let teams in a few at a time, so creating a workspace needs an invite. Join the waitlist and we'll email you when there's a place for your team.",
+    "join": "Join the waitlist",
+    "consent": "Kupro may keep {{email}} to invite you to the beta. You can remove it from any email we send.",
+    "joinFailed": "Couldn't add you to the waitlist. Try again.",
+    "onList": "You're on the waitlist. We'll email you an invite when there's a place for your team.",
+    "checkInbox": "Check your inbox: click the link we sent to {{email}} to confirm your place.",
+    "memberInvites": "Invited to someone else's workspace? That needs no beta invite: accept it above, or ask them to invite this email.",
+    "inviteRequired": "Creating a workspace needs a beta invite.",
+    "inviteOpening": "Opening your invite…",
+    "inviteReady": "Your place in the beta is ready",
+    "inviteReadyLede": "The invite is now on this account. Name your workspace: the beta is free, meeting agent included.",
+    "inviteUsedTitle": "This invite is used",
+    "inviteUsed": "A workspace was already created with this invite. One invite makes one workspace.",
+    "inviteInvalidTitle": "This invite link doesn't work",
+    "inviteInvalid": "It was voided, is older than 30 days, or another account opened it. Ask us for a new one by replying to the invite email.",
+    "toKupro": "Go to Kupro"
+  },
+  "operator": {
+    "title": "Kupro operator",
+    "role": "kupro-operator",
+    "notOperator": "This page is for Kupro's staff. Your account doesn't have the operator role.",
+    "metadataOnly": "Counts and metadata only. No workspace content is shown here.",
+    "nav": {
+      "waitlist": "Waitlist",
+      "invites": "Invites",
+      "workspaces": "Workspaces",
+      "log": "Log"
+    },
+    "empty": "No one matches these filters.",
+    "more": "Show more",
+    "waitlistCounts": "{{waiting}} waiting · {{unconfirmed}} not confirmed · {{invited}} invited · {{accepted}} in the beta",
+    "inviteEmail": "Invite an email…",
+    "searchEmail": "Search email",
+    "searchWorkspace": "Name or owner email",
+    "oldestFirst": "Oldest first",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "tool": "Tool used today",
+      "anyTool": "Any tool",
+      "team": "Team size",
+      "anyTeam": "Any team size",
+      "agents": "Uses AI agents",
+      "anyAgents": "Agents: any",
+      "language": "Language",
+      "anyLanguage": "Any language"
+    },
+    "status": {
+      "waiting": "Waiting, confirmed",
+      "unconfirmed": "Not confirmed",
+      "invited": "Invited",
+      "accepted": "In the beta"
+    },
+    "inviteStatus": {
+      "pending": "Pending",
+      "expired": "Expired",
+      "accepted": "Opened",
+      "used": "Workspace created",
+      "voided": "Void"
+    },
+    "team": {
+      "one": "Just me",
+      "twoToFive": "2–5",
+      "sixToTwenty": "6–20",
+      "twentyOnePlus": "21+"
+    },
+    "tool": {
+      "jira": "Jira",
+      "azureDevOps": "Azure DevOps",
+      "linear": "Linear",
+      "gitHubIssues": "GitHub Issues",
+      "trello": "Trello",
+      "other": "Something else",
+      "none": "Nothing yet"
+    },
+    "agents": {
+      "yes": "Yes, daily",
+      "sometimes": "Sometimes",
+      "no": "No"
+    },
+    "language": {
+      "da": "Danish",
+      "en": "English"
+    },
+    "col": {
+      "email": "Email",
+      "language": "Language",
+      "team": "Team",
+      "tool": "Today",
+      "agents": "Agents",
+      "why": "Why switch",
+      "joined": "Joined",
+      "status": "Status",
+      "sent": "Sent",
+      "by": "By",
+      "expires": "Expires",
+      "note": "Note",
+      "actions": "Actions",
+      "workspace": "Workspace",
+      "owner": "Owner",
+      "seats": "Seats",
+      "guests": "Guests",
+      "agentCount": "Agents",
+      "betaSince": "Beta since",
+      "ai": "AI this month",
+      "lastActivity": "Last activity",
+      "when": "When",
+      "who": "Who",
+      "what": "What"
+    },
+    "selectAll": "Select all",
+    "select": "Select {{email}}",
+    "noWhy": "No answer to “what would make you switch”.",
+    "detail": "Joined {{joined}} · confirmed {{confirmed}} · {{language}}",
+    "detailUnconfirmed": "Joined {{joined}} · not confirmed · {{language}}",
+    "detailAccepted": "Joined {{joined}} · in the beta since {{accepted}} · {{language}}",
+    "retention": "Click a row to read the full answer. Entries never invited are deleted 12 months after confirming.",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "invite": "Invite…",
+    "clear": "Clear",
+    "inviteCount_one": "Invite {{count}} person",
+    "inviteCount_other": "Invite {{count}} people",
+    "languages": "{{da}} in Danish, {{en}} in English.",
+    "mailSubjectLabel": "Subject:",
+    "mailSubject": "Your place in the Kupro beta is ready",
+    "mailBody": "A link to create a workspace, valid 30 days. Sent in each person's language.",
+    "note": "Note for the log (optional)",
+    "noteOptional": "Note (optional)",
+    "notePlaceholder": "Batch 4: Jira teams with agents",
+    "emailNotePlaceholder": "Met at a meetup",
+    "emailPlaceholder": "name@company.dk",
+    "cancel": "Cancel",
+    "sendInvites": "Send invites",
+    "sendInvite": "Send invite",
+    "sent_one": "{{count}} invite sent.",
+    "sent_other": "{{count}} invites sent.",
+    "skipped_one": "{{count}} skipped: not confirmed or already invited.",
+    "skipped_other": "{{count}} skipped: not confirmed or already invited.",
+    "sentTo": "Invite sent to {{email}}",
+    "failed": "Couldn't do that. Try again.",
+    "alreadyInvited": "That email has an invite out already, or is in the beta.",
+    "inviteEmailTitle": "Invite an email",
+    "inviteEmailLede": "For someone who isn't on the waitlist, like a team you met.",
+    "invitesLede": "Links work once and for 30 days. Resending voids the old link.",
+    "resend": "Resend",
+    "void": "Void",
+    "resent": "New link sent to {{email}}; the old one no longer works.",
+    "voided": "Invite voided",
+    "workspacesLede": "Every hosted workspace. All are free during the beta.",
+    "ofLimit": "{{count}} of {{limit}}",
+    "beforeBeta": "Before the beta",
+    "ownKey": "Own key",
+    "logLede": "Every operator action.",
+    "kind": {
+      "invite": "Invited {{email}}",
+      "resendInvite": "Resent the invite to {{email}}",
+      "voidInvite": "Voided the invite to {{email}}"
+    },
+    "removedAddress": "a removed address"
   }
 }

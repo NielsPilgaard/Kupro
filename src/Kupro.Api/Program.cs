@@ -6,6 +6,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Exports;
@@ -32,10 +33,11 @@ builder.AddServiceDefaults();
 builder.AddKuproDatabase();
 builder.AddKuproAuth();
 builder.AddKuproMcp();
+builder.AddKuproBeta();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddWorkspaceCache();
-builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
+builder.AddKuproEmail();
 builder.Services.Configure<MembersOptions>(builder.Configuration.GetSection(MembersOptions.Section));
 builder.Services.AddScoped<WorkspaceService>();
 builder.Services.AddScoped<ProjectService>();
@@ -148,8 +150,10 @@ app.UseHttpLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseMiddleware<IdempotencyMiddleware>();
 
 app.MapOpenApi().AllowAnonymous();

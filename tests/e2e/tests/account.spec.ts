@@ -19,6 +19,12 @@ base('sign in, create the first workspace, sign out', { tag: ['@flow:sign-in', '
     base.info().annotations.push({ type: 'note', description: 'e2e-account has a workspace from an earlier run' });
   }
   await expect(shell).toBeVisible();
+  // First visit: the first-run question (task 037) covers the workspace. Skip it; a rerun has answered it already.
+  await page
+    .getByRole('dialog', { name: 'Do you want to talk to Kupro?' })
+    .getByRole('button', { name: 'Skip' })
+    .click({ timeout: 10_000 })
+    .catch(() => base.info().annotations.push({ type: 'note', description: 'e2e-account answered the first-run question in an earlier run' }));
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();

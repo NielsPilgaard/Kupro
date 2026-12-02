@@ -1,6 +1,6 @@
 ---
 // Landing page, same structure in both languages (ADR-017): meeting agent, speed, delivery plan, agents, EU, price.
-import { appUrl, path, pricesPublic, t, type Locale } from '../i18n';
+import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -35,6 +35,7 @@ const capacity = [
   { need: 96, have: 68 },
   { need: 52, have: 80 },
 ];
+const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title, body: c.strip.body } : c.strip.launch;
 ---
 
 <div class="wrap">
@@ -44,10 +45,10 @@ const capacity = [
       <h1 id="hero-h">{c.hero.title}</h1>
       <p class="sub">{c.hero.sub}</p>
       <div class="ctas">
-        <a class="btn pri" href={appUrl}>{c.hero.ctaPrimary}</a>
+        <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.hero.ctaBeta : c.hero.ctaPrimary}</a>
         <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>
       </div>
-      <p class="fine">{c.hero.fine}</p>
+      <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
     </div>
     <div class="room" role="img" aria-label={c.mock.label}>
       <div class="listen">
@@ -223,7 +224,7 @@ const capacity = [
 
   <section class="block" aria-label={c.nav.pricing}>
     <div class="strip">
-      <div><div class="big">{pricesPublic ? c.strip.title : c.strip.launch.title}</div><p>{pricesPublic ? c.strip.body : c.strip.launch.body}</p></div>
+      <div><div class="big">{strip.title}</div><p>{strip.body}</p></div>
       <a class="btn sec" href={path(locale, 'pricing')}>{c.strip.cta}</a>
     </div>
   </section>
@@ -231,6 +232,6 @@ const capacity = [
   <section class="block closing" aria-labelledby="close-h">
     <h2 id="close-h">{c.closing.title}</h2>
     <p>{c.closing.body}</p>
-    <a class="btn pri" href={appUrl}>{c.closing.cta}</a>
+    <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.closing.ctaBeta : c.closing.cta}</a>
   </section>
 </div>

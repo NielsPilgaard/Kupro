@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the kupro CLI: curl -fsSL https://kupro.app/install.sh | sh
+# Installs the kupro CLI: curl -fsSL https://kupro.dk/install.sh | sh
 # Downloads one binary from our EU bucket, checks it against SHA256SUMS and puts it in ~/.local/bin (ADR-018).
 #
 # KUPRO_VERSION       a version instead of the latest

@@ -111,6 +111,7 @@ public static class Cli
                      .Concat(AiCommands.Build())
                      .Concat(VoiceCommands.Build())
                      .Concat(ImportCommands.Build())
+                     .Concat(OperatorCommands.Build())
                      .Concat(InstallCommands.Build())
                      .Append(McpCommand.Build()))
         {

@@ -6,13 +6,18 @@ import {
   acceptInviteMutation,
   createProjectMutation,
   createWorkspaceMutation,
+  getBetaStatusOptions,
+  getBetaStatusQueryKey,
+  getMeOptions,
   getWorkspaceOptions,
+  joinWaitlistSignedInMutation,
   listInvitesOptions,
   listProjectsOptions,
   listProjectsQueryKey,
   listWorkspacesOptions,
   listWorkspacesQueryKey,
 } from '../../api/gen/@tanstack/react-query.gen';
+import type { BetaStatus } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
 import { Button } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
@@ -44,15 +49,9 @@ function Onboarding() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: invites } = useQuery(listInvitesOptions());
-  const [name, setName] = useState('');
-  const slug = slugOf(name);
-  const create = useMutation({
-    ...createWorkspaceMutation(),
-    onSuccess: (w) => {
-      void qc.invalidateQueries({ queryKey: listWorkspacesQueryKey() });
-      void navigate({ to: '/w/$workspace', params: { workspace: w.slug } });
-    },
-  });
+  // Hosted Kupro's private beta (task 040): without an invite, the form gives way to the waitlist.
+  const { data: beta, isError: betaUnknown } = useQuery(getBetaStatusOptions());
+  const gated = beta?.canCreateWorkspace === false;
   const accept = useMutation({
     ...acceptInviteMutation(),
     onSuccess: (w) => {
@@ -64,7 +63,7 @@ function Onboarding() {
   return (
     <Centered>
       <Wordmark />
-      <h1 className="font-display text-2xl font-bold">{t('onboarding.title')}</h1>
+      <h1 className="font-display text-2xl font-bold">{t(gated ? 'beta.title' : 'onboarding.title')}</h1>
       {invites && invites.length > 0 && (
         <div className="flex w-full flex-col gap-2">
           {invites.map((invite) => (
@@ -77,17 +76,80 @@ function Onboarding() {
           ))}
         </div>
       )}
-      <SimpleForm
-        label={t('onboarding.workspaceName')}
-        hint={slug ? t('onboarding.slug', { slug }) : t('onboarding.workspaceHint')}
-        value={name}
-        onChange={setName}
-        submit={t('onboarding.create')}
-        busy={create.isPending}
-        error={create.isError ? t('onboarding.slugTaken') : undefined}
-        onSubmit={() => slug.length >= 2 && create.mutate({ body: { name: name.trim(), slug } })}
-      />
+      {/* Unknown status: the form, and the API's answer decides. */}
+      {(beta || betaUnknown) && (gated && beta ? <PrivateBeta status={beta} /> : <CreateWorkspaceForm />)}
     </Centered>
+  );
+}
+
+/** Name in, workspace out: the slug follows the name. */
+export function CreateWorkspaceForm() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const slug = slugOf(name);
+  const create = useMutation({
+    ...createWorkspaceMutation(),
+    onSuccess: (w) => {
+      void qc.invalidateQueries({ queryKey: listWorkspacesQueryKey() });
+      void qc.invalidateQueries({ queryKey: getBetaStatusQueryKey() });
+      void navigate({ to: '/w/$workspace', params: { workspace: w.slug } });
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: getBetaStatusQueryKey() }),
+  });
+  const code = (create.error as { code?: string } | null)?.code;
+
+  return (
+    <SimpleForm
+      label={t('onboarding.workspaceName')}
+      hint={slug ? t('onboarding.slug', { slug }) : t('onboarding.workspaceHint')}
+      value={name}
+      onChange={setName}
+      submit={t('onboarding.create')}
+      busy={create.isPending}
+      error={create.isError ? t(code === 'beta_invite_required' ? 'beta.inviteRequired' : 'onboarding.slugTaken') : undefined}
+      onSubmit={() => slug.length >= 2 && create.mutate({ body: { name: name.trim(), slug } })}
+    />
+  );
+}
+
+/** No invite yet: Kupro is in private beta. One click puts the account email on the waitlist. */
+function PrivateBeta({ status }: { status: BetaStatus }) {
+  const { t, i18n } = useTranslation();
+  const qc = useQueryClient();
+  const { data: me } = useQuery(getMeOptions());
+  const email = me?.email ?? '';
+  const join = useMutation({
+    ...joinWaitlistSignedInMutation(),
+    onSuccess: (next) => qc.setQueryData(getBetaStatusQueryKey(), next),
+  });
+
+  return (
+    <div className="flex w-full flex-col gap-3" data-testid="private-beta">
+      <p className="text-mute">{t('beta.lede')}</p>
+      {!status.onWaitlist ? (
+        <>
+          <Button
+            variant="primary"
+            className="self-start"
+            disabled={join.isPending || !me}
+            onClick={() =>
+              join.mutate({ body: { language: i18n.language === 'da' ? 'da' : 'en', consentText: t('beta.consent', { email }) } })
+            }
+          >
+            {t('beta.join')}
+          </Button>
+          <p className="text-sm text-mute">{t('beta.consent', { email })}</p>
+          {join.isError && <p className="text-sm text-bad">{t('beta.joinFailed')}</p>}
+        </>
+      ) : (
+        <p className="rounded-r2 border border-line bg-panel p-3" role="status">
+          {status.waitlistConfirmed ? t('beta.onList') : t('beta.checkInbox', { email })}
+        </p>
+      )}
+      <p className="text-sm text-mute">{t('beta.memberInvites')}</p>
+    </div>
   );
 }
 
@@ -138,7 +200,7 @@ export function NewProjectPage() {
   );
 }
 
-function Centered({ children }: { children: ReactNode }) {
+export function Centered({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 p-4 2xl:max-w-lg 3xl:max-w-xl 3xl:gap-8">
       {children}

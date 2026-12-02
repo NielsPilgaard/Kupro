@@ -119,7 +119,7 @@ outside Linear are fetched without credentials, so the API needs the same privat
 
 ### Site
 
-- `kupro.app/switch/linear` and `kupro.app/switch/trello` (EN/DA).
+- `kupro.dk/switch/linear` and `kupro.dk/switch/trello` (EN/DA).
 
 ## Acceptance criteria
 

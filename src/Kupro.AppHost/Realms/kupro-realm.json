@@ -34,6 +34,14 @@
     "from": "${REALM_SMTP_FROM}",
     "fromDisplayName": "Kupro"
   },
+  "roles": {
+    "realm": [
+      {
+        "name": "kupro-operator",
+        "description": "Kupro's own staff: the operator backoffice (task 040). Given by hand, never to customers."
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "web",
