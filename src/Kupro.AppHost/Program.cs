@@ -105,6 +105,14 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("REALM_SMTP_PASSWORD", smtp.Password)
         .WithEnvironment("REALM_SMTP_FROM", builder.AddParameter("keycloak-smtp-from"));
 
+    // The app's own emails (waitlist, invites, exports, warnings) through the same TEM relay and credentials.
+    api.WithEnvironment("Email__Host", Smtp.Host)
+        .WithEnvironment("Email__Port", Smtp.Port)
+        .WithEnvironment("Email__User", smtp.User)
+        .WithEnvironment("Email__Password", smtp.Password)
+        .WithEnvironment("Email__From", builder.AddParameter("email-from"))
+        .WithEnvironment("Email__ReplyTo", builder.AddParameter("email-reply-to"));
+
     // Attachments in OVHcloud Object Storage (ADR-004). Bucket and CORS rule are set up once by hand (deploy runbook).
     var storageUrl = builder.AddParameter("storage-url");
     var storageRegion = builder.AddParameter("storage-region");
@@ -187,6 +195,12 @@ else
         .WithEndpoint(targetPort: 1025, name: "smtp")
         .WithLifetime(ContainerLifetime.Persistent);
     grafana.WithAlertMailTo(mailpit);
+    // The app's emails land there too: waitlist confirmations and invites are links to click (task 040).
+    var mailpitSmtp = mailpit.GetEndpoint("smtp");
+    api.WithEnvironment("Email__Host", mailpitSmtp.Property(EndpointProperty.Host))
+        .WithEnvironment("Email__Port", mailpitSmtp.Property(EndpointProperty.Port))
+        .WithEnvironment("Email__StartTls", "false")
+        .WithEnvironment("Email__From", "Kupro <no-reply@kupro.local>");
     keycloak
         // Realm plus dev users (kupro-users-0.json); the image has the realm only.
         .WithRealmImport("./Realms")

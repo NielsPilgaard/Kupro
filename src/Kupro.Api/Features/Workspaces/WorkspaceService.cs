@@ -161,7 +161,7 @@ public sealed class MembersOptions
 }
 
 /// <summary>Workspaces, members, invites and seats (task 003). Owns the Workspace and Member entities.</summary>
-public sealed class WorkspaceService(
+public sealed partial class WorkspaceService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     IEmailSender email,
@@ -169,7 +169,8 @@ public sealed class WorkspaceService(
     IOptions<MembersOptions> options,
     WorkspaceConnections connections,
     WorkspaceCache cache,
-    IEntitlements entitlements)
+    IEntitlements entitlements,
+    ILogger<WorkspaceService> logger)
 {
     public const decimal DefaultHoursPerWeek = 37m;
 
@@ -538,11 +539,24 @@ public sealed class WorkspaceService(
             || (m.Kind == MemberKind.Human && m.Status != MemberStatus.Invited
                 && db.Users.Any(u => u.Id == m.UserId && u.Email == inviteEmail)), ct);
 
-    private Task SendInviteAsync(string inviteEmail, string workspaceName, CancellationToken ct) =>
-        email.SendAsync(new EmailMessage(
-            inviteEmail,
-            $"You're invited to {workspaceName} on Kupro",
-            $"Sign in to Kupro with {inviteEmail} to accept. Workspace: {workspace.Slug}."), ct);
+    /// <summary>The invite stands if the email fails: it shows when they sign in with that address.</summary>
+    private async Task SendInviteAsync(string inviteEmail, string workspaceName, CancellationToken ct)
+    {
+        try
+        {
+            await email.SendAsync(new EmailMessage(
+                inviteEmail,
+                $"You're invited to {workspaceName} on Kupro",
+                $"Sign in to Kupro with {inviteEmail} to accept. Workspace: {workspace.Slug}."), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogInviteEmailFailed(logger, workspace.RequireWorkspaceId(), ex);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Member invite email for workspace {WorkspaceId} failed")]
+    private static partial void LogInviteEmailFailed(ILogger logger, Guid workspaceId, Exception exception);
 
     /// <summary>
     /// Changes a person's role or billing access. Demoting someone to Guest counts as a new guest under the cap.

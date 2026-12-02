@@ -1,3 +1,8 @@
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.Extensions.Options;
+using MimeKit;
+
 namespace Kupro.Api.Features.Email;
 
 public sealed record EmailMessage(string To, string Subject, string Body);
@@ -8,7 +13,35 @@ public interface IEmailSender
     Task SendAsync(EmailMessage message, CancellationToken ct);
 }
 
-/// <summary>Logs instead of sending until the transactional email integration exists.</summary>
+/// <summary>
+/// Configuration section <c>Email</c>. With a <see cref="Host"/>, mail goes out over SMTP: Scaleway Transactional Email
+/// in production (ADR-006), Mailpit locally and in E2E. Without one, emails are only logged.
+/// </summary>
+public sealed class EmailOptions
+{
+    public const string Section = "Email";
+
+    public string? Host { get; set; }
+    public int Port { get; set; } = 587;
+
+    /// <summary>Upgrade the connection with STARTTLS, and refuse to send without it. Off only for Mailpit.</summary>
+    public bool StartTls { get; set; } = true;
+
+    /// <summary>Empty: no authentication (Mailpit).</summary>
+    public string? User { get; set; }
+
+    public string? Password { get; set; }
+
+    /// <summary>Sender, e.g. <c>Kupro &lt;no-reply@kupro.app&gt;</c>. Its domain must be verified with the vendor.</summary>
+    public string From { get; set; } = "Kupro <no-reply@kupro.local>";
+
+    /// <summary>Where replies go, e.g. <c>contact@kupro.app</c>; the invite emails tell people to reply. Optional.</summary>
+    public string? ReplyTo { get; set; }
+
+    public bool Enabled => !string.IsNullOrWhiteSpace(Host);
+}
+
+/// <summary>Logs instead of sending, when no SMTP host is configured (self-hosted without mail, tests).</summary>
 public sealed partial class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : IEmailSender
 {
     public Task SendAsync(EmailMessage message, CancellationToken ct)
@@ -19,4 +52,61 @@ public sealed partial class LoggingEmailSender(ILogger<LoggingEmailSender> logge
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Email to {To}: {Subject} | {Body}")]
     private static partial void LogEmail(ILogger logger, string to, string subject, string body);
+}
+
+/// <summary>
+/// Sends plain-text mail over SMTP, one connection per message: Kupro sends a handful at a time (invites, exports,
+/// warnings). Failures throw; callers decide whether the action still stands. Bodies hold single-use links, so they
+/// are never logged here.
+/// </summary>
+public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<SmtpEmailSender> logger) : IEmailSender
+{
+    public async Task SendAsync(EmailMessage message, CancellationToken ct)
+    {
+        var o = options.Value;
+        var mime = new MimeMessage();
+        mime.From.Add(MailboxAddress.Parse(o.From));
+        if (!string.IsNullOrWhiteSpace(o.ReplyTo))
+        {
+            mime.ReplyTo.Add(MailboxAddress.Parse(o.ReplyTo));
+        }
+
+        mime.To.Add(MailboxAddress.Parse(message.To));
+        mime.Subject = message.Subject;
+        mime.Body = new TextPart("plain") { Text = message.Body };
+
+        using var smtp = new SmtpClient();
+        await smtp.ConnectAsync(o.Host!, o.Port, o.StartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.None, ct);
+        if (!string.IsNullOrEmpty(o.User))
+        {
+            await smtp.AuthenticateAsync(o.User, o.Password ?? "", ct);
+        }
+
+        await smtp.SendAsync(mime, ct);
+        await smtp.DisconnectAsync(quit: true, ct);
+        LogSent(logger, message.Subject);
+    }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Email sent: {Subject}")]
+    private static partial void LogSent(ILogger logger, string subject);
+}
+
+public static class EmailSetup
+{
+    /// <summary>SMTP when <c>Email:Host</c> is set, otherwise the logging sender.</summary>
+    public static IHostApplicationBuilder AddKuproEmail(this IHostApplicationBuilder builder)
+    {
+        var section = builder.Configuration.GetSection(EmailOptions.Section);
+        builder.Services.Configure<EmailOptions>(section);
+        if ((section.Get<EmailOptions>() ?? new EmailOptions()).Enabled)
+        {
+            builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        }
+
+        return builder;
+    }
 }

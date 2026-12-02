@@ -49,9 +49,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 ## What an agent can pick up
 
 Checked 2026-12-01. The build order above is not the same as what is buildable. **Pick up next**: 036's Playwright
-mobile run, and outgoing email: the API only logs its emails (`LoggingEmailSender`), and the beta's confirmations and
-invites need them sent (Scaleway TEM, ADR-006; no task yet). 039 part D needs 013 live. Every other open row waits on
-a person.
+mobile run. 039 part D needs 013 live. Every other open row waits on a person.
 Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -70,7 +68,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built | A Scaleway key for the 3 s measurement; a Playwright mobile run |
 | 037 | Spec written: the first run asks the voice question; 036's preference is built | Prototypes and the owner's pick |
-| 040 | Built 2026-12-01: waitlist, invites, gate, agent cap, operator API/CLI/MCP/web, beta page and site copy | To close: the owner's review of the terms and privacy changes and the Danish CTA wording (manual steps), and the E2E email legs once outgoing email works |
+| 040 | Built 2026-12-01: waitlist, invites, gate, agent cap, operator API/CLI/MCP/web, beta page and site copy; outgoing email over SMTP and the full E2E flow 2026-12-02 | To close: the owner's approval of the terms and privacy changes and the Danish wording |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 
 ## Completed

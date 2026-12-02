@@ -37,7 +37,7 @@ builder.AddKuproBeta();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddWorkspaceCache();
-builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
+builder.AddKuproEmail();
 builder.Services.Configure<MembersOptions>(builder.Configuration.GetSection(MembersOptions.Section));
 builder.Services.AddScoped<WorkspaceService>();
 builder.Services.AddScoped<ProjectService>();

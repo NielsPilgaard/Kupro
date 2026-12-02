@@ -41,6 +41,11 @@ services:
         condition: "service_started"
     networks:
       - "backup"
+  # Mailpit catches the app's emails instead of Scaleway (the waitlist and invite links, task 040).
+  mailpit:
+    image: "axllent/mailpit:v1.31.5"
+    networks:
+      - "aspire"
   heartbeats:
     image: "nginx:1.31-alpine"
     command: ["sh", "-c", "printf 'server { listen 80; access_log /dev/stdout; location / { return 200; } }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]
@@ -61,6 +66,9 @@ services:
     environment:
       Storage__CreateBucket: "true"
       KeyStorage__CreateBucket: "true"
+      Email__Host: "mailpit"
+      Email__Port: "1025"
+      Email__StartTls: "false"
     # Presigned attachment URLs name host.docker.internal, so the script, the browser and the API reach the same Silo.
     extra_hosts:
       - "host.docker.internal:host-gateway"

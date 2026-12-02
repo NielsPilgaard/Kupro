@@ -62,9 +62,11 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `GRAFANA_SMTP_FROM` | | `alerts@<domain>` | `grafana` | Domain must be verified in Scaleway TEM (SPF/DKIM). |
 | `ALERT_EMAIL` | | `ops@<domain>` | `grafana` | Comma-separated for several recipients. Must not be empty, or Grafana's provisioning fails and it restarts in a loop. |
 | `API_PUBLIC_URL` | | `https://app.<domain>` | `api`, `keycloak` | No trailing slash. Audience of MCP tokens issued with a resource indicator, and the web client's redirect URI and origin in the realm (realm part: first start only, see [Realm drift](#open-gaps)). |
-| `SMTP_USER` | | Scaleway project id | `keycloak`, `grafana` | Scaleway TEM SMTP relay, `smtp.tem.scaleway.com:587`. Keycloak: first start only, see [Realm drift](#open-gaps). |
-| `SMTP_PASSWORD` | yes | Scaleway API secret key | `keycloak`, `grafana` | Key needs TEM permissions only. Keycloak: first start only; rotate it in the admin console too, see [Realm drift](#open-gaps). |
+| `SMTP_USER` | | Scaleway project id | `keycloak`, `grafana`, `api` | Scaleway TEM SMTP relay, `smtp.tem.scaleway.com:587`. Keycloak: first start only, see [Realm drift](#open-gaps). |
+| `SMTP_PASSWORD` | yes | Scaleway API secret key | `keycloak`, `grafana`, `api` | Key needs TEM permissions only. Keycloak: first start only; rotate it in the admin console too, see [Realm drift](#open-gaps). |
 | `KEYCLOAK_SMTP_FROM` | | `no-reply@<domain>` | `keycloak` | Sender of password reset and verification mails. Must not be empty, or the realm import fails. First start only, see [Realm drift](#open-gaps). |
+| `EMAIL_FROM` | | `Kupro <no-reply@<domain>>` | `api` | Sender of the app's own emails: waitlist confirmations, beta and member invites, exports, warnings. Through the same TEM relay; its domain must be the verified one. |
+| `EMAIL_REPLY_TO` | | `contact@<domain>` | `api` | Where replies to those emails go; invites tell people to reply. A mailbox someone reads. Empty: no Reply-To. |
 | `STORAGE_URL` | | `https://s3.gra.io.cloud.ovh.net` | `api` | OVHcloud Object Storage S3 endpoint for the bucket's region. Browsers upload to it directly. |
 | `STORAGE_REGION` | | `gra` | `api` | Must match the endpoint. |
 | `STORAGE_BUCKET` | | `kupro-attachments` | `api` | Created by hand, see [Object Storage](#first-deploy-once-per-environment). |
@@ -80,8 +82,8 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
 
 The go-live kit's `dokploy` writes the hosted values of `MEMBERS_GUESTS_PER_SEAT`, `MEMBERS_AGENTS_PER_SEAT`,
-`BETA_INVITE_ONLY` and `SITE_PUBLIC_URL` (from `DOMAIN`) to `production.env` when it doesn't name them; set one there,
-empty included, to override.
+`BETA_INVITE_ONLY`, `SITE_PUBLIC_URL`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (from `DOMAIN`) to `production.env` when it
+doesn't name them; set one there, empty included, to override.
 | `TRELLO_API_KEY` | | Trello Power-Up API key | `api` | Kupro's own key, paired with each user's Trello token for server-side imports ([ADR-019](../adr/ADR-019-import.md)). Empty: Trello imports only through a snapshot upload. |
 
 Optional, with defaults in the compose file: `BACKUP_AGENT_MEMORY` (`1536m`), `DRILL_TMPFS_SIZE` (`1g`; must hold the

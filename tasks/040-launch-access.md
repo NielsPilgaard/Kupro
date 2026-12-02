@@ -61,9 +61,13 @@ purpose: 'Implementation spec for task 040.'
 - [x] Runbook: `MEMBERS_AGENTS_PER_SEAT`, `BETA_INVITE_ONLY`, `SITE_PUBLIC_URL` and the operator role step. The
       go-live kit sets the hosted values (`dokploy`) and gives `OPERATOR_EMAILS` the role (`keycloak`), so neither is
       a separate manual step.
-- [ ] To close: the owner's review of the terms and privacy changes and the Danish CTA wording (manual steps); the
-      E2E for the email legs (confirm, invite link) waits on outgoing email: the API only logs emails until the
-      transactional email integration (Scaleway TEM, ADR-006) is wired, which the beta also needs before launch.
+- [x] Outgoing email: `SmtpEmailSender` (MailKit) when `Email:Host` is set: Scaleway TEM in production with the
+      SMTP credentials Keycloak and Grafana use, `EMAIL_FROM` and `EMAIL_REPLY_TO`; Mailpit under `aspire run`, in E2E
+      and in the backup rehearsal. Without a host, emails are only logged. A failed member invite email no longer fails
+      the request. `EmailTests` send through a Mailpit container.
+- [x] E2E (`beta.spec.ts`): join the waitlist, confirm with the emailed link, the operator invites from the waitlist,
+      the invitee opens the emailed link and creates a workspace. Every flow in `flows.ts` is covered.
+- [ ] To close: the owner's approval of the terms and privacy changes and the Danish wording (approval page).
 
 ## Scope
 
@@ -173,7 +177,7 @@ purpose: 'Implementation spec for task 040.'
 - [x] No operator response contains workspace content (test asserts the DTO shape).
 - [x] Every operator write leaves an `OperatorAction` row.
 - [x] CLI commands and MCP read tools in the parity test; invite opt-outs recorded.
-- [ ] Prototype picks recorded; `/operator` and the beta page built to them; E2E: join the waitlist, confirm, the
+- [x] Prototype picks recorded; `/operator` and the beta page built to them; E2E: join the waitlist, confirm, the
       operator invites, the invitee creates a workspace.
 - [ ] The owner has reviewed the terms and privacy changes.
 - [x] Deploy runbook: the operator role step and any new parameter (`Members:AgentsPerSeat`, `Beta:*`, the site
