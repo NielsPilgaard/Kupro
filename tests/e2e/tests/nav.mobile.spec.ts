@@ -64,25 +64,38 @@ test('phone navigation: tab bar, Projects and More sheets, over an issue, beside
   await fits();
   await expect(panel).toBeHidden();
 
-  // More holds the rest of the sidebar. Escape closes it and returns focus.
+  // More is "Go to": the places visited last, the rest of the sidebar, and search at the bottom. Escape closes it and
+  // returns focus.
   await more.tap();
   const moreSheet = page.getByRole('dialog', { name: 'More' });
-  for (const name of ['Search', 'Members', 'AI', 'Settings', 'Sign out']) {
-    await expect(moreSheet.getByRole(name === 'Search' || name === 'Sign out' ? 'button' : 'link', { name, exact: true })).toBeVisible();
-  }
+  for (const name of ['Members', 'AI', 'Settings']) await expect(moreSheet.getByRole('link', { name, exact: true })).toBeVisible();
+  await expect(moreSheet.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  const find = moreSheet.getByRole('searchbox', { name: 'Search issues, projects and pages' });
+  await expect(find).toBeVisible();
+  // Not focused on open: the phone keyboard would cover half the sheet.
+  await expect(find).not.toBeFocused();
   await page.keyboard.press('Escape');
   await expect(moreSheet).toBeHidden();
   await expect(more).toBeFocused();
+
+  // Recent: the project visited a moment ago is one tap away.
   await more.tap();
+  await moreSheet.getByRole('link', { name: new RegExp(project) }).tap();
+  await expect(page).toHaveURL(new RegExp(`/p/${project}`));
+  await expect(moreSheet).toBeHidden();
+
+  // Search finds pages and issues in place.
+  await more.tap();
+  await find.fill('memb');
   await moreSheet.getByRole('link', { name: 'Members', exact: true }).tap();
   await expect(page).toHaveURL(new RegExp(`/w/${workspace}/members`));
   await fits();
   await expect(more).toHaveAttribute('aria-current', 'page');
-
-  // Search from More opens the palette, which reaches issues.
   await more.tap();
-  await moreSheet.getByRole('button', { name: 'Search', exact: true }).tap();
-  await expect(page.getByPlaceholder('Type a command or search issues…')).toBeVisible();
+  await find.fill(key);
+  await moreSheet.getByRole('button', { name: new RegExp(key) }).tap();
+  await expect(moreSheet).toBeHidden();
+  await expect(panel.getByLabel('Title')).toHaveValue(/^E2E phone nav/);
   await page.keyboard.press('Escape');
 
   // With the thumb button, it sits above the bar, not on it.

@@ -207,7 +207,7 @@ Different from the spec, on purpose:
 - **OQ-3**: The app has no phone navigation: the sidebar is hidden below `sm` and nothing replaces it, so on a phone
   voice ("open", "show"), links and the issue panel are the only ways around. Found by the 360 px run. A phone shell
   is a major UI change, so it starts as prototypes and the owner's pick (AGENTS.md rule 11), as its own task:
-  [task 042](completed/042-phone-navigation.md), done: a bottom tab bar (prototype 02).
+  [task 042](completed/042-phone-navigation.md), done: a bottom tab bar with a "Go to" sheet as More (prototype 04).
 
 ## Out of scope
 

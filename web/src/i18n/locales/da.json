@@ -45,7 +45,10 @@
     "teamTime": "Teamets tid",
     "workspaceSettings": "Indstillinger for arbejdsområdet",
     "operator": "Operatør",
-    "more": "Mere"
+    "more": "Mere",
+    "recent": "Seneste",
+    "searchPlaceholder": "Søg i opgaver, projekter og sider",
+    "noMatches": "Intet passer."
   },
   "views": {
     "label": "Visning",

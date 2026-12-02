@@ -45,7 +45,10 @@
     "teamTime": "Team time",
     "workspaceSettings": "Workspace settings",
     "operator": "Operator",
-    "more": "More"
+    "more": "More",
+    "recent": "Recent",
+    "searchPlaceholder": "Search issues, projects and pages",
+    "noMatches": "Nothing matches."
   },
   "views": {
     "label": "View",

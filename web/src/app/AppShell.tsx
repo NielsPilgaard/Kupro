@@ -63,7 +63,8 @@ export function AppShell() {
         <CommandPalette workspace={workspace} />
         <CreateIssueDialog workspace={workspace} />
         <LogTimeDialog workspace={workspace} />
-        <TabBar workspace={workspace} />
+        {/* Keyed by workspace: Recent starts afresh in another one. */}
+        <TabBar key={workspace} workspace={workspace} />
       </div>
       <FirstRun workspace={workspace} />
     </VoiceProvider>
