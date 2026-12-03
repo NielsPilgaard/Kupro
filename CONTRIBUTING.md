@@ -76,8 +76,12 @@ review questions about it. You are responsible for the code as if you had typed 
 
 ## Contributor License Agreement
 
-Before your first PR can be merged, you sign the [CLA](CLA.md). The CLA bot comments on your PR with a sentence to post
-as a comment, and that's it: one signature covers all your future contributions.
+Before your first PR can be merged, you sign the [CLA](CLA.md). Until you have, the "CLA signed" check fails and shows a
+sentence to post as a comment on your PR. Post it, and that's it: one signature covers all your future contributions.
+
+The check needs every commit email to be linked to a GitHub account, and both the PR's author and every commit author
+to have signed. If it names an unlinked email, add the email under GitHub → Settings → Emails, or change the commit's
+author to one of your linked emails and push again.
 
 The CLA lets Pilgaard Development publish your contribution under Kupro's [license](LICENSE) (the Functional Source
 License, which becomes Apache-2.0 after two years) and under commercial terms. You keep the copyright in your work.
