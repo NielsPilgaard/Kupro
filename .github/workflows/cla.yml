@@ -54,7 +54,7 @@ jobs:
             ($allowlist | split(" ")) as $allowed
             | [.[], $pr.user]
             | map(. as $author
-              | if .id == null then "\(.name) (commit email not linked to a GitHub account)"
+              | if .id == null then "\(.name) (commit email not linked to a GitHub account: link it, or change the commit author)"
                 elif any($allowed[]; . == $author.login) or any($signed[]; . == $author.id) then empty
                 else "@\(.login)" end)
             | unique | join(", ")' <<<"$commits")
@@ -82,10 +82,10 @@ jobs:
       (github.event.comment.body == 'recheck' ||
        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA')
     runs-on: ubuntu-latest
-    concurrency: cla-signatures
     permissions:
       actions: write
       contents: write
+      pull-requests: read
     steps:
       - name: Record the signature and rerun the check
         env:
@@ -101,26 +101,59 @@ jobs:
           set -euo pipefail
           # The job's condition ignores case, so compare the same way: "Recheck" must never count as a signature.
           if [ "${BODY,,}" = "${SENTENCE,,}" ]; then
-            file=$(gh api "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES?ref=$SIGNATURES_BRANCH")
-            json=$(jq -r .content <<<"$file" | base64 -d)
-            if jq -e --argjson id "$USER_ID" 'any(.signedContributors[]; .id == $id)' <<<"$json" >/dev/null; then
-              echo "@$USER_LOGIN has already signed."
-            else
+            # Signatures can arrive together. The write fails if the file changed since it was read, so read again and
+            # retry. Not a concurrency group: GitHub keeps one pending job per group and drops the others.
+            recorded=
+            for attempt in 1 2 3 4 5 6 7 8; do
+              file=$(gh api "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES?ref=$SIGNATURES_BRANCH")
+              json=$(jq -r .content <<<"$file" | base64 -d)
+              if jq -e --argjson id "$USER_ID" 'any(.signedContributors[]; .id == $id)' <<<"$json" >/dev/null; then
+                echo "@$USER_LOGIN's signature is on file."
+                recorded=yes
+                break
+              fi
               new=$(jq --arg name "$USER_LOGIN" --argjson id "$USER_ID" --argjson cid "$COMMENT_ID" --arg at "$COMMENT_AT" \
                 --argjson repo "$REPO_ID" --argjson pr "$PR" \
                 '.signedContributors += [{name: $name, id: $id, comment_id: $cid, created_at: $at, repoId: $repo, pullRequestNo: $pr}]' \
                 <<<"$json")
-              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES" \
+              if gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES" \
                 -f message="@$USER_LOGIN has signed the CLA in #$PR" -f branch="$SIGNATURES_BRANCH" \
-                -f sha="$(jq -r .sha <<<"$file")" -f content="$(base64 -w0 <<<"$new")" > /dev/null
-              echo "Recorded @$USER_LOGIN's signature."
+                -f sha="$(jq -r .sha <<<"$file")" -f content="$(base64 -w0 <<<"$new")" > /dev/null; then
+                echo "Recorded @$USER_LOGIN's signature."
+                recorded=yes
+                break
+              fi
+              sleep $((attempt + RANDOM % 3))
+            done
+            if [ -z "$recorded" ]; then
+              echo "::error title=Signature not recorded::Could not store @$USER_LOGIN's signature. Post the sentence again."
+              exit 1
             fi
           fi
 
+          # A check that is still running may have read the signatures before this one: wait for it. Rerun every failed
+          # run on the commit: PRs can share a head commit, and a run doesn't name its PR when that comes from a fork.
           head_sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cla.yml/runs?event=pull_request&head_sha=$head_sha&per_page=1" \
-            --jq '.workflow_runs[0] | select(.conclusion == "failure") | .id')
-          if [ -n "$run" ]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/rerun-failed-jobs" > /dev/null
-            echo "Reran the CLA check (run $run)."
+          for _ in {1..24}; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cla.yml/runs?event=pull_request&head_sha=$head_sha&per_page=100" \
+              --jq '[.workflow_runs[] | {id, status, conclusion}]')
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            if [ "$pending" = 0 ]; then
+              break
+            fi
+            sleep 5
+          done
+          if [ "$pending" != 0 ]; then
+            echo "::warning title=CLA check still running::If it fails, comment: recheck"
           fi
+
+          failed=
+          for run in $(jq -r '.[] | select(.conclusion == "failure") | .id' <<<"$runs"); do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/rerun-failed-jobs" > /dev/null; then
+              echo "Reran the CLA check (run $run)."
+            else
+              echo "::error title=CLA check not rerun::Could not rerun run $run. Comment: recheck"
+              failed=yes
+            fi
+          done
+          [ -z "$failed" ]
