@@ -36,6 +36,10 @@ Recorded fixtures need the sandbox (a manual step). Until then the fake stands i
 against a recording when one exists. Server-side connectors only reach public addresses (`PublicAddresses`, checked
 per connection after DNS; `Imports:AllowPrivateAddresses` for self-hosting). The CLI's `--local` mode is exempt.
 
+**Sandbox**: a free Services organisation with one project per process (Basic, Agile, Scrum, CMMI) and a PAT with Work
+Items read and write (for seeding). An Azure DevOps Server 2020 or 2022 instance, if one is reachable, gives the 6.0
+fixture.
+
 ## Scope
 
 ### Access
