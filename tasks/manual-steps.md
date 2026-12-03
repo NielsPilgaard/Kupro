@@ -24,14 +24,14 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 
 | # | Step | Why it's manual |
 |---|---|---|
-| 1 | On an OVHcloud account in an EU subsidiary (France: OVH SAS, as the DPA names), have the VPS (OVHcloud support is asked to move it there) and buy an OVHcloud MX Plan for the external domain kupro.dk (Web Cloud → Emails → Order) | Purchases; support |
+| 1 | On an OVHcloud account in an EU subsidiary (France: OVH SAS, as the DPA names), have the VPS (OVHcloud support is asked to move it there) and create contact@kupro.dk on the Zimbra Starter account (Web Cloud → Emails) | Purchases; support |
 | 2 | `init`, then fill in the TODOs in `notes/go-live.env` (it prints where the OVHcloud token and Scaleway key come from) | Credentials only the owner can create |
 | 3 | `vps`, then within minutes open the tunnel it prints and create the Dokploy admin and an API key | The first visitor gets the admin account |
 | 4 | Copy `notes/production.env` (written by `vps`) to the password manager | The backup encryption password can't be recovered |
-| 5 | `storage`, `email`, `mailbox` (stores the printed password), `dns`; add the printed records at one.com and rerun `dns` until all resolve | one.com has no API |
+| 5 | `storage`, `email`, `dns`; add the printed records at one.com and rerun `dns` until all resolve | one.com has no API |
 | 6 | `dokploy` twice (panel domain first), then `github` | Scripted; the second run needs the HTTPS panel |
 | 7 | Make the GHCR packages public: github.com → Packages → each `kupro-*` → Settings → Change visibility | No API for package visibility |
-| 8 | First deploy: merge to main, or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
+| 8 | First deploy: `gh variable set DEPLOY_ENABLED --body true`, then merge to main; or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
 | 9 | Sign up at https://app.kupro.dk, then `keycloak`; set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
 | 10 | An elmah.io log, key and four heartbeats (runbook, Backups step 3): fill in the `ELMAHIO_*` values in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
 | 11 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
@@ -45,7 +45,6 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | Rehearse a restore on the VPS through the backup console: restore, go live, check the app, switch back ([restore runbook](../docs/runbooks/restore.md)). Log the time as the first manual drill; repeat every quarter | Production sign-in |
 | **E2**: legal pages (`site/src/legal/en/`): drop or defer the payment and card-acquirer lines for the free launch, set the go-live date, check the AI-provider wording (task 035) and the time-entry retention lines, sign off and remove the draft notes; then the Danish text in `site/src/legal/da/` | Sign-off |
 | Data processing agreements with the sub-processors in the [vendor register](../docs/adr/ADR-006-eu-vendor-policy.md#vendor-register), and the published sub-processor list | Contracts |
-| A Scaleway billing alert on the project with the Generative APIs key | Console |
 
 ## By task
 

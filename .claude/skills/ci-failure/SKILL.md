@@ -14,7 +14,7 @@ Use `gh` for everything on GitHub. Don't guess from the workflow file; read the 
 |---|---|---|
 | `ci.yml` | PR + push to main | `.NET build, test, drift`, `Web lint, typecheck, test, build`, `Site typecheck and build`, `Grafana dashboards drift`, `CLI AOT (<rid>)`, `E2E` (PRs only), `Publish * image` (main only) |
 | `e2e.yml` | called by CI (PR, builds images) and Staging (pulls `sha-<commit>` images) | Playwright in `tests/e2e` against `deploy/docker-compose.yaml` + `tests/e2e/compose.yaml` |
-| `staging.yml` | CI succeeded on main | `E2E`, then `Deploy` (skipped until `vars.APP_URL` is set) |
+| `staging.yml` | CI succeeded on main | `E2E`, then `Deploy` (skipped until `vars.DEPLOY_ENABLED` is `true`) |
 | `cd.yml` | called by Staging, or `workflow_dispatch` for rollbacks | image check, `scripts/deploy.mjs` (Dokploy), wait for `/api/v1/status` to report the new version |
 | `cla.yml`, `dependency-review.yml` | PR | unsigned CLA, vulnerable or disallowed dependency |
 

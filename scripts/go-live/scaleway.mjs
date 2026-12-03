@@ -36,7 +36,7 @@ export async function email(kit, prod) {
     await appKey(call, prod, { orgId, projectId, name: "kupro-genai", key: "SCALEWAY_AI_KEY", set: pick(sets, ["GenerativeApisModelAccess", "GenerativeApisFullAccess"]) });
     // SMTP signs in with the project id, so it changes only once the key's policy covers this project.
     prod.set("SMTP_USER", projectId);
-    warn("Set a billing alert on this project (manual step E4).");
+    warn("Set a billing alert on this project if it has none.");
 }
 
 // The DNS records TEM wants, as [name relative to the domain, type, value].
