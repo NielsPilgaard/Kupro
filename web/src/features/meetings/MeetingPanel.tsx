@@ -82,7 +82,7 @@ export function MeetingPanel({
   return (
     <aside
       aria-label={t("meeting.panel")}
-      className="flex w-[min(480px,100%)] shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:z-30 max-md:w-full"
+      className="flex w-[min(480px,100%)] shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full"
     >
       <header className="flex h-[var(--topbar)] shrink-0 items-center gap-2 border-b border-line px-4">
         <span className="font-semibold">

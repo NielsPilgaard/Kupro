@@ -118,7 +118,9 @@ transitions drop to 0 ms.
 
 - **Sidebar** (tinted `--side` in both modes): workspace + mark at top; Inbox, My issues, Delivery plan, Sprints;
   Projects list with a 10 px project colour square; "N agents working" status at the bottom. Collapses to a 52 px icon
-  rail (`[`), and to an off-canvas drawer under 640 px.
+  rail (`[`). Under 640 px it is hidden and a bottom tab bar takes its place: My issues, Projects, Plan, Sprints,
+  More; Projects and More open sheets above it, More with recent places first and search at the bottom
+  ([task 042](../tasks/completed/042-phone-navigation.md)).
 - **Topbar**: breadcrumb (`Project / Issues`), segmented view tabs (List · Board · Plan), search field showing the
   `Ctrl K` hint, one primary button ("New issue", `C`). One primary button per view, max.
 - **Content** owns scrolling; the shell never scrolls. Sticky group headers in lists, sticky month header in the plan.

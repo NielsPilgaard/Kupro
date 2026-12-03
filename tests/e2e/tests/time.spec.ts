@@ -2,6 +2,13 @@ import { expect, test } from './fixtures';
 import { signInToProject } from './helpers';
 
 // Task 034. The setting, the Log time dialog, the week grid, closing with time, and the Owner's export.
+// The worker's workspace is shared with its other tests, which don't expect the Mark Done time step: turn it off again.
+let turnOff: (() => Promise<unknown>) | undefined;
+test.afterEach(async () => {
+  await turnOff?.();
+  turnOff = undefined;
+});
+
 test('turn on time registration, log time, close an issue with time, export', { tag: ['@flow:log-time', '@flow:timesheet', '@flow:close-with-time', '@flow:team-time-export', '@smoke'] }, async ({ page }) => {
   let bearer = '';
   page.on('request', (request) => {
@@ -16,6 +23,10 @@ test('turn on time registration, log time, close an issue with time, export', { 
     return response.json();
   };
 
+  turnOff = async () => {
+    const response = await page.request.patch(`/api/v1/workspaces/${workspace}`, { headers: { authorization: bearer }, data: { timeRegistration: false } });
+    expect(response.ok(), await response.text()).toBe(true);
+  };
   // Settings: an Owner turns it on.
   await page.goto(`/w/${workspace}/settings`);
   const toggle = page.getByRole('switch', { name: 'Time registration' });

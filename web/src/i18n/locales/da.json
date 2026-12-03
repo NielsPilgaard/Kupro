@@ -37,13 +37,18 @@
     "settings": "Indstillinger",
     "sprints": "Sprints",
     "plan": "Leveranceplan",
+    "planShort": "Plan",
     "members": "Medlemmer",
     "imports": "Import",
     "ai": "AI",
     "myTime": "Min tid",
     "teamTime": "Teamets tid",
     "workspaceSettings": "Indstillinger for arbejdsområdet",
-    "operator": "Operatør"
+    "operator": "Operatør",
+    "more": "Mere",
+    "recent": "Seneste",
+    "searchPlaceholder": "Søg i opgaver, projekter og sider",
+    "noMatches": "Intet passer."
   },
   "views": {
     "label": "Visning",

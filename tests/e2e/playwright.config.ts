@@ -21,6 +21,24 @@ export default defineConfig({
   },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/, use: { locale: 'en-US' } },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], locale: 'en-US' }, dependencies: ['setup'] },
+    {
+      name: 'chromium',
+      testIgnore: /\.mobile\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], locale: 'en-US' },
+      dependencies: ['setup'],
+    },
+    // A 360 px wide touch phone (task 036): `*.mobile.spec.ts` only. Chromium's fake microphone stands in for speech;
+    // the stack has no speech model, so what was said is typed into the card's fallback field.
+    {
+      name: 'mobile',
+      testMatch: /\.mobile\.spec\.ts/,
+      use: {
+        ...devices['Galaxy S8'],
+        locale: 'en-US',
+        permissions: ['microphone'],
+        launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
+      },
+      dependencies: ['setup'],
+    },
   ],
 });

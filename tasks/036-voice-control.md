@@ -28,7 +28,7 @@ purpose: 'Implementation spec for task 036.'
   - With one: unlimited.
 - **Order**: product scope change, prototypes and the owner's pick are done (01 and 03, see
   [Prototypes](#prototypes-before-any-web-code)). The API, the preference, the CLI and the web are built (see
-  [Progress](#progress)); left are the measurements and a Playwright mobile run.
+  [Progress](#progress)), and the Playwright run on a 360 px phone passes; left is the 3 s measurement.
 
 ## Progress
 
@@ -64,7 +64,23 @@ purpose: 'Implementation spec for task 036.'
 - [x] The .NET integration tests run and pass (2026-11-27, with the full suite in Release). The first run found two
       budget bugs from the per-feature ledger rows, fixed on merge: the budget check now sums Kupro's rows, and the
       80/100 % warnings claim only the meetings row (regression test in `VoiceTests`).
-- [ ] Measure the 3 s p50 from release to card on Scaleway defaults (OQ-1), and a Playwright mobile run at 360 px.
+- [ ] Measure the 3 s p50 from release to card on Scaleway defaults (OQ-1). Needs a Scaleway key.
+- [x] Playwright on a 360 px phone and with the keyboard (2026-12-02): the `mobile` project (Galaxy S8, touch,
+      `*.mobile.spec.ts`) runs `voice.mobile.spec.ts` (`@flow:voice-phone`): thumb button chosen in settings, tap to
+      latch, the bottom sheet, typing instead, apply, undo, dismiss, "open KUP-12", and dictation with "Tidy up?" (the
+      speech model's answer stood in by a route; the stack has none). `voice.spec.ts` (`@flow:voice`) does the same
+      with the keyboard only: hold Ctrl+Space, Enter on the Talk button, Enter applies, Escape closes, checking the live
+      region and `aria-pressed`. Chromium's fake microphone records the utterance. The run found and fixed:
+  - the top bar was 430 px wide at 360 px, so the phone widened its layout viewport and the thumb button sat off
+    screen: Start meeting and New issue are icon-only below `sm`, and the top bar is tighter;
+  - the dictation sheet covered the thumb button, so a latched microphone couldn't be stopped until the 25 s limit:
+    the button sits above the sheet while listening;
+  - the list's Enter shortcut swallowed Enter on the Talk button and on Apply (and on every focused button on a list
+    page): `useShortcuts` now leaves Enter on a focused button or link to that control, issue rows excepted;
+  - holding Ctrl+Space while the page was still loading could lose the key-up (data arriving re-registered the
+    listeners and forgot the key was held), leaving the microphone open: the held state now outlives that;
+  - with the microphone off (no speech model, budget spent, refused key), focus stayed on the Talk button and the
+    live region said "That didn't work. Try again.": the "Or type it" field takes focus, and the reason is announced.
 - [x] What was said on the activity entry: the web sends the operation's words in `X-Kupro-Said` (percent-encoded)
       next to `X-Kupro-Client: voice`; the API keeps it on the entry (`activity.said`, 1000 characters) only for the
       voice surface, and the feed returns it as `said`, quoted under the change. A voice comment needs no quote: its
@@ -177,8 +193,8 @@ Different from the spec, on purpose:
 - [x] Danish and English both work for all three kinds.
 - [x] Without a workspace key, usage draws on the AI budget and stops at it. With one, there is no limit (shared
       tests with task 035).
-- [ ] Works with keyboard only and with a screen reader, and on a 360 px phone (Playwright mobile project). (Built
-      for it; no Playwright run yet.)
+- [x] Works with keyboard only and with a screen reader, and on a 360 px phone (Playwright mobile project).
+      (`voice.spec.ts`, `voice.mobile.spec.ts`; the screen reader checked as the live region and button states.)
 - [x] The parity test passes, with the opt-outs above.
 - [x] Audio is never stored. A test asserts nothing about an utterance outlives the request.
 
@@ -188,6 +204,10 @@ Different from the spec, on purpose:
   extractor may hold the 3 s target. Run the ADR-015 IMP-006 style spike on command samples; a different default
   model is a change to the provider registry entry, not code.
 - **OQ-2**: The PWA or home-screen install for field use (offline is out of scope; the vendors are online).
+- **OQ-3**: The app has no phone navigation: the sidebar is hidden below `sm` and nothing replaces it, so on a phone
+  voice ("open", "show"), links and the issue panel are the only ways around. Found by the 360 px run. A phone shell
+  is a major UI change, so it starts as prototypes and the owner's pick (AGENTS.md rule 11), as its own task:
+  [task 042](completed/042-phone-navigation.md), done: a bottom tab bar with a "Go to" sheet as More (prototype 04).
 
 ## Out of scope
 

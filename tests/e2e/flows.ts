@@ -52,6 +52,10 @@ export const flows: Flow[] = [
 
   { id: 'meeting', area: 'Meeting', name: 'Meeting agent' },
 
+  { id: 'voice', area: 'Voice', name: 'Voice control with the keyboard (Ctrl+Space, type instead, apply, open)' },
+  { id: 'voice-phone', area: 'Voice', name: 'Voice control on a 360 px phone (thumb button, sheet, undo, dictation)' },
+  { id: 'phone-nav', area: 'Shell', name: 'Phone navigation: tab bar, Projects and More sheets, over an issue' },
+
   { id: 'operator-waitlist', area: 'Beta', name: 'Operator: waitlist with filters' },
   { id: 'operator-invites', area: 'Beta', name: 'Operator: invite an email, void, log' },
   { id: 'beta-invite', area: 'Beta', name: 'Confirm the waitlist, accept a beta invite, create a workspace' },

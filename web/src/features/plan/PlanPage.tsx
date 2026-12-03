@@ -619,7 +619,7 @@ function Toolbar({ workspace, plan, epics, focus, onFocus, allFolded, onFoldAll,
         <input type="month" className={field} value={plan.to.slice(0, 7)} onChange={(e) => e.target.value && onHorizon(plan.from.slice(0, 7), e.target.value)} />
       </label>
       <form
-        className="ml-auto flex items-center gap-1.5"
+        className="ml-auto flex flex-wrap items-center gap-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim() && date) addMilestone.mutate({ path: { workspace }, body: { name: name.trim(), date } });

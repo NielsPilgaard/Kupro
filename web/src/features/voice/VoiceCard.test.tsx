@@ -96,6 +96,8 @@ describe('VoiceCard', () => {
     const { onType } = show({ kind: 'blocked', code: 'ai_budget_spent' }, 'sheet');
 
     expect(screen.getByRole('alert')).toHaveTextContent('This month’s AI hours are used up');
+    // The microphone is off, so the field for typing has focus: no tabbing through the page to reach it.
+    expect(screen.getByRole('textbox', { name: 'Or type it' })).toHaveFocus();
     fireEvent.change(screen.getByRole('textbox', { name: 'Or type it' }), { target: { value: 'open KUP-12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onType).toHaveBeenCalledWith('open KUP-12');
