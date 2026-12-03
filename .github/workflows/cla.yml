@@ -17,6 +17,7 @@ env:
   ALLOWLIST: NielsPilgaard dependabot[bot] github-actions[bot]
   SIGNATURES: signatures/v1/cla.json
   SIGNATURES_BRANCH: cla-signatures
+  SENTENCE: I have read the CLA Document and I hereby sign the CLA
 
 jobs:
   check:
@@ -27,40 +28,51 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - name: Check that every commit author has signed
+      - name: Check that the PR author and every commit author have signed
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
           signed=$(gh api "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES?ref=$SIGNATURES_BRANCH" --jq .content \
-            | base64 -d | jq -r '.signedContributors[].id')
-          missing=()
-          while IFS=$'\t' read -r login id name; do
-            if [ -z "$login" ]; then
-              missing+=("$name (commit email not linked to a GitHub account)")
-            elif [[ " $ALLOWLIST " == *" $login "* ]] || grep -qx "$id" <<<"$signed"; then
-              continue
-            else
-              missing+=("@$login")
-            fi
-          done < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" --paginate \
-            --jq '.[] | [(.author.login // ""), ((.author.id // "") | tostring), .commit.author.name] | @tsv' | sort -u)
+            | base64 -d | jq '[.signedContributors[].id]')
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '{commits, user: {id: .user.id, login: .user.login}}')
+          commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" --paginate \
+            --jq '.[] | {id: .author.id, login: .author.login, name: .commit.author.name}' | jq -s .)
 
-          if [ ${#missing[@]} -eq 0 ]; then
-            echo "Every commit author has signed the CLA." >> "$GITHUB_STEP_SUMMARY"
+          # GitHub lists at most 250 commits of a PR. Never pass on a list that isn't complete.
+          total=$(jq .commits <<<"$pr")
+          read_count=$(jq length <<<"$commits")
+          if [ "$read_count" = 0 ] || [ "$read_count" != "$total" ]; then
+            echo "::error title=CLA check incomplete::Read $read_count of $total commits. GitHub lists at most 250 per PR: squash or split a longer one."
+            exit 1
+          fi
+
+          # Commit names and emails are whatever the committer typed, so the PR's author, who is signed in, is checked too.
+          # An author without an account id never matches: a display name must not pass as a login.
+          missing=$(jq -r --argjson signed "$signed" --argjson pr "$pr" --arg allowlist "$ALLOWLIST" '
+            ($allowlist | split(" ")) as $allowed
+            | [.[], $pr.user]
+            | map(. as $author
+              | if .id == null then "\(.name) (commit email not linked to a GitHub account)"
+                elif any($allowed[]; . == $author.login) or any($signed[]; . == $author.id) then empty
+                else "@\(.login)" end)
+            | unique | join(", ")' <<<"$commits")
+
+          if [ -z "$missing" ]; then
+            echo "The PR author and every commit author have signed the CLA." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           {
             echo "### CLA not signed"
             echo
-            echo "Not signed yet: $(IFS=,; echo "${missing[*]}" | sed 's/,/, /g')."
+            echo "Not signed yet: $missing."
             echo
             echo "Read the [CLA](https://github.com/$GITHUB_REPOSITORY/blob/main/CLA.md), then post this comment on the PR:"
             echo
-            echo '> I have read the CLA Document and I hereby sign the CLA'
+            echo "> $SENTENCE"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error title=CLA not signed::Not signed: ${missing[*]}. Read CLA.md, then comment on this PR: I have read the CLA Document and I hereby sign the CLA"
+          echo "::error title=CLA not signed::Not signed: $missing. Read CLA.md, then comment on this PR: $SENTENCE"
           exit 1
 
   sign:
@@ -87,7 +99,8 @@ jobs:
           REPO_ID: ${{ github.repository_id }}
         run: |
           set -euo pipefail
-          if [ "$BODY" != recheck ]; then
+          # The job's condition ignores case, so compare the same way: "Recheck" must never count as a signature.
+          if [ "${BODY,,}" = "${SENTENCE,,}" ]; then
             file=$(gh api "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES?ref=$SIGNATURES_BRANCH")
             json=$(jq -r .content <<<"$file" | base64 -d)
             if jq -e --argjson id "$USER_ID" 'any(.signedContributors[]; .id == $id)' <<<"$json" >/dev/null; then
