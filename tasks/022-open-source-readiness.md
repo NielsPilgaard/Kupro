@@ -1,7 +1,7 @@
 ---
 title: 'Task 022: Open-source readiness'
 description: >-
-  Make the public repo usable and contributable: a LICENSE (FSL-1.1-ALv2 since ADR-024), a CLA enforced by CLA Assistant Lite,
+  Make the public repo usable and contributable: a LICENSE (FSL-1.1-ALv2 since ADR-024), a CLA enforced by a GitHub Actions check,
   CONTRIBUTING, code of conduct, security policy, issue templates, and a README with product screenshots taken from a
   scripted demo workspace.
 status: 'In progress'
@@ -23,8 +23,8 @@ keeps commercial licensing possible, and the files a contributor looks for first
 - **License**: `LICENSE` with the unmodified FSL-1.1-ALv2 text (AGPL-3.0 until ADR-024). Copyright holder: Niels
   Pilgaard Grøndahl, trading as Pilgaard Development.
 - **CLA**: `CLA.md`, adapted from the Apache Individual CLA, granting Pilgaard Development and its successors (only)
-  a copyright and patent license with the right to relicense. `.github/workflows/cla.yml` runs CLA Assistant Lite: a
-  contributor signs by commenting on their first PR, and signatures are stored in this repo's `cla-signatures` branch.
+  a copyright and patent license with the right to relicense. `.github/workflows/cla.yml` (on `pull_request` and
+  `issue_comment`; GitHub blocks `pull_request_target` on public repos): a contributor signs by commenting on their first PR, and signatures are stored in this repo's `cla-signatures` branch.
   No new vendor: it runs on GitHub Actions ([ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md) exception).
 - **CONTRIBUTING.md**: dev setup (links to the README), the AGENTS.md rules by link, the `/verify` checks, Conventional
   Commits, issue first for anything bigger than a small fix, AI-assisted PRs welcome when checked and understood.

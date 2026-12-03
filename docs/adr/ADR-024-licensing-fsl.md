@@ -105,9 +105,10 @@ Use FSL-1.1-ALv2, unmodified, for everything in the repo.
 - **IMP-001**: `LICENSE` holds the unmodified FSL-1.1-ALv2 text with the Notice filled in. SPDX identifier:
   `FSL-1.1-ALv2`.
 - **IMP-002**: The [CLA](../../CLA.md) grants rights to Pilgaard Development only, which may license contributions
-  under the FSL, Apache-2.0 or commercial terms. CLA Assistant Lite collects signatures
-  (`.github/workflows/cla.yml`), with only the owner, Dependabot and GitHub Actions on the allowlist. A coding agent's commits are authored by
-  the person who runs it, who signs; agent bot accounts are not exempt.
+  under the FSL, Apache-2.0 or commercial terms. A workflow (`.github/workflows/cla.yml`) collects signatures as PR
+  comments into the `cla-signatures` branch, on `pull_request` and `issue_comment` (GitHub blocks
+  `pull_request_target` on public repositories by default), with only the owner, Dependabot and GitHub Actions on the
+  allowlist. A coding agent's commits are authored by the person who runs it, who signs; agent bot accounts are not exempt.
 - **IMP-003**: Dependency review allows only permissive licenses (an allow list, so a GPL, AGPL or SSPL license
   inside an `AND` expression is caught too): their terms would conflict with the FSL.
   Separate processes we run over the network (Keycloak, the Grafana stack) are not affected.

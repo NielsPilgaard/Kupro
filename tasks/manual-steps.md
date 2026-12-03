@@ -38,7 +38,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 |---|---|---|
 | 015 | The meeting agent's accuracy check and a trial in a real meeting | Recorded standups |
 | 020 | The public CLI download bucket, a first release, the production realm | Needs 013 live |
-| 022 | Allow `pull_request_target` in the repository's Actions policy (Settings → Actions → General), or the CLA workflow ends in a startup failure on every PR; then the CLA test from a second GitHub account; the repository's social preview image | A repository setting; a second account; no API for the image |
+| 022 | The CLA test from a second GitHub account; the repository's social preview image | A second account; no API for the image |
 | 023 | Three official product marks for the import page | Licensing |
 | 024–027, 034 | Sandbox accounts (Jira, Azure DevOps, Linear, Trello, GitHub, Monday, YouTrack) for recorded fixtures and live runs | Accounts |
 | 035 | A second Scaleway account for the end-to-end try; the legal review | Account; legal |
