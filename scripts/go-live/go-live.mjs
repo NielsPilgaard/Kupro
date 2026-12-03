@@ -328,4 +328,7 @@ const commands = {
     check: () => check(args.includes("--test-email")),
 };
 if (!commands[cmd]) { console.log(HELP); process.exit(cmd ? 1 : 0); }
-try { await commands[cmd](); } catch (e) { fail(e.message); }
+try { await commands[cmd](); } catch (e) {
+    console.error(`\x1b[31mERROR: ${e.message}${e.cause?.code ? ` (${e.cause.code})` : ''}\x1b[0m`);
+    process.exitCode = 1;
+}

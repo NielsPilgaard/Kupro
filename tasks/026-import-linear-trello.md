@@ -65,6 +65,9 @@ A comment edited after the cursor keeps its action date, so only a full run pick
 Trello are fetched without credentials: in the API that needs the same private-address guard (SSRF) as task 025's base
 URL. Recorded fixtures need a Trello sandbox board (a manual step); until then the fake stands in for them.
 
+**Sandbox (Trello)**: a free workspace with one board and a token. Seed lists (one archived), labels (named and
+colour-only), members, checklists with assigned and dated items, custom fields, attachments (upload and link), comments.
+
 **Linear** with 023's pipeline in place:
 
 - Done through the shared defaults: state types to states (with the "review" hint), priority names, Linear projects
@@ -83,6 +86,10 @@ URL. Recorded fixtures need a Trello sandbox board (a manual step); until then t
 
 Recorded fixtures need a Linear sandbox workspace (a manual step); until then the fake stands in for them. Files
 outside Linear are fetched without credentials, so the API needs the same private-address guard as Trello's.
+
+**Sandbox (Linear)**: a free workspace with two teams and a personal API key. Seed workflow states of every type, a
+project spanning both teams, an initiative, cycles, milestones, label groups, sub-issues, relations, threaded comments,
+uploads.
 
 ## Scope
 

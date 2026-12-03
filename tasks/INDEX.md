@@ -55,7 +55,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 |---|---|---|
 | 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. Left: the owner runs it and does the few console steps it can't. No deploy before the VPS is on an EU OVHcloud contract | OVHcloud moving the VPS, then the owner working through go-live |
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
-| 022 | Only manual steps left: the CLA test from a second account, the social preview upload, and the changelog workflow's Claude token | All are the owner's |
+| 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token | All are the owner's |
 | 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
 | 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Left: recorded fixtures and the close (sandbox accounts, manual steps) | The sandboxes |

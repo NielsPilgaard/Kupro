@@ -14,7 +14,8 @@ export const step = s => console.log(`\n\x1b[1m== ${s}\x1b[0m`);
 export const log = s => console.log(`   ${s}`);
 export const ok = s => console.log(`   \x1b[32m✓\x1b[0m ${s}`);
 export const warn = s => console.log(`   \x1b[33m!\x1b[0m ${s}`);
-export const fail = s => { console.error(`\x1b[31mERROR: ${s}\x1b[0m`); process.exit(1); };
+// Throws; go-live.mjs prints it. process.exit() right after a fetch crashes Node 24 on Windows and can lose the message.
+export const fail = s => { throw new Error(s); };
 
 // A KEY=VALUE file that keeps its comments and order when a value changes.
 export class EnvFile {
