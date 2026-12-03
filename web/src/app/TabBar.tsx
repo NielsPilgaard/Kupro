@@ -289,7 +289,7 @@ function MoreResults({
     const id = setTimeout(() => setSearch(query.trim()), 120);
     return () => clearTimeout(id);
   }, [query]);
-  const { data: found } = useQuery({
+  const { data: found, isPlaceholderData } = useQuery({
     ...listIssuesOptions({ path: { workspace }, query: { q: search, limit: 8 } }),
     enabled: search.length >= MIN_SEARCH,
     placeholderData: keepPreviousData,
@@ -298,6 +298,9 @@ function MoreResults({
   const pages = places.filter((p) => p.label.toLowerCase().includes(q));
   const matching = projects.filter((p) => p.name.toLowerCase().includes(q) || p.key.toLowerCase().includes(q));
   const issues = search.length >= MIN_SEARCH ? (found?.items ?? []) : [];
+  // While typing, the issues still show the last search (no flicker), but only issues found for the text in the field
+  // can be chosen: Enter must not open an issue that matched what was typed before.
+  const stale = isPlaceholderData || search !== query.trim();
   if (pages.length + matching.length + issues.length === 0) return <p className="px-3 py-2 text-mute">{t('nav.noMatches')}</p>;
   return (
     <>
@@ -313,7 +316,8 @@ function MoreResults({
         <button
           key={i.key}
           type="button"
-          className={item}
+          disabled={stale}
+          className={`${item} disabled:opacity-60`}
           onClick={() => {
             onDone();
             void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, issue: i.key }) });
@@ -339,7 +343,7 @@ function MoreSearch({ query, onQuery, results }: { query: string; onQuery(q: str
       className="mx-2 mb-3 flex items-center gap-2 rounded-r2 border border-line bg-bg px-3 focus-within:border-acc"
       onSubmit={(e) => {
         e.preventDefault();
-        results.current?.querySelector<HTMLElement>('a, button')?.click();
+        results.current?.querySelector<HTMLElement>('a, button:enabled')?.click();
       }}
     >
       <Search size={18} strokeWidth={1.5} className="shrink-0 text-mute" aria-hidden="true" />

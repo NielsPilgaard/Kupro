@@ -62,3 +62,37 @@ export async function scrollUntilLoaded(container: Locator, target: Locator) {
     await expect(target).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
 }
+
+type RecordingProbe = { __recorded: number[] };
+
+/**
+ * Counts the milliseconds of audio each of the app's recorders captures, one entry per recorder (task 036). Install it
+ * before the page loads. The Talk button shows "listening" before the microphone and the audio worklet are ready, so
+ * a fixed wait can send too little audio, which is then dropped as nothing heard.
+ */
+export async function probeRecordedAudio(page: Page) {
+  await page.addInitScript(() => {
+    const probe = window as unknown as RecordingProbe;
+    probe.__recorded = [];
+    const Base = window.AudioWorkletNode;
+    window.AudioWorkletNode = class extends Base {
+      constructor(context: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+        super(context, name, options);
+        const index = probe.__recorded.push(0) - 1;
+        // Beside the app's onmessage, which starts the port.
+        this.port.addEventListener('message', (e: MessageEvent<Float32Array>) => {
+          probe.__recorded[index]! += (e.data.length / context.sampleRate) * 1000;
+        });
+      }
+    };
+  });
+}
+
+/** Starts talking with `start`, then waits until the new recording holds more than the app's 0.4 s minimum. */
+export async function talkLongEnough(page: Page, start: () => Promise<unknown>) {
+  const next = await page.evaluate(() => (window as unknown as RecordingProbe).__recorded.length);
+  await start();
+  await expect
+    .poll(() => page.evaluate((i) => (window as unknown as RecordingProbe).__recorded[i] ?? 0, next), { message: 'audio recorded' })
+    .toBeGreaterThanOrEqual(600);
+}

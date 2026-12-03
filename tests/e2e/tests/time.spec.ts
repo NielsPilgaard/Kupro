@@ -23,7 +23,10 @@ test('turn on time registration, log time, close an issue with time, export', { 
     return response.json();
   };
 
-  turnOff = () => page.request.patch(`/api/v1/workspaces/${workspace}`, { headers: { authorization: bearer }, data: { timeRegistration: false } });
+  turnOff = async () => {
+    const response = await page.request.patch(`/api/v1/workspaces/${workspace}`, { headers: { authorization: bearer }, data: { timeRegistration: false } });
+    expect(response.ok(), await response.text()).toBe(true);
+  };
   // Settings: an Owner turns it on.
   await page.goto(`/w/${workspace}/settings`);
   const toggle = page.getByRole('switch', { name: 'Time registration' });

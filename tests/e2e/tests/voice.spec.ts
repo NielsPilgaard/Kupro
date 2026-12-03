@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { bearerOf, signInToProject } from './helpers';
+import { bearerOf, probeRecordedAudio, signInToProject, talkLongEnough } from './helpers';
 
 // Task 036 with the keyboard only, checked as a screen reader hears it: the live region and the button's pressed state.
 // Chromium's fake microphone stands in for speech; the stack has no speech model, so what was said is typed into the
@@ -10,6 +10,7 @@ test.use({
 });
 
 test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Escape closes', { tag: ['@flow:voice'] }, async ({ page }) => {
+  await probeRecordedAudio(page);
   const { workspace, project } = await signInToProject(page);
   const authorization = await bearerOf(page);
   const created = await page.request.post(`/api/v1/workspaces/${workspace}/issues`, {
@@ -30,11 +31,12 @@ test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Esc
   const card = page.getByRole('dialog', { name: 'Talk' });
 
   // Hold Ctrl+Space to talk, let go to send. An utterance shorter than 0.4 s is dropped, so hold a moment.
-  await page.keyboard.down('Control');
-  await page.keyboard.down('Space');
+  await talkLongEnough(page, async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Space');
+  });
   await expect(talk).toHaveAttribute('aria-pressed', 'true');
   await expect(live).toHaveText('Listening…');
-  await page.waitForTimeout(700);
   await page.keyboard.up('Space');
   await page.keyboard.up('Control');
 
@@ -59,18 +61,18 @@ test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Esc
 
   // The Talk button from the keyboard: Enter starts listening, Enter again sends. Escape closes the card.
   await talk.focus();
-  await page.keyboard.press('Enter');
+  await talkLongEnough(page, () => page.keyboard.press('Enter'));
   await expect(talk).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForTimeout(700);
   await page.keyboard.press('Enter');
   await expect(card.getByLabel('Or type it')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
 
   // Navigation from the keyboard.
-  await page.keyboard.down('Control');
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(700);
+  await talkLongEnough(page, async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Space');
+  });
   await page.keyboard.up('Space');
   await page.keyboard.up('Control');
   await expect(card.getByLabel('Or type it')).toBeFocused();

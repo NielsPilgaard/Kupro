@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bearerOf, signInToProject } from './helpers';
+import { bearerOf, probeRecordedAudio, signInToProject, talkLongEnough } from './helpers';
 
 // Task 036 on a 360 px touch phone (the mobile project). The stack has no speech model, so talking ends in "Voice isn't
 // set up" and what was said is typed into the sheet's fallback field: the same reading as speech, by keyword.
@@ -11,14 +11,14 @@ const talkButton = (page: Page) => page.getByRole('button', { name: /^(Talk to K
 /** Tap to latch the microphone, let the fake microphone record a moment, tap to send. */
 async function talk(page: Page) {
   const button = talkButton(page);
-  await button.tap();
+  // An utterance shorter than 0.4 s is dropped as nothing heard.
+  await talkLongEnough(page, () => button.tap());
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  // An utterance shorter than 0.4 s is dropped as nothing heard; the fake device needs this long to record one.
-  await page.waitForTimeout(700);
   await button.tap();
 }
 
 test('voice on a 360 px phone: thumb button, bottom sheet, apply, undo, open, dictate', { tag: ['@flow:voice-phone'] }, async ({ page }) => {
+  await probeRecordedAudio(page);
   const { workspace, project } = await signInToProject(page);
   const authorization = await bearerOf(page);
   const created = await page.request.post(`/api/v1/workspaces/${workspace}/issues`, {
@@ -56,10 +56,9 @@ test('voice on a 360 px phone: thumb button, bottom sheet, apply, undo, open, di
 
     // Talk: the state is announced, not only coloured. No speech model here, so the sheet says so and offers typing.
     const live = page.locator('[role="status"][aria-live="polite"].sr-only');
-    await button.tap();
+    await talkLongEnough(page, () => button.tap());
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(live).toHaveText('Listening…');
-    await page.waitForTimeout(700);
     await button.tap();
     const sheet = page.getByRole('dialog', { name: 'Talk' });
     await expect(sheet.getByRole('alert')).toContainText('Voice isn’t set up on this server');
@@ -109,9 +108,8 @@ test('voice on a 360 px phone: thumb button, bottom sheet, apply, undo, open, di
     const comment = panel.getByRole('region', { name: 'Activity' }).getByLabel('Comment');
     await comment.fill('Note:');
     await comment.focus();
-    await button.tap();
+    await talkLongEnough(page, () => button.tap());
     await expect(live).toHaveText('Listening. Your words go into the field.');
-    await page.waitForTimeout(700);
     await button.tap();
     await expect(comment).toHaveValue('Note: looks good shipping it tomorow');
     await expect(sheet).toContainText('Tidy up?');
