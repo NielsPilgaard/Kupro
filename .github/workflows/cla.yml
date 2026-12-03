@@ -152,7 +152,7 @@ jobs:
             if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/rerun-failed-jobs" > /dev/null; then
               echo "Reran the CLA check (run $run)."
             else
-              echo "::error title=CLA check not rerun::Could not rerun run $run. Comment: recheck"
+              echo "::error title=CLA check not rerun::Could not rerun run $run. Comment: recheck. A run over 30 days old can't be rerun: close and reopen the PR, or push a commit."
               failed=yes
             fi
           done
