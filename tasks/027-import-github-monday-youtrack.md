@@ -57,6 +57,11 @@ Not done: the recorded fixtures and live run (a sandbox, a manual step). Board l
 behind, the owner can't pick the number field (Monday's column mapping may make that generic), and an issue taken off
 the board keeps its last board status until it changes in GitHub. The site page is in: `/switch/github` and
 `/da/skift/github`.
+
+**Sandbox (GitHub)**: a free organisation with issue types on, one repository and a fine-grained token (Issues and
+Metadata, read). Seed issues, sub-issues, labels, milestones (one dated), assignees, comments, a pull request, and
+issues closed as completed, not planned and duplicate.
+
 Known cost: a delta still reads the repository-wide event list, and a repository's issues are held in memory while
 its sub-issue parents are worked out.
 
@@ -84,6 +89,10 @@ YouTrack is in: `Kupro.Import/YouTrack` (`YouTrackConnector`, client), registere
 
 Not done for YouTrack: the recorded fixtures and live run (a sandbox, a manual step). The site page is in:
 `/switch/youtrack` and `/da/skift/youtrack`.
+
+**Sandbox (YouTrack)**: a free Cloud instance with one project and a permanent token. Seed every default field (Type,
+State, Priority, Assignee, Estimation, Spent time, Due Date), a custom enum field, tags, subtasks, depends, duplicate
+and relates links, comments, an image attachment shown in a description, an agile board with two sprints.
 
 Monday is in: `Kupro.Import/Monday` (`MondayConnector`, GraphQL client), registered in `ImportSources` and as
 `kupro import monday [--local]`, tested in `MondayConnectorTests` against `FakeMonday`.
@@ -119,6 +128,10 @@ Monday is in: `Kupro.Import/Monday` (`MondayConnector`, GraphQL client), registe
 Not done for Monday: the recorded fixtures and live run (a sandbox, a manual step); subitem boards keep the guess.
 A GitHub board's number field is still picked by name. Known cost: a delta still reads every item on the board. The site page is in: `/switch/monday` and
 `/da/skift/monday`.
+
+**Sandbox (Monday)**: a free trial account with one board and a personal API token. Seed status, people, timeline, date,
+numbers (an estimate and a budget), tags, dropdown and text columns, two groups, subitems, updates with replies, a file,
+and some status changes in the activity log.
 
 ## Scope
 

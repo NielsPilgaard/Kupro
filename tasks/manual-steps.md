@@ -14,33 +14,68 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 - Steps only a person can do. Agents add a row when they hit one, and remove it once the owner says it is done.
 - **Public**: never write a secret, key, password, token or personal data here. Secrets live in `notes/` (gitignored)
   and the password manager.
-- Go-live first, in order ([deploy runbook](../docs/runbooks/deploy.md), the go-live kit), then the rest by task.
+- Go-live first, in order ([deploy runbook](../docs/runbooks/deploy.md), the go-live kit), then before the first external
+  user, by task, and before charging.
+- This is the only checklist: `notes/` is gitignored and differs between machines, so no step is tracked only there
+  unless it has to stay private.
 - Commands are `node scripts/go-live/go-live.mjs <step>`.
 
 ## Go-live (task 013)
 
 | # | Step | Why it's manual |
 |---|---|---|
-| 1 | Buy an OVHcloud VPS, and an OVHcloud MX Plan for the external domain kupro.dk (Web Cloud → Emails → Order) | Purchases |
+| 1 | On an OVHcloud account in an EU subsidiary (France: OVH SAS, as the DPA names), have the VPS (OVHcloud support is asked to move it there) and buy an OVHcloud MX Plan for the external domain kupro.dk (Web Cloud → Emails → Order) | Purchases; support |
 | 2 | `init`, then fill in the TODOs in `notes/go-live.env` (it prints where the OVHcloud token and Scaleway key come from) | Credentials only the owner can create |
 | 3 | `vps`, then within minutes open the tunnel it prints and create the Dokploy admin and an API key | The first visitor gets the admin account |
 | 4 | Copy `notes/production.env` (written by `vps`) to the password manager | The backup encryption password can't be recovered |
 | 5 | `storage`, `email`, `mailbox` (stores the printed password), `dns`; add the printed records at one.com and rerun `dns` until all resolve | one.com has no API |
 | 6 | `dokploy` twice (panel domain first), then `github` | Scripted; the second run needs the HTTPS panel |
 | 7 | Make the GHCR packages public: github.com → Packages → each `kupro-*` → Settings → Change visibility | No API for package visibility |
-| 8 | First deploy: merge to main, or run `cd.yml` | |
+| 8 | First deploy: merge to main, or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
 | 9 | Sign up at https://app.kupro.dk, then `keycloak`; set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
-| 10 | elmah.io heartbeats, the PingPuffin check, the smoke test (runbook steps 8–10) | Outside accounts |
+| 10 | An elmah.io log, key and four heartbeats (runbook, Backups step 3): fill in the `ELMAHIO_*` values in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
+| 11 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
+| 12 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
+| 13 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
+
+## Before the first external user
+
+| Step | Why it's manual |
+|---|---|
+| Rehearse a restore on the VPS through the backup console: restore, go live, check the app, switch back ([restore runbook](../docs/runbooks/restore.md)). Log the time as the first manual drill; repeat every quarter | Production sign-in |
+| **E2**: legal pages (`site/src/legal/en/`): drop or defer the payment and card-acquirer lines for the free launch, set the go-live date, check the AI-provider wording (task 035) and the time-entry retention lines, sign off and remove the draft notes; then the Danish text in `site/src/legal/da/` | Sign-off |
+| Data processing agreements with the sub-processors in the [vendor register](../docs/adr/ADR-006-eu-vendor-policy.md#vendor-register), and the published sub-processor list | Contracts |
+| A Scaleway billing alert on the project with the Generative APIs key | Console |
 
 ## By task
 
 | Task | Step | Why it's manual |
 |---|---|---|
-| 015 | The meeting agent's accuracy check and a trial in a real meeting | Recorded standups |
-| 020 | The public CLI download bucket, a first release, the production realm | Needs 013 live |
-| 022 | The CLA test from a second GitHub account; the repository's social preview image | A second account; no API for the image |
+| 015 | Record 10 short standups (5 Danish, 5 English) with issue keys and people's names, with everyone's permission; give an agent the files | Recordings |
+| 015 | Try the meeting agent in one in-person meeting and one Teams call (**Add call audio** in Chrome or Edge, headphones on); note what it missed | Real meetings |
+| 020 | The public CLI download bucket, a first release (tag `cli-v0.1.0`), the production realm | Needs 013 live |
+| 020 | The [acceptance criteria](020-cli-distribution.md#acceptance-criteria) checks on clean Windows, macOS and Linux machines | Three machines |
+| 022 | The CLA test from a second GitHub account | A second account |
+| 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 023 | Three official product marks for the import page | Licensing |
-| 024–027, 034 | Sandbox accounts (Jira, Azure DevOps, Linear, Trello, GitHub, Monday, YouTrack) for recorded fixtures and live runs | Accounts |
-| 035 | A second Scaleway account for the end-to-end try; the legal review | Account; legal |
+| 024–027, 034 | Sandbox accounts (Jira, Azure DevOps, Linear, Trello, GitHub, Monday, YouTrack) for recorded fixtures and live runs; what to seed is in each task's Sandbox paragraph | Accounts |
+| 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
+| 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | 039 | Auto-merge on: the kit's `github`, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true -F allow_update_branch=true` | Repository setting |
+| 039 | After go-live: `GRAFANA_DEPLOY_TOKEN`, a token for `LAST_GOOD_TAG` and PRs, the smoke user ([task](039-safe-delivery.md#manual-steps)) | Accounts |
+| — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
+
+## Before charging
+
+| Step | Why it's manual |
+|---|---|
+| A payment vendor account ([ADR-013](../docs/adr/ADR-013-seats-billing.md) OQ-5) | Contract |
+
+## Recurring
+
+- **Realm changes**: an edit to `src/Kupro.AppHost/Realms/kupro-realm.json` also has to be made in the production admin
+  console ([open gaps](../docs/runbooks/deploy.md#open-gaps)).
+- **Rollback**: Actions → CD → Run workflow with an older `sha-<commit>` tag.
+- **Secret rotation**: several secrets apply only on first start; rotate as the
+  [runbook](../docs/runbooks/deploy.md#environment-variables) says.

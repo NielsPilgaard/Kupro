@@ -65,6 +65,9 @@ The connector is in: `Kupro.Import/Jira` (`JiraConnector`, client, reading), reg
 Not done: recorded fixtures and the live run need a Cloud sandbox and a Data Center instance (a manual step); until
 then the fake stands in for them. The changelog criterion is also open (see Acceptance criteria).
 
+**Sandbox**: a free Jira Cloud site with one company-managed and one team-managed project (an agent can seed them with
+an API token), and a Data Center evaluation licence for the `atlassian/jira-software` Docker image.
+
 ## Scope
 
 ### Access

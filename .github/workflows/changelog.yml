@@ -53,7 +53,8 @@ jobs:
           fi
           echo "since=$since" >> "$GITHUB_OUTPUT"
 
-          count=$(git log --since="${since}T23:59:59" --pretty=%s | grep -cE '^feat(\(|!|:)' || true)
+          # From the start of that day: an entry written at 03:00 misses the rest of it.
+          count=$(git log --since="${since}T00:00:00" --pretty=%s | grep -cE '^feat(\(|!|:)' || true)
           echo "$count feat commits since $since"
           if [ "$count" -eq 0 ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -86,7 +87,8 @@ jobs:
             Read docs/branding.md first (voice, and the English/Danish glossary you must use exactly).
 
             Steps:
-            1. List what shipped: `git log --since="${{ steps.check.outputs.since }}T23:59:59" --pretty="%h %s"`.
+            1. List what shipped: `git log --since="${{ steps.check.outputs.since }}T00:00:00" --pretty="%h %s"`.
+               Leave out what an existing entry already says.
                Read `git show --stat <sha>` and the diff of any commit whose user impact is unclear.
             2. Keep only changes a user or their agent would notice: new features, new commands or options in the
                web app, CLI or MCP, clearly better screens, fixed bugs users hit. Drop refactors, tests, CI, docs,

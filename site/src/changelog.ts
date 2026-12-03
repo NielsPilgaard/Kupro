@@ -16,6 +16,31 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-03',
+    en: {
+      title: 'Talk to Kupro, and bring your issues with you',
+      items: [
+        'Hold Ctrl Space or press the voice button, and say what should change. Kupro shows the changes, and you apply them. `kupro say` does the same from the terminal.',
+        'Import from Jira, Azure DevOps, GitHub, YouTrack, Monday, Linear, Trello or CSV. The wizard shows what you get before anything is written, and an import can be undone.',
+        'Turn on time registration, and log time on the issue you worked on: in the web app, with `kupro time` or through an agent. Owners get everyone’s hours and an export.',
+        'Imports from Jira and YouTrack bring worklogs along as time entries.',
+        'Use your own AI key or endpoint for the meeting agent and voice. Kupro’s hour limits don’t apply to it.',
+        'The Danish reads more naturally in the app, on the site and in emails.',
+      ],
+    },
+    da: {
+      title: 'Tal til Kupro, og tag dine opgaver med',
+      items: [
+        'Hold Ctrl Mellemrum nede, eller tryk på stemmeknappen, og sig, hvad der skal ændres. Kupro viser ændringerne, og du udfører dem. `kupro say` gør det samme fra terminalen.',
+        'Importér fra Jira, Azure DevOps, GitHub, YouTrack, Monday, Linear, Trello eller CSV. Guiden viser, hvad du får, før noget bliver skrevet, og en import kan fortrydes.',
+        'Slå tidsregistrering til, og registrér tid på den opgave, du har arbejdet på: i webappen, med `kupro time` eller gennem en agent. Ejere får alles timer og en eksport.',
+        'Import fra Jira og YouTrack tager registreret tid med over.',
+        'Brug din egen AI-nøgle eller dit eget endpoint til mødeagenten og stemmestyring. Så gælder Kupros timegrænser ikke.',
+        'Dansk lyder mere naturligt i appen, på sitet og i mails.',
+      ],
+    },
+  },
+  {
     date: '2026-11-07',
     en: {
       title: 'Connect your agents in two commands',
