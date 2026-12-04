@@ -28,11 +28,11 @@ jobs:
       ref: ${{ github.event.workflow_run.head_sha }}
 
   # Deploy from here rather than a workflow_run-triggered CD: workflow_run.head_sha is the commit CI built images for.
-  # Off until the production variables exist (deploy runbook, GitHub configuration).
+  # Off until DEPLOY_ENABLED is true (deploy runbook, GitHub configuration).
   deploy:
     name: Deploy
     needs: [e2e]
-    if: vars.APP_URL != ''
+    if: vars.APP_URL != '' && vars.DEPLOY_ENABLED == 'true'
     permissions:
       contents: read
       packages: read

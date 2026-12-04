@@ -7,7 +7,7 @@ import { Resolver } from "node:dns/promises";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { ROOT, KIT_ENV, kitEnv, prodEnv, http, run, capture, step, log, ok, warn, fail } from "./lib.mjs";
-import { mailbox, storage, tokenUrl } from "./ovh.mjs";
+import { storage, tokenUrl } from "./ovh.mjs";
 import { email, emailRecords } from "./scaleway.mjs";
 import { dokploy } from "./dokploy.mjs";
 
@@ -17,7 +17,6 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   vps         Harden the VPS, install Dokploy, create the data volumes (over SSH)
   storage     OVHcloud: 5 buckets, one S3 user each, CORS; keys into production.env
   email       Scaleway: TEM domain + SMTP key, Generative APIs key; into production.env
-  mailbox     OVHcloud: the contact@ account on your MX Plan (order the plan first); prints its password
   dns         The records to add at your DNS host, and which ones already resolve
   dokploy     Panel domain, compose app, environment, domains (needs DOKPLOY_URL + DOKPLOY_API_KEY)
   github      production environment (main only) + Dokploy secrets, CLI download secrets, the URL variables, auto-merge
@@ -51,8 +50,8 @@ DOKPLOY_API_KEY=TODO
 DOKPLOY_PANEL_HOST=deploy.kupro.dk
 LETSENCRYPT_EMAIL=TODO
 
-# The mailbox for contact@<DOMAIN>, which the app's emails reply to: 'ovh' (an OVHcloud MX Plan; 'mailbox' creates the
-# account) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
+# The mailbox for contact@<DOMAIN>, which the app's emails reply to: 'ovh' (OVHcloud Zimbra Starter; create the
+# account in its control panel) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
 MAILBOX=ovh
 
 # Your permanent Keycloak admin (master realm).
@@ -75,7 +74,7 @@ function init() {
     log("Fill in the TODOs in notes/go-live.env. 'vps' then writes notes/production.env with generated secrets. Where the values come from:");
     log(`  OVH token (pre-filled rights): ${tokenUrl()}`);
     log("  Scaleway key: https://console.scaleway.com/iam/api-keys");
-    log("Then run: vps, storage, email, mailbox (after ordering the MX Plan), dns, dokploy, github.");
+    log("Then run: vps, storage, email, dns, dokploy, github.");
 }
 
 function vps() {
@@ -179,7 +178,7 @@ function github() {
     };
     for (const k of ["DOKPLOY_URL", "DOKPLOY_API_KEY", "DOKPLOY_COMPOSE_ID"]) secret(k, kit.need(k).replace(/\/$/, ""), ["--env", "production"]);
     if (kit.isSet("CLI_STORAGE_ACCESS_KEY")) for (const k of ["CLI_STORAGE_ACCESS_KEY", "CLI_STORAGE_SECRET_KEY"]) secret(k, kit.get(k), []);
-    // The images are built with these, and APP_URL turns deploys on (runbook: GitHub configuration).
+    // The images are built with these (runbook: GitHub configuration).
     for (const [name, key] of [["KEYCLOAK_PUBLIC_URL", "KEYCLOAK_PUBLIC_URL"], ["SITE_URL", "SITE_PUBLIC_URL"], ["APP_URL", "API_PUBLIC_URL"]]) {
         must(capture("gh", ["variable", "set", name, "--repo", repo, "--body", prod.need(key)]));
         ok(`variable ${name}=${prod.get(key)}`);
@@ -187,7 +186,7 @@ function github() {
     // The merge gate (ADR-023 §1): the ruleset requires CI result on an up-to-date branch; auto-merge (squash) lands it.
     must(capture("gh", ["api", "-X", "PATCH", `repos/${repo}`, "-F", "allow_auto_merge=true", "-F", "allow_update_branch=true"]));
     ok("auto-merge and 'Update branch' on");
-    log("CD is on. Push to main, or run cd.yml by hand, for the first deploy.");
+    log("First deploy: gh variable set DEPLOY_ENABLED --body true, then push to main. Or run cd.yml by hand.");
 }
 
 async function keycloak(deleteBootstrap) {
@@ -319,7 +318,6 @@ const commands = {
     init,
     vps,
     storage: () => storage(kitEnv(), prodEnv()),
-    mailbox: () => mailbox(kitEnv()),
     email: () => email(kitEnv(), prodEnv()),
     dns,
     dokploy: () => dokploy(kitEnv(), prodEnv()),
