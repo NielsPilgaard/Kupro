@@ -11,8 +11,8 @@ description: >-
   or €90 a year, plus a Custom plan for large organisations. Kupro flags seats nobody uses so owners can free them
   before renewal. 30-day trial, no free plan. The meeting agent is in every plan, limited by a monthly AI budget per
   workspace. Guests are free up to 5 per seat, agents 1 per seat; billing access is a per-member flag Owners grant.
-  Hosted Kupro launches as a free private beta: a waitlist, invites in batches, free access for invited workspaces.
-  Trials open with paid plans. Billing code is in the main codebase (FSL, ADR-024).
+  Hosted Kupro launches as a free private beta: a waitlist, invites in batches, free access for invited workspaces,
+  and more AI hours on request. Trials open with paid plans. Billing code is in the main codebase (FSL, ADR-024).
 ---
 
 # ADR-013: Seats and Billing Model
@@ -31,7 +31,8 @@ description: >-
 - No free plan: a 30-day trial of everything, then paid seats. The workspace is read-only (exportable) until it subscribes.
 - Meeting agent: in the trial and the paid plan. Monthly AI budget per workspace (2 h per seat pooled, 2 h for the
   whole trial); when spent, the microphone stops and typed text uses keyword matching. A workspace's own AI key
-  skips the budget, in every plan ([ADR-022](ADR-022-ai-providers-byok.md)).
+  skips the budget, in every plan ([ADR-022](ADR-022-ai-providers-byok.md)). During the beta a workspace that runs
+  out can ask for more, and the operator decides.
 - Guests (view and comment) are free, up to 5 per seat. Agents are included, 1 per seat: a seat is a person and their
   agent. Billing access is a flag on any human member; Owners always have it.
 - Launch as a free private beta: people join a waitlist on the site, the operator invites them in batches, and an
@@ -139,6 +140,13 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **A workspace's own AI key** (decided 2026-11-26, changes the earlier "not now"): a workspace may connect its own
   Scaleway key or EU endpoint in any plan, the trial and non-profits included. Calls on it skip the budget and the
   daily ceiling, and a failing key never falls back to Kupro's ([ADR-022](ADR-022-ai-providers-byok.md)).
+- **More hours on request, during the beta** (decided 2026-12-04): a beta workspace whose hours are used up can ask
+  Kupro for more from where the app says so, over the web, API, CLI and MCP. The operator reads each request with
+  the month's usage and grants extra hours for the rest of that month or declines with a reply. Grants are free and
+  end with the month. Why: a team stuck mid-month is a team we'd rather hear from, and how often and how early teams
+  run out is the evidence for the seat price and OQ-4. Built in [task 043](../../tasks/043-ai-hours-request.md),
+  with a usage report across workspaces for pricing. When paid plans open, this is replaced by extra-hour packs or a
+  higher tier, whichever the data supports.
 - **Not now**: extra-hour packs (only if customers ask), a higher seat tier with more hours (later, OQ-4).
   Self-hosters configure their own endpoints and keys and have no budget unless they set `MeetingAgent:Budget`.
 
@@ -150,7 +158,8 @@ workspace leaving the agent on all day must not cost more than it pays.
   is under the FSL ([ADR-024](ADR-024-licensing-fsl.md)); there is no `ee/` folder. An `IEntitlements` seam resolves
   to "unlimited" when no access or billing configuration is present, so self-hosters get no seat, guest or agent
   limits. The AI budget is separate: it applies only when the server sets `MeetingAgent:Budget` (task 017).
-- **OQ-4**: A higher seat tier with a larger meeting allowance. Not at launch; revisit with usage data.
+- **OQ-4**: A higher seat tier with a larger meeting allowance. Not at launch; revisit with usage data (the beta's
+  hours requests and usage report, task 043).
 - **OQ-5**: Payment vendor, decided when paid plans open. Leaning (2026-11-29): a Danish acquirer, QuickPay or
   OnPay, with or without Alunta on top for subscriptions, so the sub-processor list stays EU
   ([ADR-006](ADR-006-eu-vendor-policy.md)). Stripe was considered for its fee-per-payment pricing before revenue, but
