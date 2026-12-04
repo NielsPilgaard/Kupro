@@ -50,16 +50,18 @@ const ignored = new Set(String(gates.ignore_alerts ?? "").split(",").map(s => s.
 const liveSince = Number(LIVE_SINCE);
 const deploySince = Number(DEPLOY_SINCE);
 
-// Same selectors as build_dashboards.py: REAL (matched API requests) and WARM (reused connections).
+// The deployed version only (service.version is 1.0.0+<sha>): the previous release's requests and starts never count,
+// whatever the runner's and the VPS's clocks say.
+const VERSION = ` | service_version=~".+[+]${IMAGE_TAG.slice(4)}"`;
+// Same selectors as build_dashboards.py, plus VERSION: REAL (matched API requests) and WARM (reused connections).
 const API = '{service_namespace="kupro", service_name="api"}';
-const REAL = `${API} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware" | Route!="" | Route!="(unmatched)"`;
+const REAL = `${API}${VERSION} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware" | Route!="" | Route!="(unmatched)"`;
 const WARM = ' | RequestId!~".*:00000001"';
-// Starts of the deployed version only (service.version is 1.0.0+<sha>), so the old release's starts never count.
 // A start after LIVE_SINCE is always a restart: the version answered before then, so it had already started. Between
 // the deploy's beginning and LIVE_SINCE the first start is the deploy's own and any more are restarts; there may be
 // none when Dokploy left an unchanged container running (a deploy of the live tag). Both edges allow for the runner's
 // and the VPS's clocks differing: a minute before the deploy began, a few seconds after LIVE_SINCE.
-const STARTED = `${API} | scope_name="Microsoft.Hosting.Lifetime" | service_version=~".+[+]${IMAGE_TAG.slice(4)}" |= "Application started"`;
+const STARTED = `${API}${VERSION} | scope_name="Microsoft.Hosting.Lifetime" |= "Application started"`;
 const DEPLOY_SKEW_S = 60;
 const LIVE_SKEW_S = 5;
 
@@ -88,8 +90,8 @@ async function firingAlerts() {
 
 async function check() {
     const now = Math.floor(Date.now() / 1000);
-    // Only requests since the version went live: a longer window would count the previous release's.
-    const window = `${Math.max(1, now - liveSince)}s`;
+    // Requests since the version went live, a few seconds early for clock skew: VERSION keeps the old release's out.
+    const window = `${Math.max(1, now - liveSince + LIVE_SKEW_S)}s`;
     const sinceDeploy = Math.max(1, now - deploySince + DEPLOY_SKEW_S);
     const sinceLive = now - liveSince - LIVE_SKEW_S;
     const [requests, errors, warm, p95, starts, startsAfterLive, alerts] = await Promise.all([
@@ -128,8 +130,6 @@ const deadline = Date.now() + bakeMinutes * 60_000;
 let errorsInARow = 0;
 let last = "";
 console.log(`Baking for ${bakeMinutes} min, checking every ${gates.interval_seconds} s`);
-// The query window is whole seconds back from now; in LIVE_SINCE's own second it would reach before it.
-while (Math.floor(Date.now() / 1000) <= liveSince) await sleep(250);
 for (;;) {
     try {
         const { failures, line } = await check();
