@@ -54,11 +54,14 @@ const deploySince = Number(DEPLOY_SINCE);
 const API = '{service_namespace="kupro", service_name="api"}';
 const REAL = `${API} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware" | Route!="" | Route!="(unmatched)"`;
 const WARM = ' | RequestId!~".*:00000001"';
-// Starts of the deployed version only (service.version is 1.0.0+<sha>), so the old release's starts never count and
-// the first one is the deploy's own, however long Dokploy took before the version went live. Counted from when the
-// deploy began, less a minute for the difference between the runner's clock and the VPS's.
+// Starts of the deployed version only (service.version is 1.0.0+<sha>), so the old release's starts never count.
+// A start after LIVE_SINCE is always a restart: the version answered before then, so it had already started. Between
+// the deploy's beginning and LIVE_SINCE the first start is the deploy's own and any more are restarts; there may be
+// none when Dokploy left an unchanged container running (a deploy of the live tag). Both edges allow for the runner's
+// and the VPS's clocks differing: a minute before the deploy began, a few seconds after LIVE_SINCE.
 const STARTED = `${API} | scope_name="Microsoft.Hosting.Lifetime" | service_version=~".+[+]${IMAGE_TAG.slice(4)}" |= "Application started"`;
-const CLOCK_SKEW_S = 60;
+const DEPLOY_SKEW_S = 60;
+const LIVE_SKEW_S = 5;
 
 const headers = { Authorization: `Bearer ${GRAFANA_DEPLOY_TOKEN}`, Accept: "application/json" };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -87,17 +90,19 @@ async function check() {
     const now = Math.floor(Date.now() / 1000);
     // Only requests since the version went live: a longer window would count the previous release's.
     const window = `${Math.max(1, now - liveSince)}s`;
-    const startWindow = `${Math.max(1, now - deploySince) + CLOCK_SKEW_S}s`;
-    const [requests, errors, warm, p95, starts, alerts] = await Promise.all([
+    const sinceDeploy = Math.max(1, now - deploySince + DEPLOY_SKEW_S);
+    const sinceLive = now - liveSince - LIVE_SKEW_S;
+    const [requests, errors, warm, p95, starts, startsAfterLive, alerts] = await Promise.all([
         loki(`sum(count_over_time(${REAL} [${window}]))`, now),
         loki(`sum(count_over_time(${REAL} | StatusCode=~"5.." [${window}]))`, now),
         loki(`sum(count_over_time(${REAL}${WARM} [${window}]))`, now),
         loki(`quantile_over_time(0.95, ${REAL}${WARM} | unwrap Duration [${window}]) by (service_name)`, now),
-        loki(`sum(count_over_time(${STARTED} [${startWindow}]))`, now),
+        loki(`sum(count_over_time(${STARTED} [${sinceDeploy}s]))`, now),
+        sinceLive > 0 ? loki(`sum(count_over_time(${STARTED} [${sinceLive}s]))`, now) : 0,
         firingAlerts(),
     ]);
 
-    const restarts = Math.max(0, starts - 1);
+    const restarts = startsAfterLive + Math.max(0, starts - startsAfterLive - 1);
     const failures = [];
     const rate = requests ? errors / requests : 0;
     if (requests >= gates.min_requests && rate > gates.max_error_rate) {

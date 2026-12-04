@@ -16,7 +16,8 @@ min_requests: 20
 # build_dashboards.py, so only a clear regression fails. Judged only once min_requests warm requests have been served.
 max_p95_ms: 500
 
-# API restarts: the new version's "Application started" lines since the deploy began, less one, the deploy's own.
+# API restarts: the new version's "Application started" lines after it went live, plus those between the deploy's
+# beginning and going live less the first, the deploy's own (scripts/deploy-bake.mjs).
 max_restarts: 0
 
 # Any firing Grafana alert with this severity fails the bake, except the ones listed in ignore_alerts (comma-separated
