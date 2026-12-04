@@ -5,7 +5,6 @@
 // Required env vars:
 //   GRAFANA_URL           — e.g. https://grafana.kupro.dk (no trailing slash)
 //   GRAFANA_DEPLOY_TOKEN  — a Grafana service account token (Viewer can read; cd.yml also posts alerts with it)
-//   LIVE_SINCE            — unix seconds when the new version first answered /api/v1/status
 //   DEPLOY_SINCE          — unix seconds when the deploy started (restarts are counted from here)
 //   IMAGE_TAG             — the deployed sha- tag (restarts count only this version's starts)
 // Optional:
@@ -20,10 +19,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { GRAFANA_URL, GRAFANA_DEPLOY_TOKEN, LIVE_SINCE, DEPLOY_SINCE, IMAGE_TAG, GITHUB_STEP_SUMMARY, GITHUB_ACTIONS } = process.env;
+const { GRAFANA_URL, GRAFANA_DEPLOY_TOKEN, DEPLOY_SINCE, IMAGE_TAG, GITHUB_STEP_SUMMARY, GITHUB_ACTIONS } = process.env;
 if (!GRAFANA_URL) throw new Error("GRAFANA_URL is not set");
 if (!GRAFANA_DEPLOY_TOKEN) throw new Error("GRAFANA_DEPLOY_TOKEN is not set");
-if (!LIVE_SINCE || !/^\d+$/.test(LIVE_SINCE)) throw new Error("LIVE_SINCE must be unix seconds");
 if (!/^\d+$/.test(DEPLOY_SINCE ?? "")) throw new Error("DEPLOY_SINCE must be unix seconds");
 if (!/^sha-[0-9a-f]{7,40}$/.test(IMAGE_TAG ?? "")) throw new Error("IMAGE_TAG must be a sha- tag");
 
@@ -47,7 +45,6 @@ function parseGates(text) {
 const gates = parseGates(readFileSync(process.env.DEPLOY_GATES ?? path.join(ROOT, "infrastructure/observability/deploy-gates.yaml"), "utf8"));
 const bakeMinutes = process.env.BAKE_MINUTES ? Number(process.env.BAKE_MINUTES) : gates.bake_minutes;
 const ignored = new Set(String(gates.ignore_alerts ?? "").split(",").map(s => s.trim()).filter(Boolean));
-const liveSince = Number(LIVE_SINCE);
 const deploySince = Number(DEPLOY_SINCE);
 
 // The deployed version only (service.version is 1.0.0+<sha>): the previous release's requests and starts never count,
@@ -64,10 +61,8 @@ const WARM = ' | RequestId!~".*:00000001"';
 // minute before the deploy did, in case the VPS's clock runs behind.
 const STARTED = `${API}${VERSION} | scope_name="Microsoft.Hosting.Lifetime" |= "Application started"`;
 const ANY_REQUEST = `${API}${VERSION} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"`;
+// Requests are judged over the same span; VERSION keeps the previous release's out, so no edge has to be exact.
 const DEPLOY_SKEW_S = 60;
-// Requests are judged from LIVE_SINCE, a few seconds early in case the VPS's clock runs behind; VERSION keeps the
-// previous release's out.
-const LIVE_SKEW_S = 5;
 
 const headers = { Authorization: `Bearer ${GRAFANA_DEPLOY_TOKEN}`, Accept: "application/json" };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -101,8 +96,8 @@ async function firingAlerts() {
 
 async function check() {
     const now = Math.floor(Date.now() / 1000);
-    const window = `${Math.max(1, now - liveSince + LIVE_SKEW_S)}s`;
     const from = deploySince - DEPLOY_SKEW_S;
+    const window = `${Math.max(1, now - from)}s`;
     const [requests, errors, warm, p95, starts, firstRequest, alerts] = await Promise.all([
         loki(`sum(count_over_time(${REAL} [${window}]))`, now),
         loki(`sum(count_over_time(${REAL} | StatusCode=~"5.." [${window}]))`, now),

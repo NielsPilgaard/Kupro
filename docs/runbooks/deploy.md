@@ -298,7 +298,7 @@ deploy, `cd.yml`:
 2. runs the `@smoke` E2E tests against production as `KUPRO_SMOKE_USER`, in the **Kupro smoke** workspace. The CLI
    half of the agent test is skipped (no CLI binary in CD); its MCP half runs;
 3. bakes for 10 minutes (`scripts/deploy-bake.mjs`): every 30 s it asks Grafana for the API's 5xx rate, the p95 of warm
-   requests and API starts since the version went live, and for firing critical alerts. The thresholds, and the
+   requests and API restarts of the new version since the deploy began, and for firing critical alerts. The thresholds, and the
    alerts it ignores because a rollback wouldn't fix them (disk, backups), are in
    `infrastructure/observability/deploy-gates.yaml`. Grafana not answering three checks in a row also fails;
 4. promotes the tag: `LAST_GOOD_TAG` = this tag.
