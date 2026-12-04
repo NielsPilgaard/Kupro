@@ -112,7 +112,10 @@ jobs:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
-        run: node scripts/deploy.mjs
+        run: |
+          # The bake counts the new version's API starts from here; the first is the deploy's own.
+          echo "DEPLOY_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+          node scripts/deploy.mjs
 
       - name: Wait for the new version
         id: live

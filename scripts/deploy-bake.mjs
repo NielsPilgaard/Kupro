@@ -6,6 +6,8 @@
 //   GRAFANA_URL           — e.g. https://grafana.kupro.dk (no trailing slash)
 //   GRAFANA_DEPLOY_TOKEN  — a Grafana service account token (Viewer can read; cd.yml also posts alerts with it)
 //   LIVE_SINCE            — unix seconds when the new version first answered /api/v1/status
+//   DEPLOY_SINCE          — unix seconds when the deploy started (restarts are counted from here)
+//   IMAGE_TAG             — the deployed sha- tag (restarts count only this version's starts)
 // Optional:
 //   BAKE_MINUTES          — overrides bake_minutes (e.g. 0 for one check)
 //   DEPLOY_GATES          — path of the gates file
@@ -18,10 +20,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { GRAFANA_URL, GRAFANA_DEPLOY_TOKEN, LIVE_SINCE, GITHUB_STEP_SUMMARY, GITHUB_ACTIONS } = process.env;
+const { GRAFANA_URL, GRAFANA_DEPLOY_TOKEN, LIVE_SINCE, DEPLOY_SINCE, IMAGE_TAG, GITHUB_STEP_SUMMARY, GITHUB_ACTIONS } = process.env;
 if (!GRAFANA_URL) throw new Error("GRAFANA_URL is not set");
 if (!GRAFANA_DEPLOY_TOKEN) throw new Error("GRAFANA_DEPLOY_TOKEN is not set");
 if (!LIVE_SINCE || !/^\d+$/.test(LIVE_SINCE)) throw new Error("LIVE_SINCE must be unix seconds");
+if (!/^\d+$/.test(DEPLOY_SINCE ?? "")) throw new Error("DEPLOY_SINCE must be unix seconds");
+if (!/^sha-[0-9a-f]{7,40}$/.test(IMAGE_TAG ?? "")) throw new Error("IMAGE_TAG must be a sha- tag");
 
 /** Flat `key: value` lines; numbers become numbers. */
 function parseGates(text) {
@@ -44,15 +48,17 @@ const gates = parseGates(readFileSync(process.env.DEPLOY_GATES ?? path.join(ROOT
 const bakeMinutes = process.env.BAKE_MINUTES ? Number(process.env.BAKE_MINUTES) : gates.bake_minutes;
 const ignored = new Set(String(gates.ignore_alerts ?? "").split(",").map(s => s.trim()).filter(Boolean));
 const liveSince = Number(LIVE_SINCE);
+const deploySince = Number(DEPLOY_SINCE);
 
 // Same selectors as build_dashboards.py: REAL (matched API requests) and WARM (reused connections).
 const API = '{service_namespace="kupro", service_name="api"}';
 const REAL = `${API} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware" | Route!="" | Route!="(unmatched)"`;
 const WARM = ' | RequestId!~".*:00000001"';
-const STARTED = `${API} | scope_name="Microsoft.Hosting.Lifetime" |= "Application started"`;
-// The deploy's own start is logged shortly before LIVE_SINCE (the runner polls every 5 s, and its clock and the VPS's
-// differ a little). Starts are counted from this far before LIVE_SINCE, and the first one is the deploy's.
-const START_LOOKBACK_S = 120;
+// Starts of the deployed version only (service.version is 1.0.0+<sha>), so the old release's starts never count and
+// the first one is the deploy's own, however long Dokploy took before the version went live. Counted from when the
+// deploy began, less a minute for the difference between the runner's clock and the VPS's.
+const STARTED = `${API} | scope_name="Microsoft.Hosting.Lifetime" | service_version=~".+[+]${IMAGE_TAG.slice(4)}" |= "Application started"`;
+const CLOCK_SKEW_S = 60;
 
 const headers = { Authorization: `Bearer ${GRAFANA_DEPLOY_TOKEN}`, Accept: "application/json" };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -81,7 +87,7 @@ async function check() {
     const now = Math.floor(Date.now() / 1000);
     // Only requests since the version went live: a longer window would count the previous release's.
     const window = `${Math.max(1, now - liveSince)}s`;
-    const startWindow = `${Math.max(1, now - liveSince) + START_LOOKBACK_S}s`;
+    const startWindow = `${Math.max(1, now - deploySince) + CLOCK_SKEW_S}s`;
     const [requests, errors, warm, p95, starts, alerts] = await Promise.all([
         loki(`sum(count_over_time(${REAL} [${window}]))`, now),
         loki(`sum(count_over_time(${REAL} | StatusCode=~"5.." [${window}]))`, now),
@@ -100,7 +106,7 @@ async function check() {
     if (warm >= gates.min_requests && p95 > gates.max_p95_ms) {
         failures.push(`p95 of warm requests ${Math.round(p95)} ms is above ${gates.max_p95_ms} ms`);
     }
-    if (restarts > gates.max_restarts) failures.push(`the API started ${restarts} time(s) after going live`);
+    if (restarts > gates.max_restarts) failures.push(`the API restarted ${restarts} time(s) after the deploy started it`);
     for (const a of alerts) {
         const name = a.labels?.alertname ?? "(unnamed)";
         if (a.labels?.severity === gates.fail_on_severity && !ignored.has(name)) failures.push(`alert firing: ${name}`);
