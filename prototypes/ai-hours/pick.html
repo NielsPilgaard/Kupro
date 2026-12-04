@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare and pick · AI hours prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-ui)}
+a{color:var(--acc-ink)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.proto span{flex:1}.proto a{color:inherit}.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+.wrap{max-width:1400px;margin:0 auto;padding:24px 20px 140px}
+h1{font:600 24px var(--font-display);margin:0 0 4px}h2{font:600 18px var(--font-display);margin:0}
+.lead{color:var(--mute);margin:0 0 20px;max-width:820px}
+.part{margin-top:28px}.part>header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.part>header p{margin:0;color:var(--mute)}
+.n{font:600 12px var(--font-mono);background:var(--side);color:var(--side-ink);border-radius:99px;padding:1px 8px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:var(--r2);display:grid;grid-template-rows:auto 1fr;overflow:hidden;cursor:pointer}
+.card:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 3px var(--sel)}
+.card:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.shot{position:relative;aspect-ratio:1280/820;overflow:hidden;background:var(--sunk);border-bottom:1px solid var(--line)}
+.shot iframe{position:absolute;left:0;top:0;width:1280px;height:820px;border:0;transform-origin:0 0;pointer-events:none}
+.shot a{position:absolute;right:8px;bottom:8px;background:var(--side);color:var(--side-ink);font-size:12px;padding:3px 9px;border-radius:var(--r1);text-decoration:none}
+.body{padding:12px 14px 14px;display:grid;gap:8px;align-content:start}
+.title{display:flex;gap:8px;align-items:center}
+.title input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.title b{font:600 16px var(--font-display)}
+.rec{font-size:11px;font-weight:600;color:var(--on-acc);background:var(--acc);border-radius:99px;padding:1px 8px;margin-left:auto}
+.one{margin:0}
+ul{margin:0;padding-left:18px;font-size:13px}li{margin:2px 0}
+.pro::marker{content:'+  ';color:var(--ok);font-weight:700}.con::marker{content:'–  ';color:var(--bad);font-weight:700}
+.facts{display:flex;gap:6px;flex-wrap:wrap}
+.fact{font-size:12px;background:var(--sunk);color:var(--mute);border-radius:99px;padding:1px 8px}
+.dep{font-size:12px;color:var(--warn)}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:14px;display:grid;gap:8px;align-content:start}
+.q b{font-weight:600}.q p{margin:0;color:var(--mute);font-size:13px}
+.q label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.q input{accent-color:var(--acc);margin-top:3px}
+.q small{color:var(--mute)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--side);color:var(--side-ink);padding:12px 20px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow-float)}
+.bar .sum{flex:1;font-size:13px;min-width:0}.bar #sum .warn{color:var(--warn);display:block}
+.bar button{font:inherit;font-weight:600;background:var(--acc);color:var(--on-acc);border:0;border-radius:var(--r1);height:var(--control);padding:0 14px;cursor:pointer;white-space:nowrap}
+@media (max-width:980px){.cards,.qs{grid-template-columns:1fr}.bar{flex-direction:column;align-items:stretch}}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}}
+</style>
+</head>
+<body>
+<div class="proto"><span>PROTOTYPE · task 043 · Compare and pick</span><a href="index.html">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
+<main class="wrap">
+  <h1>Pick how “ask for more AI hours” works</h1>
+  <p class="lead">There are three separate choices, and you can mix them. My recommendation is already selected: change anything you disagree with, answer the three questions at the bottom, then press <b>Copy my pick</b> and paste it to Claude. The previews are live. “Open” shows the full prototype, where you can click through every state.</p>
+  <div id="parts"></div>
+  <section class="part"><header><span class="n">4</span><h2>Three questions</h2><p>These decide the rules, whichever design you pick.</p></header><div class="qs" id="qs"></div></section>
+</main>
+<div class="bar" role="region" aria-label="Your pick"><div class="sum"><div id="sum" aria-live="polite"></div><textarea id="manual" hidden readonly rows="3" aria-label="Your pick, to copy" style="width:100%;margin-top:6px;font:13px var(--font-ui);border-radius:var(--r1);border:0;padding:6px"></textarea></div><button type="button" id="copy">Copy my pick</button></div>
+<script>
+const PARTS=[
+ {key:'tester',title:'How a beta tester asks',sub:'What testers see when their hours run out: in the meeting panel, the voice card and Settings → AI.',rec:'01',opts:[
+  {id:'01',name:'One click',file:'01-one-click.html',q:'state=spent',one:'A button in the “used up” message. One click sends it; adding a note is optional.',
+   pro:['Nothing in the way mid-meeting','The request still carries the month’s numbers'],con:['We only hear what they choose to write in the note'],facts:['1 click','Smallest build']},
+  {id:'02',name:'Short form',file:'02-short-form.html',q:'state=spent&open=ask',one:'The button opens a short form: how many more hours, and what they’re for.',
+   pro:['The best pricing data: how many hours they asked for and what they used them for','Lets you grant what they asked with one click'],con:['A dialog in the middle of a meeting','About 3 clicks'],facts:['3 clicks','Medium build']},
+  {id:'03',name:'Usage first',file:'03-usage-first.html',q:'state=spent&scroll=ask',one:'The messages link to Settings → AI, where testers see their last three months and ask there.',
+   pro:['Testers see why they ran out','They follow the request in one place'],con:['They have to leave the meeting to ask','Two steps'],facts:['2 steps','Medium build']}]},
+ {key:'operator',title:'How you decide',sub:'Your Hours requests view in /operator: read a request, then grant or decline.',rec:'03',opts:[
+  {id:'01',name:'Table',file:'01-one-click.html',q:'view=operator&pane=requests&expand=1',one:'A table with Grant… and Decline… on each row; open a row to see the month’s numbers.',
+   pro:['Matches the waitlist and invites tables you already use','Easy to scan many at once'],con:['Each request’s details take a click to open'],facts:['Smallest build']},
+  {id:'02',name:'Table, one-click grant',file:'02-short-form.html',q:'view=operator&pane=requests',one:'The same table, plus “Grant 5 h”: grant exactly what they asked for in one click.',
+   pro:['The fastest to work through'],con:['Only works with tester option 02, which is the only one that asks how many hours'],facts:['Needs tester 02'],dep:'02'},
+  {id:'03',name:'Queue',file:'03-usage-first.html',q:'view=operator&pane=requests',one:'One request at a time: its last three months, its hours per seat against the beta’s median, and +25 / +50 / +100 % buttons.',
+   pro:['Each decision has the context it needs','The preset buttons keep grants consistent'],con:['Slower once there are dozens of requests'],facts:['Medium build']}]},
+ {key:'usage',title:'The usage view for pricing',sub:'In /operator: how much AI each workspace uses, to set the price and the hours per seat. The CSV comes with every option.',rec:'03',opts:[
+  {id:'01',name:'Table',file:'01-one-click.html',q:'view=operator&pane=usage',one:'Four headline numbers (median, 90th percentile, how many ran out, cost per seat) above a row per workspace.',
+   pro:['Every number in one place','Matches the CSV'],con:['Harder to see the overall shape'],facts:['Smallest build']},
+  {id:'02',name:'Table + what requests say',file:'02-short-form.html',q:'view=operator&pane=usage',one:'The table, plus a summary of the form answers: hours asked for, and what for.',
+   pro:['Shows what the hours are actually for'],con:['Only works with tester option 02'],facts:['Needs tester 02'],dep:'02'},
+  {id:'03',name:'Chart',file:'03-usage-first.html',q:'view=operator&pane=usage',one:'Hours per seat as bars against the 2 h-per-seat line, with the rows folded below.',
+   pro:['See at a glance whether 2 h per seat is right'],con:['A chart to build and keep up'],facts:['Medium build']}]}
+];
+const QS=[
+ {key:'who',title:'Who may ask?',sub:'OQ-2',opts:[['any','Any Owner or Member','The person who hits the limit is often the one in the meeting.',1],['billing','Only people with billing access','The same people who can connect the workspace’s own AI key.']]},
+ {key:'early',title:'Show the button at 80 % too?',sub:'OQ-3',opts:[['no','No, only when the hours are used up','That moment is the one we want to count.',1],['yes','Yes, from 80 %','Teams can ask before a meeting stops.']]},
+ {key:'auto',title:'Grant the first request automatically?',sub:'OQ-4',opts:[['no','No, I read every request','During the beta, every request is a conversation.',1],['yes','Yes, +50 % the first time','Only repeat requests wait for you.']]}
+];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('parts').innerHTML=PARTS.map((p,i)=>`<section class="part"><header><span class="n">${i+1}</span><h2 id="h-${p.key}">${p.title}</h2><p>${p.sub}</p></header>
+ <div class="cards" role="radiogroup" aria-labelledby="h-${p.key}">${p.opts.map(o=>`<label class="card">
+  <div class="shot"><iframe title="${esc(p.title)}: ${o.id} ${o.name}" src="${o.file}?embed=1&${o.q}" loading="lazy" tabindex="-1"></iframe><a href="${o.file}?${o.q}">Open ↗</a></div>
+  <div class="body"><div class="title"><input type="radio" name="${p.key}" value="${o.id}" ${o.id===p.rec?'checked':''}><b>${o.id} ${o.name}</b>${o.id===p.rec?'<span class="rec">Recommended</span>':''}</div>
+  <p class="one">${o.one}</p><ul>${o.pro.map(x=>`<li class="pro">${x}</li>`).join('')}${o.con.map(x=>`<li class="con">${x}</li>`).join('')}</ul>
+  <div class="facts">${o.facts.map(f=>`<span class="fact">${f}</span>`).join('')}</div></div></label>`).join('')}</div></section>`).join('');
+document.getElementById('qs').innerHTML=QS.map(q=>`<fieldset class="q" style="margin:0"><legend><b>${q.title}</b> <small>${q.sub}</small></legend>${q.opts.map(([v,l,d,r])=>`<label><input type="radio" name="${q.key}" value="${v}" ${r?'checked':''}><span>${l}${r?' <small>(recommended)</small>':''}<br><small>${d}</small></span></label>`).join('')}</fieldset>`).join('');
+// Previews are 1280 px pages scaled to the card.
+function fit(){document.querySelectorAll('.shot').forEach(s=>s.querySelector('iframe').style.transform=`scale(${s.clientWidth/1280})`)}
+new ResizeObserver(fit).observe(document.body);fit();
+const val=k=>document.querySelector(`input[name="${k}"]:checked`).value;
+const name=(k,v)=>PARTS.find(p=>p.key===k).opts.find(o=>o.id===v);
+const qtext=(k)=>{const q=QS.find(x=>x.key===k);return q.opts.find(o=>o[0]===val(k))[1]};
+function text(){return `Task 043 pick: tester ${val('tester')} ${name('tester',val('tester')).name}; operator ${val('operator')} ${name('operator',val('operator')).name}; usage ${val('usage')} ${name('usage',val('usage')).name}. OQ-2 who may ask: ${qtext('who')}. OQ-3 at 80 %: ${qtext('early')}. OQ-4 auto-grant: ${qtext('auto')}.`}
+function update(){const bad=['operator','usage'].filter(k=>val(k)==='02'&&val('tester')!=='02');
+  document.getElementById('manual').hidden=true;document.getElementById('sum').innerHTML=esc(text())+(bad.length?`<span class="warn">Option 02 for ${bad.join(' and ')} needs tester option 02: only the short form asks how many hours and what for.</span>`:'')}
+document.addEventListener('change',update);update();
+// Where the clipboard is refused, the text appears selected in a box to copy by hand.
+document.getElementById('copy').onclick=async e=>{const t=text(),box=document.getElementById('manual');try{await navigator.clipboard.writeText(t);box.hidden=true;e.target.textContent='Copied: paste it to Claude'}catch{box.hidden=false;box.value=t;box.focus();box.select();e.target.textContent='Select all and copy'}setTimeout(()=>e.target.textContent='Copy my pick',3000)};
+</script>
+</body>
+</html>

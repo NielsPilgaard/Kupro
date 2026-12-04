@@ -116,8 +116,11 @@ purpose: 'Implementation spec for task 043.'
 
 ## Open questions (the owner, before the build)
 
-- **OQ-1**: Which prototype ([`prototypes/ai-hours/`](../prototypes/ai-hours/index.html)): 01 One click,
-  02 Short form or 03 Usage first.
+- **OQ-1**: Which prototype. [`prototypes/ai-hours/pick.html`](../prototypes/ai-hours/pick.html) shows the three
+  directions side by side, split into three choices that can be mixed: how a tester asks (01 One click, 02 Short
+  form, 03 Usage first), how the operator decides (table, one-click grant, queue) and the usage view (table, table
+  with the form's answers, chart). Recommended: tester 01, operator 03, usage 03. The page copies the pick and
+  OQ-2 to OQ-4 as one line to paste here.
 - **OQ-2**: Who may ask. Proposed: any Owner or Member, because the person who hits the limit is often in a meeting.
   The alternative is only people with billing access, as for the AI key.
 - **OQ-3**: Show the button from 80 % too, so a team can ask before a meeting stops? Proposed: no. Only "used up",

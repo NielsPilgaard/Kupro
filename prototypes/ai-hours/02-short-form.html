@@ -476,6 +476,15 @@ $('rq').onclick=e=>{const q=e.target.closest('[data-q]'),g=e.target.closest('[da
   if(q){const r=REQ.find(x=>x.id===+q.dataset.q);return grant(r.id,parseInt(r.more),'')}if(g){const r=REQ.find(x=>x.id===+g.dataset.g);return openGrant(r.id,parseInt(r.more))}if(d)return openDecline(+d.dataset.d)};
 
 bindDialogs();renderTester();renderOperator();
+// Deep links for the comparison page: ?view=operator&pane=usage&state=asked&open=ask&scroll=ask&expand=1&embed=1
+(()=>{const q=new URLSearchParams(location.search);
+  if(q.get('embed'))document.querySelector('.proto').hidden=true;
+  if(q.get('state'))setState(q.get('state'));
+  if(q.get('view'))view(q.get('view'));
+  if(q.get('pane'))document.querySelector(`#operator .side button[data-v="${q.get('pane')}"]`)?.click();
+  if(q.get('expand'))document.querySelector('#rq tr[data-id] td')?.click();
+  if(q.get('open')==='ask')document.querySelector('[data-ask]')?.click();
+  if(q.get('scroll'))$(q.get('scroll'))?.scrollIntoView({block:'center'});})();
 </script>
 </body>
 </html>
