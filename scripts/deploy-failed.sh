@@ -50,10 +50,12 @@ elif [ -n "$commits" ] && git merge-base --is-ancestor "$failed" "$main"; then
     if git revert --no-edit --no-merges "$good..$failed" > /dev/null 2>&1; then
       # ADR-023 §3: Keycloak migrates its tables and Postgres holds the data, so their images never go back, not even
       # through the revert: CI would build them from the reverted sources and CD would deploy them on the new data.
+      # The rollback left the failed release's Keycloak and Postgres running, so they keep the failed release's sources,
+      # not main's: a later commit on main may have moved them back too.
       kept=""
       for path in infrastructure/keycloak/Dockerfile infrastructure/postgres; do
-        if ! git diff --quiet "$main" HEAD -- "$path"; then
-          git checkout --quiet "$main" -- "$path"
+        if ! git diff --quiet "$failed" HEAD -- "$path"; then
+          git checkout --quiet "$failed" -- "$path"
           kept+=" \`$path\`"
         fi
       done
