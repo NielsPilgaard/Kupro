@@ -67,7 +67,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
-| 043 | Picked 2026-12-04 (tester 01, operator 03, usage 03); being built | Nothing: agent work |
+| 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting. Left: the E2E flow (needs beta mode and metered AI in the E2E stack) and the privacy wording | The owner's legal review (manual step E2) |
 
 ## Completed
 

@@ -9,6 +9,8 @@ const HOSTED = domain => ({
     MEMBERS_GUESTS_PER_SEAT: "5",
     MEMBERS_AGENTS_PER_SEAT: "1",
     BETA_INVITE_ONLY: "true",
+    // Requests for more AI hours (task 043) go to the mailbox people read.
+    BETA_OPERATOR_EMAIL: `contact@${domain}`,
     SITE_PUBLIC_URL: `https://${domain}`,
     // The app's own emails; the domain is verified in Scaleway TEM by 'email'. Replies go to a mailbox people read.
     EMAIL_FROM: `Kupro <no-reply@${domain}>`,
@@ -16,7 +18,7 @@ const HOSTED = domain => ({
 });
 
 // Variables that may stay empty: CD sets the images; the rest switch optional features off.
-const MAY_BE_EMPTY = /^(\w+_IMAGE|ELMAHIO_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|EMAIL_REPLY_TO)$/;
+const MAY_BE_EMPTY = /^(\w+_IMAGE|ELMAHIO_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|EMAIL_REPLY_TO)$/;
 
 function client(kit) {
     const base = kit.need("DOKPLOY_URL").replace(/\/$/, "");

@@ -115,7 +115,7 @@ purpose: 'Implementation spec for task 043.'
 | Operation | REST | CLI | MCP |
 |---|---|---|---|
 | Ask | `POST workspaces/{ws}/ai/hours-requests` `{ note? }` | `kupro ai request-hours [--note]` | `meeting action=request_hours` |
-| See the state | `request` and `canRequest` on `usage` in `GET …/meeting-settings` and `GET …/ai` | `kupro ai status`, `kupro meeting settings` | `meeting action=usage` |
+| See the state | `request` and `canRequest` on `usage` in `GET …/meeting-settings` | `kupro meeting settings` | `meeting action=usage` |
 | List requests | `GET operator/hours-requests` | `kupro operator hours list` | `operator` (read) |
 | Grant, decline | `POST operator/hours-requests/{id}/grant\|decline` | `kupro operator hours grant <id> --hours 6`, `… decline <id> --note` | opt-out: spends Kupro's money and emails people |
 | Usage report | `GET operator/ai-usage` | `kupro operator usage` | `operator` (read) |
@@ -123,7 +123,7 @@ purpose: 'Implementation spec for task 043.'
 ### Data
 
 - `AiHoursRequest` (tenant-owned, [ADR-009](../docs/adr/ADR-009-multi-tenancy.md)): workspace, month, status, the
-  people who asked (member and time), note, snapshot, decisions (grants with hours, operator and time; a decline with
+  people who asked (the person's human membership and time, also when their agent asked), note, snapshot, decisions (grants with hours, operator and time; a decline with
   its note). Unique on (workspace, month). One migration.
 - Deleted with the workspace. The privacy policy's retention table gains a row (who asked, the note, usage numbers;
   kept while the workspace exists). The owner reviews the wording.
@@ -139,20 +139,37 @@ purpose: 'Implementation spec for task 043.'
 ## Acceptance
 
 - [x] The prototype pick and OQ-2 to OQ-4 are recorded here before any `web/` code.
-- [ ] Without `Beta:InviteOnly`, `canRequest` is false and asking returns 404 (self-hosted is unchanged).
-- [ ] Asking below 80 % returns 409 `hours_not_low`; asking after a decline this month returns 409
+- [x] Without `Beta:InviteOnly`, `canRequest` is false and asking returns 404 (self-hosted is unchanged).
+- [x] Asking below 80 % returns 409 `hours_not_low`; asking after a decline this month returns 409
       `hours_request_declined`. A guest gets 403.
-- [ ] A workspace's first request is granted at once with +50 % (rounded up); its second, in any month, stays open.
-- [ ] A second ask in the same month adds the person to the open request. A parallel test shows one request.
-- [ ] A grant raises the budget at once: the microphone works again and the next 100 % warning counts the total.
+- [x] A workspace's first request is granted at once with +50 % (rounded up); its second, in any month, stays open.
+- [x] A second ask in the same month adds the person to the open request. A parallel test shows one request.
+- [x] A grant raises the budget at once: the microphone works again and the next 100 % warning counts the total.
       The grant ends on the 1st (time-provider test).
-- [ ] Decline needs a note. Grant and decline each leave an `OperatorAction`, and the people who asked, the Owners and
+- [x] Decline needs a note. Grant and decline each leave an `OperatorAction`, and the people who asked, the Owners and
       members with billing access get the email once.
-- [ ] The operator email goes to `Beta:OperatorEmail` on open and reopen. Without the setting, there is only a log line.
-- [ ] Operator endpoints return 403 for non-operators and for every API token. No response contains workspace
+- [x] The operator email goes to `Beta:OperatorEmail` on open and reopen. Without the setting, there is only a log line.
+- [x] Operator endpoints return 403 for non-operators and for every API token. No response contains workspace
       content (DTO shape test).
-- [ ] The usage report matches the ledger for a seeded set of workspaces and months.
-- [ ] Parity test passes; the grant and decline opt-outs are recorded.
+- [x] The usage report matches the ledger for a seeded set of workspaces and months.
+- [x] Parity test passes; the grant and decline opt-outs are recorded.
 - [ ] Web: the button and its states in the meeting panel, the voice card and Settings → AI; the operator views, built
       to the pick. EN and DA. E2E: run out, ask, the operator grants, the microphone works.
-- [ ] Deploy runbook: `BETA_OPERATOR_EMAIL`. Privacy policy row reviewed by the owner.
+      Web and component tests done; the E2E is a recorded gap (below).
+- [ ] Deploy runbook: `BETA_OPERATOR_EMAIL`. Privacy policy row reviewed by the owner. The runbook row is done; the
+      review is part of manual step E2.
+
+## Progress
+
+- **2026-12-04**: built to the pick.
+  - API, CLI and MCP: `Features/Beta/HoursRequests.cs`, `Features/Operators/OperatorHours.cs`, one migration
+    (`AiHoursRequests`: the request, its askers and its grants, plus `meeting_usage.seats` for the report). Asking
+    takes an advisory lock per workspace, so parallel asks make one request. Integration tests in
+    `HoursRequestTests` cover every API acceptance item above.
+  - Web: `features/ai/HoursAsk.tsx` in the meeting panel, the voice card and Settings → AI;
+    `features/operator/HoursViews.tsx` for the queue and the usage chart. Component tests for both.
+  - Deploy: `BETA_OPERATOR_EMAIL` (AppHost parameter, compose, runbook; the go-live kit sets
+    `contact@<domain>`). Privacy policy rows added for the owner's review (manual step E2).
+  - **Gap**: the E2E flow `ai-hours` (run out, ask, grant, microphone works) isn't automated: the E2E stack runs
+    without beta mode and without metered AI, so nothing can run out. Recorded in `tests/e2e/flows.ts` and
+    [task 039](039-safe-delivery.md). The operator views are opened in `operator.spec.ts`.

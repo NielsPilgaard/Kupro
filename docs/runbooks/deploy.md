@@ -81,10 +81,11 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `MEMBERS_GUESTS_PER_SEAT` | | `5` | `api` | Free guests per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `5`. Empty: no guest cap. |
 | `MEMBERS_AGENTS_PER_SEAT` | | `1` | `api` | Agents included per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `1`. Empty: no agent cap. |
 | `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/completed/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
+| `BETA_OPERATOR_EMAIL` | | `contact@<domain>` | `api` | Private beta ([task 043](../../tasks/043-ai-hours-request.md)): where a workspace's request for more AI hours is emailed, with its usage numbers. The operator grants or declines it at `/operator`. Empty: only a log line. |
 | `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
 
 The go-live kit's `dokploy` writes the hosted values of `MEMBERS_GUESTS_PER_SEAT`, `MEMBERS_AGENTS_PER_SEAT`,
-`BETA_INVITE_ONLY`, `SITE_PUBLIC_URL`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (from `DOMAIN`) to `production.env` when it
+`BETA_INVITE_ONLY`, `BETA_OPERATOR_EMAIL`, `SITE_PUBLIC_URL`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (from `DOMAIN`) to `production.env` when it
 doesn't name them; set one there, empty included, to override.
 | `TRELLO_API_KEY` | | Trello Power-Up API key | `api` | Kupro's own key, paired with each user's Trello token for server-side imports ([ADR-019](../adr/ADR-019-import.md)). Empty: Trello imports only through a snapshot upload. |
 
