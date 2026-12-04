@@ -25,7 +25,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | # | Step | Why it's manual |
 |---|---|---|
 | 1 | On an OVHcloud account in an EU subsidiary (France: OVH SAS, as the DPA names), have the VPS (OVHcloud support is asked to move it there) and create contact@kupro.dk on the Zimbra Starter account (Web Cloud → Emails) | Purchases; support |
-| 2 | `init`, then fill in the TODOs in `notes/go-live.env` (it prints where the OVHcloud token and Scaleway key come from) | Credentials only the owner can create |
+| 2 | `init`, then fill in the TODOs in `notes/go-live.env` (it prints where the OVHcloud token and Scaleway key come from), including `DEPLOY_BOT_TOKEN`: a fine-grained GitHub token for this repository only with Variables, Contents, Pull requests, Issues and Workflows (read and write; a revert can touch `.github/workflows/`), so CD can promote from the first deploy | Credentials only the owner can create |
 | 3 | `vps`, then within minutes open the tunnel it prints and create the Dokploy admin and an API key | The first visitor gets the admin account |
 | 4 | Copy `notes/production.env` (written by `vps`) to the password manager | The backup encryption password can't be recovered |
 | 5 | `storage`, `email`, `dns`; add the printed records at one.com and rerun `dns` until all resolve | one.com has no API |
@@ -33,7 +33,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 7 | Make the GHCR packages public: github.com → Packages → each `kupro-*` → Settings → Change visibility | No API for package visibility |
 | 8 | First deploy: `gh variable set DEPLOY_ENABLED --body true`, then merge to main; or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
 | 9 | Sign up at https://app.kupro.dk, then `keycloak` (it also creates CD's smoke user smoke@kupro.dk and stores its password in GitHub); set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
-| 10 | Automatic rollback (task 039, [runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11): create a fine-grained GitHub token for this repository only (Variables, Contents, Pull requests, Issues: read and write) and put it in `notes/go-live.env` as `DEPLOY_BOT_TOKEN`; run `cd`. Sign in as smoke@kupro.dk in a private window, open a beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace **Kupro smoke**. Run `cd.yml` by hand with the live tag and check that the smoke tests and the bake ran | Token and sign-in only the owner can do |
+| 10 | Automatic rollback (task 039, [runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11): run `cd`. Sign in as smoke@kupro.dk in a private window, open a beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace **Kupro smoke**. Run `cd.yml` by hand with the live tag and check that the smoke tests and the bake ran | Token and sign-in only the owner can do |
 | 11 | An elmah.io log, key and four heartbeats (runbook, Backups step 3): fill in the `ELMAHIO_*` values in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
 | 12 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
 | 13 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
@@ -77,7 +77,8 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 - **Realm changes**: an edit to `src/Kupro.AppHost/Realms/kupro-realm.json` also has to be made in the production admin
   console ([open gaps](../docs/runbooks/deploy.md#open-gaps)).
 - **Rollback**: automatic after a failed deploy; by hand: Actions → CD → Run workflow with an older `sha-<commit>` tag.
-- **`DEPLOY_BOT_TOKEN`**: fine-grained tokens expire; make a new one before it does, put it in `go-live.env` and rerun
-  the kit's `cd`. Expired: CD fails at Promote and opens no revert PR or issue.
+- **`DEPLOY_BOT_TOKEN`**: fine-grained tokens expire; make a new one before it does (same permissions, Workflows
+  included) and run `gh secret set DEPLOY_BOT_TOKEN --env production` (paste it at the prompt). Expired: CD fails at
+  Promote and opens no revert PR or issue.
 - **Secret rotation**: several secrets apply only on first start; rotate as the
   [runbook](../docs/runbooks/deploy.md#environment-variables) says.

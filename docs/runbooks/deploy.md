@@ -137,7 +137,7 @@ needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and a push to main ru
 | Environment `production`, secret | `DOKPLOY_COMPOSE_ID` | from the compose app's URL in Dokploy | |
 | Environment `production`, secret | `KUPRO_SMOKE_USER`, `KUPRO_SMOKE_PASSWORD` | `smoke@<domain>` and its password | CD's smoke tests ([Automatic rollback](#automatic-rollback)). Set by the kit's `keycloak`. Unset: CD skips the smoke tests with a warning. |
 | Environment `production`, secret | `GRAFANA_DEPLOY_TOKEN` | Grafana service account `kupro-cd` (Admin) | The bake reads Loki and the firing alerts; a failed rollback sends its alert through the `kupro-email` contact point. Set by the kit's `cd`; rerun it to rotate. Unset: CD skips the bake with a warning. |
-| Environment `production`, secret | `DEPLOY_BOT_TOKEN` | Fine-grained GitHub token, this repository only: Variables, Contents, Pull requests, Issues (read and write) | Promotes `LAST_GOOD_TAG`, opens the revert PR and the issue. A PR opened with `GITHUB_TOKEN` would not run CI, so it could never merge. Set by the kit's `cd`. Unset: CD fails at Promote. Renew it before it expires. |
+| Environment `production`, secret | `DEPLOY_BOT_TOKEN` | Fine-grained GitHub token, this repository only: Variables, Contents, Pull requests, Issues and Workflows (read and write; a revert can touch `.github/workflows/`) | Promotes `LAST_GOOD_TAG`, opens the revert PR and the issue. A PR opened with `GITHUB_TOKEN` would not run CI, so it could never merge. Set by the kit's `github`, before the first deploy. Unset: CD fails at Promote and opens no revert PR or issue. Renew it before it expires: `gh secret set DEPLOY_BOT_TOKEN --env production`. |
 | Environment `production`, deployment branches | Selected branches | `main` | Only runs from `main` may deploy. |
 
 Images go to GHCR as `ghcr.io/<owner>/kupro-{api,web,keycloak,site}:sha-<commit>` and `:latest`, plus
@@ -178,10 +178,10 @@ gitignored. Every command is safe to rerun.
 | `email` | Adds the domain to Scaleway TEM, then creates two IAM applications with one permission set each (TEM, Generative APIs) and their keys. | `SMTP_*`, `SCALEWAY_AI_KEY` |
 | `dns` | Prints the A and mail records for the DNS host and shows which already resolve. With `MAILBOX=ovh`, adds the mailbox's MX records for `contact@<domain>` and folds its SPF include into the one SPF record. | step 1 |
 | `dokploy` | First run: gives the panel its domain and stops. Run it again with `DOKPLOY_URL` set to that HTTPS domain: it creates the project and compose app (git source, autodeploy off), fills in the hosted limits and beta settings, saves the environment, adds the domains. Refuses while a value is `TODO` or a compose variable is missing. Keeps the image tags CD set. | step 4 |
-| `github` | Creates the `production` environment (deploys from `main` only) with the three Dokploy secrets, plus the CLI download secrets; sets the `KEYCLOAK_PUBLIC_URL`, `SITE_URL` and `APP_URL` variables from `production.env`; turns on auto-merge and the "Update branch" button for the merge gate. | [GitHub configuration](#github-configuration) |
+| `github` | Creates the `production` environment (deploys from `main` only) with the three Dokploy secrets and `DEPLOY_BOT_TOKEN`, plus the CLI download secrets; sets the `KEYCLOAK_PUBLIC_URL`, `SITE_URL` and `APP_URL` variables from `production.env`; turns on auto-merge and the "Update branch" button for the merge gate. | [GitHub configuration](#github-configuration) |
 | `keycloak` | Creates your permanent master-realm admin, who must set a password and 2FA on first sign-in, and gives `kupro-operator` to each `OPERATOR_EMAILS` account (default `KC_ADMIN_EMAIL`) that has signed up in the app. Creates CD's smoke user `smoke@<domain>` (password in `go-live.env`) and stores both in GitHub. `--delete-bootstrap` then deletes `admin`, but only once both are done. | steps 5, 6, 11 |
-| `cd` | Creates the Grafana service account `kupro-cd` and a token for it, and stores it, `GRAFANA_URL` and `DEPLOY_BOT_TOKEN` (from `go-live.env`) in GitHub. Rerun to rotate the Grafana token. | step 11 |
-| `check` | Lists what is still `TODO`, the DNS state, and whether the site, app, realm, Grafana and panel answer. `--test-email` sends Grafana's test alert. | steps 6–7 |
+| `cd` | After the first deploy: creates the Grafana service account `kupro-cd` and a token for it, and stores it and `GRAFANA_URL` in GitHub (and `DEPLOY_BOT_TOKEN` again). Rerun to rotate the Grafana token. | step 11 |
+| `check` | Lists what is still `TODO`, the DNS state, and whether the site, app, realm, Grafana and panel answer. `--test-email` sends a test alert through the `kupro-email` contact point (Grafana 13's receiver API, `scripts/grafana-test-alert.mjs`). | steps 6–7 |
 
 The panel has no TLS until it has its domain, so its first use goes through an SSH tunnel:
 `ssh -L 3000:127.0.0.1:3000 <user>@<vps>`, then `http://localhost:3000` (`vps` prints this). Create the Dokploy admin
@@ -241,11 +241,11 @@ the site.
 10. **Backups running**: open the backup console (`pwsh scripts/backup-console.ps1 <user>@<vps>`, [restore runbook](restore.md) §1).
    Within minutes the Overview shows a first full backup and "Data secured just now", Grafana's **Backups** row turns
    HEALTHY, and the elmah.io heartbeats report. Click **Drill now** on Drills and wait for "Drill OK".
-11. **Automatic rollback** ([ADR-023](../adr/ADR-023-safe-delivery.md)): the first deploy has nothing to roll back to and
-   no smoke user or Grafana token yet, so CD skips the smoke tests and the bake and promotes it. Then:
-   create `DEPLOY_BOT_TOKEN` (GitHub → Settings → Developer settings → Fine-grained tokens, this repository only,
-   the permissions in [GitHub configuration](#github-configuration)) and put it in `go-live.env`; run the kit's
-   `keycloak` (before `--delete-bootstrap`) and `cd`. Sign in as `smoke@<domain>` once in a private window, open a
+11. **Automatic rollback** ([ADR-023](../adr/ADR-023-safe-delivery.md)): `DEPLOY_BOT_TOKEN` (GitHub → Settings →
+   Developer settings → Fine-grained tokens, this repository only, the permissions in
+   [GitHub configuration](#github-configuration)) goes in `go-live.env` before the kit's `github`, so the first deploy
+   can promote. That deploy has nothing to roll back to and no smoke user or Grafana token yet, so CD skips the smoke
+   tests and the bake and promotes it. Then run the kit's `keycloak` (before `--delete-bootstrap`) and `cd`. Sign in as `smoke@<domain>` once in a private window, open a
    beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace
    **Kupro smoke**. Run CD by hand with the live tag: the smoke tests and the bake now run. Then the drill in
    [Automatic rollback](#automatic-rollback).
@@ -307,10 +307,12 @@ If 1 to 3 fail (or the Dokploy deploy itself), the same job redeploys `LAST_GOOD
 and `site`; Keycloak, Postgres and the backup agent stay on what was just deployed. It waits for that version and runs
 that release's own smoke tests. Then `scripts/deploy-failed.sh` opens an issue (label `deploy-failed`) with the failed
 step, the rollback result and Grafana links, and a revert PR (label `auto-revert`, auto-merge on) for the commits since
-`LAST_GOOD_TAG`. It opens no second revert PR while one is open, and none when the commits don't revert cleanly, the
-failed tag isn't on main (a manual deploy of an old tag) or only Promote failed. If the rollback fails too,
+`LAST_GOOD_TAG`. The revert leaves `infrastructure/keycloak/Dockerfile` and `infrastructure/postgres` as deployed:
+those images never go back. It opens no second revert PR while one is open, and none when the commits don't revert
+cleanly, the failed tag isn't on main (a manual deploy of an old tag) or only Promote failed. A refused push or PR is
+reported in the issue. Each step has its own time limit, so the rollback and the report fit in the job's. If the rollback fails too,
 `scripts/deploy-alert.mjs` sends a critical alert, **Kupro rollback failed**, through Grafana's `kupro-email` contact
-point (Grafana's Alertmanager takes no alerts over its API, so it uses the contact point test; it doesn't show in
+point (Grafana's Alertmanager takes no alerts over its API, so it uses the contact point's test call; it doesn't show in
 Grafana's alert list). That is the one case that needs a person: deploy a known good tag by hand.
 
 The smoke tests leave their projects, issues and time entries in **Kupro smoke**: the product has no project delete

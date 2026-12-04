@@ -10,6 +10,7 @@ import { ROOT, KIT_ENV, kitEnv, prodEnv, http, run, capture, step, log, ok, warn
 import { storage, tokenUrl } from "./ovh.mjs";
 import { email, emailRecords } from "./scaleway.mjs";
 import { dokploy } from "./dokploy.mjs";
+import { sendTestAlert } from "../grafana-test-alert.mjs";
 
 const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
 
@@ -19,12 +20,12 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   email       Scaleway: TEM domain + SMTP key, Generative APIs key; into production.env
   dns         The records to add at your DNS host, and which ones already resolve
   dokploy     Panel domain, compose app, environment, domains (needs DOKPLOY_URL + DOKPLOY_API_KEY)
-  github      production environment (main only) + Dokploy secrets, CLI download secrets, the URL variables, auto-merge
+  github      production environment (main only) + Dokploy and CD bot secrets, CLI download secrets, the URL variables, auto-merge
   keycloak    Create your permanent Keycloak admin (2FA on first sign-in), and give the operator role to
               OPERATOR_EMAILS once they have signed up in the app
               --delete-bootstrap  then delete the bootstrap admin, once yours has 2FA and the operators have the role
               Also creates CD's smoke user (smoke@<DOMAIN>) and stores its secrets in GitHub
-  cd          CD's rollback secrets (ADR-023): a Grafana service account token, GRAFANA_URL, DEPLOY_BOT_TOKEN
+  cd          After the first deploy, CD's bake and alert (ADR-023): a Grafana service account token and GRAFANA_URL
   check       What is still TODO, DNS, HTTPS endpoints; --test-email sends Grafana's test alert`;
 
 const TEMPLATE = `# Credentials for scripts/go-live. Gitignored. Move the keys to your password manager after go-live, then delete this file.
@@ -63,8 +64,9 @@ KC_ADMIN_EMAIL=TODO
 # Empty: KC_ADMIN_EMAIL.
 OPERATOR_EMAILS=
 
-# CD (ADR-023): a fine-grained GitHub token for this repository only, with Variables, Contents, Pull requests and
-# Issues: read and write. It promotes LAST_GOOD_TAG and opens revert PRs that run CI. 'cd' stores it in GitHub.
+# CD (ADR-023): a fine-grained GitHub token for this repository only, with Variables, Contents, Pull requests, Issues
+# and Workflows: read and write (a revert can touch .github/workflows). It promotes LAST_GOOD_TAG and opens revert PRs
+# that run CI. 'github' stores it, so the first deploy can promote.
 DEPLOY_BOT_TOKEN=TODO
 
 # Written by the kit:
@@ -185,6 +187,9 @@ function github() {
     };
     for (const k of ["DOKPLOY_URL", "DOKPLOY_API_KEY", "DOKPLOY_COMPOSE_ID"]) secret(k, kit.need(k).replace(/\/$/, ""), ["--env", "production"]);
     if (kit.isSet("CLI_STORAGE_ACCESS_KEY")) for (const k of ["CLI_STORAGE_ACCESS_KEY", "CLI_STORAGE_SECRET_KEY"]) secret(k, kit.get(k), []);
+    // CD promotes LAST_GOOD_TAG with it, from the first deploy on (ADR-023).
+    if (kit.isSet("DEPLOY_BOT_TOKEN")) secret("DEPLOY_BOT_TOKEN", kit.get("DEPLOY_BOT_TOKEN"), ["--env", "production"]);
+    else warn("DEPLOY_BOT_TOKEN is not set: CD will deploy but fail at Promote. Fill it in and rerun 'github'.");
     // The images are built with these (runbook: GitHub configuration).
     for (const [name, key] of [["KEYCLOAK_PUBLIC_URL", "KEYCLOAK_PUBLIC_URL"], ["SITE_URL", "SITE_PUBLIC_URL"], ["APP_URL", "API_PUBLIC_URL"]]) {
         must(capture("gh", ["variable", "set", name, "--repo", repo, "--body", prod.need(key)]));
@@ -296,16 +301,17 @@ async function smokeUser(base, headers, kit) {
     const kc = async (method, p, body, allow) => (await http(method, `${base}/admin/realms/kupro${p}`, { headers, body, allow })).data;
     step(`CD smoke user ${email}`);
     let user = (await kc("GET", `/users?exact=true&email=${encodeURIComponent(email)}`))[0];
-    if (!user) {
+    const created = !user;
+    if (created) {
         await kc("POST", "/users", { username: email, email, firstName: "Kupro", lastName: "Smoke", emailVerified: true, enabled: true });
         user = (await kc("GET", `/users?exact=true&email=${encodeURIComponent(email)}`))[0];
         log("user created");
     }
-    // A rerun keeps the password unless go-live.env lost it.
-    if (!kit.isSet("KUPRO_SMOKE_PASSWORD")) {
-        const password = randomBytes(24).toString("base64url");
-        await kc("PUT", `/users/${user.id}/reset-password`, { type: "password", value: password, temporary: false });
-        kit.set("KUPRO_SMOKE_PASSWORD", password);
+    // A rerun keeps the password, unless go-live.env lost it or the user is new (e.g. a realm restored from before).
+    const fresh = !kit.isSet("KUPRO_SMOKE_PASSWORD");
+    if (fresh) kit.set("KUPRO_SMOKE_PASSWORD", randomBytes(24).toString("base64url"));
+    if (created || fresh) {
+        await kc("PUT", `/users/${user.id}/reset-password`, { type: "password", value: kit.get("KUPRO_SMOKE_PASSWORD"), temporary: false });
         ok("password set (KUPRO_SMOKE_PASSWORD in go-live.env)");
     }
     const repo = ghRepo();
@@ -315,7 +321,7 @@ async function smokeUser(base, headers, kit) {
     log("address, copy the link from the email) and create the workspace 'Kupro smoke'. The smoke tests need it.");
 }
 
-/** CD's rollback secrets (ADR-023): Grafana for the bake and the rollback alert, and the bot token. Rerun to rotate. */
+/** CD's Grafana access (ADR-023): the bake and the rollback alert. Also stores DEPLOY_BOT_TOKEN again. Rerun to rotate. */
 async function cd() {
     const kit = kitEnv(), prod = prodEnv();
     const repo = ghRepo();
@@ -372,11 +378,9 @@ async function check(testEmail) {
         step("Grafana test alert");
         const g = prod.need("GRAFANA_PUBLIC_URL");
         const auth = { Authorization: `Basic ${Buffer.from(`admin:${kit.get("GRAFANA_PASSWORD") || prod.need("GRAFANA_ADMIN_PASSWORD")}`).toString("base64")}` };
-        const points = (await http("GET", `${g}/api/v1/provisioning/contact-points?name=kupro-email`, { headers: auth })).data;
-        if (!points.length) fail("contact point kupro-email not found");
-        await http("POST", `${g}/api/alertmanager/grafana/config/api/v1/receivers/test`, {
-            headers: auth,
-            body: { receivers: [{ name: "kupro-email", grafana_managed_receiver_configs: points.map(p => ({ uid: p.uid, name: p.name, type: p.type, settings: p.settings, disableResolveMessage: false })) }] },
+        await sendTestAlert(g, auth, "kupro-email", {
+            labels: { alertname: "Kupro test alert", severity: "warning" },
+            annotations: { summary: "Sent by the go-live kit's check --test-email. Nothing is wrong." },
         });
         ok(`sent to ${prod.get("ALERT_EMAIL")}; check the inbox`);
     }

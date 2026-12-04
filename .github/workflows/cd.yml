@@ -34,8 +34,10 @@ jobs:
     environment:
       name: production
       url: ${{ vars.APP_URL }}
-    # Deploy and wait (≤ 30), smoke (≈ 3), bake (10), and on failure a rollback with its own smoke.
-    timeout-minutes: 60
+    # Every step that can hang has its own limit, and they add up to less than this: the forward path (setup 15,
+    # deploy 30, version 6, smoke 15, bake 15, promote 3 = 84) plus the recovery path (rollback 50, alert 3,
+    # report 5 = 58) is 142, so a slow deploy can't cut the rollback or the report short.
+    timeout-minutes: 150
     permissions:
       contents: read
       packages: read
@@ -89,6 +91,7 @@ jobs:
           bun-version-file: tests/e2e/package.json
 
       - name: Install Playwright
+        timeout-minutes: 10
         working-directory: tests/e2e
         run: |
           bun install --frozen-lockfile
@@ -97,6 +100,7 @@ jobs:
       # From here on, a failure rolls back (steps deploy, live, smoke, bake).
       - name: Deploy with Dokploy
         id: deploy
+        timeout-minutes: 30
         env:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
@@ -105,6 +109,7 @@ jobs:
 
       - name: Wait for the new version
         id: live
+        timeout-minutes: 6
         run: |
           scripts/deploy-wait.sh "$IMAGE_TAG"
           echo "LIVE_SINCE=$(date +%s)" >> "$GITHUB_ENV"
@@ -114,6 +119,7 @@ jobs:
       # CLI half of the agents test is skipped; its MCP half runs.
       - name: Smoke tests
         id: smoke
+        timeout-minutes: 15
         working-directory: tests/e2e
         env:
           KUPRO_WEB_URL: ${{ vars.APP_URL }}
@@ -130,6 +136,7 @@ jobs:
 
       - name: Bake
         id: bake
+        timeout-minutes: 15
         env:
           GRAFANA_DEPLOY_TOKEN: ${{ secrets.GRAFANA_DEPLOY_TOKEN }}
         run: |
@@ -142,6 +149,7 @@ jobs:
 
       # ADR-023 IMP-005: a repository variable, so the N-1 job in pull requests can read it.
       - name: Promote to LAST_GOOD_TAG
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_BOT_TOKEN }}
         run: |
@@ -168,6 +176,7 @@ jobs:
       # just deployed (Keycloak may have migrated its tables); the smoke tests are the last good release's own.
       - name: Roll back to LAST_GOOD_TAG
         id: rollback
+        timeout-minutes: 50
         if: >-
           failure() && steps.failed.outputs.rollback == 'true' &&
           vars.LAST_GOOD_TAG != '' && vars.LAST_GOOD_TAG != inputs.image_tag
@@ -183,6 +192,7 @@ jobs:
           IMAGE_TAG="$LAST_GOOD_TAG" KEYCLOAK_TAG="$IMAGE_TAG" node scripts/deploy.mjs
           scripts/deploy-wait.sh "$LAST_GOOD_TAG"
           if [ -z "$KUPRO_USER" ] || [ -z "$KUPRO_PASSWORD" ]; then
+            echo "smoke=skipped" >> "$GITHUB_OUTPUT"
             echo "- ⚠️ Rolled back; smoke tests skipped: no smoke user" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -191,9 +201,12 @@ jobs:
           bun install --frozen-lockfile
           bunx playwright install chromium
           bunx playwright test --grep @smoke --reporter=line
+          echo "smoke=passed" >> "$GITHUB_OUTPUT"
           echo "- Rolled back; the last good release passed its smoke tests" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Alert that the rollback failed
+        id: alert
+        timeout-minutes: 3
         if: failure() && steps.rollback.outcome == 'failure'
         env:
           GRAFANA_DEPLOY_TOKEN: ${{ secrets.GRAFANA_DEPLOY_TOKEN }}
@@ -201,12 +214,15 @@ jobs:
         run: node scripts/deploy-alert.mjs
 
       - name: Issue and revert PR
+        timeout-minutes: 5
         if: failure() && steps.deploy.outcome != 'skipped'
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_BOT_TOKEN }}
           FAILED_TAG: ${{ inputs.image_tag }}
           FAILED_STEP: ${{ steps.failed.outputs.step }}
           ROLLBACK: ${{ steps.rollback.outcome }}
+          ROLLBACK_SMOKE: ${{ steps.rollback.outputs.smoke }}
+          ALERT: ${{ steps.alert.outcome }}
           # Only a release that failed a check is reverted, not one that passed and then failed to promote.
           REVERT: ${{ steps.failed.outputs.rollback }}
         run: scripts/deploy-failed.sh

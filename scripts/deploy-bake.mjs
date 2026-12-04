@@ -50,8 +50,9 @@ const API = '{service_namespace="kupro", service_name="api"}';
 const REAL = `${API} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware" | Route!="" | Route!="(unmatched)"`;
 const WARM = ' | RequestId!~".*:00000001"';
 const STARTED = `${API} | scope_name="Microsoft.Hosting.Lifetime" |= "Application started"`;
-// The runner's and the VPS's clocks differ a little: a start logged just before LIVE_SINCE is the deploy's own.
-const START_MARGIN_S = 30;
+// The deploy's own start is logged shortly before LIVE_SINCE (the runner polls every 5 s, and its clock and the VPS's
+// differ a little). Starts are counted from this far before LIVE_SINCE, and the first one is the deploy's.
+const START_LOOKBACK_S = 120;
 
 const headers = { Authorization: `Bearer ${GRAFANA_DEPLOY_TOKEN}`, Accept: "application/json" };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -78,17 +79,19 @@ async function firingAlerts() {
 
 async function check() {
     const now = Math.floor(Date.now() / 1000);
-    const window = `${Math.max(60, now - liveSince)}s`;
-    const startWindow = `${Math.max(1, now - liveSince - START_MARGIN_S)}s`;
-    const [requests, errors, warm, p95, restarts, alerts] = await Promise.all([
+    // Only requests since the version went live: a longer window would count the previous release's.
+    const window = `${Math.max(1, now - liveSince)}s`;
+    const startWindow = `${Math.max(1, now - liveSince) + START_LOOKBACK_S}s`;
+    const [requests, errors, warm, p95, starts, alerts] = await Promise.all([
         loki(`sum(count_over_time(${REAL} [${window}]))`, now),
         loki(`sum(count_over_time(${REAL} | StatusCode=~"5.." [${window}]))`, now),
         loki(`sum(count_over_time(${REAL}${WARM} [${window}]))`, now),
         loki(`quantile_over_time(0.95, ${REAL}${WARM} | unwrap Duration [${window}]) by (service_name)`, now),
-        now - liveSince > START_MARGIN_S ? loki(`sum(count_over_time(${STARTED} [${startWindow}]))`, now) : 0,
+        loki(`sum(count_over_time(${STARTED} [${startWindow}]))`, now),
         firingAlerts(),
     ]);
 
+    const restarts = Math.max(0, starts - 1);
     const failures = [];
     const rate = requests ? errors / requests : 0;
     if (requests >= gates.min_requests && rate > gates.max_error_rate) {

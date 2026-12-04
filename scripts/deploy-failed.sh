@@ -2,8 +2,9 @@
 # After a failed CD run (ADR-023 §4, task 039): opens an issue with the failed step and links, and a revert PR for the
 # commits between the last good release and the failed one, with auto-merge on, so it lands through the merge gate.
 #
-# Env: FAILED_TAG, LAST_GOOD_TAG (may be empty), FAILED_STEP, ROLLBACK (success|failure|skipped), REVERT (true when
-#      the release failed deploy, smoke or bake), RUN_URL,
+# Env: FAILED_TAG, LAST_GOOD_TAG (may be empty), FAILED_STEP, ROLLBACK (success|failure|skipped), ROLLBACK_SMOKE
+#      (passed|skipped), ALERT (the rollback alert step's outcome), REVERT (true when the release failed deploy, smoke
+#      or bake), RUN_URL,
 #      GH_TOKEN (DEPLOY_BOT_TOKEN: a PR opened with GITHUB_TOKEN would not run CI), GITHUB_REPOSITORY,
 #      optional GRAFANA_URL and LIVE_SINCE (unix seconds) for dashboard links.
 # Run from a checkout with full history.
@@ -21,9 +22,11 @@ remote="${DEPLOY_GIT_REMOTE:-https://x-access-token:${GH_TOKEN}@github.com/${GIT
 git fetch --quiet "$remote" main
 main=$(git rev-parse FETCH_HEAD)
 
-case "$ROLLBACK" in
-  success) rollback="Rolled back to \`$LAST_GOOD_TAG\`; it passed the smoke tests again." ;;
-  failure) rollback="**The rollback to \`$LAST_GOOD_TAG\` failed too.** A critical Grafana alert went out; production needs a person." ;;
+case "$ROLLBACK:${ROLLBACK_SMOKE:-}:${ALERT:-}" in
+  success:passed:*) rollback="Rolled back to \`$LAST_GOOD_TAG\`; it passed the smoke tests again." ;;
+  success:*) rollback="Rolled back to \`$LAST_GOOD_TAG\` and its version is live; smoke tests not run (no smoke user)." ;;
+  failure:*:success) rollback="**The rollback to \`$LAST_GOOD_TAG\` failed too.** A critical alert went out through Grafana; production needs a person." ;;
+  failure:*) rollback="**The rollback to \`$LAST_GOOD_TAG\` failed too, and the critical alert could not be sent** (see the run). Production needs a person." ;;
   *) rollback="Not rolled back: $([ -z "$good" ] && echo "there is no \`LAST_GOOD_TAG\` yet (ADR-023 IMP-003)" || echo "nothing was deployed")." ;;
 esac
 
@@ -45,16 +48,34 @@ elif [ -n "$commits" ] && git merge-base --is-ancestor "$failed" "$main"; then
     branch="revert/deploy-$short"
     git checkout --quiet -B "$branch" "$main"
     if git revert --no-edit --no-merges "$good..$failed" > /dev/null 2>&1; then
-      git push --quiet --force "$remote" "HEAD:refs/heads/$branch"
+      # ADR-023 §3: Keycloak migrates its tables and Postgres holds the data, so their images never go back, not even
+      # through the revert: CI would build them from the reverted sources and CD would deploy them on the new data.
+      kept=""
+      for path in infrastructure/keycloak/Dockerfile infrastructure/postgres; do
+        if ! git diff --quiet "$main" HEAD -- "$path"; then
+          git checkout --quiet "$main" -- "$path"
+          kept+=" \`$path\`"
+        fi
+      done
+      if [ -n "$kept" ]; then
+        git commit --quiet -m "revert: keep the deployed Keycloak and Postgres images (ADR-023)"
+        kept=$'\n\n'"Kept as deployed, since those images can't go back (ADR-023 §3):$kept."
+      fi
       gh label create auto-revert --repo "$GITHUB_REPOSITORY" --color B60205 \
         --description "Opened by CD after a failed deploy (ADR-023)" --force > /dev/null
-      url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --label auto-revert \
-        --title "revert: changes since $LAST_GOOD_TAG (deploy of $short failed)" \
-        --body "$(printf 'CD failed at **%s** for `%s` (%s). This reverts what main gained since the last good release `%s`:\n\n%s\n\nIt merges by itself once CI passes. To keep a change, push a fix to main instead and close this PR.\n' \
-          "$FAILED_STEP" "$FAILED_TAG" "$RUN_URL" "$LAST_GOOD_TAG" "$commits")")
-      gh pr merge --repo "$GITHUB_REPOSITORY" --auto --squash "$url" \
-        || echo "::warning title=Auto-merge not set::Turn on auto-merge for the repository (task 039 manual steps), then on $url"
-      revert="$url (merges by itself once CI passes)"
+      body=$(printf 'CD failed at **%s** for `%s` (%s). This reverts what main gained since the last good release `%s`:\n\n%s%s\n\nIt merges by itself once CI passes. To keep a change, push a fix to main instead and close this PR.\n' \
+        "$FAILED_STEP" "$FAILED_TAG" "$RUN_URL" "$LAST_GOOD_TAG" "$commits" "$kept")
+      # Each failure here is reported in the issue rather than stopping the script before it.
+      if ! git push --quiet --force "$remote" "HEAD:refs/heads/$branch"; then
+        revert="Not opened: the push of \`$branch\` was refused. A revert that touches \`.github/workflows/\` needs DEPLOY_BOT_TOKEN with Workflows: write."
+      elif ! url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --label auto-revert \
+                   --title "revert: changes since $LAST_GOOD_TAG (deploy of $short failed)" --body "$body"); then
+        revert="Not opened: creating the PR failed; branch \`$branch\` is pushed."
+      else
+        gh pr merge --repo "$GITHUB_REPOSITORY" --auto --squash "$url" \
+          || echo "::warning title=Auto-merge not set::Turn on auto-merge for the repository (task 039 manual steps), then on $url"
+        revert="$url (merges by itself once CI passes)"
+      fi
     else
       git revert --abort 2>/dev/null || true
       revert="Not opened: the commits do not revert cleanly onto main. Revert by hand or push a fix."
