@@ -27,7 +27,16 @@ case "$ROLLBACK:${ROLLBACK_SMOKE:-}:${ALERT:-}" in
   success:*) rollback="Rolled back to \`$LAST_GOOD_TAG\` and its version is live; smoke tests not run (no smoke user)." ;;
   failure:*:success) rollback="**The rollback to \`$LAST_GOOD_TAG\` failed too.** A critical alert went out through Grafana; production needs a person." ;;
   failure:*) rollback="**The rollback to \`$LAST_GOOD_TAG\` failed too, and the critical alert could not be sent** (see the run). Production needs a person." ;;
-  *) rollback="Not rolled back: $([ -z "$good" ] && echo "there is no \`LAST_GOOD_TAG\` yet (ADR-023 IMP-003)" || echo "nothing was deployed")." ;;
+  *)
+    if [ "${REVERT:-}" != true ]; then
+      rollback="Not rolled back: the release passed deploy, smoke and bake, so it stays live."
+    elif [ -z "$good" ]; then
+      rollback="Not rolled back: there is no \`LAST_GOOD_TAG\` yet (ADR-023 IMP-003)."
+    elif [ "$good" = "$failed" ]; then
+      rollback="Not rolled back: \`LAST_GOOD_TAG\` is this release (a redeploy of it), so there is nothing older to go to."
+    else
+      rollback="Not rolled back (see the run)."
+    fi ;;
 esac
 
 # A revert only makes sense for main's own history after the last good release, not for a manual deploy of an old tag.

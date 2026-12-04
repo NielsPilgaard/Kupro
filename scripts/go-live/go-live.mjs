@@ -308,10 +308,12 @@ async function smokeUser(base, headers, kit) {
         log("user created");
     }
     // A rerun keeps the password, unless go-live.env lost it or the user is new (e.g. a realm restored from before).
+    // Saved only once Keycloak took it, so a failed reset can't leave a password that a rerun would publish unapplied.
     const fresh = !kit.isSet("KUPRO_SMOKE_PASSWORD");
-    if (fresh) kit.set("KUPRO_SMOKE_PASSWORD", randomBytes(24).toString("base64url"));
     if (created || fresh) {
-        await kc("PUT", `/users/${user.id}/reset-password`, { type: "password", value: kit.get("KUPRO_SMOKE_PASSWORD"), temporary: false });
+        const smokePassword = fresh ? randomBytes(24).toString("base64url") : kit.get("KUPRO_SMOKE_PASSWORD");
+        await kc("PUT", `/users/${user.id}/reset-password`, { type: "password", value: smokePassword, temporary: false });
+        if (fresh) kit.set("KUPRO_SMOKE_PASSWORD", smokePassword);
         ok("password set (KUPRO_SMOKE_PASSWORD in go-live.env)");
     }
     const repo = ghRepo();

@@ -200,7 +200,8 @@ jobs:
           KUPRO_PASSWORD: ${{ secrets.KUPRO_SMOKE_PASSWORD }}
         run: |
           echo "## ↩️ Rolling back to \`$LAST_GOOD_TAG\` (failed: ${{ steps.failed.outputs.step }})" >> "$GITHUB_STEP_SUMMARY"
-          IMAGE_TAG="$LAST_GOOD_TAG" KEYCLOAK_TAG="$IMAGE_TAG" node scripts/deploy.mjs
+          # KEYCLOAK_TAG first: bash expands prefix assignments left to right, so after IMAGE_TAG= it would read the old tag.
+          KEYCLOAK_TAG="$IMAGE_TAG" IMAGE_TAG="$LAST_GOOD_TAG" node scripts/deploy.mjs
           scripts/deploy-wait.sh "$LAST_GOOD_TAG"
           if [ -z "$KUPRO_USER" ] || [ -z "$KUPRO_PASSWORD" ]; then
             echo "smoke=skipped" >> "$GITHUB_OUTPUT"
