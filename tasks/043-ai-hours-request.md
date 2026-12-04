@@ -1,11 +1,12 @@
 ---
 title: 'Task 043: Ask for more AI hours during the beta'
 description: >-
-  A beta workspace whose AI hours are used up asks Kupro for more with one button, over web, CLI and MCP, and the
-  request carries a snapshot of the month's usage. The operator grants extra hours for the rest of the month or
-  declines, and the people who asked get an email. A usage report across beta workspaces gives the numbers for
+  A beta workspace that has used 80 % of its AI hours asks Kupro for more with one click, over web, CLI and MCP,
+  and the request carries a snapshot of the month's usage. A workspace's first request is granted at once (+50 %);
+  the operator works later ones in a queue, granting extra hours for the rest of the month or declining, and the
+  people who asked get an email. A usage report across beta workspaces gives the numbers for
   setting the price and the hours per seat. Implements "More hours on request" in ADR-013.
-status: 'Todo'
+status: 'In progress'
 phase: 1
 depends_on: ['017', '040']
 purpose: 'Implementation spec for task 043.'
@@ -20,27 +21,33 @@ purpose: 'Implementation spec for task 043.'
   microphone stops until the 1st. During the beta we want to hear about it, so we can decide whether to give them
   more. How often teams run out, and how early in the month, is also the best evidence we have for the seat price and
   the hours per seat (ADR-013 OQ-4).
-- **What**: an "Ask for more hours" button wherever the app says the hours are used up. Each request stores a usage
-  snapshot. The operator gets a requests view where they grant extra hours for the month or decline, and the people
-  who asked get an email. There is also a usage report across workspaces and months.
+- **What**: an "Ask Kupro for more hours" button from 80 % used. Each request stores a usage snapshot. A workspace's
+  first request is granted at once with half its monthly allowance; the operator reviews later ones in a queue and
+  grants extra hours for the month or declines. The people who asked get an email. A usage chart across workspaces
+  and months shows whether 2 hours per seat is right.
 - **Where**: `Features/Beta/` (requests, grants, report) plus one change in `MeetingBudget`: the month's grants add
   to the budget. Only with `Beta:InviteOnly`; self-hosted Kupro never shows the button.
 - **Not**: paid extra-hour packs (ADR-013 "Not now"), changing the hours per seat (configuration, the pricing skill),
   the trial allowance ([task 041](041-trial-lifecycle.md)).
-- **First**: the owner picks a prototype and answers the open questions below. Then the build.
+- **Picked** (2026-12-04): tester 01 One click, operator 03 Queue, usage 03 Chart
+  ([`prototypes/ai-hours/`](../prototypes/ai-hours/pick.html)). Any Owner or Member may ask; the button shows from
+  80 %; the first request is granted automatically with +50 %. Runner-up for the tester: 02 Short form.
 
 ## Scope
 
 ### Asking
 
-- **When it shows**: in the beta (`Beta:InviteOnly`), when the month's included hours are used up (`usage.spent` from
-  the workspace budget, not the server-wide daily ceiling: that one is ours to fix, and it resets tomorrow).
+- **When it shows**: in the beta (`Beta:InviteOnly`), from 80 % of the month's hours used (included plus granted),
+  the same point as the 80 % email. Hitting the server-wide daily ceiling doesn't count: that one is ours to fix, and
+  it resets tomorrow.
   Not shown when the workspace's own AI key serves the capability ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)),
   since that use costs Kupro nothing and has no limit.
-- **Where it shows** (small additions to existing screens):
-  - the meeting panel's "hours are used up" line;
+- **Where it shows** (small additions to existing screens, prototype 01 One click):
+  - the meeting panel: on the usage line from 80 %, in the "hours are used up" message at 100 %;
   - the voice card's "AI hours are used up" message;
-  - the usage card in Settings → AI.
+  - the usage card in Settings → AI, from 80 %.
+
+  One click sends the request. A note (500 characters, optional) can be added after, in the same place.
 - **Who**: any active human Owner or Member. Guests can't ask: they don't run meetings or voice. An agent can ask
   through MCP, and the request is recorded as coming from the person the agent acts for. Asking costs nothing and
   only notifies us.
@@ -49,14 +56,16 @@ purpose: 'Implementation spec for task 043.'
   - "Asked on 17 Dec by Mette. We'll reply by email."
   - "Kupro added 6 hours until 1 January."
   - "Kupro can't add hours this month: <reply>." The reply is the operator's own words.
-  - After a grant is used up, the button shows again. The new ask reopens the same month's request, and the operator
-    sees how much was granted before.
-- **Optional input**: a note (500 characters). Further questions depend on the prototype pick (02 asks how many
-  more hours would last the month and what they were for).
+  - Once the hours with a grant reach 80 % again, the button shows again. The new ask reopens the same month's
+    request, and the operator sees how much was granted before. A declined request stays declined for the month.
+- **First request, granted at once**: a workspace's first request ever is granted when it is made, with half the
+  month's seat allowance rounded up to whole hours (`Beta:FirstGrantPercent`, 50; 0 turns it off). It is recorded
+  as granted by Kupro, the operator still gets the email, and it shows in the queue as decided. Every later request,
+  in any month, waits for the operator.
 - **Snapshot** stored with the request, so the operator and the pricing report don't have to reconstruct it:
   - seats, hours included and hours granted earlier this month;
   - hours used, split into meetings and voice;
-  - when the hours ran out (the 100 % warning's time, `Warned100At`);
+  - when the hours reached 80 % and when they ran out (the warnings' times, `Warned80At` and `Warned100At`);
   - meetings held this month.
 
   These are counts and numbers only. Like the rest of the backoffice, no issue, transcript or meeting content
@@ -64,11 +73,15 @@ purpose: 'Implementation spec for task 043.'
 
 ### Deciding (operator)
 
-- `GET operator/hours-requests`: paged, newest first, filter by `open`, `granted` or `declined`. Each row has the
-  workspace, the people who asked, the note, the snapshot and the workspace's last three months of usage.
+- Web: a queue (prototype 03), oldest open request first. Beside the list, one request: its last three months, its
+  hours per seat against the beta's median this month, the snapshot, the note and who asked. Buttons grant +25 %,
+  +50 % or +100 % of the monthly allowance at once; "Other…" opens a dialog for any number of hours with a reply;
+  "Decline…" asks for the reply. "Show decided" lists granted and declined ones too.
+- `GET operator/hours-requests`: paged, filter by `open`, `granted` or `declined`; open ones oldest first, the rest
+  newest first. Each row has the workspace, the people who asked, the note, the snapshot, the grants so far and the
+  workspace's last three months of usage, plus the beta's median hours per seat this month.
 - `POST operator/hours-requests/{id}/grant` `{ hours, note? }`: adds `hours` to that workspace's budget for the
-  request's month. The dialog suggests half the monthly allowance; the operator can change it (whole hours, 1 to 100).
-  Grants end with the month: the next month starts at the normal allowance.
+  request's month (whole hours, 1 to 100). Grants end with the month: the next month starts at the normal allowance.
 - `POST operator/hours-requests/{id}/decline` `{ note }`: the note is the reply the customer sees, so it is required.
 - Each is an `OperatorAction` (`grantHours`, `declineHours`) with the hours and the note.
 - **Emails** (EN/DA, in each recipient's language, [ADR-011](../docs/adr/ADR-011-i18n.md)):
@@ -85,16 +98,17 @@ purpose: 'Implementation spec for task 043.'
 - A summary per month: workspaces, median and 90th-percentile hours per seat, the share that ran out, the median day
   of the month they ran out, Kupro's AI cost per seat against the seat price. These are the numbers the
   [pricing skill](../.claude/skills/pricing/SKILL.md) needs to set hours per seat and the price.
-- CLI `kupro operator usage --months 6 [--csv]`. Web: a "Usage" view in `/operator` (prototype pick). MCP: the
-  read-only `operator` tool gains `usage` and `hours-requests`.
+- CLI `kupro operator usage --months 6 [--csv]`. Web: a "Usage" view in `/operator` (prototype 03 Chart): the
+  summary numbers, then hours per seat per workspace as bars against the 2 h line (Kupro's hours, ran out, own key),
+  a month picker, the rows folded below, and a CSV download. MCP: the read-only `operator` tool gains `usage` and
+  `hours-requests`.
 
 ### Budget
 
 - `MeetingBudget.BudgetCentsAsync` adds the month's granted hours × `EuroPerHour` × 100. `MeetingUsageResponse`
   gains `hoursGranted`, and `hoursIncluded` stays the seat allowance. The UI then shows "12 h + 6 h from Kupro", and
   the 80 % and 100 % emails count against the total.
-- A grant can be made after the 100 % email went out. The 100 % warning is then cleared, so a second run-out sends
-  the email again and the request reopens.
+- A grant clears the month's 80 % and 100 % warnings, so the emails go out again against the new total.
 
 ### Surfaces ([ADR-001](../docs/adr/ADR-001-agent-parity.md))
 
@@ -114,26 +128,21 @@ purpose: 'Implementation spec for task 043.'
 - Deleted with the workspace. The privacy policy's retention table gains a row (who asked, the note, usage numbers;
   kept while the workspace exists). The owner reviews the wording.
 
-## Open questions (the owner, before the build)
+## Decisions (the owner, 2026-12-04)
 
-- **OQ-1**: Which prototype. [`prototypes/ai-hours/pick.html`](../prototypes/ai-hours/pick.html) shows the three
-  directions side by side, split into three choices that can be mixed: how a tester asks (01 One click, 02 Short
-  form, 03 Usage first), how the operator decides (table, one-click grant, queue) and the usage view (table, table
-  with the form's answers, chart). Recommended: tester 01, operator 03, usage 03. The page copies the pick and
-  OQ-2 to OQ-4 as one line to paste here.
-- **OQ-2**: Who may ask. Proposed: any Owner or Member, because the person who hits the limit is often in a meeting.
-  The alternative is only people with billing access, as for the AI key.
-- **OQ-3**: Show the button from 80 % too, so a team can ask before a meeting stops? Proposed: no. Only "used up",
-  which is the signal we want to count.
-- **OQ-4**: Grant the first request per workspace automatically (say +50 %) and review only repeats? Proposed: no.
-  During the beta every request is read by a person.
+- **OQ-1**: Which prototype. Picked from [`pick.html`](../prototypes/ai-hours/pick.html): tester 01 One click,
+  operator 03 Queue, usage 03 Chart.
+- **OQ-2**: Who may ask: any Owner or Member, because the person who hits the limit is often in a meeting.
+- **OQ-3**: Show the button from 80 %: yes, so a team can ask before a meeting stops.
+- **OQ-4**: Grant the first request automatically: yes, +50 % of the monthly allowance, once per workspace.
 
 ## Acceptance
 
-- [ ] The prototype pick and OQ-2 to OQ-4 are recorded here before any `web/` code.
+- [x] The prototype pick and OQ-2 to OQ-4 are recorded here before any `web/` code.
 - [ ] Without `Beta:InviteOnly`, `canRequest` is false and asking returns 404 (self-hosted is unchanged).
-- [ ] Asking before the hours are used up, or when the workspace's own key serves the capability, returns 409
-      `hours_not_used_up`. A guest gets 403.
+- [ ] Asking below 80 % returns 409 `hours_not_low`; asking after a decline this month returns 409
+      `hours_request_declined`. A guest gets 403.
+- [ ] A workspace's first request is granted at once with +50 % (rounded up); its second, in any month, stays open.
 - [ ] A second ask in the same month adds the person to the open request. A parallel test shows one request.
 - [ ] A grant raises the budget at once: the microphone works again and the next 100 % warning counts the total.
       The grant ends on the 1st (time-provider test).

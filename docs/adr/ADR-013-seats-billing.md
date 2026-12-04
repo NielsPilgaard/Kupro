@@ -31,8 +31,8 @@ description: >-
 - No free plan: a 30-day trial of everything, then paid seats. The workspace is read-only (exportable) until it subscribes.
 - Meeting agent: in the trial and the paid plan. Monthly AI budget per workspace (2 h per seat pooled, 2 h for the
   whole trial); when spent, the microphone stops and typed text uses keyword matching. A workspace's own AI key
-  skips the budget, in every plan ([ADR-022](ADR-022-ai-providers-byok.md)). During the beta a workspace that runs
-  out can ask for more, and the operator decides.
+  skips the budget, in every plan ([ADR-022](ADR-022-ai-providers-byok.md)). During the beta a workspace running
+  low can ask for more: the first time it gets +50 % at once, after that the operator decides.
 - Guests (view and comment) are free, up to 5 per seat. Agents are included, 1 per seat: a seat is a person and their
   agent. Billing access is a flag on any human member; Owners always have it.
 - Launch as a free private beta: people join a waitlist on the site, the operator invites them in batches, and an
@@ -140,10 +140,10 @@ workspace leaving the agent on all day must not cost more than it pays.
 - **A workspace's own AI key** (decided 2026-11-26, changes the earlier "not now"): a workspace may connect its own
   Scaleway key or EU endpoint in any plan, the trial and non-profits included. Calls on it skip the budget and the
   daily ceiling, and a failing key never falls back to Kupro's ([ADR-022](ADR-022-ai-providers-byok.md)).
-- **More hours on request, during the beta** (decided 2026-12-04): a beta workspace whose hours are used up can ask
-  Kupro for more from where the app says so, over the web, API, CLI and MCP. The operator reads each request with
-  the month's usage and grants extra hours for the rest of that month or declines with a reply. Grants are free and
-  end with the month. Why: a team stuck mid-month is a team we'd rather hear from, and how often and how early teams
+- **More hours on request, during the beta** (decided 2026-12-04): a beta workspace that has used 80 % of its hours
+  can ask Kupro for more, from the app, API, CLI or MCP; any Owner or Member may ask. A workspace's first request is
+  granted at once with half its monthly allowance. The operator reads every later one with the month's usage and
+  grants extra hours for the rest of that month or declines with a reply. Grants are free and end with the month. Why: a team stuck mid-month is a team we'd rather hear from, and how often and how early teams
   run out is the evidence for the seat price and OQ-4. Built in [task 043](../../tasks/043-ai-hours-request.md),
   with a usage report across workspaces for pricing. When paid plans open, this is replaced by extra-hour packs or a
   higher tier, whichever the data supports.
