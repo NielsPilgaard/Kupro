@@ -57,12 +57,16 @@ const VERSION = ` | service_version=~".+[+]${IMAGE_TAG.slice(4)}"`;
 const API = '{service_namespace="kupro", service_name="api"}';
 const REAL = `${API}${VERSION} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware" | Route!="" | Route!="(unmatched)"`;
 const WARM = ' | RequestId!~".*:00000001"';
-// A start after LIVE_SINCE is always a restart: the version answered before then, so it had already started. Between
-// the deploy's beginning and LIVE_SINCE the first start is the deploy's own and any more are restarts; there may be
-// none when Dokploy left an unchanged container running (a deploy of the live tag). Both edges allow for the runner's
-// and the VPS's clocks differing: a minute before the deploy began, a few seconds after LIVE_SINCE.
+// Restarts: a start after the version's first logged request since the deploy began is always a restart, since the
+// version was serving by then; of the starts before it, the first is the deploy's own and any more are restarts. When
+// Dokploy left an unchanged container running (a deploy of the live tag), its requests come first and every start
+// counts. Both timestamps come from the API's own log, so the runner's clock only sets where the search begins: a
+// minute before the deploy did, in case the VPS's clock runs behind.
 const STARTED = `${API}${VERSION} | scope_name="Microsoft.Hosting.Lifetime" |= "Application started"`;
+const ANY_REQUEST = `${API}${VERSION} | scope_name="Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"`;
 const DEPLOY_SKEW_S = 60;
+// Requests are judged from LIVE_SINCE, a few seconds early in case the VPS's clock runs behind; VERSION keeps the
+// previous release's out.
 const LIVE_SKEW_S = 5;
 
 const headers = { Authorization: `Bearer ${GRAFANA_DEPLOY_TOKEN}`, Accept: "application/json" };
@@ -82,6 +86,13 @@ async function loki(query, now) {
     return values.length ? Math.max(...values) : 0;
 }
 
+/** Timestamps (ns, as BigInt) of the log lines a query matches between two unix seconds, oldest first. */
+async function lines(query, from, to, limit) {
+    const qs = new URLSearchParams({ query, start: `${from}000000000`, end: `${to}000000000`, limit: String(limit), direction: "forward" });
+    const body = await grafana(`/api/datasources/proxy/uid/loki/loki/api/v1/query_range?${qs}`);
+    return (body.data?.result ?? []).flatMap(r => (r.values ?? []).map(v => BigInt(v[0]))).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Grafana-managed alerts that are firing now. */
 async function firingAlerts() {
     const body = await grafana("/api/prometheus/grafana/api/v1/alerts");
@@ -90,21 +101,20 @@ async function firingAlerts() {
 
 async function check() {
     const now = Math.floor(Date.now() / 1000);
-    // Requests since the version went live, a few seconds early for clock skew: VERSION keeps the old release's out.
     const window = `${Math.max(1, now - liveSince + LIVE_SKEW_S)}s`;
-    const sinceDeploy = Math.max(1, now - deploySince + DEPLOY_SKEW_S);
-    const sinceLive = now - liveSince - LIVE_SKEW_S;
-    const [requests, errors, warm, p95, starts, startsAfterLive, alerts] = await Promise.all([
+    const from = deploySince - DEPLOY_SKEW_S;
+    const [requests, errors, warm, p95, starts, firstRequest, alerts] = await Promise.all([
         loki(`sum(count_over_time(${REAL} [${window}]))`, now),
         loki(`sum(count_over_time(${REAL} | StatusCode=~"5.." [${window}]))`, now),
         loki(`sum(count_over_time(${REAL}${WARM} [${window}]))`, now),
         loki(`quantile_over_time(0.95, ${REAL}${WARM} | unwrap Duration [${window}]) by (service_name)`, now),
-        loki(`sum(count_over_time(${STARTED} [${sinceDeploy}s]))`, now),
-        sinceLive > 0 ? loki(`sum(count_over_time(${STARTED} [${sinceLive}s]))`, now) : 0,
+        lines(STARTED, from, now + 1, 1000),
+        lines(ANY_REQUEST, from, now + 1, 1).then(ts => ts[0]),
         firingAlerts(),
     ]);
 
-    const restarts = startsAfterLive + Math.max(0, starts - startsAfterLive - 1);
+    const serving = firstRequest === undefined ? 0 : starts.filter(t => t > firstRequest).length;
+    const restarts = serving + Math.max(0, starts.length - serving - 1);
     const failures = [];
     const rate = requests ? errors / requests : 0;
     if (requests >= gates.min_requests && rate > gates.max_error_rate) {
