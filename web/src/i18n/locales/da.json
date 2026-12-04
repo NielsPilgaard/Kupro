@@ -1626,7 +1626,9 @@
     "kind": {
       "invite": "Inviterede {{email}}",
       "resendInvite": "Sendte invitationen til {{email}} igen",
-      "voidInvite": "Annullerede invitationen til {{email}}"
+      "voidInvite": "Annullerede invitationen til {{email}}",
+      "grantHours": "Gav AI-timer til {{email}}",
+      "declineHours": "Afslog flere AI-timer til {{email}}"
     },
     "removedAddress": "en fjernet adresse"
   }

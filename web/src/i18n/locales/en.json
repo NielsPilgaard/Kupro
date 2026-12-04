@@ -1626,7 +1626,9 @@
     "kind": {
       "invite": "Invited {{email}}",
       "resendInvite": "Resent the invite to {{email}}",
-      "voidInvite": "Voided the invite to {{email}}"
+      "voidInvite": "Voided the invite to {{email}}",
+      "grantHours": "Granted AI hours to {{email}}",
+      "declineHours": "Declined more AI hours for {{email}}"
     },
     "removedAddress": "a removed address"
   }

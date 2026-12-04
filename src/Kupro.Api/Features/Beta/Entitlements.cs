@@ -19,6 +19,13 @@ public sealed class BetaOptions
 
     /// <summary>Waitlist requests one address may make in an hour.</summary>
     public int WaitlistRequestsPerHour { get; set; } = 10;
+
+    /// <summary>Where hours requests are announced (task 043), e.g. contact@kupro.dk. Unset: only a log line.</summary>
+    public string? OperatorEmail { get; set; }
+
+    /// <summary>A workspace's first hours request is granted at once with this share of its monthly seat allowance,
+    /// rounded up to whole hours (task 043). 0 turns it off.</summary>
+    public int FirstGrantPercent { get; set; } = 50;
 }
 
 /// <summary>A new agent refused at the cap: active agents and the cap (seats × agents per seat).</summary>

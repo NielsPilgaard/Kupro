@@ -2,6 +2,7 @@ using System.Diagnostics.Metrics;
 using System.Globalization;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Ai;
+using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
@@ -34,6 +35,9 @@ public sealed class MeetingUsage : ITenantOwned
 
     /// <summary>What speech and tokens cost at the routes' rates.</summary>
     public decimal CostCents { get; set; }
+
+    /// <summary>Seats at the latest use this month, for the operator's usage report (task 043); 0 on older rows.</summary>
+    public int Seats { get; set; }
 
     /// <summary>Kept on the <see cref="AiFeature.Meetings"/> row only: the warnings are about the whole budget.</summary>
     public DateTimeOffset? Warned80At { get; set; }
@@ -96,7 +100,17 @@ public enum BudgetState
 /// <param name="ResetsOn">The first of next month, when the hours reset.</param>
 /// <param name="Spent">True when the hours are used up or the server-wide daily ceiling is reached: the microphone is
 /// off and typed text gets keyword proposals.</param>
-public sealed record MeetingUsageResponse(double HoursUsed, double HoursIncluded, DateOnly ResetsOn, bool Spent);
+/// <param name="HoursGranted">Extra hours Kupro added this month on request (task 043), on top of <paramref name="HoursIncluded"/>.</param>
+/// <param name="Request">This month's request for more hours, in the private beta; null when there is none.</param>
+/// <param name="CanRequest">The caller may ask Kupro for more hours now: private beta, Owner or Member, 80 % used, nothing pending.</param>
+public sealed record MeetingUsageResponse(
+    double HoursUsed, double HoursIncluded, DateOnly ResetsOn, bool Spent, double HoursGranted = 0, HoursRequestState? Request = null,
+    bool CanRequest = false);
+
+/// <summary>The month's numbers an hours request stores (task 043).</summary>
+public sealed record UsageSnapshot(
+    decimal SpentCents, decimal BudgetCents, int Seats, decimal HoursIncluded, decimal HoursUsed, decimal MeetingHours, decimal VoiceHours,
+    DateTimeOffset? Reached80At, DateTimeOffset? RanOutAt, DateTimeOffset PeriodStart);
 
 /// <summary>
 /// The meeting agent's AI budget (task 017, ADR-013): meters speech seconds and tokens per workspace per month, says
@@ -107,6 +121,7 @@ public sealed partial class MeetingBudget(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     IOptions<MeetingAgentOptions> options,
+    IOptions<BetaOptions> beta,
     IEmailSender email,
     MeetingAgentMetrics metrics,
     TimeProvider clock,
@@ -117,6 +132,9 @@ public sealed partial class MeetingBudget(
     private static readonly TimeZoneInfo Copenhagen = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
     private MeetingBudgetOptions? Budget => options.Value.Budget is { EuroPerHour: > 0 } budget ? budget : null;
+
+    /// <summary>A budget is configured (hosted Kupro); without one nothing is limited and nobody needs to ask for hours.</summary>
+    public bool HasBudget => Budget is not null;
 
     /// <summary>Before a model call: whether it may spend. A refusal is counted for the ceiling alert.</summary>
     public async Task<BudgetState> CheckAsync(CancellationToken ct)
@@ -147,10 +165,52 @@ public sealed partial class MeetingBudget(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var (state, spentCents, budgetCents) = await ReadAsync(db, ct);
         var centsPerHour = budget.EuroPerHour * 100;
+        var period = Period(clock.GetUtcNow());
+        var granted = await GrantedHoursAsync(db, period, ct);
+        var inBeta = beta.Value.InviteOnly == true;
+        var request = inBeta ? await HoursRequestService.StateAsync(db, period, workspace.UserId, ct) : null;
         return new MeetingUsageResponse(
-            (double)Math.Round(spentCents / centsPerHour, 2), (double)Math.Round(budgetCents / centsPerHour, 2),
-            Period(clock.GetUtcNow()).AddMonths(1), state != BudgetState.Available);
+            (double)Math.Round(spentCents / centsPerHour, 2), (double)Math.Round(budgetCents / centsPerHour - granted, 2),
+            period.AddMonths(1), state != BudgetState.Available, granted, request,
+            HoursRequestService.CanAsk(inBeta, workspace.Role, request, spentCents, budgetCents));
     }
+
+    /// <summary>The month's numbers for an hours request, read inside the asking transaction (task 043).</summary>
+    public async Task<UsageSnapshot> SnapshotAsync(KuproDbContext db, CancellationToken ct)
+    {
+        var budget = Budget!;
+        var period = Period(clock.GetUtcNow());
+        var rows = await db.MeetingUsage.AsNoTracking().Where(u => u.Period == period && u.PaidBy == AiPaidBy.Kupro).ToListAsync(ct);
+        var seats = await db.Members.CountAsync(WorkspaceService.IsSeat, ct);
+        var budgetCents = await BudgetCentsAsync(db, ct);
+        var centsPerHour = budget.EuroPerHour * 100;
+        var spent = rows.Sum(u => u.CostCents);
+        decimal Hours(AiFeature feature) => Math.Round(rows.Where(u => u.Feature == feature).Sum(u => u.CostCents) / centsPerHour, 2);
+        var meetings = rows.SingleOrDefault(u => u.Feature == AiFeature.Meetings);
+        return new UsageSnapshot(
+            spent, budgetCents, seats, seats * budget.HoursPerSeat, Math.Round(spent / centsPerHour, 2),
+            Hours(AiFeature.Meetings), Hours(AiFeature.Voice), meetings?.Warned80At, meetings?.Warned100At, PeriodStart(period));
+    }
+
+    /// <summary>The first instant of a month, Copenhagen time.</summary>
+    internal static DateTimeOffset PeriodStart(DateOnly period)
+    {
+        var local = period.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(local, Copenhagen.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    /// <summary>
+    /// After a grant: the month's warnings start over, so the 80 % and 100 % emails count against the new total.
+    /// Raw SQL skips the tenant filter, so the workspace id is passed explicitly.
+    /// </summary>
+    internal static Task<int> ClearWarningsAsync(KuproDbContext db, Guid workspaceId, DateOnly period, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync($"""
+            UPDATE meeting_usage SET warned80at = NULL, warned100at = NULL
+            WHERE workspace_id = {workspaceId} AND period = {period} AND paid_by = 'Kupro' AND feature = 'Meetings'
+            """, ct);
+
+    private static Task<int> GrantedHoursAsync(KuproDbContext db, DateOnly period, CancellationToken ct) =>
+        db.AiHoursRequests.Where(r => r.Period == period).SumAsync(r => r.GrantedHours, ct);
 
     /// <summary>One utterance's audio, at the rate of the route that transcribed it.</summary>
     public Task RecordAudioAsync(double seconds, ResolvedAiRoute resolved, CancellationToken ct, AiFeature feature = AiFeature.Meetings)
@@ -210,17 +270,19 @@ public sealed partial class MeetingBudget(
         var payer = paidBy.ToString();
         var by = feature.ToString();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var seats = await db.Members.CountAsync(WorkspaceService.IsSeat, ct);
 
         // One atomic increment per row, so utterances from several microphones at once are all counted. Raw SQL skips
         // the tenant filter, so the workspace id is passed explicitly.
         var total = (await db.Database.SqlQuery<decimal>($"""
-            INSERT INTO meeting_usage AS u (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents)
-            VALUES ({workspaceId}, {period}, {payer}, {by}, {seconds}, {input}, {output}, {cents})
+            INSERT INTO meeting_usage AS u (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents, seats)
+            VALUES ({workspaceId}, {period}, {payer}, {by}, {seconds}, {input}, {output}, {cents}, {seats})
             ON CONFLICT (workspace_id, period, paid_by, feature) DO UPDATE SET
                 audio_seconds = u.audio_seconds + excluded.audio_seconds,
                 input_tokens = u.input_tokens + excluded.input_tokens,
                 output_tokens = u.output_tokens + excluded.output_tokens,
-                cost_cents = u.cost_cents + excluded.cost_cents
+                cost_cents = u.cost_cents + excluded.cost_cents,
+                seats = excluded.seats
             RETURNING u.cost_cents AS "Value"
             """).ToListAsync(ct))[0];
         if (kupro && Budget is not null && feature != AiFeature.Meetings)
@@ -228,8 +290,8 @@ public sealed partial class MeetingBudget(
             // One budget for meetings and voice: warn on what both spent. The warnings are claimed on the meetings row,
             // so it must exist.
             await db.Database.ExecuteSqlAsync($"""
-                INSERT INTO meeting_usage (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents)
-                VALUES ({workspaceId}, {period}, {payer}, {nameof(AiFeature.Meetings)}, 0, 0, 0, 0)
+                INSERT INTO meeting_usage (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents, seats)
+                VALUES ({workspaceId}, {period}, {payer}, {nameof(AiFeature.Meetings)}, 0, 0, 0, 0, {seats})
                 ON CONFLICT (workspace_id, period, paid_by, feature) DO NOTHING
                 """, ct);
         }
@@ -342,13 +404,14 @@ public sealed partial class MeetingBudget(
     }
 
     /// <summary>
-    /// Hours per seat times seats, in cents. Until billing exists every workspace counts as paid with its current seats
-    /// (task 017); the trial's own allowance comes with billing.
+    /// Hours per seat times seats, plus the hours Kupro granted this month on request (task 043), in cents. Until billing
+    /// exists every workspace counts as paid with its current seats (task 017); the trial's own allowance comes with billing.
     /// </summary>
     private async Task<decimal> BudgetCentsAsync(KuproDbContext db, CancellationToken ct)
     {
         var seats = await db.Members.CountAsync(WorkspaceService.IsSeat, ct);
-        return seats * Budget!.HoursPerSeat * Budget.EuroPerHour * 100;
+        var granted = await GrantedHoursAsync(db, Period(clock.GetUtcNow()), ct);
+        return (seats * Budget!.HoursPerSeat + granted) * Budget.EuroPerHour * 100;
     }
 
     private static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Copenhagen).DateTime);

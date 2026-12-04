@@ -213,8 +213,10 @@ internal static class MeetingCommands
                     ("Full auto", s.FullAutoEnabled == true ? $"on for {string.Join(", ", (s.FullAutoOperations ?? []).Select(x => Cli.Dashed(x.ToString()!)))}" : "off"),
                     ("Transcripts kept", s.TranscriptRetentionDays is 0 or null ? "until the meeting ends" : $"{s.TranscriptRetentionDays} days"),
                     ("Meeting hours", s.Usage is { } u
-                        ? $"{u.HoursUsed?.ToString("0.#", CultureInfo.InvariantCulture)} of {u.HoursIncluded?.ToString("0.#", CultureInfo.InvariantCulture)} used, resets {u.ResetsOn}{(u.Spent == true ? " (used up: microphone off, keyword proposals only)" : "")}"
+                        ? $"{u.HoursUsed?.ToString("0.#", CultureInfo.InvariantCulture)} of {u.HoursIncluded?.ToString("0.#", CultureInfo.InvariantCulture)}{(u.HoursGranted is > 0 ? $" + {u.HoursGranted?.ToString("0.#", CultureInfo.InvariantCulture)} from Kupro" : "")} used, resets {u.ResetsOn}{(u.Spent == true ? " (used up: microphone off, keyword proposals only)" : "")}"
                         : "no limit"),
+                    ("More hours", s.Usage?.Request is { } request ? AiCommands.HoursRequestLine(request)
+                        : s.Usage?.CanRequest == true ? "running low: ask with `kupro ai request-hours`" : null),
                     ("Proposal model", string.Join("; ", new[] { ProposalModel(s.ProposalModel) }.Concat(
                         (s.ProposalModelByLanguage?.AdditionalData ?? new Dictionary<string, object>())
                         .Select(l => $"{l.Key}: {ProposalModel(Untyped(l.Value))}")))),

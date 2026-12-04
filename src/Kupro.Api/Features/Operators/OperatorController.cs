@@ -13,7 +13,7 @@ namespace Kupro.Api.Features.Operators;
 [ApiController]
 [Route("api/v1/operator")]
 [Operator]
-public sealed class OperatorController(OperatorService operators) : ControllerBase
+public sealed class OperatorController(OperatorService operators, OperatorHoursService hours) : ControllerBase
 {
     /// <summary>Every workspace with its owners, seats, guests, agents, beta start, AI spend this month and last activity. Newest first.</summary>
     /// <param name="q">Search by name, slug or owner email.</param>
@@ -110,6 +110,57 @@ public sealed class OperatorController(OperatorService operators) : ControllerBa
                 "A workspace was created with this invite; it can't be voided."),
             _ => this.Problem(StatusCodes.Status404NotFound, "invite_not_found"),
         };
+
+    /// <summary>
+    /// Requests for more AI hours (task 043): open ones oldest first, then decided ones newest first. Each has who asked,
+    /// their note, the month's numbers, earlier grants and the last three months; the page has this month's median hours per seat.
+    /// </summary>
+    /// <param name="status">open, granted or declined.</param>
+    /// <param name="limit">Page size 1-200, default 50.</param>
+    /// <param name="cursor">nextCursor from the previous page.</param>
+    [HttpGet("hours-requests", Name = "listOperatorHoursRequests")]
+    public Task<OperatorHoursPage> ListHoursRequests(
+        [FromQuery] HoursRequestStatus? status, [FromQuery, Range(1, OperatorService.MaxLimit)] int? limit,
+        [FromQuery, StringLength(20)] string? cursor, CancellationToken ct) =>
+        hours.ListAsync(status, limit, cursor, ct);
+
+    /// <summary>Add whole hours to the request's month. They end on the 1st. Emails the people who asked, the Owners and billing.</summary>
+    [HttpPost("hours-requests/{id:guid}/grant", Name = "grantAiHours")]
+    [NoAgentSurface(AgentSurface.Mcp, "Grants spend Kupro's money and email people: an operator decides, not an agent.")]
+    [ProducesResponseType<OperatorHoursRequest>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<OperatorHoursRequest>> GrantHours(Guid id, GrantHoursRequest request, CancellationToken ct)
+    {
+        var (result, row) = await hours.GrantAsync(User.GetUserId(), id, request, ct);
+        return result == HoursDecisionResult.Ok ? row! : this.Problem(StatusCodes.Status404NotFound, "hours_request_not_found");
+    }
+
+    /// <summary>Decline an open request for the month. The note is the reply they read, in the email and the app.</summary>
+    [HttpPost("hours-requests/{id:guid}/decline", Name = "declineAiHours")]
+    [NoAgentSurface(AgentSurface.Mcp, "Declines email people with the operator's reply: an operator decides, not an agent.")]
+    [ProducesResponseType<OperatorHoursRequest>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OperatorHoursRequest>> DeclineHours(Guid id, DeclineHoursRequest request, CancellationToken ct)
+    {
+        var (result, row) = await hours.DeclineAsync(User.GetUserId(), id, request, ct);
+        return result switch
+        {
+            HoursDecisionResult.Ok => row!,
+            HoursDecisionResult.Decided => this.Problem(StatusCodes.Status409Conflict, "hours_request_not_open",
+                "Only an open request can be declined."),
+            _ => this.Problem(StatusCodes.Status404NotFound, "hours_request_not_found"),
+        };
+    }
+
+    /// <summary>
+    /// Kupro-paid AI usage per workspace and month, newest month first, with each month's median and 90th-percentile hours
+    /// per seat, how many ran out, and Kupro's AI cost per seat: the numbers for the price and the hours per seat.
+    /// </summary>
+    /// <param name="months">Months back, 1-12, default 6.</param>
+    [HttpGet("ai-usage", Name = "getOperatorAiUsage")]
+    public Task<OperatorAiUsage> AiUsage([FromQuery, Range(1, 12)] int? months, CancellationToken ct) =>
+        hours.UsageAsync(months ?? 6, ct);
 
     /// <summary>Every operator action, newest first: who, what, when, and the note.</summary>
     /// <param name="limit">Page size 1-200, default 50.</param>

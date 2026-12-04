@@ -25,6 +25,12 @@ public enum OperatorActionKind
 
     /// <summary>Voided an unused invite.</summary>
     VoidInvite,
+
+    /// <summary>Added AI hours to a workspace's month on its request (task 043).</summary>
+    GrantHours,
+
+    /// <summary>Declined a workspace's request for more AI hours, with a reply.</summary>
+    DeclineHours,
 }
 
 /// <summary>
