@@ -1,0 +1,26 @@
+# CD's bake (ADR-023 §4, task 039): after the smoke tests, scripts/deploy-bake.mjs checks production every
+# interval_seconds for bake_minutes and fails, which rolls the release back, when any gate below is crossed.
+# Requests are counted since the new version went live, from the request log in Loki (README: "Where the numbers
+# come from"), so the smoke tests' own requests count too.
+# Flat `key: value` lines only: the script reads this file without a YAML library. Start loose, tighten once
+# production traffic gives a baseline (ADR-023 IMP-004).
+
+bake_minutes: 10
+interval_seconds: 30
+
+# Share of API responses that are 5xx. Judged only once min_requests requests have been served.
+max_error_rate: 0.01
+min_requests: 20
+
+# p95 of warm requests in ms (README: "Reading the latency panels"). ADR-010's p99 budget, P99_BUDGET_MS in
+# build_dashboards.py, so only a clear regression fails. Judged only once min_requests warm requests have been served.
+max_p95_ms: 500
+
+# API starts after the version went live ("Application started" lines). The deploy's own start comes before it.
+max_restarts: 0
+
+# Any firing Grafana alert with this severity fails the bake, except the ones listed in ignore_alerts (comma-separated
+# titles): the restart loop is the gate above, and a full disk or a backup problem is not caused by a release, so
+# rolling back would not fix it and would hold every release back. Those still email as usual.
+fail_on_severity: critical
+ignore_alerts: Kupro API restart loop, Kupro disk almost full, Kupro backups unhealthy, Kupro backup agent silent

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Go-live kit: scripts the production setup in docs/runbooks/deploy.md. Every command is safe to rerun.
 // Reads credentials from notes/go-live.env and fills notes/production.env (both gitignored).
-// Order: init → vps → storage → email → dns → dokploy → github → (first deploy) → keycloak → check.
+// Order: init → vps → storage → email → dns → dokploy → github → (first deploy) → keycloak → cd → check.
 import { existsSync, writeFileSync } from "node:fs";
 import { Resolver } from "node:dns/promises";
 import { randomBytes } from "node:crypto";
@@ -23,6 +23,8 @@ const HELP = `Usage: node scripts/go-live/go-live.mjs <command>
   keycloak    Create your permanent Keycloak admin (2FA on first sign-in), and give the operator role to
               OPERATOR_EMAILS once they have signed up in the app
               --delete-bootstrap  then delete the bootstrap admin, once yours has 2FA and the operators have the role
+              Also creates CD's smoke user (smoke@<DOMAIN>) and stores its secrets in GitHub
+  cd          CD's rollback secrets (ADR-023): a Grafana service account token, GRAFANA_URL, DEPLOY_BOT_TOKEN
   check       What is still TODO, DNS, HTTPS endpoints; --test-email sends Grafana's test alert`;
 
 const TEMPLATE = `# Credentials for scripts/go-live. Gitignored. Move the keys to your password manager after go-live, then delete this file.
@@ -61,7 +63,12 @@ KC_ADMIN_EMAIL=TODO
 # Empty: KC_ADMIN_EMAIL.
 OPERATOR_EMAILS=
 
+# CD (ADR-023): a fine-grained GitHub token for this repository only, with Variables, Contents, Pull requests and
+# Issues: read and write. It promotes LAST_GOOD_TAG and opens revert PRs that run CI. 'cd' stores it in GitHub.
+DEPLOY_BOT_TOKEN=TODO
+
 # Written by the kit:
+KUPRO_SMOKE_PASSWORD=
 DOKPLOY_COMPOSE_ID=
 SCW_TEM_DOMAIN_ID=
 CLI_STORAGE_ACCESS_KEY=
@@ -203,6 +210,7 @@ async function keycloak(deleteBootstrap) {
     const headers = { Authorization: `Bearer ${token.data.access_token}` };
     const kc = async (method, p, body, allow) => (await http(method, `${base}/admin/realms/master${p}`, { headers, body, allow })).data;
     const operatorsReady = await operators(base, headers, kit, prod);
+    await smokeUser(base, headers, kit);
     const username = kit.need("KC_ADMIN_USER");
     if (username.toLowerCase() === "admin") fail("KC_ADMIN_USER must not be 'admin': that is the bootstrap account this replaces");
     const find = async () => (await kc("GET", `/users?exact=true&username=${encodeURIComponent(username)}`))[0];
@@ -272,6 +280,68 @@ async function operators(base, headers, kit, prod) {
     return ready;
 }
 
+// GitHub secrets on the production environment, where cd.yml reads them.
+function prodSecret(repo, name, value) {
+    if (capture("gh", ["secret", "set", name, "--repo", repo, "--env", "production"], { input: value }).code !== 0) fail(`gh secret set ${name}`);
+    ok(`secret ${name} (production)`);
+}
+const ghRepo = () => capture("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"]).out || fail("gh is not signed in");
+
+/**
+ * CD's smoke user (ADR-023 §4) in realm kupro: smoke@<DOMAIN>, no 2FA, its password only in go-live.env and GitHub.
+ * Its workspace is made by hand once (runbook: CD smoke user), since creating one needs a beta invite.
+ */
+async function smokeUser(base, headers, kit) {
+    const email = `smoke@${kit.need("DOMAIN")}`;
+    const kc = async (method, p, body, allow) => (await http(method, `${base}/admin/realms/kupro${p}`, { headers, body, allow })).data;
+    step(`CD smoke user ${email}`);
+    let user = (await kc("GET", `/users?exact=true&email=${encodeURIComponent(email)}`))[0];
+    if (!user) {
+        await kc("POST", "/users", { username: email, email, firstName: "Kupro", lastName: "Smoke", emailVerified: true, enabled: true });
+        user = (await kc("GET", `/users?exact=true&email=${encodeURIComponent(email)}`))[0];
+        log("user created");
+    }
+    // A rerun keeps the password unless go-live.env lost it.
+    if (!kit.isSet("KUPRO_SMOKE_PASSWORD")) {
+        const password = randomBytes(24).toString("base64url");
+        await kc("PUT", `/users/${user.id}/reset-password`, { type: "password", value: password, temporary: false });
+        kit.set("KUPRO_SMOKE_PASSWORD", password);
+        ok("password set (KUPRO_SMOKE_PASSWORD in go-live.env)");
+    }
+    const repo = ghRepo();
+    prodSecret(repo, "KUPRO_SMOKE_USER", email);
+    prodSecret(repo, "KUPRO_SMOKE_PASSWORD", kit.get("KUPRO_SMOKE_PASSWORD"));
+    log(`Once: sign in as ${email} in a private window, open a beta invite link (operator backoffice: invite your own`);
+    log("address, copy the link from the email) and create the workspace 'Kupro smoke'. The smoke tests need it.");
+}
+
+/** CD's rollback secrets (ADR-023): Grafana for the bake and the rollback alert, and the bot token. Rerun to rotate. */
+async function cd() {
+    const kit = kitEnv(), prod = prodEnv();
+    const repo = ghRepo();
+    const g = prod.need("GRAFANA_PUBLIC_URL");
+    const auth = { Authorization: `Basic ${Buffer.from(`admin:${kit.get("GRAFANA_PASSWORD") || prod.need("GRAFANA_ADMIN_PASSWORD")}`).toString("base64")}` };
+    step(`Grafana service account kupro-cd (${g})`);
+    // Admin: the rollback alert reads the provisioned contact point (scripts/deploy-alert.mjs). Its token sits next to
+    // DOKPLOY_API_KEY, which controls far more.
+    let account = (await http("GET", `${g}/api/serviceaccounts/search?query=kupro-cd`, { headers: auth })).data.serviceAccounts?.find(a => a.name === "kupro-cd");
+    if (!account) {
+        account = (await http("POST", `${g}/api/serviceaccounts`, { headers: auth, body: { name: "kupro-cd", role: "Admin" } })).data;
+        log("service account created");
+    }
+    const token = (await http("POST", `${g}/api/serviceaccounts/${account.id}/tokens`, {
+        headers: auth, body: { name: `cd-${new Date().toISOString().replace(/[:.]/g, "-")}` },
+    })).data.key;
+    prodSecret(repo, "GRAFANA_DEPLOY_TOKEN", token);
+    if (capture("gh", ["variable", "set", "GRAFANA_URL", "--repo", repo, "--body", g]).code !== 0) fail("gh variable set GRAFANA_URL");
+    ok(`variable GRAFANA_URL=${g}`);
+    log("Older cd-* tokens stay valid: delete them in Grafana → Administration → Service accounts → kupro-cd.");
+
+    step("DEPLOY_BOT_TOKEN");
+    prodSecret(repo, "DEPLOY_BOT_TOKEN", kit.need("DEPLOY_BOT_TOKEN"));
+    log("CD now smoke-tests, bakes, promotes LAST_GOOD_TAG and rolls back by itself.");
+}
+
 async function check(testEmail) {
     const kit = kitEnv(), prod = prodEnv();
     step("Still to fill in");
@@ -323,6 +393,7 @@ const commands = {
     dokploy: () => dokploy(kitEnv(), prodEnv()),
     github,
     keycloak: () => keycloak(args.includes("--delete-bootstrap")),
+    cd,
     check: () => check(args.includes("--test-email")),
 };
 if (!commands[cmd]) { console.log(HELP); process.exit(cmd ? 1 : 0); }

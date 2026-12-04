@@ -62,7 +62,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | 039 | Auto-merge on: the kit's `github`, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true -F allow_update_branch=true` | Repository setting |
-| 039 | After go-live: `GRAFANA_DEPLOY_TOKEN`, a token for `LAST_GOOD_TAG` and PRs, the smoke user ([task](039-safe-delivery.md#manual-steps)) | Accounts |
+| 039 | After the first deploy: a fine-grained `DEPLOY_BOT_TOKEN` in `go-live.env`, the kit's `keycloak` and `cd`, the smoke user's workspace, then the drill ([runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11) | Accounts; sign-in |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
 ## Before charging

@@ -40,12 +40,12 @@ keeps commercial licensing possible, and the files a contributor looks for first
 
 ## Acceptance criteria
 
-- [ ] The repo's `LICENSE` is the FSL-1.1-ALv2 text (GitHub may show it as "Other").
+- [x] The repo's `LICENSE` is the FSL-1.1-ALv2 text (GitHub may show it as "Other"; the API reports `NOASSERTION`).
 - [ ] A PR from an account that has not signed fails the CLA check; after the signing comment it passes, and the
   signature is committed to `cla-signatures`. The owner and bots are not asked to sign.
 - [ ] The README renders on GitHub in light and dark mode with the right logo and screenshots.
 - [ ] `scripts/demo-seed.ps1` against a fresh `aspire run` produces the workspace shown in the screenshots.
-- [ ] GitHub's community profile (Insights → Community standards) is complete.
+- [x] GitHub's community profile (Insights → Community standards) is complete: 100 % on 2026-12-04.
 
 ## Out of scope
 

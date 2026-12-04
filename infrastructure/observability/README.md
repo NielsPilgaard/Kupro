@@ -17,6 +17,7 @@ compose from `aspire publish`. Everything here is mounted read-only; Grafana pro
 | `grafana/dashboards/usage.json` | Usage: requests per feature area and caller (session / token / agent), agent share, errors and slowest request per area, weekly rhythm, meeting agent spend per day and top workspaces (generated) |
 | `grafana/dashboards/errors.json` | Errors & logs: exceptions, distinct errors, error and warning logs, startups and migrations, log volume (generated) |
 | `build_dashboards.py` | Generates the dashboards and alert rules |
+| `deploy-gates.yaml` | Thresholds for CD's bake after a deploy: 5xx rate, p95, restarts, which critical alerts count ([ADR-023](../../docs/adr/ADR-023-safe-delivery.md), `scripts/deploy-bake.mjs`) |
 
 Dashboards live in the **Kupro** folder. All selectors use `service_namespace="kupro"`.
 
