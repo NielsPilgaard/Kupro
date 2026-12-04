@@ -123,6 +123,8 @@ const deadline = Date.now() + bakeMinutes * 60_000;
 let errorsInARow = 0;
 let last = "";
 console.log(`Baking for ${bakeMinutes} min, checking every ${gates.interval_seconds} s`);
+// The query window is whole seconds back from now; in LIVE_SINCE's own second it would reach before it.
+while (Math.floor(Date.now() / 1000) <= liveSince) await sleep(250);
 for (;;) {
     try {
         const { failures, line } = await check();
