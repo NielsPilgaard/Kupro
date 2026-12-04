@@ -189,7 +189,12 @@ function MeetingBody({
         </p>
       )}
       {meeting.state !== "ended" && settings?.usage && (
-        <Usage workspace={workspace} usage={settings.usage} />
+        <Usage
+          workspace={workspace}
+          usage={settings.usage}
+          // Used up while listening: the ask sits under the "used up" message in Listen. Paused, it stays here.
+          ask={!settings.usage.spent || !(meeting.state === "live" && meeting.canTranscribe)}
+        />
       )}
 
       <section
@@ -342,7 +347,7 @@ function TrustStats({
  * "≈ 3.5 of 12 hours used this month" (task 017), for everyone in the meeting. In the beta, from 80 % the ask for more
  * hours sits under it (task 043); once they are used up, it moves to the "used up" message.
  */
-function Usage({ workspace, usage }: { workspace: string; usage: MeetingUsageResponse }) {
+function Usage({ workspace, usage, ask }: { workspace: string; usage: MeetingUsageResponse; ask: boolean }) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 1,
@@ -357,7 +362,7 @@ function Usage({ workspace, usage }: { workspace: string; usage: MeetingUsageRes
           granted: number.format(granted),
         })}
       </p>
-      {!usage.spent && <HoursAsk workspace={workspace} usage={usage} place="meeting" />}
+      {ask && <HoursAsk workspace={workspace} usage={usage} place="meeting" />}
     </>
   );
 }

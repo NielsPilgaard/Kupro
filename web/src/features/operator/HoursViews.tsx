@@ -45,10 +45,11 @@ export function HoursRequests() {
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const current = rows.find((r) => r.id === selected) ?? rows[0];
 
+  // Returned to onSuccess, so the buttons stay busy until the refetched queue no longer shows the request as open.
   const done = (message: string) => {
-    refresh();
     setDialog(null);
     toast.info(message);
+    return refresh();
   };
   const grant = useMutation({
     ...grantAiHoursMutation(),
@@ -70,30 +71,32 @@ export function HoursRequests() {
         </label>
       </Head>
       <div className="grid gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-1" role="list" aria-label={t('operator.nav.hours')}>
-          {rows.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              role="listitem"
-              aria-current={r.id === current?.id}
-              onClick={() => setSelected(r.id)}
-              data-testid="hours-request"
-              className="flex flex-col items-start gap-0.5 rounded-r1 border border-line bg-panel p-2.5 text-left aria-[current=true]:border-acc aria-[current=true]:bg-sel"
-            >
-              <span className="flex w-full items-center gap-2">
-                <b className="truncate">{r.workspaceName}</b>
-                <span className="ml-auto">
-                  <Chip tone={statusTone[r.status]}>{t(`operator.hours.status.${r.status}`)}</Chip>
-                </span>
-              </span>
-              <span className="text-xs text-mute">
-                {[month(r.period), r.ranOutAt ? t('operator.hours.ranOutOn', { date: date(r.ranOutAt) }) : null, t('operator.hours.asked', { count: r.askers.length })]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </button>
-          ))}
+        <div className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-1" aria-label={t('operator.nav.hours')}>
+            {rows.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  aria-current={r.id === current?.id}
+                  onClick={() => setSelected(r.id)}
+                  data-testid="hours-request"
+                  className="flex w-full flex-col items-start gap-0.5 rounded-r1 border border-line bg-panel p-2.5 text-left aria-[current=true]:border-acc aria-[current=true]:bg-sel"
+                >
+                  <span className="flex w-full items-center gap-2">
+                    <b className="truncate">{r.workspaceName}</b>
+                    <span className="ml-auto">
+                      <Chip tone={statusTone[r.status]}>{t(`operator.hours.status.${r.status}`)}</Chip>
+                    </span>
+                  </span>
+                  <span className="text-xs text-mute">
+                    {[month(r.period), r.ranOutAt ? t('operator.hours.ranOutOn', { date: date(r.ranOutAt) }) : null, t('operator.hours.asked', { count: r.askers.length })]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
           {list.isSuccess && rows.length === 0 && <p className="p-6 text-center text-mute">{t(all ? 'operator.empty' : 'operator.hours.nothingOpen')}</p>}
           <More query={list} />
         </div>
@@ -243,7 +246,8 @@ function Detail({
 /** The 1st of the month after a request's month: when its grants end. */
 function nextMonth(period: string) {
   const d = new Date(period);
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString();
+  // A calendar day (YYYY-MM-DD): useDate shows those as the day itself in every time zone.
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
 }
 
 /** Three months of Kupro-paid hours as columns, each with its allowance (granted hours included) as a line. */

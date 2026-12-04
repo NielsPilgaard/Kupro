@@ -173,3 +173,8 @@ purpose: 'Implementation spec for task 043.'
   - **Gap**: the E2E flow `ai-hours` (run out, ask, grant, microphone works) isn't automated: the E2E stack runs
     without beta mode and without metered AI, so nothing can run out. Recorded in `tests/e2e/flows.ts` and
     [task 039](039-safe-delivery.md). The operator views are opened in `operator.spec.ts`.
+- **2026-12-04, review**: a declined request can't be granted (409 `hours_request_declined`); an agent asks only while
+  its person is an active Owner or Member; the request keeps when the month first reached 80 % and ran out, since a
+  grant clears the meter's warnings; a note can follow the first request's automatic grant without reopening it; the
+  grant email mentions the microphone only if it was off. The tables are left out of the workspace export, like the
+  AI ledger.

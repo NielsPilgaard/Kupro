@@ -164,6 +164,9 @@ public enum AskForHoursResult
 
     /// <summary>Kupro declined this month already.</summary>
     Declined,
+
+    /// <summary>An agent whose person is no longer an active Owner or Member.</summary>
+    Forbidden,
 }
 
 /// <summary>
@@ -200,10 +203,21 @@ public sealed partial class HoursRequestService(
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         var viaAgent = workspace.AgentName is not null;
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        // An agent asks for the person it acts for: their own membership, not the agent's.
-        var memberId = viaAgent
-            ? await db.Members.Where(m => m.UserId == workspace.UserId && m.Kind == MemberKind.Human).Select(m => m.Id).SingleAsync(ct)
-            : workspace.MemberId;
+        var memberId = workspace.MemberId;
+        if (viaAgent)
+        {
+            // An agent asks for the person it acts for: their own membership, not the agent's. The agent's member row
+            // keeps the role it was made with, so the person's role now decides (a demoted Owner can't ask as a Guest).
+            var person = await db.Members.Where(m => m.UserId == workspace.UserId && m.Kind == MemberKind.Human)
+                .Select(m => new { m.Id, m.Role, m.Status }).SingleOrDefaultAsync(ct);
+            if (person is null || person.Status != MemberStatus.Active || person.Role < WorkspaceRole.Member)
+            {
+                return (AskForHoursResult.Forbidden, null);
+            }
+
+            memberId = person.Id;
+        }
+
         var (result, notify) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
@@ -218,16 +232,18 @@ public sealed partial class HoursRequestService(
             }
 
             var asked = existing?.Askers.FirstOrDefault(a => a.MemberId == memberId);
-            if (existing?.Status == HoursRequestStatus.Open && asked is not null)
+            var low = usage.SpentCents >= usage.BudgetCents * AskFrom;
+            if (asked is not null && (existing!.Status == HoursRequestStatus.Open || (!low && note is not null)))
             {
-                // Asking again only adds or replaces the note.
+                // Asking again only adds or replaces the note. So does a note after a grant (the first request's is at
+                // once), while the hours aren't low again: it doesn't reopen the request.
                 asked.Note = note ?? asked.Note;
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
                 return (AskForHoursResult.Ok, null);
             }
 
-            if (usage.SpentCents < usage.BudgetCents * AskFrom)
+            if (!low)
             {
                 return (AskForHoursResult.NotLow, null);
             }
@@ -247,8 +263,9 @@ public sealed partial class HoursRequestService(
             target.HoursUsed = usage.HoursUsed;
             target.MeetingHours = usage.MeetingHours;
             target.VoiceHours = usage.VoiceHours;
-            target.Reached80At = usage.Reached80At;
-            target.RanOutAt = usage.RanOutAt;
+            // The first time this month: a grant clears the meter's warnings, and the report needs when they first ran low.
+            target.Reached80At ??= usage.Reached80At;
+            target.RanOutAt ??= usage.RanOutAt;
             target.Meetings = await db.Meetings.CountAsync(m => m.StartedAt >= usage.PeriodStart, ct);
 
             if (asked is null)
@@ -288,7 +305,7 @@ public sealed partial class HoursRequestService(
             }
 
             await tx.CommitAsync(ct);
-            return (AskForHoursResult.Ok, opening ? new Notify(target.Id, automatic) : null);
+            return (AskForHoursResult.Ok, opening ? new Notify(target.Id, automatic, usage.RanOutAt is not null) : null);
         });
 
         if (result != AskForHoursResult.Ok)
@@ -298,7 +315,8 @@ public sealed partial class HoursRequestService(
 
         if (notify is { } n)
         {
-            await NotifyAsync(n, ct);
+            // Committed: the emails go out even if the caller has gone.
+            await NotifyAsync(n, CancellationToken.None);
         }
 
         return (AskForHoursResult.Ok, await StateAsync(ct));
@@ -369,7 +387,7 @@ public sealed partial class HoursRequestService(
         request.Reply = note;
     }
 
-    private sealed record Notify(Guid RequestId, int AutomaticHours);
+    private sealed record Notify(Guid RequestId, int AutomaticHours, bool RanOut);
 
     private async Task NotifyAsync(Notify notify, CancellationToken ct)
     {
@@ -389,7 +407,7 @@ public sealed partial class HoursRequestService(
 
             if (notify.AutomaticHours > 0)
             {
-                await HoursMail.SendDecisionAsync(db, email, mail, request, name, logger, ct);
+                await HoursMail.SendDecisionAsync(db, email, mail, request, name, notify.RanOut, logger, ct);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -430,7 +448,8 @@ public sealed partial class HoursMail(IConfiguration configuration)
             """);
     }
 
-    public EmailMessage Decision(string to, string locale, string workspaceName, AiHoursRequest r, int hours)
+    /// <param name="ranOut">The hours were used up when it was granted, so the microphone was off.</param>
+    public EmailMessage Decision(string to, string locale, string workspaceName, AiHoursRequest r, int hours, bool ranOut)
     {
         var danish = locale.StartsWith("da", StringComparison.OrdinalIgnoreCase);
         var culture = danish ? Danish : English;
@@ -439,11 +458,11 @@ public sealed partial class HoursMail(IConfiguration configuration)
         return (danish, r.Status) switch
         {
             (true, HoursRequestStatus.Granted) => new EmailMessage(to, $"Kupro har givet {workspaceName} {hours} {(hours == 1 ? "AI-time" : "AI-timer")} mere",
-                $"I bad om flere AI-timer, og vi har lagt {hours} {(hours == 1 ? "time" : "timer")} oven i denne måned. {(hours == 1 ? "Den" : "De")} gælder til {reset}, og mikrofonen virker igen.{reply}\n\nNiels, Kupro"),
+                $"I bad om flere AI-timer, og vi har lagt {hours} {(hours == 1 ? "time" : "timer")} oven i denne måned. {(hours == 1 ? "Den" : "De")} gælder til {reset}{(ranOut ? ", og mikrofonen virker igen" : "")}.{reply}\n\nNiels, Kupro"),
             (true, _) => new EmailMessage(to, $"Ingen ekstra AI-timer til {workspaceName} denne måned",
                 $"I bad om flere AI-timer. Vi kan ikke give flere denne måned; timerne starter forfra {reset}.{reply}\n\nNiels, Kupro"),
             (false, HoursRequestStatus.Granted) => new EmailMessage(to, $"Kupro added {hours} {(hours == 1 ? "AI hour" : "AI hours")} to {workspaceName}",
-                $"You asked for more AI hours, and we've added {hours} {(hours == 1 ? "hour" : "hours")} to this month. {(hours == 1 ? "It lasts" : "They last")} until {reset}, and the microphone works again.{reply}\n\nNiels, Kupro"),
+                $"You asked for more AI hours, and we've added {hours} {(hours == 1 ? "hour" : "hours")} to this month. {(hours == 1 ? "It lasts" : "They last")} until {reset}{(ranOut ? ", and the microphone works again" : "")}.{reply}\n\nNiels, Kupro"),
             _ => new EmailMessage(to, $"No extra AI hours for {workspaceName} this month",
                 $"You asked for more AI hours. We can't add any this month; the hours start again on {reset}.{reply}\n\nNiels, Kupro"),
         };
@@ -451,7 +470,7 @@ public sealed partial class HoursMail(IConfiguration configuration)
 
     /// <summary>The grant or decline, once each to the people who asked, the Owners and members with billing access.</summary>
     internal static async Task SendDecisionAsync(KuproDbContext db, IEmailSender email, HoursMail mail, AiHoursRequest request,
-        string workspaceName, ILogger logger, CancellationToken ct)
+        string workspaceName, bool ranOut, ILogger logger, CancellationToken ct)
     {
         // Called from the operator's cross-tenant service too, so the workspace is filtered here (ADR-009).
         var askers = request.Askers.Select(a => a.MemberId).ToList();
@@ -473,7 +492,7 @@ public sealed partial class HoursMail(IConfiguration configuration)
         {
             try
             {
-                await email.SendAsync(mail.Decision(to.Email, to.Locale, workspaceName, request, hours), ct);
+                await email.SendAsync(mail.Decision(to.Email, to.Locale, workspaceName, request, hours, ranOut), ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

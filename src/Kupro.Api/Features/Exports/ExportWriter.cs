@@ -6,6 +6,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
@@ -44,10 +45,12 @@ internal static class ExportWriter
     /// (billing metering, not workspace content).
     /// </summary>
     // AI connections and routes (ADR-022) hold keys encrypted with this server's key ring: useless anywhere else, and a
-    // key must not leave in a file. The workspace connects its provider again after moving.
+    // key must not leave in a file. The workspace connects its provider again after moving. Requests for more AI hours
+    // (task 043) are between the workspace and Kupro during the beta, about Kupro's budget: like the ledger, not content.
     public static readonly IReadOnlySet<Type> NotExported = new HashSet<Type>
     {
         typeof(WorkspaceExport), typeof(MeetingUsage), typeof(AiConnection), typeof(AiRoute),
+        typeof(AiHoursRequest), typeof(AiHoursAsker), typeof(AiHoursGrant),
     };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

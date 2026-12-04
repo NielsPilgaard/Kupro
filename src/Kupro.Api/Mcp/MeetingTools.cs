@@ -62,12 +62,18 @@ public sealed partial class KuproTools
                 // The settings operation is UI/CLI-only (owner configuration); agents still see what they may spend.
                 return new { usage = await meetings.UsageAsync(ct) };
             case "request_hours":
+                if (text is { Length: > Features.Beta.AiHoursConfiguration.NoteLength })
+                {
+                    throw new McpException($"invalid_arguments: the note is at most {Features.Beta.AiHoursConfiguration.NoteLength} characters.");
+                }
+
                 var (asked, request) = await hoursRequests.AskAsync(new Features.Beta.AskForHoursRequest(text), ct);
                 return asked switch
                 {
                     Features.Beta.AskForHoursResult.Ok => new { request },
                     Features.Beta.AskForHoursResult.NotLow => throw new McpException("hours_not_low: Asking opens once 80 % of this month's hours are used."),
                     Features.Beta.AskForHoursResult.Declined => throw new McpException("hours_request_declined: Kupro declined more hours this month."),
+                    Features.Beta.AskForHoursResult.Forbidden => throw new McpException("insufficient_role: the person this agent acts for must be an active Owner or Member."),
                     _ => throw new McpException("hours_requests_off: Asking for more AI hours is only for Kupro's private beta."),
                 };
             case "ai":

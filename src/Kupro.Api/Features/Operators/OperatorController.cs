@@ -129,10 +129,17 @@ public sealed class OperatorController(OperatorService operators, OperatorHoursS
     [NoAgentSurface(AgentSurface.Mcp, "Grants spend Kupro's money and email people: an operator decides, not an agent.")]
     [ProducesResponseType<OperatorHoursRequest>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<OperatorHoursRequest>> GrantHours(Guid id, GrantHoursRequest request, CancellationToken ct)
     {
         var (result, row) = await hours.GrantAsync(User.GetUserId(), id, request, ct);
-        return result == HoursDecisionResult.Ok ? row! : this.Problem(StatusCodes.Status404NotFound, "hours_request_not_found");
+        return result switch
+        {
+            HoursDecisionResult.Ok => row!,
+            HoursDecisionResult.Decided => this.Problem(StatusCodes.Status409Conflict, "hours_request_declined",
+                "This request was declined; it stays declined for the month."),
+            _ => this.Problem(StatusCodes.Status404NotFound, "hours_request_not_found"),
+        };
     }
 
     /// <summary>Decline an open request for the month. The note is the reply they read, in the email and the app.</summary>

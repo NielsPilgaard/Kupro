@@ -61,8 +61,7 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
       )}
       {state.kind === 'blocked' && (
         <>
-          <Blocked code={state.code} />
-          {state.code === 'ai_budget_spent' && workspace && <AskForHours workspace={workspace} />}
+          {state.code === 'ai_budget_spent' && workspace ? <BudgetSpent workspace={workspace} /> : <Blocked code={state.code} />}
           <TypeInstead sheet={sheet} onType={onType} focus />
           <Footer sheet={sheet} onClose={onClose} />
         </>
@@ -233,10 +232,27 @@ function Blocked({ code }: { code: string }) {
   );
 }
 
-/** The ask for more hours under "AI hours are used up", with the month's usage from the meeting settings. */
-function AskForHours({ workspace }: { workspace: string }) {
+/**
+ * "AI hours are used up" with the ask for more under it, from the month's usage in the meeting settings. Once Kupro adds
+ * hours (the first request's are at once), the refreshed usage isn't spent and the card says the microphone is back.
+ */
+function BudgetSpent({ workspace }: { workspace: string }) {
+  const { t } = useTranslation();
   const { data } = useMeetingSettings(workspace);
-  return <HoursAsk workspace={workspace} usage={data?.usage} place="voice" />;
+  const usage = data?.usage;
+  if (usage && !usage.spent) {
+    return (
+      <p role="status" className="rounded-r2 border border-ok p-3" data-testid="hours-back">
+        {t('voice.blocked.budgetBack')}
+      </p>
+    );
+  }
+  return (
+    <>
+      <Blocked code="ai_budget_spent" />
+      <HoursAsk workspace={workspace} usage={usage} place="voice" />
+    </>
+  );
 }
 
 /** Typed text when talking didn't work: read the same way, with keyword matching when the model is off. */

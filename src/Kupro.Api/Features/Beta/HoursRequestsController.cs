@@ -34,6 +34,8 @@ public sealed class HoursRequestsController(HoursRequestService hours) : Control
                 "Asking for more hours opens once 80 % of this month's hours are used."),
             AskForHoursResult.Declined => this.Problem(StatusCodes.Status409Conflict, "hours_request_declined",
                 "Kupro declined more hours this month; they start again on the 1st."),
+            AskForHoursResult.Forbidden => this.Problem(StatusCodes.Status403Forbidden, "insufficient_role",
+                "The person this agent acts for must be an active Owner or Member to ask."),
             _ => this.Problem(StatusCodes.Status404NotFound, "hours_requests_off", "Asking for more AI hours is only for Kupro's private beta."),
         };
     }

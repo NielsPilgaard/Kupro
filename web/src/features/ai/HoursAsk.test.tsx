@@ -6,6 +6,7 @@ import { useMeetingSettings } from '../../api/meetings';
 import type { HoursRequestState, MeetingUsageResponse } from '../../api/gen/types.gen';
 import { ToastProvider } from '../../components/Toasts';
 import i18n from '../../i18n';
+import { VoiceCard } from '../voice/VoiceCard';
 import { HoursAsk } from './HoursAsk';
 
 const usage = (over: Partial<MeetingUsageResponse> = {}): MeetingUsageResponse => ({
@@ -32,8 +33,11 @@ const state = (over: Partial<HoursRequestState> = {}): HoursRequestState => ({
   ...over,
 });
 
-/** A fake API: the meeting settings carry the usage; asking opens the request, as the server does above 80 %. */
-function fakeApi(start: MeetingUsageResponse) {
+/**
+ * A fake API: the meeting settings carry the usage; asking opens the request, as the server does above 80 %, or with
+ * `firstGrant` grants 6 hours at once, as for a workspace's first request. A note on a granted request only adds it.
+ */
+function fakeApi(start: MeetingUsageResponse, firstGrant = false) {
   let current = start;
   const asks: string[] = [];
   client.setConfig({
@@ -43,8 +47,11 @@ function fakeApi(start: MeetingUsageResponse) {
       const path = new URL(request.url).pathname.replace('/api/v1/workspaces/acme', '');
       if (request.method === 'POST' && path === '/ai/hours-requests') {
         asks.push(await request.clone().text());
-        const opened = state();
-        current = { ...current, canRequest: false, request: opened };
+        if (current.request?.status === 'granted') return Response.json(current.request);
+        const opened = firstGrant ? state({ status: 'granted', hoursGranted: 6, automatic: true }) : state();
+        current = firstGrant
+          ? { ...current, canRequest: false, spent: false, hoursGranted: 6, request: opened }
+          : { ...current, canRequest: false, request: opened };
         return Response.json(opened);
       }
       if (path === '/meeting-settings') return Response.json({ usage: current });
@@ -54,18 +61,22 @@ function fakeApi(start: MeetingUsageResponse) {
   return asks;
 }
 
+/** The ask with live usage; `loaded` marks when the usage is in, so a check that something is absent can wait for it. */
 function Live({ place }: { place: 'meeting' | 'voice' | 'settings' }) {
   const { data } = useMeetingSettings('acme');
-  return <HoursAsk workspace="acme" usage={data?.usage} place={place} />;
+  return (
+    <>
+      {data && <span data-testid="loaded" />}
+      <HoursAsk workspace="acme" usage={data?.usage} place={place} />
+    </>
+  );
 }
 
-function show(place: 'meeting' | 'voice' | 'settings' = 'meeting') {
+function show(place: 'meeting' | 'voice' | 'settings' = 'meeting', view = <Live place={place} />) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <ToastProvider>
-        <Live place={place} />
-      </ToastProvider>
+      <ToastProvider>{view}</ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -92,7 +103,8 @@ describe('HoursAsk', () => {
   it('shows nothing below 80 % and no button while a request is pending', async () => {
     fakeApi(usage({ canRequest: false }));
     show();
-    await waitFor(() => expect(screen.queryByTestId('hours-ask')).toBeNull());
+    await screen.findByTestId('loaded');
+    expect(screen.queryByTestId('hours-ask')).toBeNull();
     expect(screen.queryByText(/Asked on/)).toBeNull();
   });
 
@@ -110,11 +122,35 @@ describe('HoursAsk', () => {
     cleanup();
 
     show('voice');
-    await waitFor(() => expect(screen.queryByTestId('hours-granted')).toBeNull());
+    await screen.findByTestId('loaded');
+    expect(screen.queryByTestId('hours-granted')).toBeNull();
     cleanup();
 
     fakeApi(usage({ canRequest: false, spent: true, request: state({ status: 'declined', reply: 'Not this month.' }) }));
     show('voice');
     expect(await screen.findByText("Kupro can't add hours this month: “Not this month.”")).toBeTruthy();
+  });
+
+  it('takes the note after a first request granted at once, without asking again', async () => {
+    const asks = fakeApi(usage(), true);
+    show();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask Kupro for more hours' }));
+    expect(await screen.findByText(/Kupro added 6 hours until/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Anything we should know? (optional)'), { target: { value: 'Planning runs long' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(asks).toEqual(['{}', '{"note":"Planning runs long"}']));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Add note' })).toBeNull());
+  });
+
+  it('on the voice card, says the microphone is back once Kupro adds hours', async () => {
+    fakeApi(usage({ hoursUsed: 12, spent: true }), true);
+    const noop = () => {};
+    show('voice', <VoiceCard state={{ kind: 'blocked', code: 'ai_budget_spent' }} variant="card" onApply={noop} onType={noop} onTidy={noop} onClose={noop} workspace="acme" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This month’s AI hours are used up');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask Kupro for more hours' }));
+    expect(await screen.findByTestId('hours-back')).toHaveTextContent('the microphone works again');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

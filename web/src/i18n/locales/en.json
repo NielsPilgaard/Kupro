@@ -1339,7 +1339,8 @@
       "unavailable": "Typing still works.",
       "microphoneTitle": "Kupro can’t use the microphone",
       "microphone": "Allow the microphone for this site in your browser, then try again.",
-      "failed": "That didn’t work. Try again."
+      "failed": "That didn’t work. Try again.",
+      "budgetBack": "Kupro added AI hours, so the microphone works again. Talk to try once more."
     },
     "dictated": "Added to the field",
     "tidy": {

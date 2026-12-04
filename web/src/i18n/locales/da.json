@@ -1339,7 +1339,8 @@
       "unavailable": "Du kan stadig skrive.",
       "microphoneTitle": "Kupro kan ikke bruge mikrofonen",
       "microphone": "Giv denne side adgang til mikrofonen i din browser, og prøv igen.",
-      "failed": "Det virkede ikke. Prøv igen."
+      "failed": "Det virkede ikke. Prøv igen.",
+      "budgetBack": "Kupro har givet flere AI-timer, så mikrofonen virker igen. Tal for at prøve igen."
     },
     "dictated": "Tilføjet i feltet",
     "tidy": {

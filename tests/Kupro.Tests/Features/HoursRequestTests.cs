@@ -122,7 +122,9 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         _email.To(OperatorEmail).ShouldHaveSingleItem().Subject.ShouldBe("Hours request from Acme: granted 2 h automatically");
         foreach (var person in new[] { asker.Email, billing.Email, Owner(ws) })
         {
-            _email.To(person).ShouldHaveSingleItem().Subject.ShouldBe("Kupro added 2 AI hours to Acme");
+            var mail = _email.To(person).ShouldHaveSingleItem();
+            mail.Subject.ShouldBe("Kupro added 2 AI hours to Acme");
+            mail.Body.ShouldNotContain("microphone", customMessage: "240 of 300 cents: the microphone never stopped");
         }
 
         _email.To(guest.Email).ShouldBeEmpty();
@@ -206,6 +208,7 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         var decision = _email.To(Owner(ws)).Single(m => m.Subject.StartsWith("Kupro added", StringComparison.Ordinal));
         decision.Subject.ShouldBe("Kupro added 2 AI hours to Acme");
         decision.Body.ShouldContain("1 June");
+        decision.Body.ShouldContain("the microphone works again");
 
         // 102 of 300 cents now. The warnings start over and count against the total: 154 and 206 are quiet, 258 is
         // past 80 % and 310 used up.
@@ -255,6 +258,9 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         declined.Status.ShouldBe(HoursRequestStatus.Declined);
         await ShouldBeProblemAsync(await _operator.PostAsJsonAsync(url, new DeclineHoursRequest("Again"), Json.Options, Ct),
             HttpStatusCode.Conflict, "hours_request_not_open");
+        await ShouldBeProblemAsync(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/grant",
+            new GrantHoursRequest(2), Json.Options, Ct), HttpStatusCode.Conflict, "hours_request_declined");
+        (await RequestsAsync(ws)).Single().Grants.ShouldBeEmpty();
         await ShouldBeProblemAsync(await AskAsync(member, ws), HttpStatusCode.Conflict, "hours_request_declined");
         await ShouldBeProblemAsync(await AskAsync(Client(app, KuproApiFactory.CreateJwt(other)), ws), HttpStatusCode.Conflict,
             "hours_request_declined");
@@ -383,6 +389,88 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         Properties(typeof(OperatorUsageMonthPoint)).ShouldBe(["Period", "HoursUsed", "HoursIncluded"], ignoreOrder: true);
         Properties(typeof(OperatorUsageRow)).ShouldBe(["Name", "Slug", "Seats", "HoursIncluded", "HoursGranted", "HoursUsed",
             "MeetingHours", "VoiceHours", "HoursPerSeat", "KuproEuro", "OwnKeyHours", "Reached80At", "RanOutAt", "Requests"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task A_first_request_granted_at_once_still_takes_the_note_without_reopening()
+    {
+        _clock.Now = Copenhagen(2032, 11, 10, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        await SpendAsync(ws, 85);
+        (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Status.ShouldBe(HoursRequestStatus.Granted);
+
+        // 85 of 200 cents now: the note is added to the granted request, which stays granted, and nobody is emailed again.
+        var noted = await ReadAsync<HoursRequestState>(await AskAsync(owner, ws, "For the demo on Friday"));
+
+        (noted.Status, noted.HoursGranted).ShouldBe((HoursRequestStatus.Granted, 1));
+        (await RequestsAsync(ws)).Single().Askers.ShouldHaveSingleItem().Note.ShouldBe("For the demo on Friday");
+        _email.To(OperatorEmail).ShouldHaveSingleItem();
+        _email.To(Owner(ws)).ShouldHaveSingleItem();
+        await ShouldBeProblemAsync(await AskAsync(owner, ws), HttpStatusCode.Conflict, "hours_not_low");
+    }
+
+    [Fact]
+    public async Task An_agent_asks_only_while_its_person_may_and_its_note_has_a_limit()
+    {
+        _clock.Now = Copenhagen(2032, 12, 10, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        var user = await JoinAsync(owner, ws, WorkspaceRole.Member);
+        var token = await NewTokenAsync(Client(_app, KuproApiFactory.CreateJwt(user)),
+            new(Name: "Hours agent", Kind: ApiTokenKind.Agent, AgentName: "hours-agent", Workspace: ws));
+        await using var mcp = await McpAsync(token.Secret);
+        await SpendAsync(ws, 190);
+
+        var tooLong = await mcp.CallToolAsync("meeting",
+            new Dictionary<string, object?> { ["action"] = "request_hours", ["text"] = new string('a', 501), ["workspace"] = ws }, cancellationToken: Ct);
+        tooLong.IsError.ShouldBe(true);
+        tooLong.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text.ShouldContain("invalid_arguments");
+
+        // The agent's own member row keeps the Member role it was made with; the person's role now is what counts.
+        var person = (await GetAsync<List<MemberResponse>>(owner, $"/api/v1/workspaces/{ws}/members")).Single(m => m.Email == user.Email);
+        (await owner.PatchAsJsonAsync($"/api/v1/workspaces/{ws}/members/{person.Id}", new UpdateMemberRequest(WorkspaceRole.Guest),
+            Json.Options, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var demoted = await mcp.CallToolAsync("meeting",
+            new Dictionary<string, object?> { ["action"] = "request_hours", ["workspace"] = ws }, cancellationToken: Ct);
+        demoted.IsError.ShouldBe(true);
+        demoted.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text.ShouldContain("insufficient_role");
+        await ShouldBeProblemAsync(await AskAsync(Client(_app, token.Secret), ws), HttpStatusCode.Forbidden, "insufficient_role");
+        (await RequestsAsync(ws)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_usage_report_keeps_when_a_workspace_ran_out_after_a_grant_clears_the_warnings()
+    {
+        _clock.Now = Copenhagen(2033, 4, 20, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        var ranOut = Copenhagen(2033, 4, 18, 11);
+        await SpendAsync(ws, 100, warned80: ranOut.AddDays(-3), warned100: ranOut);
+        await using (var db = await DbAsync())
+        {
+            // Not the workspace's first: this one waits for the operator.
+            var id = await db.Workspaces.Where(w => w.Slug == ws).Select(w => w.Id).SingleAsync(Ct);
+            db.AiHoursRequests.Add(new AiHoursRequest
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = id,
+                Period = new DateOnly(2033, 3, 1),
+                Status = HoursRequestStatus.Declined,
+                OpenedAt = Copenhagen(2033, 3, 20, 9),
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await ReadAsync<HoursRequestState>(await AskAsync(owner, ws));
+        var request = (await RequestsAsync(ws)).Single(r => r.Period == new DateOnly(2033, 4, 1));
+        await ReadAsync<OperatorHoursRequest>(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{request.Id}/grant",
+            new GrantHoursRequest(1), Json.Options, Ct));
+        (await UsageRowAsync(ws)).Warned100At.ShouldBeNull();
+
+        var report = await GetAsync<OperatorAiUsage>(_operator, "/api/v1/operator/ai-usage?months=1");
+
+        var row = report.Months[0].Rows.Single(r => r.Slug == ws);
+        (row.Reached80At, row.RanOutAt).ShouldBe((ranOut.AddDays(-3), ranOut));
+        _email.To(Owner(ws)).Single(m => m.Subject.StartsWith("Kupro added", StringComparison.Ordinal)).Body
+            .ShouldContain("the microphone works again");
     }
 
     [Fact]

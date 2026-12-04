@@ -24,6 +24,37 @@ export function HoursAsk({ workspace, usage, place }: { workspace: string; usage
   if (!usage) return null;
 
   const failed = (error: unknown) => toast.error((error as { detail?: string } | null)?.detail ?? t('ai.hours.failed'));
+  // The note after the one click: on an open request, and on the first request's grant, which comes at once.
+  const noteForm = (youAsked: boolean) => (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const text = note.trim();
+        if (!text) return;
+        void ask.ask(text).then(() => {
+          setNote('');
+          setJustAsked(false);
+          toast.info(t('ai.hours.noteAdded'));
+        }, failed);
+      }}
+    >
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-mute">{t(youAsked ? 'ai.hours.noteLabel' : 'ai.hours.joinLabel')}</span>
+        <textarea
+          rows={2}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t('ai.hours.notePlaceholder')}
+          className="min-w-0 rounded-r1 border border-line bg-panel p-2"
+        />
+      </label>
+      <Button type="submit" className="self-start" disabled={ask.isPending || !note.trim()}>
+        {t(youAsked ? 'ai.hours.addNote' : 'ai.hours.join')}
+      </Button>
+    </form>
+  );
   const box = 'flex flex-col gap-2 rounded-r2 border p-3 text-sm';
 
   if (usage.canRequest) {
@@ -58,46 +89,20 @@ export function HoursAsk({ workspace, usage, place }: { workspace: string; usage
         <span>
           <b>{t('ai.hours.asked', { date: date(request.askedAt), name: request.askedBy })}</b> {t('ai.hours.replyByEmail')}
         </span>
-        {showNote && (
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const text = note.trim();
-              if (!text) return;
-              void ask.ask(text).then(() => {
-                setNote('');
-                setJustAsked(false);
-                toast.info(t('ai.hours.noteAdded'));
-              }, failed);
-            }}
-          >
-            <label className="flex flex-col gap-1">
-              <span className="text-xs text-mute">{t(request.youAsked ? 'ai.hours.noteLabel' : 'ai.hours.joinLabel')}</span>
-              <textarea
-                rows={2}
-                maxLength={500}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={t('ai.hours.notePlaceholder')}
-                className="min-w-0 rounded-r1 border border-line bg-panel p-2"
-              />
-            </label>
-            <Button type="submit" className="self-start" disabled={ask.isPending || !note.trim()}>
-              {t(request.youAsked ? 'ai.hours.addNote' : 'ai.hours.join')}
-            </Button>
-          </form>
-        )}
+        {showNote && noteForm(request.youAsked)}
       </div>
     );
   }
 
-  if (request?.status === 'granted' && place !== 'voice' && (usage.hoursGranted ?? 0) > 0) {
+  if (request?.status === 'granted' && (justAsked || (place !== 'voice' && (usage.hoursGranted ?? 0) > 0))) {
     return (
-      <p className={`${box} border-ok`} data-testid="hours-granted">
-        {t('ai.hours.granted', { count: request.hoursGranted, date: date(usage.resetsOn) })}
-        {request.reply ? ` “${request.reply}”` : ''}
-      </p>
+      <div className={`${box} border-ok`} data-testid="hours-granted">
+        <span>
+          {t('ai.hours.granted', { count: request.hoursGranted, date: date(usage.resetsOn) })}
+          {request.reply ? ` “${request.reply}”` : ''}
+        </span>
+        {justAsked && request.youAsked && noteForm(true)}
+      </div>
     );
   }
 

@@ -502,7 +502,7 @@ bindDialogs();renderTester();renderOperator();
   if(q.get('pane'))document.querySelector(`#operator .side button[data-v="${q.get('pane')}"]`)?.click();
   if(q.get('expand'))document.querySelector('#rq tr[data-id] td')?.click();
   if(q.get('open')==='ask')document.querySelector('[data-ask]')?.click();
-  if(q.get('scroll'))$(q.get('scroll'))?.scrollIntoView({block:'center'});})();
+  if(q.get('scroll'))document.getElementById(q.get('scroll'))?.scrollIntoView({block:'center'});})();
 </script>
 </body>
 </html>

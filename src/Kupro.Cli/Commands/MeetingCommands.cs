@@ -215,8 +215,12 @@ internal static class MeetingCommands
                     ("Meeting hours", s.Usage is { } u
                         ? $"{u.HoursUsed?.ToString("0.#", CultureInfo.InvariantCulture)} of {u.HoursIncluded?.ToString("0.#", CultureInfo.InvariantCulture)}{(u.HoursGranted is > 0 ? $" + {u.HoursGranted?.ToString("0.#", CultureInfo.InvariantCulture)} from Kupro" : "")} used, resets {u.ResetsOn}{(u.Spent == true ? " (used up: microphone off, keyword proposals only)" : "")}"
                         : "no limit"),
-                    ("More hours", s.Usage?.Request is { } request ? AiCommands.HoursRequestLine(request)
-                        : s.Usage?.CanRequest == true ? "running low: ask with `kupro ai request-hours`" : null),
+                    // A granted request can run low again: the hint shows whenever asking is open, after the status.
+                    ("More hours", string.Join("; ", new[]
+                    {
+                        s.Usage?.Request is { } request ? AiCommands.HoursRequestLine(request) : null,
+                        s.Usage?.CanRequest == true ? "running low: ask with `kupro ai request-hours`" : null,
+                    }.OfType<string>()) is { Length: > 0 } more ? more : null),
                     ("Proposal model", string.Join("; ", new[] { ProposalModel(s.ProposalModel) }.Concat(
                         (s.ProposalModelByLanguage?.AdditionalData ?? new Dictionary<string, object>())
                         .Select(l => $"{l.Key}: {ProposalModel(Untyped(l.Value))}")))),

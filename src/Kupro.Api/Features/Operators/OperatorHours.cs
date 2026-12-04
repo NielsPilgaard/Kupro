@@ -136,7 +136,10 @@ public enum HoursDecisionResult
     Ok,
     NotFound,
 
-    /// <summary>Declining needs an open request; a granted one can still get more hours.</summary>
+    /// <summary>
+    /// Declining needs an open request; granting needs one that isn't declined (a granted one can still get more hours,
+    /// a declined one stays declined for the month).
+    /// </summary>
     Decided,
 }
 
@@ -186,6 +189,11 @@ public sealed class OperatorHoursService(
         var note = string.IsNullOrWhiteSpace(grant.Note) ? null : grant.Note.Trim();
         return await DecideAsync(operatorId, id, (db, request, now) =>
         {
+            if (request.Status == HoursRequestStatus.Declined)
+            {
+                return false;
+            }
+
             HoursRequestService.Grant(db, request, grant.Hours, operatorId, note, now);
             db.OperatorActions.Add(Action(operatorId, OperatorActionKind.GrantHours, request, $"{grant.Hours} h" + (note is null ? "" : $": {note}"), now));
             return true;
@@ -217,7 +225,7 @@ public sealed class OperatorHoursService(
     {
         var now = clock.GetUtcNow();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var (result, request) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        var (result, request, ranOut) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -225,7 +233,7 @@ public sealed class OperatorHoursService(
                 .Where(r => r.Id == id).Select(r => (Guid?)r.WorkspaceId).SingleOrDefaultAsync(ct);
             if (workspaceId is null)
             {
-                return (HoursDecisionResult.NotFound, (AiHoursRequest?)null);
+                return (HoursDecisionResult.NotFound, (AiHoursRequest?)null, false);
             }
 
             // The same lock as asking, so a decision and a new ask don't cross.
@@ -234,27 +242,33 @@ public sealed class OperatorHoursService(
                 .Include(r => r.Askers).Include(r => r.Grants).SingleAsync(r => r.Id == id, ct);
             if (!decide(db, found, now))
             {
-                return (HoursDecisionResult.Decided, null);
+                return (HoursDecisionResult.Decided, null, false);
             }
 
             await db.SaveChangesAsync(ct);
+            var wasOut = false;
             if (found.Status == HoursRequestStatus.Granted)
             {
+                // Read before the warnings are cleared: the 100 % warning is the meter's "used up".
+                wasOut = await db.MeetingUsage.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AnyAsync(u =>
+                    u.WorkspaceId == found.WorkspaceId && u.Period == found.Period && u.PaidBy == AiPaidBy.Kupro
+                    && u.Feature == AiFeature.Meetings && u.Warned100At != null, ct);
                 await MeetingBudget.ClearWarningsAsync(db, found.WorkspaceId, found.Period, ct);
             }
 
             await tx.CommitAsync(ct);
-            return (HoursDecisionResult.Ok, found);
+            return (HoursDecisionResult.Ok, found, wasOut);
         });
         if (request is null)
         {
             return (result, null);
         }
 
-        var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-        await HoursMail.SendDecisionAsync(db, email, mail, request, name, logger, ct);
+        // Committed: the emails and the answer don't depend on the caller staying, and a retried grant would add hours twice.
+        var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(CancellationToken.None);
+        await HoursMail.SendDecisionAsync(db, email, mail, request, name, ranOut, logger, CancellationToken.None);
 
-        return (HoursDecisionResult.Ok, (await ItemsAsync(db, [id], ct)).Single());
+        return (HoursDecisionResult.Ok, (await ItemsAsync(db, [id], CancellationToken.None)).Single());
     }
 
     private static OperatorAction Action(Guid operatorId, OperatorActionKind kind, AiHoursRequest request, string? note, DateTimeOffset now) => new()
@@ -305,14 +319,16 @@ public sealed class OperatorHoursService(
             })
             .ToListAsync(ct);
         var requests = await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
-            .Where(r => r.Period == period).Select(r => new { r.WorkspaceId, r.GrantedHours }).ToListAsync(ct);
+            .Where(r => r.Period == period).Select(r => new { r.WorkspaceId, r.GrantedHours, r.Reached80At, r.RanOutAt }).ToListAsync(ct);
+        var usageOf = usage.ToLookup(u => u.WorkspaceId);
+        var requestOf = requests.ToDictionary(r => r.WorkspaceId);
 
         var rows = workspaces.Select(w =>
         {
-            var mine = usage.Where(u => u.WorkspaceId == w.Id).ToList();
+            var mine = usageOf[w.Id].ToList();
             var kupro = mine.Where(u => u.PaidBy == AiPaidBy.Kupro).ToList();
             var seats = mine.Max(u => u.Seats) is > 0 and var known ? known : w.Seats;
-            var request = requests.SingleOrDefault(r => r.WorkspaceId == w.Id);
+            var request = requestOf.GetValueOrDefault(w.Id);
             var used = (double)(kupro.Sum(u => u.CostCents) / centsPerHour);
             double Hours(AiFeature f) => (double)(kupro.Where(u => u.Feature == f).Sum(u => u.CostCents) / centsPerHour);
             var meetings = kupro.SingleOrDefault(u => u.Feature == AiFeature.Meetings);
@@ -320,7 +336,9 @@ public sealed class OperatorHoursService(
                 Math.Round(used, 2), Math.Round(Hours(AiFeature.Meetings), 2), Math.Round(Hours(AiFeature.Voice), 2),
                 seats > 0 ? Math.Round(used / seats, 2) : 0, Math.Round(kupro.Sum(u => u.CostCents) / 100, 2),
                 Math.Round((double)(mine.Where(u => u.PaidBy == AiPaidBy.Workspace).Sum(u => u.CostCents) / centsPerHour), 2),
-                meetings?.Warned80At, meetings?.Warned100At, request is null ? 0 : 1);
+                // A grant clears the meter's warnings, so the request keeps when they first ran low or out.
+                Earliest(request?.Reached80At, meetings?.Warned80At), Earliest(request?.RanOutAt, meetings?.Warned100At),
+                request is null ? 0 : 1);
         }).OrderByDescending(r => r.HoursPerSeat).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
 
         var onKupro = rows.Where(r => r.HoursUsed > 0).ToList();
@@ -334,6 +352,8 @@ public sealed class OperatorHoursService(
             days.Count == 0 ? null : days[(days.Count - 1) / 2], euro, seatsOnKupro > 0 ? Math.Round(euro / seatsOnKupro, 2) : 0,
             requests.Count, requests.Sum(r => r.GrantedHours)), rows);
     }
+
+    private static DateTimeOffset? Earliest(DateTimeOffset? a, DateTimeOffset? b) => a is null ? b : b is null || a < b ? a : b;
 
     private static readonly TimeZoneInfo Copenhagen = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
