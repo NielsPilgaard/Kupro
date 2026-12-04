@@ -32,11 +32,13 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 6 | `dokploy` twice (panel domain first), then `github` | Scripted; the second run needs the HTTPS panel |
 | 7 | Make the GHCR packages public: github.com → Packages → each `kupro-*` → Settings → Change visibility | No API for package visibility |
 | 8 | First deploy: `gh variable set DEPLOY_ENABLED --body true`, then merge to main; or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
-| 9 | Sign up at https://app.kupro.dk, then `keycloak`; set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
-| 10 | An elmah.io log, key and four heartbeats (runbook, Backups step 3): fill in the `ELMAHIO_*` values in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
-| 11 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
-| 12 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
-| 13 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
+| 9 | Sign up at https://app.kupro.dk, then `keycloak` (it also creates CD's smoke user smoke@kupro.dk and stores its password in GitHub); set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
+| 10 | Automatic rollback (task 039, [runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11): create a fine-grained GitHub token for this repository only (Variables, Contents, Pull requests, Issues: read and write) and put it in `notes/go-live.env` as `DEPLOY_BOT_TOKEN`; run `cd`. Sign in as smoke@kupro.dk in a private window, open a beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace **Kupro smoke**. Run `cd.yml` by hand with the live tag and check that the smoke tests and the bake ran | Token and sign-in only the owner can do |
+| 11 | An elmah.io log, key and four heartbeats (runbook, Backups step 3): fill in the `ELMAHIO_*` values in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
+| 12 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
+| 13 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
+| 14 | Rollback drill: merge a commit that makes an endpoint the smoke tests call return 500; watch CD roll back and the revert PR merge by itself; note the time in task 039 ([runbook](../docs/runbooks/deploy.md#automatic-rollback)) | Merging to production is the owner's call |
+| 15 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
 
 ## Before the first external user
 
@@ -62,7 +64,6 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | 039 | Auto-merge on: the kit's `github`, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true -F allow_update_branch=true` | Repository setting |
-| 039 | After the first deploy: a fine-grained `DEPLOY_BOT_TOKEN` in `go-live.env`, the kit's `keycloak` and `cd`, the smoke user's workspace, then the drill ([runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11) | Accounts; sign-in |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
 ## Before charging
@@ -75,6 +76,8 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 
 - **Realm changes**: an edit to `src/Kupro.AppHost/Realms/kupro-realm.json` also has to be made in the production admin
   console ([open gaps](../docs/runbooks/deploy.md#open-gaps)).
-- **Rollback**: Actions → CD → Run workflow with an older `sha-<commit>` tag.
+- **Rollback**: automatic after a failed deploy; by hand: Actions → CD → Run workflow with an older `sha-<commit>` tag.
+- **`DEPLOY_BOT_TOKEN`**: fine-grained tokens expire; make a new one before it does, put it in `go-live.env` and rerun
+  the kit's `cd`. Expired: CD fails at Promote and opens no revert PR or issue.
 - **Secret rotation**: several secrets apply only on first start; rotate as the
   [runbook](../docs/runbooks/deploy.md#environment-variables) says.
