@@ -3,6 +3,11 @@ run-name: "CD: ${{ inputs.image_tag }}"
 
 # Called by Staging after E2E passes, with the image tag CI published. workflow_dispatch is for manual deploys and
 # rollbacks: pass an earlier sha-<commit> tag.
+#
+# ADR-023 §4: deploy, wait for the version, smoke-test production, bake (watch Grafana for 10 minutes), then promote
+# the tag to LAST_GOOD_TAG. A failure in any of those redeploys LAST_GOOD_TAG and smoke-tests it, opens an issue and a
+# revert PR, and, if the rollback fails too, sends a critical alert. Until LAST_GOOD_TAG exists there is nothing to
+# roll back to (IMP-003). Smoke and bake are skipped with a warning until their secrets exist (deploy runbook).
 
 on:
   workflow_call:
@@ -29,24 +34,37 @@ jobs:
     environment:
       name: production
       url: ${{ vars.APP_URL }}
-    timeout-minutes: 30
+    # Every step has its own limit, and they add up to less than this: setup (checkout 5, tags 1, login 2, images 3,
+    # node 2, bun 2, Playwright 10 = 25), the forward path (deploy 30, version 6, smoke 15, bake 15, promote 3 = 69) and
+    # the recovery path (failed step 1, rollback 50, alert 3, report 5 = 59) make 153, so a slow step can't cut the
+    # rollback or the report short. Keep this sum in step when a limit changes.
+    timeout-minutes: 170
     permissions:
       contents: read
       packages: read
     env:
       IMAGE_TAG: ${{ inputs.image_tag }}
+      LAST_GOOD_TAG: ${{ vars.LAST_GOOD_TAG }}
+      APP_URL: ${{ vars.APP_URL }}
+      GRAFANA_URL: ${{ vars.GRAFANA_URL }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      # Full history: the Postgres and agent tags are computed at the deployed commit, which a rollback makes older.
+      # Full history: the Postgres and agent tags are computed at the deployed commit, which a rollback makes older,
+      # and the revert PR needs the commits since LAST_GOOD_TAG. No stored credentials: pushes use DEPLOY_BOT_TOKEN.
       - uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Image prefix and tags
+        timeout-minutes: 1
         run: |
           echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro" >> "$GITHUB_ENV"
           scripts/infra-image-tags.sh "${IMAGE_TAG#sha-}" >> "$GITHUB_ENV"
 
       - uses: docker/login-action@v4
+        timeout-minutes: 2
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -54,6 +72,7 @@ jobs:
 
       # Fail here, with a readable error, instead of deep inside Dokploy's docker pull.
       - name: Check images exist
+        timeout-minutes: 3
         run: |
           missing=0
           for image in "$IMAGE_PREFIX-api:$IMAGE_TAG" "$IMAGE_PREFIX-web:$IMAGE_TAG" "$IMAGE_PREFIX-keycloak:$IMAGE_TAG" \
@@ -68,26 +87,154 @@ jobs:
           exit $missing
 
       - uses: actions/setup-node@v7
+        timeout-minutes: 2
         with:
           node-version: "24"
 
+      # Before the deploy: the rollback's smoke tests need them too.
+      - uses: oven-sh/setup-bun@v2
+        timeout-minutes: 2
+        with:
+          bun-version-file: tests/e2e/package.json
+
+      - name: Install Playwright
+        timeout-minutes: 10
+        working-directory: tests/e2e
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps chromium
+
+      # From here on, a failure rolls back (steps deploy, live, smoke, bake).
       - name: Deploy with Dokploy
+        id: deploy
+        timeout-minutes: 30
         env:
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
-        run: node scripts/deploy.mjs
-
-      # Dokploy reports "done" once Compose ran; this checks the new API actually serves traffic (ADR-014 IMP-005).
-      - name: Wait for the new version
-        timeout-minutes: 5
-        env:
-          APP_URL: ${{ vars.APP_URL }}
         run: |
-          sha="${IMAGE_TAG#sha-}"
-          until version=$(curl -sf "$APP_URL/api/v1/status" | jq -r .version) && [[ "$version" == *"+$sha" ]]; do
-            echo "Live version: ${version:-unreachable}, waiting for +$sha"
-            sleep 5
+          # The bake counts the new version's API starts from here; the first is the deploy's own.
+          echo "DEPLOY_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+          node scripts/deploy.mjs
+
+      - name: Wait for the new version
+        id: live
+        timeout-minutes: 6
+        run: |
+          scripts/deploy-wait.sh "$IMAGE_TAG"
+          echo "LIVE_SINCE=$(date +%s)" >> "$GITHUB_ENV"
+          echo "## Deployed \`$IMAGE_TAG\` to production ($APP_URL)" >> "$GITHUB_STEP_SUMMARY"
+
+      # The @smoke flows as the synthetic smoke user, in its own workspace (deploy runbook). Without KUPRO_CLI the
+      # CLI half of the agents test is skipped; its MCP half runs.
+      - name: Smoke tests
+        id: smoke
+        timeout-minutes: 15
+        working-directory: tests/e2e
+        env:
+          KUPRO_WEB_URL: ${{ vars.APP_URL }}
+          KUPRO_USER: ${{ secrets.KUPRO_SMOKE_USER }}
+          KUPRO_PASSWORD: ${{ secrets.KUPRO_SMOKE_PASSWORD }}
+        run: |
+          if [ -z "$KUPRO_USER" ] || [ -z "$KUPRO_PASSWORD" ]; then
+            echo "::warning title=Smoke tests skipped::KUPRO_SMOKE_USER and KUPRO_SMOKE_PASSWORD are not set (deploy runbook, GitHub configuration)"
+            echo "- ⚠️ Smoke tests skipped: no smoke user" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bunx playwright test --grep @smoke --reporter=line
+          echo "- Smoke tests passed" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bake
+        id: bake
+        timeout-minutes: 15
+        env:
+          GRAFANA_DEPLOY_TOKEN: ${{ secrets.GRAFANA_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$GRAFANA_URL" ] || [ -z "$GRAFANA_DEPLOY_TOKEN" ]; then
+            echo "::warning title=Bake skipped::GRAFANA_URL or GRAFANA_DEPLOY_TOKEN is not set (deploy runbook, GitHub configuration)"
+            echo "- ⚠️ Bake skipped: no Grafana token" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node scripts/deploy-bake.mjs
+
+      # ADR-023 IMP-005: a repository variable, so the N-1 job in pull requests can read it.
+      - name: Promote to LAST_GOOD_TAG
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_BOT_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=Not promoted::DEPLOY_BOT_TOKEN is not set, so LAST_GOOD_TAG stays ${LAST_GOOD_TAG:-unset}. Set it, or: gh variable set LAST_GOOD_TAG --body $IMAGE_TAG"
+            exit 1
+          fi
+          gh variable set LAST_GOOD_TAG --repo "$GITHUB_REPOSITORY" --body "$IMAGE_TAG"
+          echo "- Promoted: LAST_GOOD_TAG=\`$IMAGE_TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # ---- Failure path. Promote failing is not a reason to roll back: the release passed.
+
+      - name: Failed step
+        id: failed
+        timeout-minutes: 1
+        if: failure() && steps.deploy.outcome != 'skipped'
+        run: |
+          for s in "Deploy with Dokploy:${{ steps.deploy.outcome }}" "Wait for the new version:${{ steps.live.outcome }}" \
+                   "Smoke tests:${{ steps.smoke.outcome }}" "Bake:${{ steps.bake.outcome }}"; do
+            if [ "${s##*:}" = failure ]; then echo "step=${s%:*}" >> "$GITHUB_OUTPUT"; echo "rollback=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           done
-          echo "Live: $version"
-          echo "## ✅ Deployed \`$IMAGE_TAG\` to production ($APP_URL)" >> "$GITHUB_STEP_SUMMARY"
+          echo "step=a step outside deploy, smoke and bake (see the run)" >> "$GITHUB_OUTPUT"
+
+      # ADR-023 §3: only api, migrations, web and site go back. Keycloak, Postgres and the backup agent stay on what was
+      # just deployed (Keycloak may have migrated its tables); the smoke tests are the last good release's own.
+      - name: Roll back to LAST_GOOD_TAG
+        id: rollback
+        timeout-minutes: 50
+        if: >-
+          failure() && steps.failed.outputs.rollback == 'true' &&
+          vars.LAST_GOOD_TAG != '' && vars.LAST_GOOD_TAG != inputs.image_tag
+        env:
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          KUPRO_WEB_URL: ${{ vars.APP_URL }}
+          KUPRO_USER: ${{ secrets.KUPRO_SMOKE_USER }}
+          KUPRO_PASSWORD: ${{ secrets.KUPRO_SMOKE_PASSWORD }}
+        run: |
+          echo "## ↩️ Rolling back to \`$LAST_GOOD_TAG\` (failed: ${{ steps.failed.outputs.step }})" >> "$GITHUB_STEP_SUMMARY"
+          # KEYCLOAK_TAG first: bash expands prefix assignments left to right, so after IMAGE_TAG= it would read the old tag.
+          KEYCLOAK_TAG="$IMAGE_TAG" IMAGE_TAG="$LAST_GOOD_TAG" node scripts/deploy.mjs
+          scripts/deploy-wait.sh "$LAST_GOOD_TAG"
+          if [ -z "$KUPRO_USER" ] || [ -z "$KUPRO_PASSWORD" ]; then
+            echo "smoke=skipped" >> "$GITHUB_OUTPUT"
+            echo "- ⚠️ Rolled back; smoke tests skipped: no smoke user" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git worktree add --detach "$RUNNER_TEMP/last-good" "${LAST_GOOD_TAG#sha-}"
+          cd "$RUNNER_TEMP/last-good/tests/e2e"
+          bun install --frozen-lockfile
+          bunx playwright install chromium
+          bunx playwright test --grep @smoke --reporter=line
+          echo "smoke=passed" >> "$GITHUB_OUTPUT"
+          echo "- Rolled back; the last good release passed its smoke tests" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Alert that the rollback failed
+        id: alert
+        timeout-minutes: 3
+        if: failure() && steps.rollback.outcome == 'failure'
+        env:
+          GRAFANA_DEPLOY_TOKEN: ${{ secrets.GRAFANA_DEPLOY_TOKEN }}
+          FAILED_TAG: ${{ inputs.image_tag }}
+        run: node scripts/deploy-alert.mjs
+
+      - name: Issue and revert PR
+        timeout-minutes: 5
+        if: failure() && steps.deploy.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_BOT_TOKEN }}
+          FAILED_TAG: ${{ inputs.image_tag }}
+          FAILED_STEP: ${{ steps.failed.outputs.step }}
+          ROLLBACK: ${{ steps.rollback.outcome }}
+          ROLLBACK_SMOKE: ${{ steps.rollback.outputs.smoke }}
+          ALERT: ${{ steps.alert.outcome }}
+          # Only a release that failed a check is reverted, not one that passed and then failed to promote.
+          REVERT: ${{ steps.failed.outputs.rollback }}
+        run: scripts/deploy-failed.sh

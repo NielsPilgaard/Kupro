@@ -1,12 +1,16 @@
 import { test as base } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bearerOf, signInToProject } from './helpers';
+import { credentials, single } from './users';
 
-// Signs in from nothing as e2e-account, so signing out ends only its own session, not a worker's.
+// Signs in from nothing as e2e-account, so signing out ends only its own session, not a worker's. With KUPRO_USER
+// (production smoke in cd.yml), as that user: a new Keycloak session, so the worker's own one stays signed in.
+const account = single ? credentials(1) : { email: 'e2e-account@kupro.local', password: process.env.KUPRO_E2E_PASSWORD ?? 'e2e' };
+
 base('sign in, create the first workspace, sign out', { tag: ['@flow:sign-in', '@flow:onboarding', '@flow:sign-out', '@smoke'] }, async ({ page }) => {
   await page.goto('/', { waitUntil: 'commit' });
-  await page.getByRole('textbox', { name: 'Email' }).fill('e2e-account@kupro.local');
-  await page.getByRole('textbox', { name: 'Password' }).fill(process.env.KUPRO_E2E_PASSWORD ?? 'e2e');
+  await page.getByRole('textbox', { name: 'Email' }).fill(account.email);
+  await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
   await page.getByRole('button', { name: /sign in/i }).click();
 
   const onboarding = page.getByRole('heading', { name: 'Create your workspace' });

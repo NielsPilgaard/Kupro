@@ -14,7 +14,8 @@ purpose: 'Implementation spec for task 022.'
 
 ## TL;DR
 
-The repo is public but has no LICENSE, so nobody may legally use or contribute to it. This task carries out
+The repo is public; without a LICENSE nobody could legally use or contribute to it. That file is now in place
+(FSL-1.1-ALv2); the CLA check and the README screenshots still need their checks. This task carries out
 [ADR-024](../docs/adr/ADR-024-licensing-fsl.md) (which replaced ADR-007's AGPL-3.0): the license text, a CLA that
 keeps commercial licensing possible, and the files a contributor looks for first. The README gets screenshots from a demo workspace that a script can recreate.
 
@@ -40,12 +41,12 @@ keeps commercial licensing possible, and the files a contributor looks for first
 
 ## Acceptance criteria
 
-- [ ] The repo's `LICENSE` is the FSL-1.1-ALv2 text (GitHub may show it as "Other").
+- [x] The repo's `LICENSE` is the FSL-1.1-ALv2 text (GitHub may show it as "Other"; the API reports `NOASSERTION`).
 - [ ] A PR from an account that has not signed fails the CLA check; after the signing comment it passes, and the
   signature is committed to `cla-signatures`. The owner and bots are not asked to sign.
 - [ ] The README renders on GitHub in light and dark mode with the right logo and screenshots.
 - [ ] `scripts/demo-seed.ps1` against a fresh `aspire run` produces the workspace shown in the screenshots.
-- [ ] GitHub's community profile (Insights → Community standards) is complete.
+- [x] GitHub's community profile (Insights → Community standards) is complete: 100 % on 2026-12-04.
 
 ## Out of scope
 

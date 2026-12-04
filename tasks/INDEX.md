@@ -46,8 +46,8 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-02. The build order above is not the same as what is buildable. **Pick up next**: nothing is
-agent-only. 039 part D needs 013 live. Every other open row waits on a person.
+Checked 2026-12-04. The build order above is not the same as what is buildable. **Pick up next**: nothing is
+agent-only. 039 part D is built; its setup and drill need 013 live. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -55,13 +55,13 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 |---|---|---|
 | 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. Left: the owner runs it and does the few console steps it can't. No deploy before the VPS is on an EU OVHcloud contract | OVHcloud moving the VPS, then the owner working through go-live |
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
-| 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token | All are the owner's |
+| 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check and the demo seed against a fresh stack | The owner for the first two; an agent with Docker for the last two |
 | 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
 | 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Left: recorded fixtures and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 034 | ADR-021 accepted; API, CLI, MCP, the web UI (prototype 01), the Jira and YouTrack worklog import, the site lines and the legal check done | A Jira sandbox for the live run |
-| 039 | ADR-023 accepted; parts A to C built: sharded parallel E2E, a test for every flow, migration lint, N-1 job | Auto-merge on (the go-live kit's `github`, or one `gh api` call); 013 live for part D |
+| 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: `--repeat-each=5`, the smoke workspace, the drill, the internal flag | Auto-merge on (the go-live kit's `github`, or one `gh api` call); 013 live for the secrets and the drill |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |

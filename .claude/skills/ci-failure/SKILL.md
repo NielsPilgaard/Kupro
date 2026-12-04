@@ -15,7 +15,7 @@ Use `gh` for everything on GitHub. Don't guess from the workflow file; read the 
 | `ci.yml` | PR + push to main | `.NET build, test, drift`, `Web lint, typecheck, test, build`, `Site typecheck and build`, `Grafana dashboards drift`, `CLI AOT (<rid>)`, `E2E` (PRs only), `Publish * image` (main only) |
 | `e2e.yml` | called by CI (PR, builds images) and Staging (pulls `sha-<commit>` images) | Playwright in `tests/e2e` against `deploy/docker-compose.yaml` + `tests/e2e/compose.yaml` |
 | `staging.yml` | CI succeeded on main | `E2E`, then `Deploy` (skipped until `vars.DEPLOY_ENABLED` is `true`) |
-| `cd.yml` | called by Staging, or `workflow_dispatch` for rollbacks | image check, `scripts/deploy.mjs` (Dokploy), wait for `/api/v1/status` to report the new version |
+| `cd.yml` | called by Staging, or `workflow_dispatch` for rollbacks | image check, `scripts/deploy.mjs` (Dokploy), `scripts/deploy-wait.sh`, `@smoke` against production, `scripts/deploy-bake.mjs` (gates in `infrastructure/observability/deploy-gates.yaml`), promote `LAST_GOOD_TAG`; on failure a rollback, an issue and a revert PR (`scripts/deploy-failed.sh`), see the deploy runbook's "Automatic rollback" |
 | `cla.yml`, `dependency-review.yml` | PR | unsigned CLA, vulnerable or disallowed dependency |
 
 A Staging run named "skipped" means CI on that commit didn't succeed. Look at the CI run instead.

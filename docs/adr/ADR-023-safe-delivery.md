@@ -169,6 +169,17 @@ it; if it still contains the bad change it fails and rolls back too, which is no
   N-1 job in pull requests and the merge queue can read it without deploying. CD writes it.
 - **IMP-006**: The E2E stack adds S3-compatible storage (Silo), so attachments, exports and imports are covered; the
   API and the browser both reach it as `host.docker.internal:9000`, which keeps presigned URLs valid on both sides.
+- **IMP-007**: Grafana's own Alertmanager takes no alerts over its HTTP API, so the rollback-failed alert is sent
+  through the `kupro-email` contact point's test call (Grafana 13's receiver API; the legacy
+  `/api/alertmanager/grafana/config/api/v1/receivers/test` answers 410), with `severity=critical`; it emails like any alert but is not
+  listed in Grafana. The bake's "firing critical alert" gate ignores the alerts a rollback can't fix (disk, backups)
+  and the restart loop, which its own restart gate covers; the list is in `deploy-gates.yaml`.
+- **IMP-008**: The bake counts requests, 5xx, latency and restarts from the request log in Loki rather than Prometheus,
+  as the Health dashboard does: at low traffic `rate()` over fresh metric series misses requests
+  ([observability README](../../infrastructure/observability/README.md#where-the-numbers-come-from)). The smoke user
+  and the Grafana token can only be made once the first release runs, so CD skips the smoke tests and the bake with a
+  warning while their secrets are unset. Until the product has a project delete and something that bills seats or
+  counts workspaces, the smoke workspace keeps what the tests create and carries no internal flag.
 
 ## Related Decisions
 

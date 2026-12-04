@@ -14,7 +14,8 @@ purpose: 'Implementation spec for task 039.'
 ## TL;DR
 
 - Decisions are in [ADR-023](../docs/adr/ADR-023-safe-delivery.md); this file is the build order and the checklist.
-- Parts A to C work today, before production exists. Part D needs [task 013](013-deploy.md) live.
+- Parts A to C work today, before production exists. Part D is built; its secrets and the drill need
+  [task 013](013-deploy.md) live.
 - Done when merging to main needs no further human step: the release lands, or it is rolled back and reverted.
 
 ## Part A — E2E: isolated, parallel, sharded
@@ -73,19 +74,29 @@ purpose: 'Implementation spec for task 039.'
 
 ## Part D — CD with automatic rollback (needs 013)
 
-- [ ] `cd.yml`: read `LAST_GOOD_TAG`, deploy, wait for version, smoke (`KUPRO_SMOKE_*` secrets), bake (10 min, thresholds in
-      `infrastructure/observability/deploy-gates.yaml`), promote by setting `LAST_GOOD_TAG`.
-- [ ] Rollback step on failure: `deploy.mjs` with `LAST_GOOD_TAG` (Keycloak and Postgres images kept if their version
-      changed), wait for version, smoke, fail the run.
-- [ ] Revert PR for the commits since `LAST_GOOD_TAG` with auto-merge, and an issue with the failed step and Grafana links.
-- [ ] Rollback failure fires a critical Grafana alert.
-- [ ] Synthetic smoke user and workspace in the production realm, flagged internal (no seats billed, out of metrics).
+- [x] `cd.yml`: read `LAST_GOOD_TAG`, deploy, wait for version (`scripts/deploy-wait.sh`), smoke (`KUPRO_SMOKE_*`
+      secrets), bake (`scripts/deploy-bake.mjs`, 10 min, thresholds in `infrastructure/observability/deploy-gates.yaml`),
+      promote by setting `LAST_GOOD_TAG` (`DEPLOY_BOT_TOKEN`). Smoke and bake are skipped with a warning until their
+      secrets exist (ADR-023 IMP-008). The bake was checked against a fake Grafana for each gate and for Grafana down.
+- [x] Rollback step on failure: `deploy.mjs` with `LAST_GOOD_TAG` and `KEYCLOAK_TAG` = the failed tag (Keycloak,
+      Postgres and the backup agent stay), wait for version, that release's own smoke tests, fail the run.
+- [x] Revert PR for the commits since `LAST_GOOD_TAG` with auto-merge, and an issue with the failed step and Grafana
+      links (`scripts/deploy-failed.sh`; dry-run against a local repository with a stubbed `gh`).
+- [x] Rollback failure sends a critical alert through Grafana's `kupro-email` contact point (`scripts/deploy-alert.mjs`,
+      ADR-023 IMP-007).
+- [ ] Synthetic smoke user and workspace in the production realm: the go-live kit's `keycloak` creates the user and
+      stores its secrets; its workspace is made by hand (runbook, first deploy step 11). Production smoke runs as that
+      one user (`KUPRO_USER`), so `account.spec.ts` signs in as it there.
+- [ ] Smoke workspace flagged internal (no seats billed, out of product metrics) and smoke tests clean up. Waits on
+      something to exclude it from (billing, workspace metrics) and a project delete (ADR-023 IMP-008).
 - [ ] Drill: merge a deliberately broken commit (a 500 on one endpoint) and watch it roll back and revert by itself;
       record the time to rollback here.
-- [ ] [Deploy runbook](../docs/runbooks/deploy.md) updated: new secrets and variables, rollback behaviour, the drill.
+- [x] [Deploy runbook](../docs/runbooks/deploy.md) updated: new secrets and variables, rollback behaviour, the drill
+      ([Automatic rollback](../docs/runbooks/deploy.md#automatic-rollback)).
 
 ## Manual steps
 
-The main ruleset and auto-merge; a Grafana service account token (`GRAFANA_DEPLOY_TOKEN`); a token that can
-write the `LAST_GOOD_TAG` repository variable (ADR-023 IMP-005) and open PRs; the smoke user's credentials. Each goes in
-the deploy runbook.
+The main ruleset and auto-merge; before the first deploy, `DEPLOY_BOT_TOKEN` (a fine-grained token: Variables,
+Contents, Pull requests, Issues, Workflows), stored by the go-live kit's `github`; after it, the kit's `keycloak` (smoke
+user) and `cd` (Grafana token, `GRAFANA_URL`), the smoke user's workspace, and the drill. All in the deploy runbook,
+first deploy step 11, and in [manual steps](manual-steps.md) (go-live 2, 10 and 14).
