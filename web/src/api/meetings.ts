@@ -4,6 +4,7 @@ import { useToast } from '../components/Toasts';
 import {
   addMeetingAudioMutation,
   addMeetingTranscriptMutation,
+  askForAiHoursMutation,
   getMeetingOptions,
   getMeetingSettingsOptions,
   listMeetingProposalsOptions,
@@ -44,6 +45,19 @@ export const useMeeting = (workspace: string, id: string) => useQuery(getMeeting
 export const useProposals = (workspace: string, id: string) => useQuery(listMeetingProposalsOptions({ path: { workspace, id } }));
 
 export const useMeetingSettings = (workspace: string) => useQuery(getMeetingSettingsOptions({ path: { workspace } }));
+
+/**
+ * Ask Kupro for more AI hours (task 043): one click sends it, a note can follow. The usage on meeting settings and the
+ * AI page carries the request's state, so both refetch.
+ */
+export function useAskForHours(workspace: string) {
+  const qc = useQueryClient();
+  const m = useMutation({
+    ...askForAiHoursMutation(),
+    onSettled: () => void qc.invalidateQueries({ predicate: (q) => ['getMeetingSettings', 'getAiStatus'].includes(opOf(q)) }),
+  });
+  return { ...m, ask: (note?: string) => m.mutateAsync({ path: { workspace }, body: note ? { note } : {} }) };
+}
 
 export function useStartMeeting() {
   return useMutation({ ...startMeetingMutation(), onError: useFailed() });

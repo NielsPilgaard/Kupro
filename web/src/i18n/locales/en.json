@@ -270,7 +270,8 @@
       "noBudget": "No hour limit on this server.",
       "own": "On the workspace's own key",
       "audio": "of audio",
-      "ownHint": "And {{tokens}} tokens of text. No hour limit: your provider bills the workspace directly."
+      "ownHint": "And {{tokens}} tokens of text. No hour limit: your provider bills the workspace directly.",
+      "ofHoursGranted": "of {{hours}} + {{granted}} from Kupro"
     },
     "unlimited": {
       "title": "Want more than {{hours}} a month?",
@@ -393,6 +394,25 @@
       "model_required": "Name the model for each part you tick.",
       "capability_unsupported": "This connection can't run that.",
       "ai_connection_not_found": "The connection is gone. Someone may have removed it."
+    },
+    "hours": {
+      "ask": "Ask Kupro for more hours",
+      "askHint": "Free during the beta. We read every request.",
+      "sent": "Request sent with this month's numbers.",
+      "grantedNow_one": "Kupro added {{count}} hour at once: this was your first request.",
+      "grantedNow_other": "Kupro added {{count}} hours at once: this was your first request.",
+      "asked": "Asked on {{date}} by {{name}}.",
+      "replyByEmail": "We'll reply by email.",
+      "noteLabel": "Anything we should know? (optional)",
+      "joinLabel": "Need them too? Add a word and you'll get the reply as well.",
+      "notePlaceholder": "What you use the hours for, or how many more would last the month",
+      "addNote": "Add note",
+      "join": "Add me to the request",
+      "noteAdded": "Added to the request",
+      "granted_one": "Kupro added {{count}} hour until {{date}}.",
+      "granted_other": "Kupro added {{count}} hours until {{date}}.",
+      "declined": "Kupro can't add hours this month: “{{reply}}”",
+      "failed": "Couldn't send the request. Try again."
     }
   },
   "sprint": {
@@ -617,7 +637,8 @@
     "newIssues": "New issues",
     "whichIssueGroup": "Which issue?",
     "approvedBy": "approved by {{name}}",
-    "autoApplied": "applied by full auto"
+    "autoApplied": "applied by full auto",
+    "usageGranted": "≈ {{used}} of {{included}} meeting hours (+ {{granted}} from Kupro) used this month"
   },
   "role": {
     "owner": "Owner",
@@ -1495,7 +1516,9 @@
       "waitlist": "Waitlist",
       "invites": "Invites",
       "workspaces": "Workspaces",
-      "log": "Log"
+      "log": "Log",
+      "hours": "Hours requests",
+      "usage": "Usage"
     },
     "empty": "No one matches these filters.",
     "more": "Show more",
@@ -1630,6 +1653,91 @@
       "grantHours": "Granted AI hours to {{email}}",
       "declineHours": "Declined more AI hours for {{email}}"
     },
-    "removedAddress": "a removed address"
+    "removedAddress": "a removed address",
+    "hours": {
+      "lede_one": "{{count}} open. One at a time, oldest first, with the workspace's months and the beta's median.",
+      "lede_other": "{{count}} open. One at a time, oldest first, with the workspace's months and the beta's median.",
+      "showDecided": "Show decided",
+      "nothingOpen": "Nothing open.",
+      "status": {
+        "open": "Open",
+        "granted": "Granted",
+        "declined": "Declined"
+      },
+      "ranOutOn": "ran out {{date}}",
+      "asked_one": "{{count}} asked",
+      "asked_other": "{{count}} asked",
+      "perSeat": "a seat this month, against {{included}} included; the beta's median is {{median}}",
+      "included": "Included",
+      "grantedEarlier": "Granted earlier",
+      "used": "Used",
+      "meetings": "Meetings",
+      "voice": "Voice",
+      "reached80": "Reached 80 %",
+      "ranOut": "Ran out",
+      "meetingCount": "Meetings held",
+      "askedBy": "Asked by {{name}}, {{time}}",
+      "askedByAgent": "Asked by {{name}}'s agent, {{time}}",
+      "grantLine_one": "+{{count}}h by {{by}} on {{date}}",
+      "grantLine_other": "+{{count}}h by {{by}} on {{date}}",
+      "grantLineAutomatic_one": "+{{count}}h automatically on {{date}}: the workspace's first request",
+      "grantLineAutomatic_other": "+{{count}}h automatically on {{date}}: the workspace's first request",
+      "preset": "+{{percent}} % · {{count}}h",
+      "other": "Other…",
+      "decline": "Decline…",
+      "presetHint": "A preset grants at once and emails the people who asked, the owners and billing. Grants end on {{date}}.",
+      "declinedLine": "Declined on {{date}}.",
+      "monthPoint": "{{month}}: {{used}} of {{included}}",
+      "grantTitle": "Grant hours to {{workspace}}",
+      "grantHours": "Extra hours until {{date}}, 1 to 100",
+      "replyOptional": "Reply (optional, sent with the email)",
+      "replyRequired": "Reply (required: they read it in the email and in the app)",
+      "grantPreview_one": "Kupro added {{count}} hour to {{workspace}} until {{date}}.",
+      "grantPreview_other": "Kupro added {{count}} hours to {{workspace}} until {{date}}.",
+      "grant": "Grant hours",
+      "grantedToast_one": "{{count}} hour added to {{workspace}}. The people who asked and the owners get an email.",
+      "grantedToast_other": "{{count}} hours added to {{workspace}}. The people who asked and the owners get an email.",
+      "declineTitle": "Decline {{workspace}}",
+      "declineSend": "Decline and reply",
+      "declinedToast": "Declined. They get your reply by email."
+    },
+    "usage": {
+      "lede": "Kupro-paid AI hours per workspace and month, for setting the price and the hours per seat. 1 h ≈ {{euro}}.",
+      "month": "Month",
+      "csv": "Download CSV",
+      "noBudget": "No AI budget on this server, so there is no usage to report.",
+      "median": "Hours per seat, median",
+      "ofIncluded": "of {{hours}} included",
+      "p90": "90th percentile",
+      "perSeat": "per seat",
+      "ranOut": "Ran out",
+      "ranOutDay": "median day {{day}} of the month",
+      "onKupro": "on Kupro's hours",
+      "costPerSeat": "AI cost per seat",
+      "costHint": "{{euro}} in all · {{requests}} requests, {{granted}} granted",
+      "rows_one": "{{count}} workspace",
+      "rows_other": "{{count}} workspaces",
+      "col": {
+        "seats": "Seats",
+        "included": "Included",
+        "granted": "Granted",
+        "used": "Used",
+        "ownKey": "Own key",
+        "perSeat": "Per seat",
+        "meetings": "Meetings",
+        "voice": "Voice",
+        "kuproPaid": "Kupro paid",
+        "ranOut": "Ran out",
+        "asks": "Asks"
+      },
+      "legend": {
+        "kupro": "Kupro's hours",
+        "out": "Ran out",
+        "own": "Own key",
+        "included": "{{hours}} included a seat"
+      },
+      "bar": "{{workspace}}: {{hours}} a seat, {{kind}}",
+      "ownKeyHint": "Own key: what the workspace's own AI key served, at Kupro's rates; it costs Kupro nothing. Same rows as kupro operator usage --csv."
+    }
   }
 }

@@ -275,6 +275,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           onType={type}
           onTidy={tidy}
           onClose={close}
+          workspace={workspace}
         />
       )}
       <div className="sr-only" aria-live="polite" role="status">

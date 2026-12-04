@@ -270,7 +270,8 @@
       "noBudget": "Ingen timegrænse på denne server.",
       "own": "På arbejdsområdets egen nøgle",
       "audio": "lyd",
-      "ownHint": "Og {{tokens}} tokens tekst. Ingen timegrænse: jeres udbyder fakturerer arbejdsområdet direkte."
+      "ownHint": "Og {{tokens}} tokens tekst. Ingen timegrænse: jeres udbyder fakturerer arbejdsområdet direkte.",
+      "ofHoursGranted": "af {{hours}} + {{granted}} fra Kupro"
     },
     "unlimited": {
       "title": "Brug for mere end {{hours}} om måneden?",
@@ -393,6 +394,25 @@
       "model_required": "Angiv modellen til hver del, du sætter flueben ved.",
       "capability_unsupported": "Forbindelsen kan ikke køre det.",
       "ai_connection_not_found": "Forbindelsen findes ikke længere. Nogen har måske fjernet den."
+    },
+    "hours": {
+      "ask": "Bed Kupro om flere timer",
+      "askHint": "Gratis i betaen. Vi læser hver anmodning.",
+      "sent": "Anmodningen er sendt med månedens tal.",
+      "grantedNow_one": "Kupro gav {{count}} time med det samme: det var jeres første anmodning.",
+      "grantedNow_other": "Kupro gav {{count}} timer med det samme: det var jeres første anmodning.",
+      "asked": "Anmodet {{date}} af {{name}}.",
+      "replyByEmail": "Vi svarer på e-mail.",
+      "noteLabel": "Noget vi bør vide? (valgfrit)",
+      "joinLabel": "Har du også brug for dem? Skriv et par ord, så får du også svaret.",
+      "notePlaceholder": "Hvad I bruger timerne til, eller hvor mange flere der ville række måneden ud",
+      "addNote": "Tilføj note",
+      "join": "Tilføj mig til anmodningen",
+      "noteAdded": "Tilføjet til anmodningen",
+      "granted_one": "Kupro har lagt {{count}} time til frem til {{date}}.",
+      "granted_other": "Kupro har lagt {{count}} timer til frem til {{date}}.",
+      "declined": "Kupro kan ikke give flere timer denne måned: “{{reply}}”",
+      "failed": "Anmodningen kunne ikke sendes. Prøv igen."
     }
   },
   "sprint": {
@@ -617,7 +637,8 @@
     "newIssues": "Nye opgaver",
     "whichIssueGroup": "Hvilken opgave?",
     "approvedBy": "godkendt af {{name}}",
-    "autoApplied": "gennemført af fuld auto"
+    "autoApplied": "gennemført af fuld auto",
+    "usageGranted": "≈ {{used}} af {{included}} mødetimer (+ {{granted}} fra Kupro) brugt denne måned"
   },
   "role": {
     "owner": "Ejer",
@@ -1495,7 +1516,9 @@
       "waitlist": "Venteliste",
       "invites": "Invitationer",
       "workspaces": "Arbejdsområder",
-      "log": "Log"
+      "log": "Log",
+      "hours": "Timeanmodninger",
+      "usage": "Forbrug"
     },
     "empty": "Ingen passer på filtrene.",
     "more": "Vis flere",
@@ -1630,6 +1653,91 @@
       "grantHours": "Gav AI-timer til {{email}}",
       "declineHours": "Afslog flere AI-timer til {{email}}"
     },
-    "removedAddress": "en fjernet adresse"
+    "removedAddress": "en fjernet adresse",
+    "hours": {
+      "lede_one": "{{count}} åben. Én ad gangen, ældste først, med arbejdsområdets måneder og betaens median.",
+      "lede_other": "{{count}} åbne. Én ad gangen, ældste først, med arbejdsområdets måneder og betaens median.",
+      "showDecided": "Vis afgjorte",
+      "nothingOpen": "Ingen åbne.",
+      "status": {
+        "open": "Åben",
+        "granted": "Givet",
+        "declined": "Afslået"
+      },
+      "ranOutOn": "løb tør {{date}}",
+      "asked_one": "{{count}} har spurgt",
+      "asked_other": "{{count}} har spurgt",
+      "perSeat": "pr. plads denne måned, mod {{included}} inkluderet; betaens median er {{median}}",
+      "included": "Inkluderet",
+      "grantedEarlier": "Givet tidligere",
+      "used": "Brugt",
+      "meetings": "Møder",
+      "voice": "Stemme",
+      "reached80": "Nåede 80 %",
+      "ranOut": "Løb tør",
+      "meetingCount": "Møder holdt",
+      "askedBy": "Anmodet af {{name}}, {{time}}",
+      "askedByAgent": "Anmodet af {{name}}s agent, {{time}}",
+      "grantLine_one": "+{{count}} t af {{by}} {{date}}",
+      "grantLine_other": "+{{count}} t af {{by}} {{date}}",
+      "grantLineAutomatic_one": "+{{count}} t automatisk {{date}}: arbejdsområdets første anmodning",
+      "grantLineAutomatic_other": "+{{count}} t automatisk {{date}}: arbejdsområdets første anmodning",
+      "preset": "+{{percent}} % · {{count}} t",
+      "other": "Andet…",
+      "decline": "Afslå…",
+      "presetHint": "En forudindstilling giver timerne med det samme og mailer dem, der spurgte, ejerne og fakturering. Timerne udløber {{date}}.",
+      "declinedLine": "Afslået {{date}}.",
+      "monthPoint": "{{month}}: {{used}} af {{included}}",
+      "grantTitle": "Giv timer til {{workspace}}",
+      "grantHours": "Ekstra timer frem til {{date}}, 1 til 100",
+      "replyOptional": "Svar (valgfrit, sendes med e-mailen)",
+      "replyRequired": "Svar (påkrævet: de læser det i e-mailen og i appen)",
+      "grantPreview_one": "Kupro har lagt {{count}} time til {{workspace}} frem til {{date}}.",
+      "grantPreview_other": "Kupro har lagt {{count}} timer til {{workspace}} frem til {{date}}.",
+      "grant": "Giv timer",
+      "grantedToast_one": "{{count}} time lagt til {{workspace}}. Dem, der spurgte, og ejerne får en e-mail.",
+      "grantedToast_other": "{{count}} timer lagt til {{workspace}}. Dem, der spurgte, og ejerne får en e-mail.",
+      "declineTitle": "Afslå {{workspace}}",
+      "declineSend": "Afslå og svar",
+      "declinedToast": "Afslået. De får dit svar på e-mail."
+    },
+    "usage": {
+      "lede": "AI-timer betalt af Kupro pr. arbejdsområde og måned, til at sætte prisen og timerne pr. plads. 1 t ≈ {{euro}}.",
+      "month": "Måned",
+      "csv": "Hent CSV",
+      "noBudget": "Ingen AI-budget på denne server, så der er intet forbrug at vise.",
+      "median": "Timer pr. plads, median",
+      "ofIncluded": "af {{hours}} inkluderet",
+      "p90": "90. percentil",
+      "perSeat": "pr. plads",
+      "ranOut": "Løb tør",
+      "ranOutDay": "mediandag {{day}} i måneden",
+      "onKupro": "på Kupros timer",
+      "costPerSeat": "AI-udgift pr. plads",
+      "costHint": "{{euro}} i alt · {{requests}} anmodninger, {{granted}} givet",
+      "rows_one": "{{count}} arbejdsområde",
+      "rows_other": "{{count}} arbejdsområder",
+      "col": {
+        "seats": "Pladser",
+        "included": "Inkluderet",
+        "granted": "Givet",
+        "used": "Brugt",
+        "ownKey": "Egen nøgle",
+        "perSeat": "Pr. plads",
+        "meetings": "Møder",
+        "voice": "Stemme",
+        "kuproPaid": "Kupro betalte",
+        "ranOut": "Løb tør",
+        "asks": "Anmodninger"
+      },
+      "legend": {
+        "kupro": "Kupros timer",
+        "out": "Løb tør",
+        "own": "Egen nøgle",
+        "included": "{{hours}} inkluderet pr. plads"
+      },
+      "bar": "{{workspace}}: {{hours}} pr. plads, {{kind}}",
+      "ownKeyHint": "Egen nøgle: hvad arbejdsområdets egen AI-nøgle har kørt, til Kupros priser; det koster ikke Kupro noget. Samme rækker som kupro operator usage --csv."
+    }
   }
 }

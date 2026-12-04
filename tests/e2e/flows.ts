@@ -59,6 +59,12 @@ export const flows: Flow[] = [
   { id: 'operator-waitlist', area: 'Beta', name: 'Operator: waitlist with filters' },
   { id: 'operator-invites', area: 'Beta', name: 'Operator: invite an email, void, log' },
   { id: 'beta-invite', area: 'Beta', name: 'Confirm the waitlist, accept a beta invite, create a workspace' },
+  {
+    id: 'ai-hours',
+    area: 'Beta',
+    name: 'Ask for more AI hours, the operator grants, the microphone works again (task 043)',
+    gap: 'The stack runs without Beta:InviteOnly and without a metered AI route, so no workspace can run out. HoursRequestTests and the web tests cover it.',
+  },
 
   { id: 'api-token', area: 'Agents', name: 'API token create and revoke' },
   { id: 'cli-sign-in', area: 'Agents', name: 'CLI sign-in with a token' },

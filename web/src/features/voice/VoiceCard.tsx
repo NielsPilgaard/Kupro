@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IssueState, VoiceInterpretation, VoiceOperation } from '../../api/gen/types.gen';
+import { useMeetingSettings } from '../../api/meetings';
 import { Button } from '../../components/ui';
+import { HoursAsk } from '../ai/HoursAsk';
 import { blockedKeys, tidyDiff } from './voice';
 
 /** What the card shows: one utterance's way through listening, thinking and its result (task 036). */
@@ -27,10 +29,12 @@ interface Props {
   onType(text: string): void;
   onTidy(accept: boolean): void;
   onClose(): void;
+  /** In a workspace: when the AI hours are used up, the card offers to ask Kupro for more (task 043). */
+  workspace?: string;
 }
 
 /** The confirmation card or bottom sheet: the diff, why a change waits, Enter applies, Escape closes. */
-export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose }: Props) {
+export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose, workspace }: Props) {
   const { t } = useTranslation();
   const sheet = variant === 'sheet';
   const frame = sheet
@@ -58,6 +62,7 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
       {state.kind === 'blocked' && (
         <>
           <Blocked code={state.code} />
+          {state.code === 'ai_budget_spent' && workspace && <AskForHours workspace={workspace} />}
           <TypeInstead sheet={sheet} onType={onType} focus />
           <Footer sheet={sheet} onClose={onClose} />
         </>
@@ -226,6 +231,12 @@ function Blocked({ code }: { code: string }) {
       <span className="text-mute">{t(`voice.blocked.${key}`)}</span>
     </div>
   );
+}
+
+/** The ask for more hours under "AI hours are used up", with the month's usage from the meeting settings. */
+function AskForHours({ workspace }: { workspace: string }) {
+  const { data } = useMeetingSettings(workspace);
+  return <HoursAsk workspace={workspace} usage={data?.usage} place="voice" />;
 }
 
 /** Typed text when talking didn't work: read the same way, with keyword matching when the model is off. */
