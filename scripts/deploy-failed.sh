@@ -29,7 +29,7 @@ case "$ROLLBACK:${ROLLBACK_SMOKE:-}:${ALERT:-}" in
   failure:*) rollback="**The rollback to \`$LAST_GOOD_TAG\` failed too, and the critical alert could not be sent** (see the run). Production needs a person." ;;
   *)
     if [ "${REVERT:-}" != true ]; then
-      rollback="Not rolled back: the release passed deploy, smoke and bake, so it stays live."
+      rollback="Not rolled back: deploy, smoke and bake did not fail (the run summary says whether smoke and bake ran), so the release stays live."
     elif [ -z "$good" ]; then
       rollback="Not rolled back: there is no \`LAST_GOOD_TAG\` yet (ADR-023 IMP-003)."
     elif [ "$good" = "$failed" ]; then

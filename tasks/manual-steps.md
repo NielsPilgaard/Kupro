@@ -80,6 +80,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 - **`DEPLOY_BOT_TOKEN`**: fine-grained tokens expire; make a new one before it does (same permissions, Workflows
   included) and run `gh secret set DEPLOY_BOT_TOKEN --env production` (paste it at the prompt). Expired: CD fails at
   Promote and opens no revert PR or issue; the release stays live but `LAST_GOOD_TAG` still names the one before. After
-  renewing, point it at the live release, which passed smoke and bake: `gh variable set LAST_GOOD_TAG --body sha-<commit>`.
+  renewing, point it at the live release once its run summary shows smoke and bake ran and passed (they skip while their
+  secrets are unset): `gh variable set LAST_GOOD_TAG --body sha-<commit>`.
 - **Secret rotation**: several secrets apply only on first start; rotate as the
   [runbook](../docs/runbooks/deploy.md#environment-variables) says.
