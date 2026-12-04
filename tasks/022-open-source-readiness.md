@@ -14,7 +14,8 @@ purpose: 'Implementation spec for task 022.'
 
 ## TL;DR
 
-The repo is public but has no LICENSE, so nobody may legally use or contribute to it. This task carries out
+The repo is public; without a LICENSE nobody could legally use or contribute to it. That file is now in place
+(FSL-1.1-ALv2); the CLA check and the README screenshots still need their checks. This task carries out
 [ADR-024](../docs/adr/ADR-024-licensing-fsl.md) (which replaced ADR-007's AGPL-3.0): the license text, a CLA that
 keeps commercial licensing possible, and the files a contributor looks for first. The README gets screenshots from a demo workspace that a script can recreate.
 
