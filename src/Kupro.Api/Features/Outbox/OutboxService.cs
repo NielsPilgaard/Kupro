@@ -280,12 +280,14 @@ public sealed partial class OutboxService(
                 continue;
             }
 
+            // Logged before the send, so a crash after it still leaves the retry in the log; the outcome follows.
+            var action = Action(operatorId, OperatorActionKind.RetryOutbox, $"{row.Kind}: retrying");
+            db.OperatorActions.Add(action);
+            await db.SaveChangesAsync(CancellationToken.None);
             // Claimed: finished even if the operator's request is cancelled, or the row waits out its lease.
             var outcome = await DeliverAsync(db, row, retrying: true, CancellationToken.None);
             outcomes.Add(outcome);
-            // Logged per row, so a later row's failure can't lose the log of one already sent and deleted.
-            db.OperatorActions.Add(Action(operatorId, OperatorActionKind.RetryOutbox,
-                outcome.Sent ? $"{row.Kind}: sent" : $"{row.Kind}: failed again ({outcome.Failure})"));
+            action.Note = outcome.Sent ? $"{row.Kind}: sent" : $"{row.Kind}: failed again ({outcome.Failure})";
             await db.SaveChangesAsync(CancellationToken.None);
         }
 

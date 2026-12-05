@@ -74,7 +74,11 @@ export function Outbox() {
       toast.info(retriedText(t, result));
       return refresh();
     },
-    onError: () => toast.error(t('operator.failed')),
+    // A later batch can fail after earlier ones went through: refresh, so the list shows what is left.
+    onError: () => {
+      toast.error(t('operator.failed'));
+      return refresh();
+    },
   });
   const retryIds = (ids: string[]) => retry.mutate(ids);
 
@@ -257,6 +261,8 @@ function DeleteDialog({ rows, onClose, onDeleted }: { rows: OutboxDeadMessage[];
       toast.info(t('operator.outbox.deletedCount', { count: result.deleted }) + (result.skipped > 0 ? ' ' + t('operator.outbox.skipped', { count: result.skipped }) : ''));
       return refresh();
     },
+    // A later batch can fail after earlier ones went through: refresh, so the list shows what is left.
+    onError: () => refresh(),
   });
   const title = t('operator.outbox.deleteTitle', { count: rows.length });
 
