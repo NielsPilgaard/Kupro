@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui';
 
-// Shared by the operator views (tasks 040 and 043).
+// Shared by the operator views (tasks 040, 043 and 044).
 
 export const field = 'h-[var(--control)] min-w-0 rounded-r1 border border-line bg-panel px-2';
 export const th = 'sticky top-0 h-[var(--row)] bg-sunk px-2.5 text-left text-xs font-medium whitespace-nowrap text-mute';
@@ -53,12 +53,13 @@ export function More({ query }: { query: { hasNextPage: boolean; isFetchingNextP
   ) : null;
 }
 
-export function Chip({ tone = 'mute', children }: { tone?: 'mute' | 'ok' | 'warn' | 'acc'; children: ReactNode }) {
+export function Chip({ tone = 'mute', children }: { tone?: 'mute' | 'ok' | 'warn' | 'acc' | 'bad'; children: ReactNode }) {
   const tones = {
     mute: 'bg-sunk text-mute',
     ok: 'bg-ok/15 text-ok',
     warn: 'bg-warn/20 text-warn',
     acc: 'bg-sel text-acc-ink',
+    bad: 'bg-bad/15 text-bad',
   };
   return <span className={`inline-flex items-center rounded-full px-2 text-xs whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }

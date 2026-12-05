@@ -65,6 +65,12 @@ export const flows: Flow[] = [
     name: 'Ask for more AI hours, the operator grants, the microphone works again (task 043)',
     gap: 'The stack runs without Beta:InviteOnly and without a metered AI route, so no workspace can run out. HoursRequestTests and the web tests cover it.',
   },
+  {
+    id: 'operator-outbox',
+    area: 'Beta',
+    name: 'Operator: retry or delete an email Kupro gave up on (task 044)',
+    gap: 'An email is given up only after a day of failures, which the stack can’t age. OutboxTests and the web tests cover it.',
+  },
 
   { id: 'api-token', area: 'Agents', name: 'API token create and revoke' },
   { id: 'cli-sign-in', area: 'Agents', name: 'CLI sign-in with a token' },

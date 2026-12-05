@@ -41,7 +41,7 @@ purpose: 'Implementation spec for task 044.'
 - Metrics `kupro.outbox.sent`, `kupro.outbox.failed`, `kupro.outbox.given_up`, gauges `kupro.outbox.waiting` and
   `kupro.outbox.dead`; alerts "Kupro email not going out" and "Kupro email given up"; an Outbox row on the Service
   health dashboard.
-- Web: the operator page's Outbox view, from the picked prototype (below). Not built until the pick.
+- Web: the operator page's Outbox view, from the picked prototype (below): `web/src/features/operator/OutboxView.tsx`.
 - Runbook and privacy policy: kept until sent or deleted, 30 days at most.
 
 ## UI
@@ -51,7 +51,8 @@ Prototypes: [prototypes/outbox/](../prototypes/outbox/index.html), compare and p
 operators may see the email itself (recommended: no), and whether Retry sends now (recommended) or puts it back in the
 queue.
 
-**Pick**: waiting for the owner.
+**Pick** (owner, 2026-12-05): **01 Table**. Q1 show the email: no, metadata only. Q2 retry: sends now and shows what
+happened.
 
 ## Acceptance
 
@@ -71,3 +72,4 @@ queue.
 - **2026-12-05**: ADR-025 accepted with the owner (Postgres, same transaction). Built for email.
 - **2026-12-05**: Made generic, with given-up messages kept for an operator to retry or delete (owner's ask). API,
   CLI, MCP, metrics, alerts built; three prototypes for the Outbox view.
+- **2026-12-05**: Owner picked 01 Table. Outbox view built on the operator page, in both languages.
