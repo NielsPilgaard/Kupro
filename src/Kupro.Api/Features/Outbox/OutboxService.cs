@@ -124,6 +124,9 @@ public sealed partial class OutboxService(
     /// <summary>How long a claimed row is left to its handler: longer than MailKit's two-minute timeout.</summary>
     private static readonly TimeSpan Lease = TimeSpan.FromMinutes(5);
 
+    // A handler gets well under the lease, so no one else can claim or delete a row while it is still being handled.
+    private static readonly TimeSpan HandlerDeadline = TimeSpan.FromMinutes(2);
+
     private readonly Dictionary<string, IOutboxHandler> _handlers = handlers.ToDictionary(h => h.Type, StringComparer.Ordinal);
 
     /// <summary>
@@ -280,11 +283,12 @@ public sealed partial class OutboxService(
             // Claimed: finished even if the operator's request is cancelled, or the row waits out its lease.
             var outcome = await DeliverAsync(db, row, retrying: true, CancellationToken.None);
             outcomes.Add(outcome);
+            // Logged per row, so a later row's failure can't lose the log of one already sent and deleted.
             db.OperatorActions.Add(Action(operatorId, OperatorActionKind.RetryOutbox,
                 outcome.Sent ? $"{row.Kind}: sent" : $"{row.Kind}: failed again ({outcome.Failure})"));
+            await db.SaveChangesAsync(CancellationToken.None);
         }
 
-        await db.SaveChangesAsync(CancellationToken.None);
         return new OutboxRetried(outcomes, distinct.Length - outcomes.Count);
     }
 
@@ -345,7 +349,9 @@ public sealed partial class OutboxService(
 
         try
         {
-            await handler.HandleAsync(payload, ct);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(HandlerDeadline);
+            await handler.HandleAsync(payload, deadline.Token);
         }
         catch (Exception ex)
         {

@@ -128,6 +128,11 @@ public sealed partial class BetaService(
             entry.AiAgents = request.AiAgents ?? entry.AiAgents;
             entry.SwitchReason = Trimmed(request.SwitchReason) ?? entry.SwitchReason;
             var token = entry.ConfirmSentAt is { } sent && now - sent < ResendAfter ? null : NewConfirmation(entry, now);
+            if (token is not null && db.Entry(entry).State != EntityState.Added)
+            {
+                await DropOldConfirmationAsync(db, entry.Email, ct);
+            }
+
             email = token is null ? null : outbox.Add(db, mail.Confirm(entry.Email, entry.Language, token), EmailKinds.WaitlistConfirm);
 
             try
@@ -181,6 +186,8 @@ public sealed partial class BetaService(
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.BetaInvites.Where(i => i.Email == address && i.UsedAt == null).ExecuteDeleteAsync(ct);
             await db.WaitlistEntries.Where(e => e.Email == address).ExecuteDeleteAsync(ct);
+            // Removed means no more waitlist or invite mail, including what the outbox still holds.
+            await EmailOutbox.DropAsync(db, address, [EmailKinds.WaitlistConfirm, EmailKinds.BetaInvite], ct);
             await tx.CommitAsync(ct);
         });
         return true;
@@ -232,6 +239,11 @@ public sealed partial class BetaService(
                 }
                 else if (entry.ConfirmSentAt is not { } sent || now - sent >= ResendAfter)
                 {
+                    if (db.Entry(entry).State != EntityState.Added)
+                    {
+                        await DropOldConfirmationAsync(db, entry.Email, ct);
+                    }
+
                     email = outbox.Add(db, mail.Confirm(entry.Email, entry.Language, NewConfirmation(entry, now)), EmailKinds.WaitlistConfirm);
                 }
             }
@@ -316,6 +328,10 @@ public sealed partial class BetaService(
         return db.BetaInvites.AnyAsync(i => i.Email == address
             && (i.BoundUserId != null || (i.VoidedAt == null && i.ExpiresAt > now)), ct);
     }
+
+    /// <summary>A new confirmation link replaces the old one: an old email still in the outbox would carry a dead link.</summary>
+    private static Task DropOldConfirmationAsync(KuproDbContext db, string address, CancellationToken ct) =>
+        EmailOutbox.DropAsync(db, address, [EmailKinds.WaitlistConfirm], ct);
 
     private static string NewConfirmation(WaitlistEntry entry, DateTimeOffset now)
     {

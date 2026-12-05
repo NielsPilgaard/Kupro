@@ -3,6 +3,7 @@ using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Outbox;
 using MailKit.Net.Smtp;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kupro.Api.Features.Email;
 
@@ -30,6 +31,14 @@ public sealed class EmailOutbox(OutboxService outbox)
     public OutboxMessage Add(KuproDbContext db, EmailMessage message, string kind) =>
         outbox.Add(db, new OutboxItem(EmailOutboxHandler.Type, kind, message.To, message.Subject,
             JsonSerializer.Serialize(message, EmailOutboxHandler.Json)));
+
+    /// <summary>
+    /// Deletes every email of these kinds to <paramref name="to"/> that is waiting or given up, now: for a person who
+    /// left, or a confirmation a newer one replaces. One being sent right now still goes.
+    /// </summary>
+    public static Task DropAsync(KuproDbContext db, string to, string[] kinds, CancellationToken ct) =>
+        db.OutboxMessages.Where(m => m.Type == EmailOutboxHandler.Type && m.Target == to && kinds.Contains(m.Kind))
+            .ExecuteDeleteAsync(ct);
 
     /// <inheritdoc cref="OutboxService.SendAsync"/>
     public Task SendAsync(IReadOnlyCollection<OutboxMessage> rows) => outbox.SendAsync(rows);

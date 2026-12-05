@@ -2,12 +2,9 @@ import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  deleteOutboxMessagesMutation,
-  listOperatorOutboxInfiniteOptions,
-  retryOutboxMessagesMutation,
-} from '../../api/gen/@tanstack/react-query.gen';
-import type { OutboxDeadMessage, OutboxFailure, OutboxRetried } from '../../api/gen/types.gen';
+import { listOperatorOutboxInfiniteOptions } from '../../api/gen/@tanstack/react-query.gen';
+import { deleteOutboxMessages, retryOutboxMessages } from '../../api/gen/sdk.gen';
+import type { OutboxDeadMessage, OutboxDeleted, OutboxFailure, OutboxRetried } from '../../api/gen/types.gen';
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toasts';
 import { Button } from '../../components/ui';
@@ -16,6 +13,30 @@ import { paging, useRefresh } from './lists';
 import { Chip, field, Head, More, Table, td, th } from './parts';
 
 const failures: OutboxFailure[] = ['unavailable', 'rejected', 'unreadable', 'other'];
+/** The API takes at most this many ids a call; a bigger selection goes in batches. */
+const maxBatch = 100;
+const batches = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / maxBatch) }, (_, i) => ids.slice(i * maxBatch, (i + 1) * maxBatch));
+
+async function retryAll(ids: string[]): Promise<OutboxRetried> {
+  const all: OutboxRetried = { items: [], skipped: 0 };
+  for (const batch of batches(ids)) {
+    const { data } = await retryOutboxMessages({ body: { ids: batch }, throwOnError: true });
+    all.items.push(...data.items);
+    all.skipped += data.skipped;
+  }
+  return all;
+}
+
+async function deleteAll(ids: string[]): Promise<OutboxDeleted> {
+  const all: OutboxDeleted = { deleted: 0, skipped: 0 };
+  for (const batch of batches(ids)) {
+    const { data } = await deleteOutboxMessages({ body: { ids: batch }, throwOnError: true });
+    all.deleted += data.deleted;
+    all.skipped += data.skipped;
+  }
+  return all;
+}
+
 const failureTone: Record<OutboxFailure, 'warn' | 'bad' | 'mute'> = { unavailable: 'warn', rejected: 'bad', unreadable: 'bad', other: 'mute' };
 
 /**
@@ -47,7 +68,7 @@ export function Outbox() {
     });
 
   const retry = useMutation({
-    ...retryOutboxMessagesMutation(),
+    mutationFn: retryAll,
     onSuccess: (result) => {
       setSelected(new Set());
       toast.info(retriedText(t, result));
@@ -55,7 +76,7 @@ export function Outbox() {
     },
     onError: () => toast.error(t('operator.failed')),
   });
-  const retryIds = (ids: string[]) => retry.mutate({ body: { ids } });
+  const retryIds = (ids: string[]) => retry.mutate(ids);
 
   return (
     <section>
@@ -169,6 +190,16 @@ export function Outbox() {
             </Fragment>
           );
         })}
+        {list.isError && rows.length === 0 && (
+          <tr>
+            <td colSpan={7} className="p-10 text-center text-mute">
+              {t('operator.outbox.loadFailed')}{' '}
+              <Button variant="ghost" onClick={() => void list.refetch()}>
+                {t('common.retry')}
+              </Button>
+            </td>
+          </tr>
+        )}
         {list.isSuccess && rows.length === 0 && (
           <tr>
             <td colSpan={7} className="p-10 text-center text-mute">
@@ -207,7 +238,9 @@ function retriedText(t: TFunction, result: OutboxRetried) {
   const failed = result.items.filter((i) => !i.sent);
   const sent = result.items.length - failed.length;
   const parts = [t('operator.outbox.sent', { count: sent })];
-  if (failed.length > 0) parts.push(t('operator.outbox.failedAgain', { count: failed.length, why: t(`operator.outbox.failure.${failed[0]!.failure ?? 'other'}`) }));
+  const reasons = new Set(failed.map((i) => i.failure ?? 'other'));
+  if (reasons.size === 1) parts.push(t('operator.outbox.failedAgain', { count: failed.length, why: t(`operator.outbox.failure.${[...reasons][0]!}`) }));
+  else if (reasons.size > 1) parts.push(t('operator.outbox.failedAgainMixed', { count: failed.length }));
   if (result.skipped > 0) parts.push(t('operator.outbox.skipped', { count: result.skipped }));
   return parts.join(' ');
 }
@@ -217,7 +250,7 @@ function DeleteDialog({ rows, onClose, onDeleted }: { rows: OutboxDeadMessage[];
   const toast = useToast();
   const refresh = useRefresh();
   const remove = useMutation({
-    ...deleteOutboxMessagesMutation(),
+    mutationFn: deleteAll,
     onSuccess: (result) => {
       onDeleted();
       onClose();
@@ -239,7 +272,7 @@ function DeleteDialog({ rows, onClose, onDeleted }: { rows: OutboxDeadMessage[];
       {remove.isError && <p className="text-sm text-bad">{t('operator.failed')}</p>}
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>{t('operator.cancel')}</Button>
-        <Button variant="primary" data-autofocus disabled={remove.isPending} onClick={() => remove.mutate({ body: { ids: rows.map((m) => m.id) } })}>
+        <Button variant="primary" data-autofocus disabled={remove.isPending} onClick={() => remove.mutate(rows.map((m) => m.id))}>
           {t('operator.outbox.delete')}
         </Button>
       </div>
