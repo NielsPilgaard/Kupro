@@ -221,10 +221,9 @@ public enum OperatorChangeResult
 public sealed partial class OperatorService(
     IDbContextFactory<KuproDbContext> dbFactory,
     IEntitlements entitlements,
-    IEmailSender email,
+    EmailOutbox outbox,
     BetaMail mail,
-    TimeProvider clock,
-    ILogger<OperatorService> logger)
+    TimeProvider clock)
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
@@ -364,6 +363,7 @@ public sealed partial class OperatorService(
     {
         var now = clock.GetUtcNow();
         var created = new List<(BetaInvite Invite, string Token)>();
+        List<OutboxEmail> emails;
         var skipped = 0;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -392,13 +392,12 @@ public sealed partial class OperatorService(
                 created.Add(NewInvite(db, operatorId, address, request.Language ?? entry?.Language ?? "en", entry?.Id, request.Note, now));
             }
 
+            // Saved with the invites: an invite exists only with its email queued (ADR-025).
+            emails = [.. created.Select(c => outbox.Add(db, mail.Invite(c.Invite.Email, c.Invite.Language, c.Token), EmailKinds.BetaInvite))];
             await db.SaveChangesAsync(ct);
         }
 
-        foreach (var (invite, token) in created)
-        {
-            await SendAsync(mail.Invite(invite.Email, invite.Language, token), ct);
-        }
+        await outbox.SendAsync(emails);
 
         var sent = await InvitesAsync([.. created.Select(c => c.Invite.Id)], ct);
         return (OperatorChangeResult.Ok, new BetaInvitesSent(sent, skipped));
@@ -409,7 +408,7 @@ public sealed partial class OperatorService(
     {
         var now = clock.GetUtcNow();
         BetaInvite? invite;
-        string token;
+        OutboxEmail email;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             invite = await db.BetaInvites.SingleOrDefaultAsync(i => i.Id == inviteId, ct);
@@ -423,15 +422,16 @@ public sealed partial class OperatorService(
                 return (OperatorChangeResult.NotPending, null);
             }
 
-            token = BetaTokens.New();
+            var token = BetaTokens.New();
             invite.TokenHash = BetaTokens.Hash(token);
             invite.SentAt = now;
             invite.ExpiresAt = now.AddDays(BetaMail.InviteDays);
             db.OperatorActions.Add(Action(operatorId, OperatorActionKind.ResendInvite, invite, null, now));
+            email = outbox.Add(db, mail.Invite(invite.Email, invite.Language, token), EmailKinds.BetaInvite);
             await db.SaveChangesAsync(ct);
         }
 
-        await SendAsync(mail.Invite(invite.Email, invite.Language, token), ct);
+        await outbox.SendAsync([email]);
         return (OperatorChangeResult.Ok, (await InvitesAsync([invite.Id], ct)).Single());
     }
 
@@ -588,18 +588,4 @@ public sealed partial class OperatorService(
             ? null
             : "%" + search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
-    private async Task SendAsync(EmailMessage message, CancellationToken ct)
-    {
-        try
-        {
-            await email.SendAsync(message, ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogEmailFailed(logger, ex);
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Beta invite email failed; re-send it from the operator page")]
-    private static partial void LogEmailFailed(ILogger logger, Exception exception);
 }

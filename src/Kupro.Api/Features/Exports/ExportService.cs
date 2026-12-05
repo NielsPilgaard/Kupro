@@ -201,6 +201,7 @@ public sealed partial class ExportJob(
         await using var db = await DbAsync(scope, ct);
         var export = await db.WorkspaceExports.SingleAsync(e => e.Id == id, ct);
         var path = Path.GetTempFileName();
+        OutboxEmail? email;
         try
         {
             await using (var file = File.Create(path))
@@ -212,6 +213,8 @@ public sealed partial class ExportJob(
             export.State = ExportState.Ready;
             export.Size = new FileInfo(path).Length;
             export.CompletedAt = clock.GetUtcNow();
+            // The owner's email is saved with "ready" (ADR-025).
+            email = await AddReadyEmailAsync(scope, db, export, ct);
             await db.SaveChangesAsync(ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -227,26 +230,34 @@ public sealed partial class ExportJob(
             File.Delete(path);
         }
 
-        // The export is ready either way; Settings shows it even when the email doesn't arrive.
+        await scope.ServiceProvider.GetRequiredService<EmailOutbox>().SendAsync(email is null ? [] : [email]);
+    }
+
+    /// <summary>
+    /// Queues the email telling the owner who asked, in their language, where to download it. The export is ready even
+    /// if it can't be written: Settings shows it.
+    /// </summary>
+    private async Task<OutboxEmail?> AddReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
+    {
         try
         {
-            await NotifyAsync(scope, db, export, ct);
+            return await ReadyEmailAsync(scope, db, export, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogNotifyFailed(logger, id, ex);
+            LogNotifyFailed(logger, export.Id, ex);
+            return null;
         }
     }
 
-    /// <summary>Tells the owner who asked, in their language, where to download it.</summary>
-    private static async Task NotifyAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
+    private static async Task<OutboxEmail?> ReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
     {
         var to = await db.Members.Where(m => m.Id == export.RequestedById)
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
             .SingleOrDefaultAsync(ct);
         if (to is null)
         {
-            return;
+            return null;
         }
 
         var name = await db.Workspaces.Where(w => w.Id == export.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
@@ -256,7 +267,7 @@ public sealed partial class ExportJob(
                 $"Hent den under Indstillinger i Kupro. Filen slettes efter {days} dage.")
             : new EmailMessage(to.Email, $"Your export of {name} is ready",
                 $"Download it from Settings in Kupro. The file is deleted after {days} days.");
-        await scope.ServiceProvider.GetRequiredService<IEmailSender>().SendAsync(message, ct);
+        return scope.ServiceProvider.GetRequiredService<EmailOutbox>().Add(db, message, EmailKinds.ExportReady);
     }
 
     private static Task<KuproDbContext> DbAsync(AsyncServiceScope scope, CancellationToken ct) =>
@@ -268,6 +279,6 @@ public sealed partial class ExportJob(
     [LoggerMessage(Level = LogLevel.Error, Message = "Export {ExportId} failed")]
     private static partial void LogBuildFailed(ILogger logger, Guid exportId, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Export {ExportId} is ready, but the email to its owner failed")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Export {ExportId} is ready, but the email to its owner could not be queued")]
     private static partial void LogNotifyFailed(ILogger logger, Guid exportId, Exception exception);
 }

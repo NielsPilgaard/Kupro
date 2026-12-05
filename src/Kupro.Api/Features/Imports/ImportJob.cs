@@ -303,7 +303,7 @@ public sealed partial class ImportJob(
                         await using var scope = scopes.CreateAsyncScope();
                         await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(stoppingToken);
                         await PurgeTokensAsync(db, clock.GetUtcNow(), stoppingToken);
-                        if (await AutoSyncAsync(db, scope.ServiceProvider.GetRequiredService<IEmailSender>(), clock.GetUtcNow(), stoppingToken) > 0)
+                        if (await AutoSyncAsync(db, scope.ServiceProvider.GetRequiredService<EmailOutbox>(), clock.GetUtcNow(), stoppingToken) > 0)
                         {
                             await StartWaitingAsync(stoppingToken);
                         }
@@ -337,7 +337,7 @@ public sealed partial class ImportJob(
     /// Queues a run for every import due to sync, and turns auto-sync off for one that has been quiet on both sides for
     /// <see cref="SyncQuietFor"/>, telling its owner. Returns how many runs it queued.
     /// </summary>
-    public static async Task<int> AutoSyncAsync(KuproDbContext db, IEmailSender email, DateTimeOffset now, CancellationToken ct)
+    public static async Task<int> AutoSyncAsync(KuproDbContext db, EmailOutbox outbox, DateTimeOffset now, CancellationToken ct)
     {
         // System job across all tenants: each import's runs and issues are matched by its own ids below.
         var due = await db.WorkspaceImports.IgnoreQueryFilters([KuproDbContext.TenantFilter])
@@ -356,9 +356,11 @@ public sealed partial class ImportJob(
                     .AnyAsync(a => issues.Contains(a.IssueId) && a.Via != Surface.Import && a.CreatedAt > now - SyncQuietFor, ct);
             if (quiet)
             {
+                // The owner's email is saved with the change (ADR-025).
                 import.AutoSync = false;
+                var email = await AddSyncOffEmailAsync(db, outbox, import, ct);
                 await db.SaveChangesAsync(ct);
-                await TellSyncOffAsync(db, email, import, ct);
+                await outbox.SendAsync(email is null ? [] : [email]);
                 continue;
             }
 
@@ -378,18 +380,19 @@ public sealed partial class ImportJob(
         return queued;
     }
 
-    private static async Task TellSyncOffAsync(KuproDbContext db, IEmailSender email, WorkspaceImport import, CancellationToken ct)
+    private static async Task<OutboxEmail?> AddSyncOffEmailAsync(KuproDbContext db, EmailOutbox outbox, WorkspaceImport import, CancellationToken ct)
     {
         var to = await db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter]).Where(m => m.Id == import.CreatedById)
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
             .SingleOrDefaultAsync(ct);
         if (to is null)
         {
-            return;
+            return null;
         }
 
         var workspace = await db.Workspaces.Where(w => w.Id == import.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-        await email.SendAsync(ImportMail.SyncOff(to.Email, to.Locale, workspace, ImportDescription.SourceName(import.SourceKind)), ct);
+        return outbox.Add(db, ImportMail.SyncOff(to.Email, to.Locale, workspace, ImportDescription.SourceName(import.SourceKind)),
+            EmailKinds.ImportSyncOff);
     }
 
     private async Task StartWaitingAsync(CancellationToken ct)
@@ -509,12 +512,11 @@ public sealed partial class ImportJob(
                 && !await db.ImportRuns.AnyAsync(r => r.ImportId == import.Id && r.Kind == ImportRunKind.Commit && r.State == ImportRunState.Succeeded, ct);
             run.State = ImportRunState.Succeeded;
             run.CompletedAt = clock.GetUtcNow();
+            // The owner's email is saved with the run's end (ADR-025).
+            var email = first ? await AddDoneEmailAsync(scope, db, import, run, ct) : null;
             await db.SaveChangesAsync(ct);
             metrics.RunEnded(run.Kind, run.State);
-            if (first)
-            {
-                await NotifyAsync(scope, db, import, run, ct);
-            }
+            await scope.ServiceProvider.GetRequiredService<EmailOutbox>().SendAsync(email is null ? [] : [email]);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -526,19 +528,19 @@ public sealed partial class ImportJob(
             run.State = ImportRunState.Failed;
             run.CompletedAt = clock.GetUtcNow();
             run.Error = ex is ImportFailedException or SnapshotFormatException ? Cut(ex.Message) : "The import failed unexpectedly. It can be run again; it continues from what it finished.";
+            // A failed plan is shown to the owner who just asked for it; a failed commit may have run unattended.
+            var email = run.Kind == ImportRunKind.Commit ? await AddDoneEmailAsync(scope, db, import, run, CancellationToken.None) : null;
             await db.SaveChangesAsync(CancellationToken.None);
             metrics.RunEnded(run.Kind, run.State);
-
-            // A failed plan is shown to the owner who just asked for it; a failed commit may have run unattended.
-            if (run.Kind == ImportRunKind.Commit)
-            {
-                await NotifyAsync(scope, db, import, run, ct);
-            }
+            await scope.ServiceProvider.GetRequiredService<EmailOutbox>().SendAsync(email is null ? [] : [email]);
         }
     }
 
-    /// <summary>Tells the owner who created the import, in their language (ADR-019 Email). The run stands whether or not it arrives.</summary>
-    private async Task NotifyAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceImport import, ImportRun run, CancellationToken ct)
+    /// <summary>
+    /// Queues the email to the owner who created the import, in their language (ADR-019 Email), in <paramref name="db"/>
+    /// with the run's end. The run stands even if the email can't be written.
+    /// </summary>
+    private async Task<OutboxEmail?> AddDoneEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceImport import, ImportRun run, CancellationToken ct)
     {
         try
         {
@@ -547,17 +549,18 @@ public sealed partial class ImportJob(
                 .SingleOrDefaultAsync(ct);
             if (to is null)
             {
-                return;
+                return null;
             }
 
             var workspace = await db.Workspaces.Where(w => w.Id == import.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
             var counts = run.Counts is { } json ? JsonSerializer.Deserialize<ImportRunCounts>(json, JsonSerializerOptions.Web) : null;
             var message = ImportMail.For(to.Email, to.Locale, workspace, ImportDescription.SourceName(import.SourceKind), run.State, counts?.Issues ?? 0, run.Error);
-            await scope.ServiceProvider.GetRequiredService<IEmailSender>().SendAsync(message, ct);
+            return scope.ServiceProvider.GetRequiredService<EmailOutbox>().Add(db, message, EmailKinds.ImportDone);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogNotifyFailed(logger, run.Id, ex);
+            return null;
         }
     }
 
@@ -677,7 +680,7 @@ public sealed partial class ImportJob(
     [LoggerMessage(Level = LogLevel.Error, Message = "Import run {RunId} failed")]
     private static partial void LogRunFailed(ILogger logger, Guid runId, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Import run {RunId} ended, but the email to its owner failed")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Import run {RunId} ended, but the email to its owner could not be queued")]
     private static partial void LogNotifyFailed(ILogger logger, Guid runId, Exception exception);
 }
 

@@ -914,6 +914,170 @@
             "__dashboardUid__": "kupro-usage",
             "__panelId__": "18"
           }
+        },
+        {
+          "uid": "kupro-email-waiting",
+          "title": "Kupro email not going out",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "expr": "max(kupro_email_waiting{job=\"kupro/api\"})",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": "replaceNN",
+                  "replaceWithValue": 0
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "C",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "for": "30m",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "isPaused": false,
+          "labels": {
+            "service": "kupro",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "{{ $values.B.Value }} email(s) have waited over 5 minutes, for 30 minutes.",
+            "description": "The outbox job keeps retrying (ADR-025). Check 'Errors and warnings' for 'Email … failed': usually SMTP (Scaleway TEM) refuses or is down, or Email:Password expired. Nothing is lost until a day has passed. Deploy runbook: 'Email outbox'.",
+            "__dashboardUid__": "kupro-health",
+            "__panelId__": "42"
+          }
+        },
+        {
+          "uid": "kupro-email-dead",
+          "title": "Kupro email given up",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 3600,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "expr": "sum(increase(kupro_email_dead_total{job=\"kupro/api\"}[1h]))",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "B",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last",
+                "settings": {
+                  "mode": "replaceNN",
+                  "replaceWithValue": 0
+                }
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "model": {
+                "refId": "C",
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "for": "0s",
+          "noDataState": "OK",
+          "execErrState": "Error",
+          "isPaused": false,
+          "labels": {
+            "service": "kupro",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "{{ $values.B.Value }} email(s) were given up in the last hour.",
+            "description": "They failed for a day, or their key is gone. The rows keep recipient, subject and kind for 7 days: list them with the query in the deploy runbook ('Email outbox') and tell the people another way, or redo the action (resend an invite from the operator page).",
+            "__dashboardUid__": "kupro-health",
+            "__panelId__": "43"
+          }
         }
       ]
     }

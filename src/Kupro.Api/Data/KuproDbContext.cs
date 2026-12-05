@@ -5,6 +5,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
@@ -70,6 +71,7 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<BetaInvite> BetaInvites => Set<BetaInvite>();
     public DbSet<OperatorAction> OperatorActions => Set<OperatorAction>();
     public DbSet<AiHoursRequest> AiHoursRequests => Set<AiHoursRequest>();
+    public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
     public DbSet<AiHoursAsker> AiHoursAskers => Set<AiHoursAsker>();
     public DbSet<AiHoursGrant> AiHoursGrants => Set<AiHoursGrant>();
 

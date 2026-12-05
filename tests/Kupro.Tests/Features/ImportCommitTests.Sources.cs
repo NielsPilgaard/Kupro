@@ -120,7 +120,12 @@ public sealed partial class ImportCommitTests
     {
         var before = 0;
         await WithDbAsync(async db => before = await db.ImportRuns.CountAsync(r => r.ImportId == import, Ct));
-        await WithDbAsync(async db => await ImportJob.AutoSyncAsync(db, email, now, Ct));
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            // The job's outbox, sending through this test's sender.
+            var outbox = ActivatorUtilities.CreateInstance<EmailOutbox>(scope.ServiceProvider, email);
+            await WithDbAsync(async db => await ImportJob.AutoSyncAsync(db, outbox, now, Ct));
+        }
         Factory.Services.GetRequiredService<ImportSignal>().Signal();
         var after = 0;
         await WithDbAsync(async db => after = await db.ImportRuns.CountAsync(r => r.ImportId == import, Ct));

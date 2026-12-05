@@ -33,3 +33,4 @@ purpose: 'Lookup table from concept to the ADR that owns it.'
 | Time registration: time entries on work items, who sees what, lock on resolve, 5-year retention, export | [ADR-021](ADR-021-time-registration.md) | Accepted |
 | AI provider registry, capability routing, workspace AI connections (bring your own key) | [ADR-022](ADR-022-ai-providers-byok.md) | Accepted |
 | Safe delivery: merge gate, E2E flow coverage and parallelism, expand/contract migrations, N-1 test, smoke, bake, automatic rollback | [ADR-023](ADR-023-safe-delivery.md) | Accepted |
+| Transactional email outbox in Postgres: same transaction as the change, send after commit, retry job, encrypted bodies | [ADR-025](ADR-025-email-outbox.md) | Accepted |

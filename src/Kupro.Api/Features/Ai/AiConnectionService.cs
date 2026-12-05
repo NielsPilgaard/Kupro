@@ -27,7 +27,7 @@ public sealed partial class AiConnectionService(
     AiRouter router,
     MeetingBudget budget,
     IOptions<AiOptions> options,
-    IEmailSender email,
+    EmailOutbox outbox,
     TimeProvider clock,
     ILogger<AiConnectionService> logger)
 {
@@ -258,21 +258,28 @@ public sealed partial class AiConnectionService(
 
     /// <summary>
     /// The vendor refused a workspace's key during a call (ADR-022 decision 7): the connection stops being used, and
-    /// everyone with billing access gets one email. A conditional update, so concurrent calls send one email.
+    /// everyone with billing access gets one email. A conditional update, so concurrent calls send one email; the
+    /// update and the emails commit together (ADR-025).
     /// </summary>
     public async Task RejectAsync(Guid connectionId, string error, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var now = clock.GetUtcNow();
         var message = Truncate(error);
-        var changed = await db.AiConnections.Where(c => c.Id == connectionId && c.Status != AiConnectionStatus.Rejected)
-            .ExecuteUpdateAsync(c => c.SetProperty(x => x.Status, AiConnectionStatus.Rejected)
-                .SetProperty(x => x.LastError, message).SetProperty(x => x.LastCheckedAt, now), ct);
-        cache.Invalidate();
-        if (changed == 1)
+        var emails = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            await EmailRejectedAsync(db, connectionId, message, ct);
-        }
+            db.ChangeTracker.Clear();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var changed = await db.AiConnections.Where(c => c.Id == connectionId && c.Status != AiConnectionStatus.Rejected)
+                .ExecuteUpdateAsync(c => c.SetProperty(x => x.Status, AiConnectionStatus.Rejected)
+                    .SetProperty(x => x.LastError, message).SetProperty(x => x.LastCheckedAt, now), ct);
+            var queued = changed == 1 ? await AddRejectedEmailsAsync(db, connectionId, message, ct) : [];
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return queued;
+        });
+        cache.Invalidate();
+        await outbox.SendAsync(emails);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -376,7 +383,7 @@ public sealed partial class AiConnectionService(
     private static IssueError ModelRequired(AiCapability capability) =>
         new("model_required", $"This provider has no tested default for {capability}; name the model.");
 
-    private async Task EmailRejectedAsync(KuproDbContext db, Guid connectionId, string error, CancellationToken ct)
+    private async Task<List<OutboxEmail>> AddRejectedEmailsAsync(KuproDbContext db, Guid connectionId, string error, CancellationToken ct)
     {
         var workspaceId = workspace.RequireWorkspaceId();
         var name = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
@@ -386,17 +393,8 @@ public sealed partial class AiConnectionService(
                 && (m.Role == WorkspaceRole.Owner || m.CanManageBilling))
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
             .ToListAsync(ct);
-        foreach (var to in recipients.Where(r => r is not null))
-        {
-            try
-            {
-                await email.SendAsync(RejectedMessage(to!.Email, to.Locale, name, connection, error), ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                LogEmailFailed(logger, workspaceId, ex);
-            }
-        }
+        return [.. recipients.Where(r => r is not null)
+            .Select(to => outbox.Add(db, RejectedMessage(to!.Email, to.Locale, name, connection, error), EmailKinds.AiKeyRejected))];
     }
 
     private static EmailMessage RejectedMessage(string to, string locale, string workspaceName, string connection, string error) =>
@@ -409,7 +407,4 @@ public sealed partial class AiConnectionService(
     [LoggerMessage(Level = LogLevel.Information,
         Message = "Workspace {WorkspaceId} connected AI endpoint {ConnectionId} at {Endpoint}; member {MemberId} confirmed it is in the EU/EEA")]
     private static partial void LogEuConfirmed(ILogger logger, Guid workspaceId, Guid connectionId, Guid memberId, string endpoint);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "AI key rejection email for workspace {WorkspaceId} failed")]
-    private static partial void LogEmailFailed(ILogger logger, Guid workspaceId, Exception exception);
 }
