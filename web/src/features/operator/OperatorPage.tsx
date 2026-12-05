@@ -1,10 +1,11 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createBetaInvitesMutation,
   listOperatorActionsInfiniteOptions,
+  listOperatorHoursRequestsOptions,
   listOperatorInvitesInfiniteOptions,
   listOperatorWaitlistInfiniteOptions,
   listOperatorWaitlistOptions,
@@ -27,23 +28,15 @@ import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toasts';
 import { Button } from '../../components/ui';
 import { useDate, useDateTime } from '../../lib/format';
+import { AiUsage, HoursRequests } from './HoursViews';
+import { paging, useRefresh } from './lists';
+import { Chip, field, Head, More, Table, td, th } from './parts';
 import type { OperatorView } from './views';
-
 
 const statuses: WaitlistStatus[] = ['waiting', 'unconfirmed', 'invited', 'accepted'];
 const teamSizes: TeamSize[] = ['one', 'twoToFive', 'sixToTwenty', 'twentyOnePlus'];
 const tools: CurrentTool[] = ['jira', 'azureDevOps', 'linear', 'gitHubIssues', 'trello', 'other', 'none'];
 const agentUses: AiAgentUse[] = ['yes', 'sometimes', 'no'];
-
-const field = 'h-[var(--control)] min-w-0 rounded-r1 border border-line bg-panel px-2';
-const th = 'sticky top-0 h-[var(--row)] bg-sunk px-2.5 text-left text-xs font-medium whitespace-nowrap text-mute';
-const td = 'h-[var(--row)] border-t border-line px-2.5 whitespace-nowrap';
-
-/** Paged with nextCursor, 50 rows at a time. */
-const paging = {
-  initialPageParam: '0',
-  getNextPageParam: (last: { nextCursor?: string | null }) => last.nextCursor ?? undefined,
-};
 
 /**
  * `/operator` (task 040, prototype 01 Tables): Kupro's staff work the waitlist, send and manage beta invites, and see
@@ -55,6 +48,7 @@ export function OperatorPage() {
   const { view = 'waitlist' } = useSearch({ strict: false }) as { view?: OperatorView };
   const navigate = useNavigate();
   const { data: counts } = useQuery(listOperatorWaitlistOptions({ query: { limit: 1 } }));
+  const { data: hours } = useQuery(listOperatorHoursRequestsOptions({ query: { status: 'open', limit: 1 } }));
 
   if (!isOperator) {
     return (
@@ -89,6 +83,8 @@ export function OperatorPage() {
         {tab('waitlist', counts?.counts.waiting)}
         {tab('invites')}
         {tab('workspaces')}
+        {tab('hours', hours?.open)}
+        {tab('usage')}
         {tab('log')}
         <p className="mt-auto hidden p-2.5 text-xs opacity-70 md:block">{t('operator.metadataOnly')}</p>
         <Link to="/" className="hidden p-2.5 text-xs underline opacity-70 md:block">
@@ -99,65 +95,12 @@ export function OperatorPage() {
         {view === 'waitlist' && <Waitlist />}
         {view === 'invites' && <Invites />}
         {view === 'workspaces' && <Workspaces />}
+        {view === 'hours' && <HoursRequests />}
+        {view === 'usage' && <AiUsage />}
         {view === 'log' && <Log />}
       </main>
     </div>
   );
-}
-
-function Head({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-end gap-3">
-      <div>
-        <h1 className="font-display text-2xl font-semibold">{title}</h1>
-        {sub && <p className="text-mute">{sub}</p>}
-      </div>
-      <span className="flex-1" />
-      {children}
-    </div>
-  );
-}
-
-function Table({ head, children, empty }: { head: ReactNode; children: ReactNode; empty: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <div className="overflow-x-auto rounded-r2 border border-line bg-panel">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr>{head}</tr>
-        </thead>
-        <tbody>
-          {children}
-          {empty && (
-            <tr>
-              <td colSpan={99} className="p-10 text-center text-mute">
-                {t('operator.empty')}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function More({ query }: { query: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage(): unknown } }) {
-  const { t } = useTranslation();
-  return query.hasNextPage ? (
-    <Button className="mt-3" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-      {t('operator.more')}
-    </Button>
-  ) : null;
-}
-
-function Chip({ tone = 'mute', children }: { tone?: 'mute' | 'ok' | 'warn' | 'acc'; children: ReactNode }) {
-  const tones = {
-    mute: 'bg-sunk text-mute',
-    ok: 'bg-ok/15 text-ok',
-    warn: 'bg-warn/20 text-warn',
-    acc: 'bg-sel text-acc-ink',
-  };
-  return <span className={`inline-flex items-center rounded-full px-2 text-xs whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }
 
 const statusTone: Record<WaitlistStatus, 'mute' | 'ok' | 'warn' | 'acc'> = { waiting: 'mute', unconfirmed: 'warn', invited: 'acc', accepted: 'ok' };
@@ -168,14 +111,6 @@ const inviteTone: Record<BetaInviteStatus, 'mute' | 'ok' | 'warn' | 'acc'> = {
   used: 'ok',
   voided: 'mute',
 };
-
-function useRefresh() {
-  const qc = useQueryClient();
-  return () =>
-    void qc.invalidateQueries({
-      predicate: (q) => typeof q.queryKey[0] === 'object' && String((q.queryKey[0] as { _id?: string })._id).startsWith('listOperator'),
-    });
-}
 
 function Waitlist() {
   const { t } = useTranslation();

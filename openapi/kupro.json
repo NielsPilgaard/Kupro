@@ -3422,6 +3422,254 @@
         }
       }
     },
+    "/api/v1/operator/hours-requests": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Requests for more AI hours (task 043): open ones oldest first, then decided ones newest first. Each has who asked,\ntheir note, the month's numbers, earlier grants and the last three months; the page has this month's median hours per seat.",
+        "operationId": "listOperatorHoursRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "open, granted or declined.",
+            "schema": {
+              "$ref": "#/components/schemas/HoursRequestStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorHoursPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/hours-requests/{id}/grant": {
+      "post": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Add whole hours to an open request's month. They end on the 1st. Emails the people who asked, the Owners and billing.",
+        "operationId": "grantAiHours",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantHoursRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantHoursRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorHoursRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/hours-requests/{id}/decline": {
+      "post": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Decline an open request for the month. The note is the reply they read, in the email and the app.",
+        "operationId": "declineAiHours",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineHoursRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineHoursRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineHoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorHoursRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/ai-usage": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Kupro-paid AI usage per workspace and month, newest month first, with each month's median and 90th-percentile hours\nper seat, how many ran out, and Kupro's AI cost per seat: the numbers for the price and the hours per seat.",
+        "operationId": "getOperatorAiUsage",
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "description": "Months back, 1-12, default 6.",
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorAiUsage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operator/actions": {
       "get": {
         "tags": [
@@ -7329,6 +7577,116 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/ai/hours-requests": {
+      "post": {
+        "tags": [
+          "HoursRequests"
+        ],
+        "summary": "Ask Kupro for more AI hours this month: from 80 % used, in the private beta, by an Owner or Member (an agent asks\nfor the person it acts for). One request per workspace and month: asking again joins it, and a note replaces your\nearlier one. A workspace's first request is granted at once; later ones are read by Kupro, who replies by email.",
+        "operationId": "askForAiHours",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AskForHoursRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AskForHoursRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AskForHoursRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoursRequestState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/attachments": {
       "post": {
         "tags": [
@@ -8455,6 +8813,18 @@
           }
         }
       },
+      "AskForHoursRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional: what the hours are for, or how many more would last the month. Asking again replaces your note."
+          }
+        }
+      },
       "AttachmentResponse": {
         "required": [
           "id",
@@ -9518,6 +9888,18 @@
           "none"
         ]
       },
+      "DeclineHoursRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "The reply they read in the email and the app. Required."
+          }
+        }
+      },
       "ExportResponse": {
         "required": [
           "id",
@@ -9791,6 +10173,32 @@
         ],
         "description": "Which end of a four-level source folds (ADR-019 Shape). Two equal choices; the connector only preselects."
       },
+      "GrantHoursRequest": {
+        "required": [
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "description": "Whole hours to add to the request's month, 1 to 100.",
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional reply, sent with the email."
+          },
+          "grantsSeen": {
+            "type": "integer",
+            "description": "How many grants the request had when you decided (the length of its `grants`). A grant on a request that has had\nanother since is refused, so a retry after its people reopened it can't add the hours twice.",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
       "HierarchySample": {
         "required": [
           "source",
@@ -9819,6 +10227,75 @@
           }
         },
         "description": "Real branches of a four-level source and their shape under each fold: the Hierarchy step's trees (prototype 07)."
+      },
+      "HoursRequestState": {
+        "required": [
+          "status",
+          "askedAt",
+          "askedBy",
+          "askers",
+          "youAsked",
+          "hoursGranted",
+          "automatic",
+          "reply",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "open, granted or declined.",
+            "$ref": "#/components/schemas/HoursRequestStatus"
+          },
+          "askedAt": {
+            "type": "string",
+            "description": "The first ask this month, or the latest reopening.",
+            "format": "date-time"
+          },
+          "askedBy": {
+            "type": "string",
+            "description": "Who asked first."
+          },
+          "askers": {
+            "type": "integer",
+            "description": "Everyone who asked this month.",
+            "format": "int32"
+          },
+          "youAsked": {
+            "type": "boolean",
+            "description": "The caller (or the person their agent acts for) is among them."
+          },
+          "hoursGranted": {
+            "type": "integer",
+            "description": "Hours Kupro added this month.",
+            "format": "int32"
+          },
+          "automatic": {
+            "type": "boolean",
+            "description": "The latest grant was the automatic one for a workspace's first request."
+          },
+          "reply": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Kupro's reply: the reason for a decline, or a note with the grant."
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When Kupro granted or declined.",
+            "format": "date-time"
+          }
+        }
+      },
+      "HoursRequestStatus": {
+        "enum": [
+          "open",
+          "granted",
+          "declined"
+        ]
       },
       "ImportConflict": {
         "required": [
@@ -11726,6 +12203,28 @@
           "spent": {
             "type": "boolean",
             "description": "True when the hours are used up or the server-wide daily ceiling is reached: the microphone is\n    off and typed text gets keyword proposals."
+          },
+          "hoursGranted": {
+            "type": "number",
+            "description": "Extra hours Kupro added this month on request (task 043), on top of HoursIncluded.",
+            "format": "double",
+            "default": 0
+          },
+          "request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "This month's request for more hours, in the private beta; null when there is none.",
+                "$ref": "#/components/schemas/HoursRequestState"
+              }
+            ]
+          },
+          "canRequest": {
+            "type": "boolean",
+            "description": "The caller may ask Kupro for more hours now: private beta, Owner or Member, 80 % used, nothing pending.",
+            "default": false
           }
         }
       },
@@ -12081,8 +12580,291 @@
         "enum": [
           "invite",
           "resendInvite",
-          "voidInvite"
+          "voidInvite",
+          "grantHours",
+          "declineHours"
         ]
+      },
+      "OperatorAiUsage": {
+        "required": [
+          "hoursPerSeat",
+          "euroPerHour",
+          "months"
+        ],
+        "type": "object",
+        "properties": {
+          "hoursPerSeat": {
+            "type": "number",
+            "description": "The seat allowance per seat.",
+            "format": "double"
+          },
+          "euroPerHour": {
+            "type": "number",
+            "description": "The euro value of one hour, which turns spend into hours.",
+            "format": "double"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorUsageMonth"
+            },
+            "description": "Newest first. Empty when the server has no AI budget."
+          }
+        }
+      },
+      "OperatorHoursAsker": {
+        "required": [
+          "name",
+          "at",
+          "note",
+          "viaAgent"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "at": {
+            "type": "string",
+            "description": "When they asked (the latest time, if they asked again).",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Their note, if any."
+          },
+          "viaAgent": {
+            "type": "boolean",
+            "description": "Asked through their agent."
+          }
+        }
+      },
+      "OperatorHoursGrant": {
+        "required": [
+          "hours",
+          "by",
+          "at",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "description": "Hours added.",
+            "format": "int32"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The operator's name; null for the automatic grant on a workspace's first request."
+          },
+          "at": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The reply sent with it."
+          }
+        }
+      },
+      "OperatorHoursPage": {
+        "required": [
+          "items",
+          "total",
+          "nextCursor",
+          "open",
+          "medianHoursPerSeat",
+          "hoursPerSeat"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorHoursRequest"
+            },
+            "description": "Open requests oldest first; decided ones newest first."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the filter.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          },
+          "open": {
+            "type": "integer",
+            "description": "Open requests, whatever the filter.",
+            "format": "int32"
+          },
+          "medianHoursPerSeat": {
+            "type": "number",
+            "description": "This month's median Kupro-paid hours per seat across workspaces that used AI.",
+            "format": "double"
+          },
+          "hoursPerSeat": {
+            "type": "number",
+            "description": "The seat allowance per seat (2 on hosted).",
+            "format": "double"
+          }
+        }
+      },
+      "OperatorHoursRequest": {
+        "required": [
+          "id",
+          "workspaceName",
+          "workspaceSlug",
+          "period",
+          "status",
+          "openedAt",
+          "askers",
+          "seats",
+          "hoursIncluded",
+          "hoursGranted",
+          "hoursUsed",
+          "meetingHours",
+          "voiceHours",
+          "reached80At",
+          "ranOutAt",
+          "meetings",
+          "grants",
+          "decidedAt",
+          "reply",
+          "months"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Request id.",
+            "format": "uuid"
+          },
+          "workspaceName": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "workspaceSlug": {
+            "type": "string",
+            "description": "URL id."
+          },
+          "period": {
+            "type": "string",
+            "description": "The month asked about.",
+            "format": "date"
+          },
+          "status": {
+            "description": "open, granted or declined.",
+            "$ref": "#/components/schemas/HoursRequestStatus"
+          },
+          "openedAt": {
+            "type": "string",
+            "description": "Opened, or reopened after a grant: the queue's order.",
+            "format": "date-time"
+          },
+          "askers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorHoursAsker"
+            },
+            "description": "Who asked, first first."
+          },
+          "seats": {
+            "type": "integer",
+            "description": "Seats at the latest ask.",
+            "format": "int32"
+          },
+          "hoursIncluded": {
+            "type": "number",
+            "description": "The seat allowance: seats × hours per seat.",
+            "format": "double"
+          },
+          "hoursGranted": {
+            "type": "integer",
+            "description": "Hours granted this month so far.",
+            "format": "int32"
+          },
+          "hoursUsed": {
+            "type": "number",
+            "description": "Kupro-paid hours used at the latest ask.",
+            "format": "double"
+          },
+          "meetingHours": {
+            "type": "number",
+            "description": "Of which the meeting agent.",
+            "format": "double"
+          },
+          "voiceHours": {
+            "type": "number",
+            "description": "Of which voice control.",
+            "format": "double"
+          },
+          "reached80At": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When 80 % was reached.",
+            "format": "date-time"
+          },
+          "ranOutAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the hours ran out, if they did.",
+            "format": "date-time"
+          },
+          "meetings": {
+            "type": "integer",
+            "description": "Meetings held this month.",
+            "format": "int32"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorHoursGrant"
+            },
+            "description": "Grants this month, oldest first."
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The latest grant or decline.",
+            "format": "date-time"
+          },
+          "reply": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The decline's reply, or the latest grant's note."
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorUsageMonthPoint"
+            },
+            "description": "Kupro-paid hours in this month and the two before, oldest first."
+          }
+        }
       },
       "OperatorInvite": {
         "required": [
@@ -12276,6 +13058,222 @@
               "string"
             ],
             "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "OperatorUsageMonth": {
+        "required": [
+          "period",
+          "summary",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "First day of the month.",
+            "format": "date"
+          },
+          "summary": {
+            "description": "The month's numbers for pricing.",
+            "$ref": "#/components/schemas/OperatorUsageSummary"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorUsageRow"
+            },
+            "description": "One per workspace that used AI, most hours per seat first."
+          }
+        }
+      },
+      "OperatorUsageMonthPoint": {
+        "required": [
+          "period",
+          "hoursUsed",
+          "hoursIncluded"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "First day of the month.",
+            "format": "date"
+          },
+          "hoursUsed": {
+            "type": "number",
+            "description": "Kupro-paid hours used.",
+            "format": "double"
+          },
+          "hoursIncluded": {
+            "type": "number",
+            "description": "Seat allowance plus hours granted that month.",
+            "format": "double"
+          }
+        }
+      },
+      "OperatorUsageRow": {
+        "required": [
+          "name",
+          "slug",
+          "seats",
+          "hoursIncluded",
+          "hoursGranted",
+          "hoursUsed",
+          "meetingHours",
+          "voiceHours",
+          "hoursPerSeat",
+          "kuproEuro",
+          "ownKeyHours",
+          "reached80At",
+          "ranOutAt",
+          "requests"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL id."
+          },
+          "seats": {
+            "type": "integer",
+            "description": "Seats that month (the latest use), or today's when unknown.",
+            "format": "int32"
+          },
+          "hoursIncluded": {
+            "type": "number",
+            "description": "Seat allowance.",
+            "format": "double"
+          },
+          "hoursGranted": {
+            "type": "integer",
+            "description": "Hours granted on request.",
+            "format": "int32"
+          },
+          "hoursUsed": {
+            "type": "number",
+            "description": "Kupro-paid hours.",
+            "format": "double"
+          },
+          "meetingHours": {
+            "type": "number",
+            "description": "Kupro-paid meeting agent hours.",
+            "format": "double"
+          },
+          "voiceHours": {
+            "type": "number",
+            "description": "Kupro-paid voice control hours.",
+            "format": "double"
+          },
+          "hoursPerSeat": {
+            "type": "number",
+            "description": "Kupro-paid hours per seat.",
+            "format": "double"
+          },
+          "kuproEuro": {
+            "type": "number",
+            "description": "What Kupro paid.",
+            "format": "double"
+          },
+          "ownKeyHours": {
+            "type": "number",
+            "description": "Hours on the workspace's own AI key, at that route's rates; it costs Kupro nothing.",
+            "format": "double"
+          },
+          "reached80At": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When 80 % was reached.",
+            "format": "date-time"
+          },
+          "ranOutAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the hours ran out.",
+            "format": "date-time"
+          },
+          "requests": {
+            "type": "integer",
+            "description": "Hours requests that month (0 or 1).",
+            "format": "int32"
+          }
+        }
+      },
+      "OperatorUsageSummary": {
+        "required": [
+          "workspaces",
+          "onKuproHours",
+          "medianHoursPerSeat",
+          "p90HoursPerSeat",
+          "ranOut",
+          "medianRanOutDay",
+          "kuproEuro",
+          "kuproEuroPerSeat",
+          "requests",
+          "hoursGranted"
+        ],
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "integer",
+            "description": "Workspaces that used AI that month.",
+            "format": "int32"
+          },
+          "onKuproHours": {
+            "type": "integer",
+            "description": "Of which on Kupro's hours.",
+            "format": "int32"
+          },
+          "medianHoursPerSeat": {
+            "type": "number",
+            "description": "Median Kupro-paid hours per seat.",
+            "format": "double"
+          },
+          "p90HoursPerSeat": {
+            "type": "number",
+            "description": "90th percentile.",
+            "format": "double"
+          },
+          "ranOut": {
+            "type": "integer",
+            "description": "Workspaces that used up their hours.",
+            "format": "int32"
+          },
+          "medianRanOutDay": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Median day of the month they ran out; null when none did.",
+            "format": "int32"
+          },
+          "kuproEuro": {
+            "type": "number",
+            "description": "What Kupro paid in all.",
+            "format": "double"
+          },
+          "kuproEuroPerSeat": {
+            "type": "number",
+            "description": "Kupro's AI cost per seat, against the seat price.",
+            "format": "double"
+          },
+          "requests": {
+            "type": "integer",
+            "description": "Hours requests.",
+            "format": "int32"
+          },
+          "hoursGranted": {
+            "type": "integer",
+            "description": "Hours granted.",
+            "format": "int32"
           }
         }
       },
@@ -15715,6 +16713,9 @@
     },
     {
       "name": "Exports"
+    },
+    {
+      "name": "HoursRequests"
     },
     {
       "name": "Imports"

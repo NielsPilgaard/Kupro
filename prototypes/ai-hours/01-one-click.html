@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 One click · AI hours prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc-ink)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative;z-index:20}
+.proto span.t{flex:1;min-width:180px}
+.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+h1{font:600 22px var(--font-display);margin:0}
+h2{font:600 16px var(--font-display);margin:0 0 8px}
+.sub{color:var(--mute);margin:2px 0 0}
+.btn{height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--acc-ink)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.f:focus-visible,.side button:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.f{height:var(--control);border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:0 8px;min-width:0}
+textarea.f{height:auto;padding:6px 8px;resize:vertical;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.mono{font-family:var(--font-mono)}
+.hint{font-size:12px;color:var(--mute)}
+kbd{font:11px var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--sunk);color:var(--mute);white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.acc{background:var(--sel);color:var(--acc-ink)}
+.chip.prog{background:color-mix(in srgb,var(--prog) 15%,transparent);color:var(--prog)}
+.chip.rev{background:color-mix(in srgb,var(--rev) 15%,transparent);color:var(--rev)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:calc(100vh - 30px)}
+.side{background:var(--side);color:var(--side-ink);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.side .ws{font:600 15px var(--font-display);padding:6px 10px 2px}
+.side .ws-sub{font:11px var(--font-mono);opacity:.7;padding:0 10px 14px}
+.side button{all:unset;cursor:pointer;height:var(--nav-item);padding:0 10px;border-radius:var(--r1);display:flex;align-items:center;gap:8px}
+.side button .n{margin-left:auto;font:11px var(--font-mono);opacity:.75}
+.side button[aria-current=true]{background:var(--side-sel);font-weight:600}
+.side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:10px}
+.main{padding:20px 24px 80px;min-width:0}
+.head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+table.t{border-collapse:collapse;width:100%}
+.t th,.t td{padding:0 10px;height:var(--row);border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.t th{font-size:12px;color:var(--mute);font-weight:500;background:var(--sunk);position:sticky;top:0}
+.t tr:last-child td{border-bottom:0}
+.t td.n,.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+.t td.why{max-width:320px;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.t tbody tr:hover{background:color-mix(in srgb,var(--sel) 50%,transparent)}
+.t tr.sel{background:var(--sel)}
+.t input[type=checkbox]{accent-color:var(--acc)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--side-ink);padding:8px 14px;border-radius:var(--r1);display:none;z-index:40;box-shadow:var(--shadow-float);max-width:calc(100vw - 32px)}
+.toast.on{display:block}
+.pop{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:30}
+.pop.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);width:min(520px,calc(100vw - 32px));padding:18px;max-height:80vh;overflow:auto;display:grid;gap:12px}
+.fld{display:grid;gap:4px}
+.fld>label{font-size:12px;color:var(--mute)}
+.mailprev{background:var(--sunk);border-radius:var(--r1);padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+[hidden]{display:none!important}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:6px}.side .ws,.side .ws-sub,.side .foot{display:none}.main{padding:16px}}
+
+.proto [aria-pressed=true]{background:var(--side-ink);color:var(--side)}
+.proto select{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:1px 4px}
+.proto select option{color:var(--ink);background:var(--panel)}
+.spots{display:grid;gap:20px;max-width:760px}
+.spot>.cap{font:11px var(--font-mono);color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.mtg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.mtg .bar{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.mtg .body{padding:12px 14px;display:grid;gap:10px}
+.mic{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--sunk);display:grid;place-items:center;color:var(--mute)}
+.mic.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.note{border-radius:var(--r1);padding:10px 12px;background:var(--sunk);display:grid;gap:8px;font-size:13px}
+.note.warn{background:color-mix(in srgb,var(--warn) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.note.ok{background:color-mix(in srgb,var(--ok) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.note b{font-weight:600}
+.utter{font-size:13px;color:var(--mute)}
+.utter b{color:var(--ink);font-weight:500}
+.voice{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);padding:14px;display:grid;gap:8px;max-width:420px}
+.meter{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.meter .m{background:var(--acc)}.meter .v{background:var(--rev)}.meter .g{background:color-mix(in srgb,var(--ok) 55%,transparent)}
+.big{font:700 26px var(--font-display)}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px}
+.stat .k{font-size:12px;color:var(--mute)}
+.stat .v{font:600 20px var(--font-display);font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.pick{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 10px;cursor:pointer;font-size:13px}
+.pick[aria-pressed=true]{background:var(--sel);border-color:var(--acc);color:var(--acc-ink)}
+.pick:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.snap{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 16px;font-size:13px}
+.snap span{color:var(--mute);display:block;font-size:12px}
+.minibars{display:flex;gap:10px;align-items:flex-end;height:64px}
+.minibars div{display:grid;gap:2px;justify-items:center;font-size:11px;color:var(--mute)}
+.minibars .col{width:26px;background:var(--sunk);border-radius:3px;position:relative;overflow:hidden;height:48px}
+.minibars .col i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
+.minibars .col i.full{background:var(--warn)}
+.stub{padding:40px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="proto"><span class="t">PROTOTYPE · task 043 · 01 One click</span>
+  <button type="button" data-view="tester" aria-pressed="true">Beta tester</button><button type="button" data-view="operator" aria-pressed="false">Operator</button>
+  <label id="state-w">State <select id="state"><option value="left">Hours left</option><option value="spent" selected>Used up</option><option value="asked">Asked</option><option value="granted">Granted</option><option value="declined">Declined</option></select></label>
+  <a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="theme()">Theme</button></div>
+
+<div class="app" id="tester">
+  <nav class="side" aria-label="Workspace">
+    <div class="ws">Havnelab</div><div class="ws-sub">mette · owner</div>
+    <button>My issues</button><button>Board</button><button>Plan</button><button aria-current="true">Meetings</button><button>Settings</button>
+    <div class="foot">Free during the private beta</div>
+  </nav>
+  <main class="main">
+    <div class="head"><div><h1>Ask with one click</h1><p class="sub">The button sits in the “used up” message itself. One click sends the request with the month’s numbers; a note is optional, after.</p></div></div>
+    <div class="spots" id="spots"></div>
+  </main>
+</div>
+
+<div class="app" id="operator" hidden>
+  <nav class="side" aria-label="Operator">
+    <div class="ws">Kupro operator</div><div class="ws-sub">niels · kupro-operator</div>
+    <button>Waitlist</button><button>Invites</button><button>Workspaces <span class="n">6</span></button>
+    <button data-v="requests" aria-current="true">Hours requests <span class="n" id="n-req"></span></button>
+    <button data-v="usage" aria-current="false">Usage</button>
+    <button data-v="log" aria-current="false">Log</button>
+    <div class="foot">Counts and metadata only. No workspace content is shown here. Waitlist, invites and workspaces: see prototypes/operator.</div>
+  </nav>
+  <main class="main">
+    <section data-pane="requests">
+  <div class="head"><div><h1>Hours requests</h1><p class="sub" id="rq-sub"></p></div><span class="sp"></span>
+    <select class="f" id="rf" aria-label="Status"><option value="open">Open</option><option value="granted">Granted</option><option value="declined">Declined</option><option value="">All</option></select></div>
+  <div class="tw"><table class="t"><thead><tr><th>Workspace</th><th>Month</th><th>Asked by</th><th class="n">Seats</th><th class="n">Used</th><th>Ran out</th><th>Note</th><th>Status</th><th></th></tr></thead><tbody id="rq"></tbody></table></div>
+  <p class="hint" style="margin-top:8px">Click a row for the month's numbers and the last three months. Grants end with the month.</p></section>
+    <section data-pane="usage" hidden>
+  <div class="head"><div><h1>Usage</h1><p class="sub">Kupro-paid AI hours per workspace and month, for setting the price and the hours per seat. 1 h ≈ €0.69.</p></div><span class="sp"></span>
+    <select class="f" id="um" aria-label="Month"><option value="Dec">December (19 days in)</option><option value="Nov">November</option></select><button class="btn" onclick="toast('usage-2026-12.csv downloaded')">Download CSV</button></div>
+  <div class="stats" id="ustats"></div>
+  <div class="tw"><table class="t"><thead><tr id="uh"></tr></thead><tbody id="ut"></tbody></table></div>
+  <p class="hint">Own key: what the workspace's own AI key served, at Kupro's rates; it costs Kupro nothing. Same rows as <code>kupro operator usage --csv</code>.</p></section>
+    <section data-pane="log" hidden>
+      <div class="head"><div><h1>Log</h1><p class="sub">Every operator action. Grants and declines carry the reply.</p></div></div>
+      <div class="tw"><table class="t"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Note</th></tr></thead><tbody id="lg"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<div class="pop" id="dlg-grant" role="dialog" aria-modal="true" aria-labelledby="g-title"><div class="dlg">
+  <h2 id="g-title">Grant hours</h2>
+  <p class="mute" id="g-sum" style="margin:0"></p>
+  <div class="fld"><label for="g-h">Extra hours for the rest of December</label><input class="f" id="g-h" type="number" min="1" max="100" step="1" style="width:120px"></div>
+  <div class="fld"><label for="g-n">Reply (optional, sent with the email)</label><textarea class="f" id="g-n" rows="2" placeholder="Thanks for telling us how you use it."></textarea></div>
+  <div class="mailprev"><b>Email to the people who asked, the owners and billing</b><span id="g-prev"></span></div>
+  <p class="hint" style="margin:0" id="g-cost"></p>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="g-go">Grant hours</button></div>
+</div></div>
+<div class="pop" id="dlg-decline" role="dialog" aria-modal="true" aria-labelledby="d-title"><div class="dlg">
+  <h2 id="d-title">Decline</h2>
+  <div class="fld"><label for="d-n">Reply (required: they read it in the email and in the app)</label><textarea class="f" id="d-n" rows="3" placeholder="We're keeping December at the included hours while we look at pricing. They reset on 1 January."></textarea></div>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn danger" id="d-go">Decline and reply</button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+// Sample data, the same in every ai-hours prototype. "Today" is 19 December; 1 hour ≈ €0.69 (ADR-013).
+const EUR_H=0.69, PRICE=9;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hrs=n=>(Math.round(n*10)/10).toLocaleString('en-GB')+' h';
+const eur=n=>'€'+n.toFixed(2);
+function theme(){const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2800)}
+
+// The tester's workspace: Havnelab, 9 seats, 18 h a month, ran out on 17 December.
+const ME={ws:'Havnelab',seats:9,incl:18,used:18,meet:14.2,voice:3.8,ranOut:'17 Dec',reset:'1 January',who:'Mette Krogh'};
+
+// Requests the operator sees.
+const REQ=[
+ {id:1,ws:'Havnelab',slug:'havnelab',month:'Dec',seats:9,incl:18,granted:0,used:18,meet:14.2,voice:3.8,ranOut:'17 Dec',day:17,meetings:31,
+  askers:[['Mette Krogh','17 Dec 10:42'],['Kasper Nielsen','17 Dec 11:05']],note:'Our sprint planning runs two hours with the agent listening. We would pay for more.',
+  st:'open',hist:[['Oct',0,0],['Nov',11.4,18],['Dec',18,18]],more:'5',forWhat:['Planning','Standups']},
+ {id:2,ws:'Nordlys Energi',slug:'nordlys',month:'Dec',seats:14,incl:28,granted:0,used:28,meet:26.9,voice:1.1,ranOut:'18 Dec',day:18,meetings:58,
+  askers:[['Christina Dahl','18 Dec 09:12']],note:'',st:'open',hist:[['Oct',0,0],['Nov',16.3,28],['Dec',28,28]],more:'10',forWhat:['Standups','Refinement']},
+ {id:3,ws:'Bølge Studio',slug:'boelge',month:'Dec',seats:5,incl:10,granted:5,used:12.6,meet:4.1,voice:8.5,ranOut:'11 Dec',day:11,meetings:9,
+  askers:[['Line Holm','11 Dec 15:30']],note:'We dictate most issue descriptions now.',st:'granted',decided:'12 Dec',by:'niels',
+  reply:'Added 5 hours. Thanks for telling us what you use it for.',hist:[['Oct',0,0],['Nov',7.9,10],['Dec',12.6,15]],more:'5',forWhat:['Dictation']},
+ {id:4,ws:'Grønplan',slug:'groenplan',month:'Nov',seats:3,incl:6,granted:0,used:6,meet:6,voice:0,ranOut:'28 Nov',day:28,meetings:22,
+  askers:[['Sofie Brandt','28 Nov 08:50']],note:'',st:'declined',decided:'28 Nov',by:'niels',
+  reply:'The hours reset on Monday 1 December, so we left it this time.',hist:[['Oct',0,0],['Nov',6,6],['Dec',2.1,6]],more:'2',forWhat:['Standups']}
+];
+
+// Usage report rows for December so far (day 19 of 31) and November.
+const USAGE={
+ Dec:[
+  {ws:'Havnelab',seats:9,incl:18,granted:0,used:18,meet:14.2,voice:3.8,own:0,ranOut:'17 Dec',req:1},
+  {ws:'Nordlys Energi',seats:14,incl:28,granted:0,used:28,meet:26.9,voice:1.1,own:0,ranOut:'18 Dec',req:1},
+  {ws:'Bølge Studio',seats:5,incl:10,granted:5,used:12.6,meet:4.1,voice:8.5,own:0,ranOut:'11 Dec',req:1},
+  {ws:'Ravnsborg IT',seats:4,incl:8,granted:0,used:0,meet:0,voice:0,own:9.3,ranOut:'',req:0},
+  {ws:'Grønplan',seats:3,incl:6,granted:0,used:2.1,meet:2.1,voice:0,own:0,ranOut:'',req:0},
+  {ws:'Kupro',seats:2,incl:4,granted:0,used:3.1,meet:1.2,voice:1.9,own:0,ranOut:'',req:0}],
+ Nov:[
+  {ws:'Havnelab',seats:9,incl:18,granted:0,used:11.4,meet:9.9,voice:1.5,own:0,ranOut:'',req:0},
+  {ws:'Nordlys Energi',seats:14,incl:28,granted:0,used:16.3,meet:16.3,voice:0,own:0,ranOut:'',req:0},
+  {ws:'Bølge Studio',seats:5,incl:10,granted:0,used:7.9,meet:3.0,voice:4.9,own:0,ranOut:'',req:0},
+  {ws:'Ravnsborg IT',seats:4,incl:8,granted:0,used:0,meet:0,voice:0,own:4.2,ranOut:'',req:0},
+  {ws:'Grønplan',seats:3,incl:6,granted:0,used:6,meet:6,voice:0,own:0,ranOut:'28 Nov',req:1},
+  {ws:'Kupro',seats:2,incl:4,granted:0,used:2.4,meet:2.4,voice:0,own:0,ranOut:'',req:0}]
+};
+function summary(rows,days){
+  const paid=rows.filter(r=>!r.own),per=paid.map(r=>r.used/r.seats).sort((a,b)=>a-b);
+  const q=p=>per[Math.min(per.length-1,Math.floor(p*(per.length-1)+.5))];
+  const out=paid.filter(r=>r.ranOut).length,seats=paid.reduce((s,r)=>s+r.seats,0),cost=paid.reduce((s,r)=>s+r.used*EUR_H,0);
+  return {n:rows.length,median:q(.5),p90:q(.9),out,share:out/paid.length,costSeat:cost/seats,days};
+}
+
+// The page behind a dialog is inert; focus goes back to the opener on close.
+(()=>{let last=null,open=null;document.addEventListener('focusin',e=>{if(!e.target.closest('.pop'))last=e.target});
+new MutationObserver(()=>{const on=document.querySelector('.pop.on');if(on===open)return;document.querySelectorAll('body>:not(.pop):not(script)').forEach(n=>n.inert=!!on);if(!on&&last?.isConnected)last.focus();open=on}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)b.closest('.pop').classList.remove('on')});
+
+// Tester / operator switch and the tester's state picker in the prototype bar.
+let STATE='spent';
+function view(v){document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));$('tester').hidden=v!=='tester';$('operator').hidden=v!=='operator';$('state-w').hidden=v!=='tester'}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+function setState(s){STATE=s;$('state').value=s;renderTester()}
+$('state').onchange=e=>setState(e.target.value);
+
+// Operator sidebar: only the views this feature adds are live here; the rest are in prototypes/operator.
+document.querySelectorAll('#operator .side button[data-v]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#operator .side button[data-v]').forEach(x=>x.setAttribute('aria-current',x===b));
+  document.querySelectorAll('#operator [data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.v)});
+function openCount(){const n=REQ.filter(r=>r.st==='open').length;$('n-req').textContent=n||''}
+function chip(st){return {open:'<span class="chip warn">Open</span>',granted:'<span class="chip ok">Granted</span>',declined:'<span class="chip">Declined</span>'}[st]}
+
+// ---- Tester screens: the three places that say the hours are used up. Each direction supplies msg(where) and wire().
+const GRANT=6, ASKED_ON='19 Dec';
+function usageNow(){const g=STATE==='granted'?GRANT:0,used=STATE==='left'?13.2:STATE==='granted'?18.4:18;return {g,used,total:ME.incl+g}}
+function micOff(){return STATE==='spent'||STATE==='asked'||STATE==='declined'}
+function meter(u){const t=Math.max(u.total,u.used),m=Math.min(u.used,t)*ME.meet/ME.used/t*100,v=Math.min(u.used,t)*ME.voice/ME.used/t*100;
+  return `<div class="meter" role="img" aria-label="${hrs(u.used)} of ${hrs(u.total)}"><i class="m" style="width:${m}%"></i><i class="v" style="width:${v}%"></i></div>`}
+function renderTester(){
+  const u=usageNow(),off=micOff();
+  $('spots').innerHTML=`
+  <div class="spot"><p class="cap">Meeting panel · Sprint 14 planning</p><div class="mtg">
+    <div class="bar"><span class="mic ${off?'':'on'}" aria-label="${off?'Microphone off':'Microphone on'}">●</span><b>Sprint 14 planning</b><span class="chip ${off?'':'ok'}">${off?'Mic off':'Listening'}</span><span class="sp"></span><span class="hint">≈ ${hrs(u.used)} of ${hrs(u.total)} used this month</span></div>
+    <div class="body"><div class="utter"><b>Mette:</b> Let's move KUP-212 to the next sprint and give Kasper the import bug.</div>
+    ${off?msg('meeting'):STATE==='granted'?msg('meeting'):''}
+    <div class="row"><input class="f" style="flex:1" placeholder="${off?'Type what was said…':'Or type what was said…'}" aria-label="Type what was said"><button class="btn">Send</button></div></div></div></div>
+  <div class="spot"><p class="cap">Voice card · after push to talk</p><div class="voice">
+    <div class="row"><span class="mic ${off?'':'on'}">●</span><b>${off?'This month’s AI hours are used up':'Listening…'}</b></div>
+    ${off?`<p class="mute" style="margin:0;font-size:13px">The microphone is off until next month. Typing still works, and an Owner can connect the workspace’s own AI key for unlimited voice.</p>`:'<p class="mute" style="margin:0;font-size:13px">“Move KUP-212 to next sprint”</p>'}
+    ${off?msg('voice'):''}</div></div>
+  <div class="spot"><p class="cap">Settings → AI · usage</p><div class="card" style="display:grid;gap:10px">
+    <div class="row"><h2 style="margin:0">Usage this month</h2><span class="chip">Included</span><span class="sp"></span><span class="hint">Resets ${ME.reset}</span></div>
+    <div class="row" style="align-items:baseline"><span class="big">${hrs(u.used)}</span><span class="mute">of ${hrs(ME.incl)}${u.g?` + ${u.g} h from Kupro`:''}</span></div>
+    ${meter(u)}
+    <div class="legend"><span><i style="background:var(--acc)"></i>Meetings ${hrs(u.used*ME.meet/ME.used)}</span><span><i style="background:var(--rev)"></i>Voice ${hrs(u.used*ME.voice/ME.used)}</span><span>${ME.seats} seats × 2 h</span></div>
+    ${msg('settings')}</div></div>`;
+  wire();
+}
+const reply={granted:`Kupro added ${GRANT} hours until ${ME.reset}. The microphone works again.`,
+  declined:'Kupro can’t add hours this month: “We’re keeping December at the included hours while we look at pricing. They reset on 1 January.”'};
+
+// ---- Operator: grant and decline dialogs, the log, and the usage table, shared by the directions.
+let CUR=null;
+const LOG=[['12 Dec 09:20','niels','Granted 5 h to Bølge Studio','Added 5 hours. Thanks for telling us what you use it for.'],['28 Nov 09:05','niels','Declined Grønplan','The hours reset on Monday 1 December, so we left it this time.'],['26 Nov 14:02','niels','Invited kasper@umbra.dk','Asked on LinkedIn']];
+function stamp(){return '19 Dec '+new Date().toTimeString().slice(0,5)}
+function openGrant(id,hours){CUR=REQ.find(r=>r.id===id);$('g-title').textContent=`Grant hours to ${CUR.ws}`;
+  $('g-sum').textContent=`${CUR.seats} seats, ${hrs(CUR.incl)} included${CUR.granted?`, ${CUR.granted} h granted earlier`:''}. Used ${hrs(CUR.used)}, ran out ${CUR.ranOut}.`;
+  $('g-h').value=hours??Math.round(CUR.incl/2);$('g-n').value='';updGrant();$('dlg-grant').classList.add('on');$('g-h').focus()}
+function updGrant(){const n=+$('g-h').value||0;$('g-cost').textContent=`At most ${eur(n*EUR_H)} for Kupro. The hours end on 1 January.`;
+  $('g-prev').textContent=`Kupro added ${n} hours to ${CUR.ws} until 1 January.${$('g-n').value?' “'+$('g-n').value+'”':''}`}
+function grant(id,n,note){const r=REQ.find(x=>x.id===id);r.st='granted';r.granted+=n;r.decided='19 Dec';r.by='niels';r.reply=note||'';
+  LOG.unshift([stamp(),'niels',`Granted ${n} h to ${r.ws}`,note||'']);renderOperator();toast(`${n} hours added to ${r.ws}. ${r.askers.length} ${r.askers.length===1?'person':'people'} and the owners get an email.`)}
+function openDecline(id){CUR=REQ.find(r=>r.id===id);$('d-title').textContent=`Decline ${CUR.ws}`;$('d-n').value='';$('dlg-decline').classList.add('on');$('d-n').focus()}
+function bindDialogs(){
+  $('g-h').oninput=updGrant;$('g-n').oninput=updGrant;
+  $('g-go').onclick=()=>{const n=+$('g-h').value;if(!(n>=1&&n<=100&&Number.isInteger(n))){$('g-h').focus();toast('Whole hours, 1 to 100');return}$('dlg-grant').classList.remove('on');grant(CUR.id,n,$('g-n').value)};
+  $('d-go').onclick=()=>{const v=$('d-n').value.trim();if(!v){$('d-n').focus();toast('The reply is what they read, so it is required');return}
+    CUR.st='declined';CUR.decided='19 Dec';CUR.by='niels';CUR.reply=v;LOG.unshift([stamp(),'niels','Declined '+CUR.ws,v]);$('dlg-decline').classList.remove('on');renderOperator();toast('Declined. They get your reply by email.')};
+}
+function renderLog(){$('lg').innerHTML=LOG.map(l=>`<tr><td class="mono">${l[0]}</td><td>${l[1]}</td><td>${esc(l[2])}</td><td class="why">${esc(l[3])}</td></tr>`).join('')}
+function statsHtml(m){const days=m==='Dec'?19:30,s=summary(USAGE[m],days);
+  return `<div class="stat"><div class="k">Hours per seat, median</div><div class="v">${hrs(s.median)}</div><div class="hint">of 2 h included${m==='Dec'?', 19 days in':''}</div></div>
+  <div class="stat"><div class="k">90th percentile</div><div class="v">${hrs(s.p90)}</div><div class="hint">per seat</div></div>
+  <div class="stat"><div class="k">Ran out</div><div class="v">${s.out} of ${USAGE[m].filter(r=>!r.own).length}</div><div class="hint">on Kupro’s hours</div></div>
+  <div class="stat"><div class="k">AI cost per seat</div><div class="v">${eur(s.costSeat)}</div><div class="hint">${Math.round(s.costSeat/PRICE*100)} % of a €${PRICE} seat</div></div>`}
+function usageRows(m){return USAGE[m].map(r=>`<tr><td><b>${esc(r.ws)}</b></td><td class="n">${r.seats}</td><td class="n">${hrs(r.incl)}</td><td class="n">${r.granted?'+'+r.granted+' h':'–'}</td>
+  <td class="n">${r.own?'<span class="chip">own key</span>':hrs(r.used)}</td><td class="n">${r.own?hrs(r.own):'–'}</td><td class="n">${hrs((r.own||r.used)/r.seats)}</td><td class="n">${hrs(r.meet)}</td><td class="n">${hrs(r.voice)}</td><td class="n">${r.own?'€0.00':eur(r.used*EUR_H)}</td><td>${r.ranOut||'<span class="mute">–</span>'}</td><td class="n">${r.req||''}</td></tr>`).join('')}
+const USAGE_HEAD='<tr><th>Workspace</th><th class="n">Seats</th><th class="n">Included</th><th class="n">Granted</th><th class="n">Used</th><th class="n">Own key</th><th class="n">Per seat</th><th class="n">Meetings</th><th class="n">Voice</th><th class="n">Kupro paid</th><th>Ran out</th><th class="n">Asks</th></tr>';
+function snapHtml(r){return `<div class="snap"><div><span>Seats</span>${r.seats}</div><div><span>Included</span>${hrs(r.incl)}${r.granted?` + ${r.granted} h granted`:''}</div><div><span>Used</span>${hrs(r.used)} (${hrs(r.used/r.seats)} a seat)</div>
+  <div><span>Meetings · voice</span>${hrs(r.meet)} · ${hrs(r.voice)}</div><div><span>Ran out</span>${r.ranOut}, day ${r.day}</div><div><span>Meetings this month</span>${r.meetings}</div><div><span>Kupro paid</span>${eur(r.used*EUR_H)}</div></div>`}
+function bars(r){return `<div class="minibars" aria-label="Last three months">${r.hist.map(([m,u,inc])=>`<div><div class="col" title="${m}: ${hrs(u)} of ${hrs(inc)}"><i class="${inc&&u>=inc?'full':''}" style="height:${inc?Math.min(100,u/inc*100):0}%"></i></div>${m}</div>`).join('')}</div>`}
+
+
+function msg(where){
+  if(STATE==='left')return '';
+  if(STATE==='spent'){
+    const t=where==='meeting'?'The meeting hours are used up until 1 January. Type what was said: clear commands still become proposals.':where==='settings'?`All ${ME.incl} hours were used on ${ME.ranOut}. The microphone is off until ${ME.reset}.`:'';
+    return `<div class="note warn">${t?`<span>${t}</span>`:''}<div class="row"><button class="btn pri" data-ask>Ask Kupro for more hours</button><span class="hint">Free during the beta. We read every request.</span></div></div>`}
+  if(STATE==='asked')return `<div class="note"><span><b>Asked on ${ASKED_ON} by ${ME.who}.</b> We'll reply by email, usually within a working day.</span>
+    ${where==='settings'||where===JUST?`<div class="fld"><label for="nt-${where}">Anything we should know? (optional)</label><textarea class="f" id="nt-${where}" rows="2" placeholder="What you use the hours for, or how many more would last the month"></textarea></div><div class="row"><button class="btn" data-note="${where}">Add note</button></div>`:''}</div>`;
+  if(STATE==='granted')return where==='voice'?'':`<div class="note ok">${reply.granted}</div>`;
+  return `<div class="note">${reply.declined}</div>`;
+}
+let JUST=null;
+function wire(){
+  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{JUST=b.closest('.spot').querySelector('.cap').textContent.startsWith('Meeting')?'meeting':b.closest('.voice')?'voice':'settings';setState('asked');toast('Request sent with this month’s numbers. Kasper and the other owners see it too.');$('nt-'+JUST)?.focus()});
+  document.querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>{const v=$('nt-'+b.dataset.note).value.trim();if(!v){$('nt-'+b.dataset.note).focus();return}toast('Note added to the request');JUST=null;renderTester()});
+}
+let OPEN=null;
+function renderOperator(){
+  const f=$('rf').value,rows=REQ.filter(r=>!f||r.st===f);openCount();
+  $('rq-sub').textContent=`${REQ.filter(r=>r.st==='open').length} open · ${REQ.filter(r=>r.st==='granted').length} granted · ${REQ.filter(r=>r.st==='declined').length} declined. Newest first.`;
+  $('rq').innerHTML=rows.length?rows.map(r=>`<tr data-id="${r.id}" tabindex="0"><td><b>${esc(r.ws)}</b> <span class="mute mono">${r.slug}</span></td><td>${r.month}</td><td>${esc(r.askers[0][0])}${r.askers.length>1?` <span class="chip">+${r.askers.length-1}</span>`:''}</td><td class="n">${r.seats}</td>
+    <td class="n">${hrs(r.used)} / ${hrs(r.incl+r.granted)}</td><td>${r.ranOut}</td><td class="why">${esc(r.note)||'<span class="mute">–</span>'}</td><td>${chip(r.st)}</td>
+    <td>${r.st==='open'?`<button class="btn pri" data-g="${r.id}">Grant…</button> <button class="btn ghost danger" data-d="${r.id}">Decline…</button>`:`<span class="hint">${r.st==='granted'?'+'+r.granted+' h':''} ${r.decided} · ${r.by}</span>`}</td></tr>`
+    +(OPEN===r.id?`<tr class="detail"><td colspan="9"><div class="row" style="align-items:flex-start;gap:24px">${bars(r)}<div style="flex:1;display:grid;gap:8px">${snapHtml(r)}
+      ${r.note?`<div>“${esc(r.note)}”</div>`:''}<div class="hint">Asked by ${r.askers.map(a=>esc(a[0])+' ('+a[1]+')').join(', ')}</div>${r.reply?`<div class="hint">Reply: “${esc(r.reply)}”</div>`:''}</div></div></td></tr>`:'')).join('')
+    :'<tr><td colspan="9" class="empty">No requests with this status.</td></tr>';
+  renderLog();renderUsage();
+}
+function renderUsage(){const m=$('um').value;$('uh').outerHTML=USAGE_HEAD.replace('<tr>','<tr id="uh">');$('ustats').innerHTML=statsHtml(m);$('ut').innerHTML=usageRows(m)}
+$('rf').onchange=renderOperator;$('um').onchange=renderUsage;
+$('rq').onclick=e=>{const g=e.target.closest('[data-g]'),d=e.target.closest('[data-d]');if(g)return openGrant(+g.dataset.g);if(d)return openDecline(+d.dataset.d);
+  const tr=e.target.closest('tr[data-id]');if(tr){OPEN=OPEN===+tr.dataset.id?null:+tr.dataset.id;renderOperator()}};
+$('rq').onkeydown=e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.target===tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();OPEN=OPEN===+tr.dataset.id?null:+tr.dataset.id;renderOperator();document.querySelector(`#rq tr[data-id="${tr.dataset.id}"]`)?.focus()}};
+
+bindDialogs();renderTester();renderOperator();
+// Deep links for the comparison page: ?view=operator&pane=usage&state=asked&open=ask&scroll=ask&expand=1&embed=1
+(()=>{const q=new URLSearchParams(location.search);
+  if(q.get('embed'))document.querySelector('.proto').hidden=true;
+  if(q.get('state'))setState(q.get('state'));
+  if(q.get('view'))view(q.get('view'));
+  if(q.get('pane'))document.querySelector(`#operator .side button[data-v="${q.get('pane')}"]`)?.click();
+  if(q.get('expand'))document.querySelector('#rq tr[data-id] td')?.click();
+  if(q.get('open')==='ask')document.querySelector('[data-ask]')?.click();
+  if(q.get('scroll'))document.getElementById(q.get('scroll'))?.scrollIntoView({block:'center'});})();
+</script>
+</body>
+</html>

@@ -25,6 +25,9 @@ public static class BetaSetup
         builder.Services.AddScoped<BetaService>();
         builder.Services.AddScoped<OperatorService>();
         builder.Services.AddSingleton<BetaMail>();
+        builder.Services.AddScoped<HoursRequestService>();
+        builder.Services.AddScoped<OperatorHoursService>();
+        builder.Services.AddSingleton<HoursMail>();
         builder.Services.AddHostedService<BetaRetentionJob>();
 
         // No site URL (self-hosted): no origin is allowed, so the form only works from the API's own origin.

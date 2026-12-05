@@ -45,7 +45,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | Step | Why it's manual |
 |---|---|
 | Rehearse a restore on the VPS through the backup console: restore, go live, check the app, switch back ([restore runbook](../docs/runbooks/restore.md)). Log the time as the first manual drill; repeat every quarter | Production sign-in |
-| **E2**: legal pages (`site/src/legal/en/`): drop or defer the payment and card-acquirer lines for the free launch, set the go-live date, check the AI-provider wording (task 035) and the time-entry retention lines, sign off and remove the draft notes; then the Danish text in `site/src/legal/da/` | Sign-off |
+| **E2**: legal pages (`site/src/legal/en/`): drop or defer the payment and card-acquirer lines for the free launch, set the go-live date, check the AI-provider wording (task 035), the time-entry retention lines and the AI hours request lines (task 043), sign off and remove the draft notes; then the Danish text in `site/src/legal/da/` | Sign-off |
 | Data processing agreements with the sub-processors in the [vendor register](../docs/adr/ADR-006-eu-vendor-policy.md#vendor-register), and the published sub-processor list | Contracts |
 
 ## By task

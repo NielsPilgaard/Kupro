@@ -19,6 +19,7 @@ internal static class AiCommands
         var ai = new Command("ai", "The workspace's AI: its own key or endpoint for the meeting agent and voice, and what runs where.");
         ai.Subcommands.Add(Status());
         ai.Subcommands.Add(Providers());
+        ai.Subcommands.Add(RequestHours());
 
         var connections = new Command("connections", "The workspace's own AI connections. Changing them needs billing access.");
         foreach (var command in new[] { ListConnections(), Add(), Check(), SetKey(), Remove() })
@@ -56,6 +57,28 @@ internal static class AiCommands
                     $"{(usage.PaidBy == AiPaidBy.Workspace ? "Your key" : "Kupro's hours")}: {usage.AudioMinutes:0.#} audio minutes, {usage.InputTokens} input and {usage.OutputTokens} output tokens, about €{usage.EstimatedEuro:0.00}."));
             }
         });
+
+    private static Command RequestHours()
+    {
+        var note = new Option<string?>("--note") { Description = "Optional: what the hours are for, or how many more would last the month." };
+        return new ApiCommand("request-hours",
+            "Kupro's private beta: ask for more AI hours this month, from 80 % used. A workspace's first request is granted at once; later ones get a reply by email.",
+            "askForAiHours") { note }.Handle(async (c, ct) =>
+        {
+            var state = (await (await c.InWorkspaceAsync(ct)).Ai.HoursRequests.PostAsync(new AskForHoursRequest { Note = c.Get(note) }, cancellationToken: ct))!;
+            await c.Out.DoneAsync(state, HoursRequestLine(state));
+        });
+    }
+
+    /// <summary>One line for an hours request's state, shared with <c>meeting settings</c>.</summary>
+    internal static string HoursRequestLine(HoursRequestState state) => state.Status switch
+    {
+        HoursRequestStatus.Granted => string.Create(CultureInfo.InvariantCulture,
+            $"Kupro added {state.HoursGranted} {(state.HoursGranted == 1 ? "hour" : "hours")} this month{(state.Automatic == true ? " (your first request: granted at once)" : "")}.{(state.Reply is { Length: > 0 } r ? $" \"{r}\"" : "")}"),
+        HoursRequestStatus.Declined => $"Kupro declined more hours this month: \"{state.Reply}\"",
+        _ => string.Create(CultureInfo.InvariantCulture,
+            $"Asked on {state.AskedAt?.ToLocalTime():yyyy-MM-dd} by {state.AskedBy}{(state.Askers > 1 ? $" and {state.Askers - 1} more" : "")}. Kupro replies by email."),
+    };
 
     private static Command Providers() =>
         new ApiCommand("providers", "Provider types you can connect, with Kupro's tested models.", "listAiProviders").Handle(async (c, ct) =>

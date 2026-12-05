@@ -17,6 +17,7 @@ import { Button } from '../../components/ui';
 import { useDate, useDateTime, useHours } from '../../lib/format';
 import { errorText, useRefreshAi } from './ai';
 import { AiWizard, ConnectionStatus, StatusChip, Untested, type WizardMode } from './AiWizard';
+import { HoursAsk } from './HoursAsk';
 
 const card = 'flex flex-col gap-3 rounded-r2 border border-line bg-panel p-4';
 
@@ -69,7 +70,7 @@ export function AiSettingsPage() {
                 onReplace={() => setWizard({ kind: 'replace', connection: c })}
               />
             ))}
-            <Usage status={data} usage={settings?.usage ?? null} />
+            <Usage workspace={workspace} status={data} usage={settings?.usage ?? null} />
             {canEdit && data.connections.length === 0 && <GoUnlimited usage={settings?.usage ?? null} onStart={() => setWizard({ kind: 'connect' })} />}
             {!canEdit && (
               <p className="rounded-r2 border border-line bg-sunk p-3 text-sm" data-testid="ai-read-only">
@@ -101,7 +102,7 @@ function useDuration() {
 }
 
 /** Leads the page: Kupro's included hours (the meeting budget, task 017), then what ran on the workspace's own key. */
-function Usage({ status, usage }: { status: AiStatusResponse; usage: MeetingUsageResponse | null }) {
+function Usage({ workspace, status, usage }: { workspace: string; status: AiStatusResponse; usage: MeetingUsageResponse | null }) {
   const { t, i18n } = useTranslation();
   const hours = useHours();
   const date = useDate();
@@ -110,7 +111,10 @@ function Usage({ status, usage }: { status: AiStatusResponse; usage: MeetingUsag
   const month = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(status.period));
   const own = status.usage.find((u) => u.paidBy === 'workspace');
   const ownRoutes = status.routes.some((r) => r.paidBy === 'workspace');
-  const percent = usage && usage.hoursIncluded > 0 ? Math.min(100, (usage.hoursUsed / usage.hoursIncluded) * 100) : usage?.spent ? 100 : 0;
+  // Hours Kupro granted on request this month (task 043) add to the seat allowance.
+  const granted = usage?.hoursGranted ?? 0;
+  const total = (usage?.hoursIncluded ?? 0) + granted;
+  const percent = usage && total > 0 ? Math.min(100, (usage.hoursUsed / total) * 100) : usage?.spent ? 100 : 0;
 
   return (
     <section aria-labelledby="ai-usage" className={card} data-testid="ai-usage">
@@ -128,15 +132,19 @@ function Usage({ status, usage }: { status: AiStatusResponse; usage: MeetingUsag
           <>
             <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-display text-2xl font-bold">{hours(usage.hoursUsed)}</span>
-              <span className="text-mute">{t('ai.usage.ofHours', { hours: hours(usage.hoursIncluded) })}</span>
+              <span className="text-mute">
+                {granted > 0
+                  ? t('ai.usage.ofHoursGranted', { hours: hours(usage.hoursIncluded), granted: hours(granted) })
+                  : t('ai.usage.ofHours', { hours: hours(usage.hoursIncluded) })}
+              </span>
             </p>
             <div
               role="progressbar"
               aria-label={t('ai.usage.kupro')}
               aria-valuemin={0}
-              aria-valuemax={usage.hoursIncluded}
+              aria-valuemax={total}
               aria-valuenow={usage.hoursUsed}
-              aria-valuetext={t('ai.usage.meter', { used: hours(usage.hoursUsed), included: hours(usage.hoursIncluded) })}
+              aria-valuetext={t('ai.usage.meter', { used: hours(usage.hoursUsed), included: hours(total) })}
               className="h-1.5 overflow-hidden rounded-[3px] bg-sunk"
             >
               <div className={`h-full ${usage.spent ? 'bg-warn' : 'bg-acc'}`} style={{ width: `${percent}%` }} />
@@ -144,6 +152,7 @@ function Usage({ status, usage }: { status: AiStatusResponse; usage: MeetingUsag
             <span className="text-sm text-mute">
               {usage.spent ? t('ai.usage.spent', { date: date(usage.resetsOn) }) : t('ai.usage.resets', { date: date(usage.resetsOn) })}
             </span>
+            <HoursAsk workspace={workspace} usage={usage} place="settings" />
           </>
         ) : (
           <span>{t('ai.usage.noBudget')}</span>

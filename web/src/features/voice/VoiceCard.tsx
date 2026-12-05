@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IssueState, VoiceInterpretation, VoiceOperation } from '../../api/gen/types.gen';
+import { useMeetingSettings } from '../../api/meetings';
 import { Button } from '../../components/ui';
+import { HoursAsk } from '../ai/HoursAsk';
 import { blockedKeys, tidyDiff } from './voice';
 
 /** What the card shows: one utterance's way through listening, thinking and its result (task 036). */
@@ -27,10 +29,12 @@ interface Props {
   onType(text: string): void;
   onTidy(accept: boolean): void;
   onClose(): void;
+  /** In a workspace: when the AI hours are used up, the card offers to ask Kupro for more (task 043). */
+  workspace?: string;
 }
 
 /** The confirmation card or bottom sheet: the diff, why a change waits, Enter applies, Escape closes. */
-export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose }: Props) {
+export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose, workspace }: Props) {
   const { t } = useTranslation();
   const sheet = variant === 'sheet';
   const frame = sheet
@@ -57,7 +61,7 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
       )}
       {state.kind === 'blocked' && (
         <>
-          <Blocked code={state.code} />
+          {state.code === 'ai_budget_spent' && workspace ? <BudgetSpent workspace={workspace} /> : <Blocked code={state.code} />}
           <TypeInstead sheet={sheet} onType={onType} focus />
           <Footer sheet={sheet} onClose={onClose} />
         </>
@@ -225,6 +229,32 @@ function Blocked({ code }: { code: string }) {
       <span className="font-semibold">{t(`voice.blocked.${key}Title`)}</span>
       <span className="text-mute">{t(`voice.blocked.${key}`)}</span>
     </div>
+  );
+}
+
+/**
+ * "AI hours are used up" with the ask for more under it, from the month's usage in the meeting settings. Once Kupro adds
+ * hours (the first request's are at once), the refreshed usage isn't spent and the card says the microphone is back.
+ * The usage is fetched again when the card opens, so a cached answer from before can't say so too early; the ask stays
+ * mounted, so the note can still follow a grant.
+ */
+function BudgetSpent({ workspace }: { workspace: string }) {
+  const { t } = useTranslation();
+  const settings = useMeetingSettings(workspace, { fresh: true });
+  const usage = settings.data?.usage;
+  // Only a fetch that succeeded since the card opened counts: a failed one keeps the cached usage but sets an error.
+  const back = settings.isFetchedAfterMount && settings.isSuccess && !settings.isFetching && usage != null && !usage.spent;
+  return (
+    <>
+      {back ? (
+        <p role="status" className="rounded-r2 border border-ok p-3" data-testid="hours-back">
+          {t('voice.blocked.budgetBack')}
+        </p>
+      ) : (
+        <Blocked code="ai_budget_spent" />
+      )}
+      <HoursAsk workspace={workspace} usage={usage} place="voice" />
+    </>
   );
 }
 

@@ -334,6 +334,182 @@ namespace Kupro.Api.Data.Migrations
                     b.ToTable("attachments", (string)null);
                 });
 
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursAsker", b =>
+                {
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<bool>("ViaAgent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("via_agent");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("RequestId", "MemberId")
+                        .HasName("pk_ai_hours_askers");
+
+                    b.HasIndex("WorkspaceId", "MemberId")
+                        .HasDatabaseName("ix_ai_hours_askers_workspace_id_member_id");
+
+                    b.HasIndex("WorkspaceId", "RequestId")
+                        .HasDatabaseName("ix_ai_hours_askers_workspace_id_request_id");
+
+                    b.ToTable("ai_hours_askers", (string)null);
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<int>("Hours")
+                        .HasColumnType("integer")
+                        .HasColumnName("hours");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("OperatorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operator_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_hours_grants");
+
+                    b.HasIndex("OperatorId")
+                        .HasDatabaseName("ix_ai_hours_grants_operator_id");
+
+                    b.HasIndex("RequestId")
+                        .HasDatabaseName("ix_ai_hours_grants_request_id");
+
+                    b.HasIndex("WorkspaceId", "RequestId")
+                        .HasDatabaseName("ix_ai_hours_grants_workspace_id_request_id");
+
+                    b.ToTable("ai_hours_grants", (string)null);
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<int>("GrantedHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("granted_hours");
+
+                    b.Property<decimal>("HoursIncluded")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("hours_included");
+
+                    b.Property<decimal>("HoursUsed")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("hours_used");
+
+                    b.Property<decimal>("MeetingHours")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("meeting_hours");
+
+                    b.Property<int>("Meetings")
+                        .HasColumnType("integer")
+                        .HasColumnName("meetings");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<DateOnly>("Period")
+                        .HasColumnType("date")
+                        .HasColumnName("period");
+
+                    b.Property<DateTimeOffset?>("RanOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ran_out_at");
+
+                    b.Property<DateTimeOffset?>("Reached80At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reached80at");
+
+                    b.Property<string>("Reply")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reply");
+
+                    b.Property<int>("Seats")
+                        .HasColumnType("integer")
+                        .HasColumnName("seats");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("VoiceHours")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("voice_hours");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_hours_requests");
+
+                    b.HasAlternateKey("WorkspaceId", "Id")
+                        .HasName("ak_ai_hours_requests_workspace_id_id");
+
+                    b.HasIndex("Status", "OpenedAt")
+                        .HasDatabaseName("ix_ai_hours_requests_status_opened_at");
+
+                    b.HasIndex("WorkspaceId", "Period")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ai_hours_requests_workspace_id_period");
+
+                    b.ToTable("ai_hours_requests", (string)null);
+                });
+
             modelBuilder.Entity("Kupro.Api.Features.Beta.BetaInvite", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1537,6 +1713,10 @@ namespace Kupro.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("output_tokens");
 
+                    b.Property<int>("Seats")
+                        .HasColumnType("integer")
+                        .HasColumnName("seats");
+
                     b.Property<DateTimeOffset?>("Warned100At")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("warned100at");
@@ -2456,6 +2636,52 @@ namespace Kupro.Api.Data.Migrations
                         .HasConstraintName("fk_attachments_members_workspace_id_uploaded_by_id");
                 });
 
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursAsker", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId", "MemberId")
+                        .HasPrincipalKey("WorkspaceId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_hours_askers_members_workspace_id_member_id");
+
+                    b.HasOne("Kupro.Api.Features.Beta.AiHoursRequest", null)
+                        .WithMany("Askers")
+                        .HasForeignKey("WorkspaceId", "RequestId")
+                        .HasPrincipalKey("WorkspaceId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_hours_askers_ai_hours_requests_workspace_id_request_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursGrant", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_ai_hours_grants_users_operator_id");
+
+                    b.HasOne("Kupro.Api.Features.Beta.AiHoursRequest", null)
+                        .WithMany("Grants")
+                        .HasForeignKey("WorkspaceId", "RequestId")
+                        .HasPrincipalKey("WorkspaceId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_hours_grants_ai_hours_requests_workspace_id_request_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursRequest", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_hours_requests_workspaces_workspace_id");
+                });
+
             modelBuilder.Entity("Kupro.Api.Features.Beta.BetaInvite", b =>
                 {
                     b.HasOne("Kupro.Api.Features.Users.User", null)
@@ -2971,6 +3197,13 @@ namespace Kupro.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_members_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Beta.AiHoursRequest", b =>
+                {
+                    b.Navigation("Askers");
+
+                    b.Navigation("Grants");
                 });
 
             modelBuilder.Entity("Kupro.Api.Features.Issues.Issue", b =>

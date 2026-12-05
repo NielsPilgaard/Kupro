@@ -40,6 +40,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
+| 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
@@ -66,6 +67,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
+| 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting. Left: the E2E flow (needs beta mode and metered AI in the E2E stack) and the privacy wording | The owner's legal review (manual step E2) |
 
 ## Completed
 
@@ -113,6 +115,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
   (024, 025) are the largest switcher pools. Linear, Trello and the rest (026, 027) are P2.
 - **040 is P1**: hosted Kupro launches as a free private beta ([ADR-013](../docs/adr/ADR-013-seats-billing.md)), so
   the waitlist, invites and the workspace-creation gate must exist before the first external user.
+- **043 is P1**: beta testers who run out of AI hours need a way to tell us, and their requests and usage are what
+  the price is set from ([ADR-013](../docs/adr/ADR-013-seats-billing.md) "More hours on request").
 - **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 

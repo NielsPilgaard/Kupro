@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI hours prototype · Index</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-ui)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center}
+.proto span{flex:1}.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:32px 20px}h1{font:600 24px var(--font-display);margin:0 0 8px}
+.g{display:grid;gap:12px}.g a{display:grid;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;color:var(--ink);text-decoration:none}
+.g a:hover,.g a:focus-visible{border-color:var(--acc);outline:none}.g a span{color:var(--mute)}code{font-family:var(--font-mono);font-size:13px}
+</style>
+</head>
+<body>
+<div class="proto"><span>PROTOTYPE · AI hours prototype · Index</span><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
+<main class="wrap"><div class="g"><h1>Ask for more AI hours: three directions</h1>
+<a href="pick.html" style="border-color:var(--acc)"><b>→ Compare and pick</b><span>The three directions side by side, split into the three choices (how testers ask, how you decide, the usage view), with live previews, trade-offs and a recommendation. Pick, answer three questions, and copy the result.</span></a>
+<p style="color:var(--mute)">Task 043. A beta workspace that used up its AI hours asks Kupro for more; the operator grants hours for the rest of the month or declines; a usage view gives the numbers for pricing. Each file has a <b>Beta tester</b> view (the meeting panel, the voice card and Settings → AI, with a state picker in the bar) and an <b>Operator</b> view (Hours requests, Usage, Log). Same sample data in all three: Havnelab, 9 seats, 18 h, ran out on 17 December. Pick one; parts can be mixed.</p>
+<a href="01-one-click.html"><b>01 One click</b><span>“Ask Kupro for more hours” in every used-up message; one click sends the request with the month's numbers, and a note can follow. The operator gets a table with Grant… and Decline… per row and a usage table with the median, 90th percentile and cost per seat. Least friction; least said.</span></a>
+<a href="02-short-form.html"><b>02 Short form</b><span>The button opens a short form: the month's numbers shown back, how many more hours would last the month (2, 5, 10, more) and what for (standups, planning, voice, dictation…). The operator can grant what was asked in one click, and the usage view adds what the requests say. The best pricing data; one step more for the tester.</span></a>
+<a href="03-usage-first.html"><b>03 Usage first</b><span>Used-up messages link to Settings → AI, where the tester sees this month and the last three, then asks with an optional note and follows the request there. The operator works a queue, one request at a time, against the beta's median, with +25 / +50 / +100 % presets, and a chart of hours per seat against the 2 h line.</span></a>
+</div></main>
+</body>
+</html>

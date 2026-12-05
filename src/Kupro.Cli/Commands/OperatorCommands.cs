@@ -68,6 +68,8 @@ internal static class OperatorCommands
         command.Subcommands.Add(Workspaces());
         command.Subcommands.Add(Waitlist());
         command.Subcommands.Add(Invites());
+        command.Subcommands.Add(Hours());
+        command.Subcommands.Add(Usage());
 
         var limit = new Option<int?>("--limit") { Description = "Page size 1-200 (default 50)." };
         var cursor = new Option<string?>("--cursor") { Description = "Next page, from the previous output." };
@@ -263,6 +265,112 @@ internal static class OperatorCommands
         w.OwnAiKey == true ? "own key" : (w.AiSpendEuro ?? 0).ToString("0.00", CultureInfo.InvariantCulture);
 
     private static string? Enum<T>(T? value) where T : struct, System.Enum => value is { } v ? Cli.Dashed(v.ToString()) : null;
+
+    private static Command Hours()
+    {
+        var hours = new Command("hours", "Requests for more AI hours (task 043): who asked, the month's numbers, grant or decline.");
+        var status = new Option<HoursRequestStatus?>("--status") { Description = "open, granted or declined." };
+        var limit = new Option<int?>("--limit") { Description = "Page size 1-200 (default 50)." };
+        var cursor = new Option<string?>("--cursor") { Description = "Next page, from the previous output." };
+        hours.Subcommands.Add(new ApiCommand("list", "Open requests oldest first, then decided ones newest first.", "listOperatorHoursRequests") { status, limit, cursor }
+            .Handle(async (c, ct) =>
+            {
+                var page = await c.Api.Api.V1.Operator.HoursRequests.GetAsync(r =>
+                {
+                    r.QueryParameters.Status = c.Get(status);
+                    r.QueryParameters.Limit = c.Get(limit);
+                    r.QueryParameters.Cursor = c.Get(cursor);
+                }, ct);
+                if (c.Out.Json)
+                {
+                    await c.Out.ItemAsync(page!);
+                    return;
+                }
+
+                await c.Out.ListAsync(page!.Items ?? [], ["ID", "WORKSPACE", "MONTH", "STATUS", "GRANTS", "USED", "PER SEAT", "RAN OUT", "ASKED BY", "NOTE"],
+                    r => [r.Id?.ToString(), r.WorkspaceSlug, r.Period?.ToString(), Cli.Dashed(r.Status.ToString()!),
+                        (r.Grants?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
+                        string.Create(CultureInfo.InvariantCulture, $"{r.HoursUsed:0.#} of {r.HoursIncluded + r.HoursGranted:0.#} h"),
+                        string.Create(CultureInfo.InvariantCulture, $"{(r.Seats > 0 ? r.HoursUsed / r.Seats : 0):0.##} h"),
+                        Date(r.RanOutAt), string.Join(", ", (r.Askers ?? []).Select(a => a.Name)),
+                        (r.Askers ?? []).Select(a => a.Note).FirstOrDefault(n => n is not null)]);
+                await c.Out.MessageAsync(string.Create(CultureInfo.InvariantCulture,
+                    $"{page.Open} open. This month's median: {page.MedianHoursPerSeat:0.##} h per seat (of {page.HoursPerSeat:0.#} included)."));
+                await MoreAsync(c, page.NextCursor);
+            }));
+
+        var id = new Argument<Guid>("id") { Description = "Request id, from `operator hours list`." };
+        var add = new Option<int>("--hours") { Description = "Whole hours to add to the request's month, 1-100.", Required = true };
+        var note = new Option<string?>("--note") { Description = "A reply sent with the email." };
+        var seen = new Option<int>("--grants-seen")
+        {
+            Description = "GRANTS from `operator hours list`: the grants you saw. A grant since is refused, so running this again can't add the hours twice.",
+            Required = true,
+        };
+        hours.Subcommands.Add(new ApiCommand("grant", "Add hours to the request's month; they end on the 1st. Emails the people who asked and the owners.",
+            "grantAiHours") { id, add, note, seen }.Handle(async (c, ct) =>
+        {
+            var r = await c.Api.Api.V1.Operator.HoursRequests[c.Get(id)].Grant.PostAsync(
+                new GrantHoursRequest { Hours = c.Get(add), Note = c.Get(note), GrantsSeen = c.Get(seen) }, cancellationToken: ct);
+            await c.Out.DoneAsync(r!, $"Added {c.Get(add)} hours to {r!.WorkspaceName} for the month.");
+        }));
+
+        var reply = new Option<string>("--note") { Description = "The reply they read in the email and the app.", Required = true };
+        hours.Subcommands.Add(new ApiCommand("decline", "Decline an open request for the month, with a reply.", "declineAiHours") { id, reply }
+            .Handle(async (c, ct) =>
+            {
+                var r = await c.Api.Api.V1.Operator.HoursRequests[c.Get(id)].Decline.PostAsync(
+                    new DeclineHoursRequest { Note = c.Get(reply) }, cancellationToken: ct);
+                await c.Out.DoneAsync(r!, $"Declined {r!.WorkspaceName}; they get your reply by email.");
+            }));
+
+        return hours;
+    }
+
+    private static Command Usage()
+    {
+        var months = new Option<int?>("--months") { Description = "Months back, 1-12 (default 6)." };
+        var csv = new Option<bool>("--csv") { Description = "One CSV row per workspace and month, for a spreadsheet." };
+        return new ApiCommand("usage", "AI hours per workspace and month, with the median and 90th percentile per seat: the numbers for pricing.",
+            "getOperatorAiUsage") { months, csv }.Handle(async (c, ct) =>
+        {
+            var usage = (await c.Api.Api.V1.Operator.AiUsage.GetAsync(r => r.QueryParameters.Months = c.Get(months), ct))!;
+            if (c.Out.Json)
+            {
+                await c.Out.ItemAsync(usage);
+                return;
+            }
+
+            static string N(double? v) => (v ?? 0).ToString("0.##", CultureInfo.InvariantCulture);
+            if (c.Get(csv))
+            {
+                await c.Out.MessageAsync("month,workspace,seats,hours_included,hours_granted,hours_used,meeting_hours,voice_hours,hours_per_seat,kupro_euro,own_key_hours,reached_80,ran_out,requests");
+                foreach (var m in usage.Months ?? [])
+                {
+                    foreach (var r in m.Rows ?? [])
+                    {
+                        await c.Out.MessageAsync(string.Join(',', m.Period?.ToString(), r.Slug, r.Seats?.ToString(CultureInfo.InvariantCulture),
+                            N(r.HoursIncluded), r.HoursGranted?.ToString(CultureInfo.InvariantCulture), N(r.HoursUsed), N(r.MeetingHours),
+                            N(r.VoiceHours), N(r.HoursPerSeat), r.KuproEuro?.ToString("0.00", CultureInfo.InvariantCulture), N(r.OwnKeyHours),
+                            Date(r.Reached80At), Date(r.RanOutAt), r.Requests?.ToString(CultureInfo.InvariantCulture)));
+                    }
+                }
+
+                return;
+            }
+
+            foreach (var m in usage.Months ?? [])
+            {
+                var s = m.Summary!;
+                await c.Out.MessageAsync(string.Create(CultureInfo.InvariantCulture,
+                    $"{m.Period:yyyy-MM}: {s.Workspaces} workspaces, {s.OnKuproHours} on Kupro's hours. Per seat: median {N(s.MedianHoursPerSeat)} h, 90th percentile {N(s.P90HoursPerSeat)} h (of {N(usage.HoursPerSeat)} included). Ran out: {s.RanOut}{(s.MedianRanOutDay is { } d ? $", median day {d}" : "")}. Kupro paid €{s.KuproEuro:0.00}, €{s.KuproEuroPerSeat:0.00} a seat. Requests {s.Requests}, {s.HoursGranted} h granted."));
+                await c.Out.ListAsync(m.Rows ?? [], ["WORKSPACE", "SEATS", "USED", "PER SEAT", "MEETINGS", "VOICE", "GRANTED", "KUPRO €", "OWN KEY", "RAN OUT"],
+                    r => [r.Slug, r.Seats?.ToString(CultureInfo.InvariantCulture), $"{N(r.HoursUsed)} h", $"{N(r.HoursPerSeat)} h", $"{N(r.MeetingHours)} h",
+                        $"{N(r.VoiceHours)} h", r.HoursGranted is > 0 ? $"+{r.HoursGranted} h" : "", r.KuproEuro?.ToString("0.00", CultureInfo.InvariantCulture),
+                        r.OwnKeyHours is > 0 ? $"{N(r.OwnKeyHours)} h" : "", Date(r.RanOutAt)]);
+            }
+        });
+    }
 
     private static string? Date(DateTimeOffset? at) => at?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

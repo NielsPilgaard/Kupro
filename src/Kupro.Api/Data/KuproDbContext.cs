@@ -69,6 +69,9 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<BetaInvite> BetaInvites => Set<BetaInvite>();
     public DbSet<OperatorAction> OperatorActions => Set<OperatorAction>();
+    public DbSet<AiHoursRequest> AiHoursRequests => Set<AiHoursRequest>();
+    public DbSet<AiHoursAsker> AiHoursAskers => Set<AiHoursAsker>();
+    public DbSet<AiHoursGrant> AiHoursGrants => Set<AiHoursGrant>();
 
     /// <summary>
     /// Workspace of the current request; null outside a workspace route, which makes every tenant-owned query empty

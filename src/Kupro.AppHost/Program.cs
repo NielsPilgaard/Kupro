@@ -134,11 +134,13 @@ if (builder.ExecutionContext.IsPublishMode)
 
     // Private beta (task 040, ADR-013): agents per seat (1 on hosted Kupro; empty: no cap), and whether creating a
     // workspace needs a beta invite (true on hosted Kupro; empty or false: anyone can). The site's URL is the one origin
-    // allowed to post the waitlist form, and where waitlist emails link.
+    // allowed to post the waitlist form, and where waitlist emails link. Requests for more AI hours (task 043) email the
+    // operator address; empty: only a log line.
     var sitePublicUrl = builder.AddParameter("site-public-url");
     api.WithEnvironment("Members__AgentsPerSeat", builder.AddParameter("members-agents-per-seat"))
         .WithEnvironment("Beta__InviteOnly", builder.AddParameter("beta-invite-only"))
-        .WithEnvironment("Beta__SiteUrl", sitePublicUrl);
+        .WithEnvironment("Beta__SiteUrl", sitePublicUrl)
+        .WithEnvironment("Beta__OperatorEmail", builder.AddParameter("beta-operator-email"));
 
     // Kupro's Trello API key (ADR-019 Source access): Trello pairs it with each user's token. Empty: Trello imports
     // only through a snapshot upload.
