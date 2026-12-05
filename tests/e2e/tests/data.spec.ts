@@ -22,8 +22,12 @@ async function importFile(page: Page, source: string, file: { name: string; mime
   const next = page.getByRole('button', { name: /^Continue to / });
   // Effort asks for every source but a CSV without points: these items have none.
   const noPoints = page.getByRole('checkbox', { name: 'Import items with only story points without effort' });
+  // A CSV's project key comes from the source (CSVIMPORT), so a second import into the worker's workspace would take
+  // a key that is in use: give the new project a key of its own, as every test gets its own project (ADR-023).
+  const key = page.getByRole('textbox', { name: /^Key for / });
   for (let step = 0; step < 10 && !(await run.isVisible()); step++) {
     await expect(next.or(run)).toBeVisible({ timeout: 20_000 });
+    if (await key.isVisible()) await key.fill(`${projectName().slice(0, 4)}IMP`);
     if (await noPoints.isVisible()) await noPoints.check();
     if (await next.isVisible()) await next.click();
   }
@@ -39,7 +43,9 @@ async function found(page: Page, workspace: string, word: string) {
   const authorization = await bearerOf(page);
   await expect(async () => {
     const response = await page.request.get(`/api/v1/workspaces/${workspace}/issues?q=${word}`, { headers: { authorization } });
-    expect(((await response.json()) as { items: unknown[] }).items.length).toBe(2);
+    // Search also matches similar titles (pg_trgm), such as another run's word in the same workspace: count exact ones.
+    const items = ((await response.json()) as { items: { title: string }[] }).items;
+    expect(items.filter((i) => i.title.includes(word))).toHaveLength(2);
   }).toPass({ timeout: 60_000 });
 }
 

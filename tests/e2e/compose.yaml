@@ -50,6 +50,9 @@ services:
       Email__Host: "mailpit"
       Email__Port: "1025"
       Email__StartTls: "false"
+      # Every test posts the waitlist from one address, and production's 10 an hour would refuse the suite run with
+      # --repeat-each (task 039).
+      Beta__WaitlistRequestsPerHour: "1000"
 # Production pins the data volumes as external (ADR-016). Here they belong to the E2E project instead, so they never
 # touch a local dev stack's volumes of the same name, and `down -v` removes them.
 volumes:
