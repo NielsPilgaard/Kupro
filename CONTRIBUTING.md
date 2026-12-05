@@ -71,7 +71,7 @@ run `dotnet aspire publish -o deploy` and commit `deploy/`. CI fails on drift in
 ## AI-assisted contributions
 
 Welcome. The repo is built to be worked on by agents: [AGENTS.md](AGENTS.md) and the skills in `.claude/skills` give
-them the rules. Two conditions: you've run the checks above, and you understand every line you submit and can answer
+them the rules. Two conditions: you've run the checks above, and you understand how the change works and can answer
 review questions about it. You are responsible for the code as if you had typed it.
 
 ## Contributor License Agreement
