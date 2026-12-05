@@ -144,11 +144,7 @@ export function Outbox() {
                 <td className={`${td} text-right`}>{date(m.deletesAt)}</td>
                 <td className={td}>
                   <div className="flex justify-end gap-1">
-                    <Button
-                      disabled={retry.isPending || m.failure === 'unreadable'}
-                      title={m.failure === 'unreadable' ? t('operator.outbox.advice.unreadable') : undefined}
-                      onClick={() => retryIds([m.id])}
-                    >
+                    <Button disabled={retry.isPending} onClick={() => retryIds([m.id])}>
                       {t('operator.outbox.retry')}
                     </Button>
                     <Button variant="ghost" className="text-bad" onClick={() => setDeleting([m])}>
@@ -187,8 +183,8 @@ export function Outbox() {
       {shown.length > 0 && (
         <div className="fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-r2 bg-side py-2 pr-2 pl-4 text-side-ink shadow-float">
           <span>{t('operator.selected', { count: shown.length })}</span>
-          <Button variant="primary" disabled={retry.isPending} onClick={() => retryIds(shown.filter((m) => m.failure !== 'unreadable').map((m) => m.id))}>
-            {t('operator.outbox.retryCount', { count: shown.filter((m) => m.failure !== 'unreadable').length })}
+          <Button variant="primary" disabled={retry.isPending} onClick={() => retryIds(shown.map((m) => m.id))}>
+            {t('operator.outbox.retryCount', { count: shown.length })}
           </Button>
           <Button onClick={() => setDeleting(shown)}>{t('operator.outbox.deleteCount', { count: shown.length })}</Button>
           <Button variant="ghost" className="text-side-ink" onClick={() => setSelected(new Set())}>

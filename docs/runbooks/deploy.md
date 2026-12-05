@@ -334,9 +334,10 @@ setting up: the migration creates the table, and the message is encrypted with t
   Check `SMTP_USER` and `SMTP_PASSWORD` against Scaleway TEM, fix and redeploy. To retry everything waiting at once
   (`docker exec` into the postgres container, `psql -U postgres kupro`):
   `UPDATE outbox SET next_attempt_at = now() WHERE dead_at IS NULL;`
-- **Given up**: it failed for a day, or its key is gone. It waits on the operator page under **Outbox** (or
+- **Given up**: it failed for a day. It waits on the operator page under **Outbox** (or
   `kupro operator outbox list`), with why it failed. Retry it once mail is going out again, or delete it if it no longer
-  makes sense to send (an 80 % warning from last month, an address that doesn't exist). Both are in the operator log.
+  makes sense to send (an 80 % warning from last month, an address that doesn't exist). An `unreadable` one
+  sends once its Data Protection keys are back; if they are lost for good, delete it. Both are in the operator log.
   Every row is deleted 30 days after it was written, sent or not.
 
 ## Open gaps

@@ -221,6 +221,7 @@ public sealed partial class ExportJob(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogBuildFailed(logger, id, ex);
+            OutboxService.DiscardStaged(db);
             export.State = ExportState.Failed;
             export.CompletedAt = clock.GetUtcNow();
             await db.SaveChangesAsync(CancellationToken.None);

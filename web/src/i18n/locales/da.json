@@ -1787,7 +1787,7 @@
       "advice": {
         "unavailable": "Mailserveren kunne ikke nås eller bad os prøve senere. Hvis der sendes mail igen, bliver den højst sandsynligt sendt, når du prøver igen.",
         "rejected": "Modtagerens server afviste den, som regel fordi adressen ikke findes. Det hjælper ikke at prøve igen: slet den, og ret adressen, hvor den kom fra.",
-        "unreadable": "Dens krypteringsnøgle er væk, så den kan aldrig sendes. Slet den.",
+        "unreadable": "Dens krypteringsnøgle kunne ikke findes. Hvis nøglerne kun manglede et stykke tid, så prøv igen; er de væk for altid, så slet den.",
         "other": "Noget andet gik galt. Fejlen siger hvad; prøv igen, når det er rettet, eller slet den."
       },
       "kind": {

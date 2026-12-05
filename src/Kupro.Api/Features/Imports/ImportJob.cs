@@ -526,6 +526,7 @@ public sealed partial class ImportJob(
                 LogRunFailed(logger, runId, ex);
             }
 
+            OutboxService.DiscardStaged(db);
             run.State = ImportRunState.Failed;
             run.CompletedAt = clock.GetUtcNow();
             run.Error = ex is ImportFailedException or SnapshotFormatException ? Cut(ex.Message) : "The import failed unexpectedly. It can be run again; it continues from what it finished.";

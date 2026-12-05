@@ -3475,7 +3475,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
+          "refId": "B",
           "expr": "sum by (kind) (increase(kupro_outbox_failed_total{job=\"kupro/api\"}[1h]))",
           "legendFormat": "failed {{kind}}",
           "range": true

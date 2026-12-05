@@ -125,7 +125,8 @@ public sealed partial class MeetingBudget(
     IOptions<BetaOptions> beta,
     EmailOutbox outbox,
     MeetingAgentMetrics metrics,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<MeetingBudget> logger)
 {
     private const decimal WarnAt = 0.8m;
 
@@ -330,17 +331,32 @@ public sealed partial class MeetingBudget(
             return;
         }
 
-        var emails = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        List<OutboxMessage> emails;
+        try
         {
-            db.ChangeTracker.Clear();
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var queued = await AddWarningsAsync(db, workspaceId, period, totalCents, budgetCents, now, ct);
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return queued;
-        });
+            emails = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                db.ChangeTracker.Clear();
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                var queued = await AddWarningsAsync(db, workspaceId, period, totalCents, budgetCents, now, ct);
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                return queued;
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The usage is already recorded: a failed warning mustn't fail the call that spent it. The claim rolled
+            // back with its emails, so the next recorded usage tries again.
+            LogWarningFailed(logger, workspaceId, ex);
+            return;
+        }
+
         await outbox.SendAsync(emails);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Couldn't stage the AI budget warning for workspace {WorkspaceId}")]
+    private static partial void LogWarningFailed(ILogger logger, Guid workspaceId, Exception exception);
 
     private async Task<List<OutboxMessage>> AddWarningsAsync(KuproDbContext db, Guid workspaceId, DateOnly period, decimal totalCents,
         decimal budgetCents, DateTimeOffset now, CancellationToken ct)

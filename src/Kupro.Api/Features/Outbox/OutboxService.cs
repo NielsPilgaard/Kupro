@@ -60,7 +60,7 @@ public enum OutboxFailure
     /// <summary>Refused for good, e.g. the address doesn't exist: retrying won't help.</summary>
     Rejected,
 
-    /// <summary>Its encryption key is gone: it can never be handled.</summary>
+    /// <summary>Its encryption key couldn't be found: gone, or not loaded yet. Retried like the others.</summary>
     Unreadable,
 
     Other,
@@ -148,6 +148,18 @@ public sealed partial class OutboxService(
     }
 
     /// <summary>
+    /// Drops rows staged in <paramref name="db"/> and not saved yet: call it before a recovery save after a failed one,
+    /// so an email about the change that failed isn't committed with the failure.
+    /// </summary>
+    public static void DiscardStaged(KuproDbContext db)
+    {
+        foreach (var entry in db.ChangeTracker.Entries<OutboxMessage>().Where(e => e.State == EntityState.Added).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+    }
+
+    /// <summary>
     /// Handles staged rows now, after their commit. Never throws: a failure stays on the row for the job. Ignores
     /// cancellation, since the change is committed; a row not committed yet is left to the job.
     /// </summary>
@@ -160,17 +172,18 @@ public sealed partial class OutboxService(
 
         try
         {
-            var ids = rows.Select(r => r.Id).ToArray();
             await using var db = await dbFactory.CreateDbContextAsync(CancellationToken.None);
-            var claimed = await db.Database.SqlQuery<Claimed>($"""
-                UPDATE outbox SET locked_until = now() + {Lease}, attempts = attempts + 1
-                WHERE id = ANY({ids}) AND dead_at IS NULL AND (locked_until IS NULL OR locked_until < now())
-                RETURNING id AS "Id", type AS "Type", kind AS "Kind", payload AS "Payload", encrypted AS "Encrypted",
-                    attempts AS "Attempts"
-                """).ToListAsync(CancellationToken.None);
-            foreach (var row in claimed)
+            // One at a time, each claimed just before it is handled, so a slow send never eats a later row's lease.
+            foreach (var id in rows.Select(r => r.Id).Distinct())
             {
-                await DeliverAsync(db, row, retrying: false, CancellationToken.None);
+                if (await ClaimAsync(db, $"""
+                        UPDATE outbox SET locked_until = now() + {Lease}, attempts = attempts + 1
+                        WHERE id = {id} AND dead_at IS NULL AND (locked_until IS NULL OR locked_until < now())
+                        RETURNING id AS "Id", type AS "Type", kind AS "Kind", payload AS "Payload", encrypted AS "Encrypted", attempts AS "Attempts"
+                        """, CancellationToken.None) is { } row)
+                {
+                    await DeliverAsync(db, row, retrying: false, CancellationToken.None);
+                }
             }
         }
         catch (Exception ex)
@@ -184,24 +197,25 @@ public sealed partial class OutboxService(
     public async Task<int> SendDueAsync(int max, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var claimed = await db.Database.SqlQuery<Claimed>($"""
-            UPDATE outbox SET locked_until = now() + {Lease}, attempts = attempts + 1
-            WHERE id IN (
-                SELECT id FROM outbox
-                WHERE dead_at IS NULL AND next_attempt_at <= now() AND (locked_until IS NULL OR locked_until < now())
-                ORDER BY next_attempt_at
-                LIMIT {max}
-                FOR UPDATE SKIP LOCKED)
-            RETURNING id AS "Id", type AS "Type", kind AS "Kind", payload AS "Payload", encrypted AS "Encrypted",
-                attempts AS "Attempts"
-            """).ToListAsync(ct);
-        foreach (var row in claimed)
+        var claimed = 0;
+        // One at a time, each claimed just before it is handled, so a slow send never eats a later row's lease.
+        while (claimed < max && !ct.IsCancellationRequested && await ClaimAsync(db, $"""
+                   UPDATE outbox SET locked_until = now() + {Lease}, attempts = attempts + 1
+                   WHERE id = (
+                       SELECT id FROM outbox
+                       WHERE dead_at IS NULL AND next_attempt_at <= now() AND (locked_until IS NULL OR locked_until < now())
+                       ORDER BY next_attempt_at
+                       LIMIT 1
+                       FOR UPDATE SKIP LOCKED)
+                   RETURNING id AS "Id", type AS "Type", kind AS "Kind", payload AS "Payload", encrypted AS "Encrypted", attempts AS "Attempts"
+                   """, ct) is { } row)
         {
+            claimed++;
             // Once claimed, a row is finished even if the host is stopping: otherwise it waits out its lease.
             await DeliverAsync(db, row, retrying: false, CancellationToken.None);
         }
 
-        return claimed.Count;
+        return claimed;
     }
 
     /// <summary>
@@ -250,15 +264,19 @@ public sealed partial class OutboxService(
     {
         var distinct = ids.Distinct().ToArray();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var claimed = await db.Database.SqlQuery<Claimed>($"""
-            UPDATE outbox SET locked_until = now() + {Lease}, attempts = attempts + 1
-            WHERE id = ANY({distinct}) AND dead_at IS NOT NULL AND (locked_until IS NULL OR locked_until < now())
-            RETURNING id AS "Id", type AS "Type", kind AS "Kind", payload AS "Payload", encrypted AS "Encrypted",
-                attempts AS "Attempts"
-            """).ToListAsync(ct);
         var outcomes = new List<OutboxRetryOutcome>();
-        foreach (var row in claimed)
+        foreach (var id in distinct)
         {
+            // Claimed just before it is sent, so a slow send never eats a later row's lease.
+            if (await ClaimAsync(db, $"""
+                    UPDATE outbox SET locked_until = now() + {Lease}, attempts = attempts + 1
+                    WHERE id = {id} AND dead_at IS NOT NULL AND (locked_until IS NULL OR locked_until < now())
+                    RETURNING id AS "Id", type AS "Type", kind AS "Kind", payload AS "Payload", encrypted AS "Encrypted", attempts AS "Attempts"
+                    """, ct) is not { } row)
+            {
+                continue;
+            }
+
             // Claimed: finished even if the operator's request is cancelled, or the row waits out its lease.
             var outcome = await DeliverAsync(db, row, retrying: true, CancellationToken.None);
             outcomes.Add(outcome);
@@ -267,7 +285,7 @@ public sealed partial class OutboxService(
         }
 
         await db.SaveChangesAsync(CancellationToken.None);
-        return new OutboxRetried(outcomes, distinct.Length - claimed.Count);
+        return new OutboxRetried(outcomes, distinct.Length - outcomes.Count);
     }
 
     /// <summary>An operator deletes given-up messages: they are never sent. Each is in the operator log.</summary>
@@ -291,6 +309,9 @@ public sealed partial class OutboxService(
         });
     }
 
+    private static async Task<Claimed?> ClaimAsync(KuproDbContext db, FormattableString claim, CancellationToken ct) =>
+        (await db.Database.SqlQuery<Claimed>(claim).ToListAsync(ct)).SingleOrDefault();
+
     /// <summary>Network errors and timeouts: the server wasn't there. Everything else is <see cref="OutboxFailure.Other"/>.</summary>
     internal static OutboxFailure ClassifyNetwork(Exception exception) => exception switch
     {
@@ -307,7 +328,7 @@ public sealed partial class OutboxService(
         {
             // Written by a newer release during a rollback: left for it, as a failure, until it comes back.
             return await FailAsync(db, row, new InvalidOperationException($"No handler for outbox type '{row.Type}'"),
-                OutboxFailure.Other, giveUp: false, retrying, ct);
+                OutboxFailure.Other, retrying, ct);
         }
 
         string payload;
@@ -317,8 +338,9 @@ public sealed partial class OutboxService(
         }
         catch (CryptographicException ex)
         {
-            // Its key is gone: no retry will read it.
-            return await FailAsync(db, row, ex, OutboxFailure.Unreadable, giveUp: true, retrying, ct);
+            // Its key is missing: gone for good, or not loaded yet (a key ring that failed to load). Retried like any
+            // failure, so a passing key problem heals itself; an operator deletes one whose key is really gone.
+            return await FailAsync(db, row, ex, OutboxFailure.Unreadable, retrying, ct);
         }
 
         try
@@ -327,7 +349,7 @@ public sealed partial class OutboxService(
         }
         catch (Exception ex)
         {
-            return await FailAsync(db, row, ex, handler.Classify(ex), giveUp: false, retrying, ct);
+            return await FailAsync(db, row, ex, handler.Classify(ex), retrying, ct);
         }
 
         await db.Database.ExecuteSqlAsync($"DELETE FROM outbox WHERE id = {row.Id}", ct);
@@ -336,7 +358,7 @@ public sealed partial class OutboxService(
     }
 
     private async Task<OutboxRetryOutcome> FailAsync(
-        KuproDbContext db, Claimed row, Exception ex, OutboxFailure failure, bool giveUp, bool retrying, CancellationToken ct)
+        KuproDbContext db, Claimed row, Exception ex, OutboxFailure failure, bool retrying, CancellationToken ct)
     {
         var error = $"{ex.GetType().Name}: {ex.Message}";
         error = error.Length > ErrorLength ? error[..ErrorLength] : error;
@@ -350,7 +372,7 @@ public sealed partial class OutboxService(
                 next_attempt_at = now() + make_interval(mins => LEAST(power(2, GREATEST(attempts - 1, 0)), 60)::int),
                 dead_at = CASE
                     WHEN dead_at IS NOT NULL THEN dead_at
-                    WHEN {giveUp} OR created_at < now() - interval '1 day' THEN now() END
+                    WHEN created_at < now() - interval '1 day' THEN now() END
             WHERE id = {row.Id}
             RETURNING NOT {retrying} AND dead_at IS NOT NULL AS "Value"
             """).ToListAsync(ct)).SingleOrDefault();
@@ -414,6 +436,8 @@ public sealed partial class OutboxJob(
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var outbox = scope.ServiceProvider.GetRequiredService<OutboxService>();
+                // Counted before the drain too, so a slow drain (an outage) can't hold the gauges and alerts back.
+                (metrics.Waiting, metrics.Dead) = await outbox.TidyAsync(stoppingToken);
                 // A full batch means more are due: keep going.
                 int claimed;
                 do

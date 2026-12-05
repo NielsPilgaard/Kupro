@@ -534,7 +534,7 @@ P += [
     outbox_dead,
     ts("Messages per hour by outcome", [
         prom(f'sum by (kind) (increase({OUTBOX_SENT}[1h]))', legend="sent {{kind}}"),
-        prom(f'sum by (kind) (increase({OUTBOX_FAILED}[1h]))', legend="failed {{kind}}"),
+        prom(f'sum by (kind) (increase({OUTBOX_FAILED}[1h]))', legend="failed {{kind}}", ref="B"),
     ], 8, y, w=16, h=8, draw="bars", stack=True,
        desc="Sent messages, and attempts that failed and will be retried (1, 2, 4 … 60 minutes apart)."),
 ]

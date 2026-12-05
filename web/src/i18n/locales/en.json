@@ -1787,7 +1787,7 @@
       "advice": {
         "unavailable": "The mail server couldn’t be reached, or said to try later. If mail is going out again, a retry will most likely send it.",
         "rejected": "The recipient’s server refused it, usually because the address doesn’t exist. Retrying won’t help: delete it, and fix the address where it came from.",
-        "unreadable": "Its encryption key is gone, so it can never be sent. Delete it.",
+        "unreadable": "Its encryption key couldn’t be found. If the keys were only missing for a while, retry it; if they’re gone for good, delete it.",
         "other": "Something else went wrong. The error says what; retry once it’s fixed, or delete it."
       },
       "kind": {

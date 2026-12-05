@@ -65,7 +65,7 @@ run or back up. Postgres's row locks and `SKIP LOCKED` are all the queue needs a
 | `target`, `summary` | Plain text for the operator: the address and the subject |
 | `payload` | JSON for the handler. Encrypted with purpose `Kupro.Outbox` and the row id; plain only without key storage (local, self-hosted without a key bucket) |
 | `created_at`, `next_attempt_at`, `locked_until` | Database time. `next_attempt_at` starts a minute after `created_at`, so the job leaves a fresh row to the request that wrote it |
-| `attempts`, `last_error`, `failure` | The error is the exception's type and message, cut short, never the payload. `failure` sorts it for the operator: `unavailable` (retry once it's back), `rejected` (retrying won't help), `unreadable` (key gone), `other` |
+| `attempts`, `last_error`, `failure` | The error is the exception's type and message, cut short, never the payload. `failure` sorts it for the operator: `unavailable` (retry once it's back), `rejected` (retrying won't help), `unreadable` (key missing), `other` |
 | `dead_at` | Given up: waits for an operator |
 
 Not tenant-owned: it is Kupro's own queue, not workspace content, and is not in the workspace export.
@@ -76,9 +76,10 @@ Not tenant-owned: it is Kupro's own queue, not workspace content, and is not in 
   for email.
 - After the commit, `SendAsync(rows)` claims and handles those rows now. It never throws: a failure is recorded on
   the row for the job. It ignores the caller's cancellation, since the change is already committed.
-- `OutboxJob` wakes every 30 seconds (`Outbox:PollSeconds`), claims up to 20 due rows and handles them, then deletes
-  rows written over 30 days ago and updates the gauges.
-- A row that can't be decrypted (its key is gone) is given up at once. A row whose type has no handler (written by a
+- `OutboxJob` wakes every 30 seconds (`Outbox:PollSeconds`), claims due rows one at a time (up to 20 a pass) and
+  handles each, and deletes rows written over 30 days ago and updates the gauges before and after.
+- A row that can't be decrypted is `unreadable` and retried like any failure, since a key ring that failed to load
+  heals; if its key is really gone, an operator deletes it once it is given up. A row whose type has no handler (written by a
   newer release before a rollback) fails and is retried, so the newer release handles it when it is back.
 
 ### Given up: the operator decides

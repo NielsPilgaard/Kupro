@@ -93,15 +93,14 @@ describe('Outbox', () => {
     await waitFor(() => expect(screen.getAllByTestId('outbox-row')).toHaveLength(1));
   });
 
-  it('shows the full error and advice on a row, never retries an unreadable one, and deletes after confirming', async () => {
+  it('shows the full error and advice on a row, and deletes after confirming', async () => {
     const writes = fakeApi([message({ failure: 'unreadable', attempts: 1, error: 'CryptographicException: The key was not found in the key ring.' })]);
     show();
 
     const row = await screen.findByTestId('outbox-row');
-    expect((within(row).getByRole('button', { name: 'Retry' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(within(row).getByText('mette@havnelab.dk'));
     expect(screen.getByText('CryptographicException: The key was not found in the key ring.')).toBeTruthy();
-    expect(screen.getByText(/can never be sent/)).toBeTruthy();
+    expect(screen.getByText(/If the keys were only missing for a while, retry it/)).toBeTruthy();
 
     fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
     const dialog = screen.getByRole('dialog');
