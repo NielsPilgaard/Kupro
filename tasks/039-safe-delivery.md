@@ -58,8 +58,9 @@ purpose: 'Implementation spec for task 039.'
 | Agents | API token create/revoke; CLI sign-in with token, issue create/list/update; MCP list tools, create and update an issue |
 | Beta (task 040) | operator: waitlist filters, invite an email, void, log; confirm the waitlist and accept a beta invite (links read from Mailpit) |
 
-- [ ] Gap `ai-hours` (task 043): asking for more AI hours and the operator's grant need `Beta:InviteOnly` and a
-      metered AI route in the stack; until then `HoursRequestTests` and the web tests cover it.
+- [x] `ai-hours` (task 043): asking for more AI hours and the operator's grant need `Beta:InviteOnly` and a metered
+      AI route, so it runs on a fifth runner, the beta stack (`compose.beta.yaml`, ADR-023 IMP-009), with a stand-in
+      for the AI vendor (`fake-ai.ts`).
 - [x] `@smoke` on the flows that must work in production: sign in, open project, create and edit an issue, board,
       search, log time, CLI and MCP issue create.
 

@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 
 /** A project name whose key (its first four letters) is new: every test gets its own project (ADR-023). */
 export const projectName = () => `${Array.from({ length: 4 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('')} e2e`;
@@ -20,7 +20,11 @@ export async function signInToProject(page: Page) {
   }
   await expect(page).toHaveURL(/\/w\/[^/]+\//);
   const workspace = new URL(page.url()).pathname.split('/')[2]!;
+  return { workspace, project: await createProject(page, workspace) };
+}
 
+/** Creates a project in `workspace` and lands in it. Returns its key. */
+export async function createProject(page: Page, workspace: string) {
   const newProject = page.getByRole('main').getByRole('heading', { name: 'New project' });
   if (!(await newProject.isVisible())) await page.goto(`/w/${workspace}/new-project`);
   const list = page.getByRole('tablist', { name: 'View' });
@@ -33,8 +37,39 @@ export async function signInToProject(page: Page) {
     if (await list.isVisible()) break;
     if (attempt === 3) throw new Error('Three project keys in a row were taken');
   }
-  const project = /\/p\/([^/?]+)/.exec(page.url())![1]!;
-  return { workspace, project };
+  return /\/p\/([^/?]+)/.exec(page.url())![1]!;
+}
+
+// The app's emails land in the stack's Mailpit (compose.yaml), so tests follow the same links a person clicks.
+const mailpit = process.env.KUPRO_MAILPIT_URL ?? 'http://localhost:8025';
+
+/** The first match of `pattern` in the newest email to `to` whose subject contains `subject`. */
+export async function linkIn(request: APIRequestContext, to: string, subject: string, pattern: RegExp) {
+  let found: string | undefined;
+  await expect(async () => {
+    const search = await (await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json();
+    const message = (search.messages as { ID: string; Subject: string }[]).find((m) => m.Subject.includes(subject));
+    expect(message, `an email to ${to} about "${subject}"`).toBeDefined();
+    const text: string = (await (await request.get(`${mailpit}/api/v1/message/${message!.ID}`)).json()).Text;
+    found = pattern.exec(text)?.[0];
+    expect(found).toBeDefined();
+  }).toPass({ timeout: 15_000 });
+  return found!;
+}
+
+/**
+ * The realm's dev operator (kupro-users-0.json, task 040) signed in on `/operator`, in a browser context of their own.
+ * Close the page's context when done.
+ */
+export async function signInAsOperator(browser: Browser) {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto('/operator', { waitUntil: 'commit' });
+  await page.getByRole('textbox', { name: 'Email' }).fill(process.env.KUPRO_OPERATOR ?? 'operator@kupro.local');
+  await page.getByRole('textbox', { name: 'Password' }).fill(process.env.KUPRO_OPERATOR_PASSWORD ?? 'operator');
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await expect(page.getByRole('heading', { name: 'Waitlist' })).toBeVisible();
+  return page;
 }
 
 /** The SPA's bearer token, for seeding through the API: seen on the page's next API call. */

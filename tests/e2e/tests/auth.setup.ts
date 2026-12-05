@@ -12,7 +12,9 @@ for (let n = 1; n <= users; n++) {
     await page.getByRole('textbox', { name: 'Email' }).fill(email);
     await page.getByRole('textbox', { name: 'Password' }).fill(password);
     await page.getByRole('button', { name: /sign in/i }).click();
-    await expect(page.getByRole('heading', { name: 'Create your workspace' }).or(page.getByRole('navigation', { name: 'Main' }))).toBeVisible();
+    // The beta stack (compose.beta.yaml) shows a user without a workspace the private beta instead of the form.
+    const landed = page.getByRole('heading', { name: /^(Create your workspace|Kupro is in private beta)$/ }).or(page.getByRole('navigation', { name: 'Main' }));
+    await expect(landed).toBeVisible();
     // The first-run question (task 037) would cover every test's first screen; first-run.spec.ts asks it on purpose.
     const answered = await page.request.patch('/api/v1/me', { headers: { authorization: await bearerOf(page) }, data: { onboarded: true } });
     expect(answered.ok()).toBe(true);
