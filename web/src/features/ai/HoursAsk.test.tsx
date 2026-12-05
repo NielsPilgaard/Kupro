@@ -3,11 +3,17 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { client } from '../../api/client';
 import { useMeetingSettings } from '../../api/meetings';
-import type { HoursRequestState, MeetingUsageResponse } from '../../api/gen/types.gen';
+import { getMeetingSettingsQueryKey } from '../../api/gen/@tanstack/react-query.gen';
+import type { HoursRequestState, MeetingSettingsResponse, MeetingUsageResponse } from '../../api/gen/types.gen';
 import { ToastProvider } from '../../components/Toasts';
 import i18n from '../../i18n';
 import { VoiceCard } from '../voice/VoiceCard';
 import { HoursAsk } from './HoursAsk';
+
+const noop = () => {};
+const card = (
+  <VoiceCard state={{ kind: 'blocked', code: 'ai_budget_spent' }} variant="card" onApply={noop} onType={noop} onTidy={noop} onClose={noop} workspace="acme" />
+);
 
 const usage = (over: Partial<MeetingUsageResponse> = {}): MeetingUsageResponse => ({
   hoursUsed: 10,
@@ -72,8 +78,11 @@ function Live({ place }: { place: 'meeting' | 'voice' | 'settings' }) {
   );
 }
 
-function show(place: 'meeting' | 'voice' | 'settings' = 'meeting', view = <Live place={place} />) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function show(
+  place: 'meeting' | 'voice' | 'settings' = 'meeting',
+  view = <Live place={place} />,
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   render(
     <QueryClientProvider client={qc}>
       <ToastProvider>{view}</ToastProvider>
@@ -143,14 +152,31 @@ describe('HoursAsk', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Add note' })).toBeNull());
   });
 
-  it('on the voice card, says the microphone is back once Kupro adds hours', async () => {
-    fakeApi(usage({ hoursUsed: 12, spent: true }), true);
-    const noop = () => {};
-    show('voice', <VoiceCard state={{ kind: 'blocked', code: 'ai_budget_spent' }} variant="card" onApply={noop} onType={noop} onTidy={noop} onClose={noop} workspace="acme" />);
+  it('on the voice card, says the microphone is back once Kupro adds hours, and still takes the note', async () => {
+    const asks = fakeApi(usage({ hoursUsed: 12, spent: true }), true);
+    show('voice', card);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This month’s AI hours are used up');
     fireEvent.click(await screen.findByRole('button', { name: 'Ask Kupro for more hours' }));
     expect(await screen.findByTestId('hours-back')).toHaveTextContent('the microphone works again');
     expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Anything we should know? (optional)'), { target: { value: 'Standup' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(asks).toEqual(['{}', '{"note":"Standup"}']));
+  });
+
+  it('on the voice card, a cached answer from before does not say the microphone is back', async () => {
+    fakeApi(usage({ hoursUsed: 12, spent: true }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
+    qc.setQueryData(getMeetingSettingsQueryKey({ path: { workspace: 'acme' } }), { usage: usage() } as MeetingSettingsResponse);
+    show('voice', card, qc);
+
+    expect(screen.queryByTestId('hours-back')).toBeNull();
+    // The card fetches again on opening; the fresh answer says the hours are still used up.
+    await waitFor(() => expect(qc.isFetching()).toBe(0));
+    expect(qc.getQueryData<MeetingSettingsResponse>(getMeetingSettingsQueryKey({ path: { workspace: 'acme' } }))?.usage?.spent).toBe(true);
+    expect(screen.getByRole('alert')).toHaveTextContent('This month’s AI hours are used up');
+    expect(screen.queryByTestId('hours-back')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ask Kupro for more hours' })).toBeTruthy();
   });
 });

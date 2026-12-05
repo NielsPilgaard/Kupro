@@ -245,14 +245,24 @@ public sealed class OperatorHoursService(
                 return (HoursDecisionResult.Decided, null, false);
             }
 
-            await db.SaveChangesAsync(ct);
             var wasOut = false;
-            if (found.Status == HoursRequestStatus.Granted)
+            var granted = found.Status == HoursRequestStatus.Granted;
+            if (granted)
             {
-                // Read before the warnings are cleared: the 100 % warning is the meter's "used up".
-                wasOut = await db.MeetingUsage.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AnyAsync(u =>
-                    u.WorkspaceId == found.WorkspaceId && u.Period == found.Period && u.PaidBy == AiPaidBy.Kupro
-                    && u.Feature == AiFeature.Meetings && u.Warned100At != null, ct);
+                // Read before the grant clears the warnings: the 100 % warning is the meter's "used up". The request keeps
+                // the first times, also when the hours ran out after the ask, so the usage report still counts it.
+                var warned = await db.MeetingUsage.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
+                    .Where(u => u.WorkspaceId == found.WorkspaceId && u.Period == found.Period && u.PaidBy == AiPaidBy.Kupro
+                        && u.Feature == AiFeature.Meetings)
+                    .Select(u => new { u.Warned80At, u.Warned100At }).SingleOrDefaultAsync(ct);
+                wasOut = warned?.Warned100At is not null;
+                found.Reached80At ??= warned?.Warned80At;
+                found.RanOutAt ??= warned?.Warned100At;
+            }
+
+            await db.SaveChangesAsync(ct);
+            if (granted)
+            {
                 await MeetingBudget.ClearWarningsAsync(db, found.WorkspaceId, found.Period, ct);
             }
 

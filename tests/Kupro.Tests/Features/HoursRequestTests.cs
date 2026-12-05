@@ -443,7 +443,7 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         _clock.Now = Copenhagen(2033, 4, 20, 9);
         var (owner, ws) = await WorkspaceAsync(_app);
         var ranOut = Copenhagen(2033, 4, 18, 11);
-        await SpendAsync(ws, 100, warned80: ranOut.AddDays(-3), warned100: ranOut);
+        await SpendAsync(ws, 85, warned80: ranOut.AddDays(-3));
         await using (var db = await DbAsync())
         {
             // Not the workspace's first: this one waits for the operator.
@@ -459,11 +459,16 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
             await db.SaveChangesAsync(Ct);
         }
 
+        // Asked at 85 %; the hours run out while the request waits for the operator.
         await ReadAsync<HoursRequestState>(await AskAsync(owner, ws));
+        await SpendAsync(ws, 100, warned100: ranOut);
         var request = (await RequestsAsync(ws)).Single(r => r.Period == new DateOnly(2033, 4, 1));
+        request.RanOutAt.ShouldBeNull();
         await ReadAsync<OperatorHoursRequest>(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{request.Id}/grant",
             new GrantHoursRequest(1), Json.Options, Ct));
         (await UsageRowAsync(ws)).Warned100At.ShouldBeNull();
+        var kept = (await RequestsAsync(ws)).Single(r => r.Period == new DateOnly(2033, 4, 1));
+        (kept.Reached80At, kept.RanOutAt).ShouldBe((ranOut.AddDays(-3), ranOut));
 
         var report = await GetAsync<OperatorAiUsage>(_operator, "/api/v1/operator/ai-usage?months=1");
 

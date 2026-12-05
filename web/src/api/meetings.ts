@@ -44,7 +44,9 @@ export const useMeeting = (workspace: string, id: string) => useQuery(getMeeting
 
 export const useProposals = (workspace: string, id: string) => useQuery(listMeetingProposalsOptions({ path: { workspace, id } }));
 
-export const useMeetingSettings = (workspace: string) => useQuery(getMeetingSettingsOptions({ path: { workspace } }));
+/** `fresh` refetches whenever the caller mounts, for a view that must not act on a cached answer. */
+export const useMeetingSettings = (workspace: string, { fresh = false }: { fresh?: boolean } = {}) =>
+  useQuery({ ...getMeetingSettingsOptions({ path: { workspace } }), ...(fresh ? { refetchOnMount: 'always' as const } : {}) });
 
 /**
  * Ask Kupro for more AI hours (task 043): one click sends it, a note can follow. The usage on meeting settings and the

@@ -235,21 +235,23 @@ function Blocked({ code }: { code: string }) {
 /**
  * "AI hours are used up" with the ask for more under it, from the month's usage in the meeting settings. Once Kupro adds
  * hours (the first request's are at once), the refreshed usage isn't spent and the card says the microphone is back.
+ * The usage is fetched again when the card opens, so a cached answer from before can't say so too early; the ask stays
+ * mounted, so the note can still follow a grant.
  */
 function BudgetSpent({ workspace }: { workspace: string }) {
   const { t } = useTranslation();
-  const { data } = useMeetingSettings(workspace);
-  const usage = data?.usage;
-  if (usage && !usage.spent) {
-    return (
-      <p role="status" className="rounded-r2 border border-ok p-3" data-testid="hours-back">
-        {t('voice.blocked.budgetBack')}
-      </p>
-    );
-  }
+  const settings = useMeetingSettings(workspace, { fresh: true });
+  const usage = settings.data?.usage;
+  const back = settings.isFetchedAfterMount && !settings.isFetching && usage != null && !usage.spent;
   return (
     <>
-      <Blocked code="ai_budget_spent" />
+      {back ? (
+        <p role="status" className="rounded-r2 border border-ok p-3" data-testid="hours-back">
+          {t('voice.blocked.budgetBack')}
+        </p>
+      ) : (
+        <Blocked code="ai_budget_spent" />
+      )}
       <HoursAsk workspace={workspace} usage={usage} place="voice" />
     </>
   );
