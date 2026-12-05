@@ -71,6 +71,10 @@ public interface IOutboxHandler
 {
     string Type { get; }
 
+    /// <summary>
+    /// Handles one row. Must stop when <paramref name="ct"/> is cancelled (after two minutes): the row's lease is five,
+    /// and a handler still running after it can race a retry or an operator's delete of the same row.
+    /// </summary>
     Task HandleAsync(string payload, CancellationToken ct);
 
     /// <summary>Sorts a failure for the operator. The default knows network errors; a handler adds what its transport says.</summary>
