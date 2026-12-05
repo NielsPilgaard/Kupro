@@ -1700,7 +1700,8 @@
       "grantedToast_other": "{{count}} timer lagt til {{workspace}}. Dem, der spurgte, og ejerne får en e-mail.",
       "declineTitle": "Afslå {{workspace}}",
       "declineSend": "Afslå og svar",
-      "declinedToast": "Afslået. De får dit svar på e-mail."
+      "declinedToast": "Afslået. De får dit svar på e-mail.",
+      "changed": "Anmodningen har fået flere timer, siden du kiggede. Se den igen, før du giver flere."
     },
     "usage": {
       "lede": "AI-timer betalt af Kupro pr. arbejdsområde og måned, til at sætte prisen og timerne pr. plads. 1 t ≈ {{euro}}.",

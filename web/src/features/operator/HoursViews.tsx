@@ -12,6 +12,7 @@ import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toasts';
 import { Button } from '../../components/ui';
 import { useDate, useDateTime, useHours } from '../../lib/format';
+import { problemCode } from '../ai/ai';
 import { paging, useRefresh } from './lists';
 import { Chip, field, Head, More, Table, td, th } from './parts';
 
@@ -54,7 +55,13 @@ export function HoursRequests() {
   const grant = useMutation({
     ...grantAiHoursMutation(),
     onSuccess: (r) => done(t('operator.hours.grantedToast', { count: r.grants.at(-1)?.hours ?? 0, workspace: r.workspaceName })),
-    onError: () => toast.error(t('operator.failed')),
+    // A grant since this was loaded (granted, then reopened): show the request as it is now before the operator adds more.
+    onError: (e) => {
+      if (problemCode(e) !== 'hours_request_changed') return toast.error(t('operator.failed'));
+      setDialog(null);
+      toast.error(t('operator.hours.changed'));
+      return refresh();
+    },
   });
   const decline = useMutation({
     ...declineAiHoursMutation(),
@@ -106,7 +113,7 @@ export function HoursRequests() {
             median={page.medianHoursPerSeat}
             perSeat={page.hoursPerSeat}
             busy={grant.isPending || decline.isPending}
-            onGrant={(hours) => grant.mutate({ path: { id: current.id }, body: { hours } })}
+            onGrant={(hours) => grant.mutate({ path: { id: current.id }, body: { hours, grantsSeen: current.grants.length } })}
             onOther={() => setDialog('grant')}
             onDecline={() => setDialog('decline')}
           />
@@ -117,7 +124,7 @@ export function HoursRequests() {
           request={current}
           busy={grant.isPending}
           onClose={() => setDialog(null)}
-          onGrant={(hours, note) => grant.mutate({ path: { id: current.id }, body: { hours, ...(note ? { note } : {}) } })}
+          onGrant={(hours, note) => grant.mutate({ path: { id: current.id }, body: { hours, grantsSeen: current.grants.length, ...(note ? { note } : {}) } })}
         />
       )}
       {dialog === 'decline' && current && (

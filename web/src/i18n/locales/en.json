@@ -1700,7 +1700,8 @@
       "grantedToast_other": "{{count}} hours added to {{workspace}}. The people who asked and the owners get an email.",
       "declineTitle": "Decline {{workspace}}",
       "declineSend": "Decline and reply",
-      "declinedToast": "Declined. They get your reply by email."
+      "declinedToast": "Declined. They get your reply by email.",
+      "changed": "This request has had more hours since you looked. Check it again before adding more."
     },
     "usage": {
       "lede": "Kupro-paid AI hours per workspace and month, for setting the price and the hours per seat. 1 h ≈ {{euro}}.",

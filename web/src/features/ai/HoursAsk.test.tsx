@@ -179,4 +179,25 @@ describe('HoursAsk', () => {
     expect(screen.queryByTestId('hours-back')).toBeNull();
     expect(screen.getByRole('button', { name: 'Ask Kupro for more hours' })).toBeTruthy();
   });
+
+  it('on the voice card, a failed refresh does not say the microphone is back from a cached answer', async () => {
+    const fetched: string[] = [];
+    client.setConfig({
+      baseUrl: 'http://test',
+      fetch: async (input: RequestInfo | URL) => {
+        fetched.push(new URL((input as Request).url).pathname);
+        return Response.json({ title: 'Unavailable' }, { status: 503 });
+      },
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
+    const key = getMeetingSettingsQueryKey({ path: { workspace: 'acme' } });
+    qc.setQueryData(key, { usage: usage() } as MeetingSettingsResponse);
+    show('voice', card, qc);
+
+    await waitFor(() => expect(qc.getQueryState(key)?.status).toBe('error'));
+    expect(fetched).toContain('/api/v1/workspaces/acme/meeting-settings');
+    expect(qc.getQueryData<MeetingSettingsResponse>(key)?.usage?.spent).toBe(false);
+    expect(screen.queryByTestId('hours-back')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('This month’s AI hours are used up');
+  });
 });

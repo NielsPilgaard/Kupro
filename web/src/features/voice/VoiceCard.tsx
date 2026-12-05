@@ -242,7 +242,8 @@ function BudgetSpent({ workspace }: { workspace: string }) {
   const { t } = useTranslation();
   const settings = useMeetingSettings(workspace, { fresh: true });
   const usage = settings.data?.usage;
-  const back = settings.isFetchedAfterMount && !settings.isFetching && usage != null && !usage.spent;
+  // Only a fetch that succeeded since the card opened counts: a failed one keeps the cached usage but sets an error.
+  const back = settings.isFetchedAfterMount && settings.isSuccess && !settings.isFetching && usage != null && !usage.spent;
   return (
     <>
       {back ? (

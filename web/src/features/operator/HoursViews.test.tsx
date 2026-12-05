@@ -125,7 +125,7 @@ describe('Hours requests', () => {
     expect(within(detail).getByRole('img').getAttribute('aria-label')).toContain('Dec: 18h of 18h');
     fireEvent.click(within(detail).getByRole('button', { name: '+50 % · 9h' }));
 
-    await waitFor(() => expect(writes).toEqual([{ path: '/hours-requests/r1/grant', body: '{"hours":9}' }]));
+    await waitFor(() => expect(writes).toEqual([{ path: '/hours-requests/r1/grant', body: '{"hours":9,"grantsSeen":0}' }]));
     // The granted one leaves the open queue; the next one is shown.
     await waitFor(() => expect(within(screen.getByTestId('hours-detail')).getByText('Nordlys')).toBeTruthy());
   });
@@ -151,7 +151,37 @@ describe('Hours requests', () => {
     fireEvent.change(screen.getByLabelText(/Reply \(optional/), { target: { value: 'Enjoy' } });
     expect(screen.getByText(/Kupro added 4 hours to Havnelab until/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Grant hours' }));
-    await waitFor(() => expect(writes).toEqual([{ path: '/hours-requests/r1/grant', body: '{"hours":4,"note":"Enjoy"}' }]));
+    await waitFor(() => expect(writes).toEqual([{ path: '/hours-requests/r1/grant', body: '{"hours":4,"grantsSeen":0,"note":"Enjoy"}' }]));
+  });
+
+  it('sends the grants it showed, and on a grant since then says so and shows the request as it is now', async () => {
+    const first = { hours: 9, by: 'Olga', at: '2026-12-18T09:00:00Z', note: null };
+    const shown = request({ hoursGranted: 9, grants: [first] });
+    const writes: string[] = [];
+    client.setConfig({
+      baseUrl: 'http://test',
+      fetch: async (input: RequestInfo | URL) => {
+        const req = input as Request;
+        const path = new URL(req.url).pathname.replace('/api/v1/operator', '');
+        if (req.method === 'POST') {
+          writes.push(await req.clone().text());
+          // Another operator granted, and the workspace asked again, since this one loaded.
+          Object.assign(shown, { hoursGranted: 18, grants: [first, { ...first, at: '2026-12-19T09:00:00Z' }] });
+          return Response.json({ code: 'hours_request_changed' }, { status: 409 });
+        }
+        if (path === '/hours-requests') {
+          const page: OperatorHoursPage = { items: [shown], total: 1, nextCursor: null, open: 1, medianHoursPerSeat: 1.2, hoursPerSeat: 2 };
+          return Response.json(page);
+        }
+        return Response.json({}, { status: 404 });
+      },
+    });
+    show(<HoursRequests />);
+
+    fireEvent.click(await screen.findByRole('button', { name: '+50 % · 9h' }));
+    await waitFor(() => expect(writes).toEqual(['{"hours":9,"grantsSeen":1}']));
+    expect(await screen.findByText('This request has had more hours since you looked. Check it again before adding more.')).toBeTruthy();
+    await waitFor(() => expect(within(screen.getByTestId('hours-detail')).getAllByText(/Olga/)).toHaveLength(2));
   });
 });
 

@@ -396,6 +396,45 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
     }
 
     [Fact]
+    public async Task A_grant_retried_after_its_request_reopened_is_refused()
+    {
+        _clock.Now = Copenhagen(2033, 6, 10, 9);
+        await using var app = Beta(o => o.FirstGrantPercent = 0);
+        var (owner, ws) = await WorkspaceAsync(app);
+        await SpendAsync(ws, 85);
+        await ReadAsync<HoursRequestState>(await AskAsync(owner, ws));
+        var id = (await RequestsAsync(ws)).Single().Id;
+        var url = $"/api/v1/operator/hours-requests/{id}/grant";
+        await ReadAsync<OperatorHoursRequest>(await _operator.PostAsJsonAsync(url, new GrantHoursRequest(2, GrantsSeen: 0), Json.Options, Ct));
+
+        // 290 of 300 cents: they ask again before the operator retries a grant whose answer was lost. The request is open
+        // again, but the retry saw no grants and there is one now, so it doesn't add the hours twice.
+        await SpendAsync(ws, 290);
+        (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Status.ShouldBe(HoursRequestStatus.Open);
+        await ShouldBeProblemAsync(await _operator.PostAsJsonAsync(url, new GrantHoursRequest(2, GrantsSeen: 0), Json.Options, Ct),
+            HttpStatusCode.Conflict, "hours_request_changed");
+        (await RequestsAsync(ws)).Single().Grants.ShouldHaveSingleItem();
+
+        // The CLI reads the grants from the open queue when it isn't told, then posts once with that number.
+        var cliJwt = KuproApiFactory.CreateJwt(TestUser.New("Olga Operator"), "cli", ["kupro-operator"]);
+        var (exit, _, error) = await CliAsync(cliJwt, json: true, "operator", "hours", "grant", id.ToString(), "--hours", "1");
+        exit.ShouldBe(0, error);
+        (await RequestsAsync(ws)).Single().Grants.Count.ShouldBe(2);
+        var (closed, _, closedError) = await CliAsync(cliJwt, json: true, "operator", "hours", "grant", id.ToString(), "--hours", "1");
+        closed.ShouldNotBe(0);
+        closedError.ShouldContain("No open hours request");
+
+        // 390 of 400 cents: reopened again, and a grant decided on the earlier count is refused.
+        await SpendAsync(ws, 390);
+        (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Status.ShouldBe(HoursRequestStatus.Open);
+        var (stale, _, staleError) = await CliAsync(cliJwt, json: true, "operator", "hours", "grant", id.ToString(), "--hours", "1",
+            "--grants-seen", "1");
+        stale.ShouldNotBe(0);
+        staleError.ShouldContain("hours_request_changed");
+        (await RequestsAsync(ws)).Single().Grants.Count.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task A_first_request_granted_at_once_still_takes_the_note_without_reopening()
     {
         _clock.Now = Copenhagen(2032, 11, 10, 9);

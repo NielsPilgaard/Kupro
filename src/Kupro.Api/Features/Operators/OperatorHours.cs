@@ -81,9 +81,14 @@ public sealed record OperatorHoursPage(
 
 /// <param name="Hours">Whole hours to add to the request's month, 1 to 100.</param>
 /// <param name="Note">Optional reply, sent with the email.</param>
+/// <param name="GrantsSeen">
+/// How many grants the request had when you decided (the length of its <c>grants</c>). A grant on a request that has had
+/// another since is refused, so a retry after its people reopened it can't add the hours twice.
+/// </param>
 public sealed record GrantHoursRequest(
     [Range(1, 100)] int Hours,
-    [StringLength(AiHoursConfiguration.NoteLength)] string? Note = null);
+    [StringLength(AiHoursConfiguration.NoteLength)] string? Note = null,
+    [Range(0, 1000)] int GrantsSeen = 0);
 
 /// <param name="Note">The reply they read in the email and the app. Required.</param>
 public sealed record DeclineHoursRequest(
@@ -141,6 +146,12 @@ public enum HoursDecisionResult
     /// reopens it; so a retried grant can't add the hours twice, and a declined one stays declined for the month.
     /// </summary>
     Decided,
+
+    /// <summary>
+    /// The request has had a grant since the operator looked: granted, then reopened when its people asked again. A
+    /// retried grant from before would add the hours twice, so the operator looks again.
+    /// </summary>
+    Changed,
 }
 
 /// <summary>
@@ -191,12 +202,17 @@ public sealed class OperatorHoursService(
         {
             if (request.Status != HoursRequestStatus.Open)
             {
-                return false;
+                return HoursDecisionResult.Decided;
+            }
+
+            if (request.Grants.Count != grant.GrantsSeen)
+            {
+                return HoursDecisionResult.Changed;
             }
 
             HoursRequestService.Grant(db, request, grant.Hours, operatorId, note, now);
             db.OperatorActions.Add(Action(operatorId, OperatorActionKind.GrantHours, request, $"{grant.Hours} h" + (note is null ? "" : $": {note}"), now));
-            return true;
+            return HoursDecisionResult.Ok;
         }, ct);
     }
 
@@ -209,19 +225,19 @@ public sealed class OperatorHoursService(
         {
             if (request.Status != HoursRequestStatus.Open)
             {
-                return false;
+                return HoursDecisionResult.Decided;
             }
 
             request.Status = HoursRequestStatus.Declined;
             request.DecidedAt = now;
             request.Reply = note;
             db.OperatorActions.Add(Action(operatorId, OperatorActionKind.DeclineHours, request, note, now));
-            return true;
+            return HoursDecisionResult.Ok;
         }, ct);
     }
 
     private async Task<(HoursDecisionResult Result, OperatorHoursRequest? Request)> DecideAsync(
-        Guid operatorId, Guid id, Func<KuproDbContext, AiHoursRequest, DateTimeOffset, bool> decide, CancellationToken ct)
+        Guid operatorId, Guid id, Func<KuproDbContext, AiHoursRequest, DateTimeOffset, HoursDecisionResult> decide, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -240,9 +256,10 @@ public sealed class OperatorHoursService(
             await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"hours:" + workspaceId}, 0))", ct);
             var found = await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter])
                 .Include(r => r.Askers).Include(r => r.Grants).SingleAsync(r => r.Id == id, ct);
-            if (!decide(db, found, now))
+            var decided = decide(db, found, now);
+            if (decided != HoursDecisionResult.Ok)
             {
-                return (HoursDecisionResult.Decided, null, false);
+                return (decided, null, false);
             }
 
             var wasOut = false;

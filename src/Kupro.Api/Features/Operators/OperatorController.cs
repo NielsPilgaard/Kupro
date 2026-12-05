@@ -138,6 +138,8 @@ public sealed class OperatorController(OperatorService operators, OperatorHoursS
             HoursDecisionResult.Ok => row!,
             HoursDecisionResult.Decided => this.Problem(StatusCodes.Status409Conflict, "hours_request_not_open",
                 "Only an open request can be granted. A granted one reopens when its people ask again; a declined one stays declined for the month."),
+            HoursDecisionResult.Changed => this.Problem(StatusCodes.Status409Conflict, "hours_request_changed",
+                "The request has had a grant since you looked: it was granted, then reopened. Look at it again before adding more."),
             _ => this.Problem(StatusCodes.Status404NotFound, "hours_request_not_found"),
         };
     }
