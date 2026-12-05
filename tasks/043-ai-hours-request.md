@@ -85,7 +85,8 @@ purpose: 'Implementation spec for task 043.'
   Only an open request takes a grant (409 `hours_request_not_open` otherwise), so a retried grant can't add the hours
   twice; a granted request gets more when its people ask again, which reopens it. `grantsSeen` is how many grants the
   operator saw: if there are more now (granted, then reopened, before a lost answer's retry), 409
-  `hours_request_changed`. The CLI reads it from the open queue unless `--grants-seen` is given.
+  `hours_request_changed`. The CLI needs `--grants-seen`, the GRANTS column of `operator hours list`, so running
+  the same command again after a reopen is refused too.
 - `POST operator/hours-requests/{id}/decline` `{ note }`: the note is the reply the customer sees, so it is required.
 - Each is an `OperatorAction` (`grantHours`, `declineHours`) with the hours and the note.
 - **Emails** (EN/DA, in each recipient's language, [ADR-011](../docs/adr/ADR-011-i18n.md)):

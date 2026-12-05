@@ -287,8 +287,9 @@ internal static class OperatorCommands
                     return;
                 }
 
-                await c.Out.ListAsync(page!.Items ?? [], ["ID", "WORKSPACE", "MONTH", "STATUS", "USED", "PER SEAT", "RAN OUT", "ASKED BY", "NOTE"],
+                await c.Out.ListAsync(page!.Items ?? [], ["ID", "WORKSPACE", "MONTH", "STATUS", "GRANTS", "USED", "PER SEAT", "RAN OUT", "ASKED BY", "NOTE"],
                     r => [r.Id?.ToString(), r.WorkspaceSlug, r.Period?.ToString(), Cli.Dashed(r.Status.ToString()!),
+                        (r.Grants?.Count ?? 0).ToString(CultureInfo.InvariantCulture),
                         string.Create(CultureInfo.InvariantCulture, $"{r.HoursUsed:0.#} of {r.HoursIncluded + r.HoursGranted:0.#} h"),
                         string.Create(CultureInfo.InvariantCulture, $"{(r.Seats > 0 ? r.HoursUsed / r.Seats : 0):0.##} h"),
                         Date(r.RanOutAt), string.Join(", ", (r.Askers ?? []).Select(a => a.Name)),
@@ -301,17 +302,16 @@ internal static class OperatorCommands
         var id = new Argument<Guid>("id") { Description = "Request id, from `operator hours list`." };
         var add = new Option<int>("--hours") { Description = "Whole hours to add to the request's month, 1-100.", Required = true };
         var note = new Option<string?>("--note") { Description = "A reply sent with the email." };
-        var seen = new Option<int?>("--grants-seen")
+        var seen = new Option<int>("--grants-seen")
         {
-            Description = "Grants the request had when you decided. Left out, read from the open queue now. A grant since is refused.",
+            Description = "GRANTS from `operator hours list`: the grants you saw. A grant since is refused, so running this again can't add the hours twice.",
+            Required = true,
         };
         hours.Subcommands.Add(new ApiCommand("grant", "Add hours to the request's month; they end on the 1st. Emails the people who asked and the owners.",
             "grantAiHours") { id, add, note, seen }.Handle(async (c, ct) =>
         {
-            // Read once, before the post: a retry of this post after the request was granted and reopened is refused.
-            var grantsSeen = c.Get(seen) ?? await GrantsSeenAsync(c, c.Get(id), ct);
             var r = await c.Api.Api.V1.Operator.HoursRequests[c.Get(id)].Grant.PostAsync(
-                new GrantHoursRequest { Hours = c.Get(add), Note = c.Get(note), GrantsSeen = grantsSeen }, cancellationToken: ct);
+                new GrantHoursRequest { Hours = c.Get(add), Note = c.Get(note), GrantsSeen = c.Get(seen) }, cancellationToken: ct);
             await c.Out.DoneAsync(r!, $"Added {c.Get(add)} hours to {r!.WorkspaceName} for the month.");
         }));
 
@@ -325,29 +325,6 @@ internal static class OperatorCommands
             }));
 
         return hours;
-    }
-
-    /// <summary>The request's grants as the open queue shows them now; an id not in it isn't open.</summary>
-    private static async Task<int> GrantsSeenAsync(CommandContext c, Guid id, CancellationToken ct)
-    {
-        string? cursor = null;
-        do
-        {
-            var page = await c.Api.Api.V1.Operator.HoursRequests.GetAsync(r =>
-            {
-                r.QueryParameters.Status = HoursRequestStatus.Open;
-                r.QueryParameters.Limit = 200;
-                r.QueryParameters.Cursor = cursor;
-            }, ct);
-            if (page!.Items?.FirstOrDefault(r => r.Id == id) is { } found)
-            {
-                return found.Grants?.Count ?? 0;
-            }
-
-            cursor = page.NextCursor;
-        }
-        while (cursor is not null);
-        throw new CliException($"No open hours request {id}. See `kupro operator hours list --status open`.");
     }
 
     private static Command Usage()

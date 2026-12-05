@@ -415,22 +415,23 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
             HttpStatusCode.Conflict, "hours_request_changed");
         (await RequestsAsync(ws)).Single().Grants.ShouldHaveSingleItem();
 
-        // The CLI reads the grants from the open queue when it isn't told, then posts once with that number.
+        // The CLI takes the grants the operator saw from the list, so running the same command again after another
+        // reopen is refused, not a second grant.
         var cliJwt = KuproApiFactory.CreateJwt(TestUser.New("Olga Operator"), "cli", ["kupro-operator"]);
-        var (exit, _, error) = await CliAsync(cliJwt, json: true, "operator", "hours", "grant", id.ToString(), "--hours", "1");
+        var (listed, table, listError) = await CliAsync(cliJwt, json: false, "operator", "hours", "list", "--status", "open", "--limit", "200");
+        listed.ShouldBe(0, listError);
+        table.ShouldContain("GRANTS");
+        string[] grant = ["operator", "hours", "grant", id.ToString(), "--hours", "1", "--grants-seen", "1"];
+        var (exit, _, error) = await CliAsync(cliJwt, json: true, grant);
         exit.ShouldBe(0, error);
         (await RequestsAsync(ws)).Single().Grants.Count.ShouldBe(2);
-        var (closed, _, closedError) = await CliAsync(cliJwt, json: true, "operator", "hours", "grant", id.ToString(), "--hours", "1");
-        closed.ShouldNotBe(0);
-        closedError.ShouldContain("No open hours request");
 
-        // 390 of 400 cents: reopened again, and a grant decided on the earlier count is refused.
+        // 390 of 400 cents: reopened again before the operator, who lost the answer, runs the same command.
         await SpendAsync(ws, 390);
         (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Status.ShouldBe(HoursRequestStatus.Open);
-        var (stale, _, staleError) = await CliAsync(cliJwt, json: true, "operator", "hours", "grant", id.ToString(), "--hours", "1",
-            "--grants-seen", "1");
-        stale.ShouldNotBe(0);
-        staleError.ShouldContain("hours_request_changed");
+        var (again, _, againError) = await CliAsync(cliJwt, json: true, grant);
+        again.ShouldNotBe(0);
+        againError.ShouldContain("hours_request_changed");
         (await RequestsAsync(ws)).Single().Grants.Count.ShouldBe(2);
     }
 
