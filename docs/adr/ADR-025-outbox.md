@@ -113,3 +113,6 @@ waiting for an operator). Two alerts: "Kupro email not going out" when rows have
 - Deduplication keys: every caller already claims its message with a conditional update or a state change.
 - Showing the payload to operators: metadata only, and an invite link is a secret.
 - HTML mail, templates, per-person email settings.
+- Reusing one SMTP connection for several emails (a warning to every billing person, a drain after an outage): each
+  email opens its own. At tens a day the cost is a connection setup per email; worth it if volume grows, with a
+  deadline per batch to keep the lease guarantee.

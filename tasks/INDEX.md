@@ -41,7 +41,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
-| 44 | [044 Outbox](044-outbox.md) | P1 | 1 | — | In progress |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
@@ -101,6 +100,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [040 Private beta, waitlist and the operator backoffice](completed/040-launch-access.md) | 1 | Done |
 | [037 First-run onboarding](completed/037-onboarding.md) | 2 | Done |
 | [042 Phone navigation](completed/042-phone-navigation.md) | 2 | Done |
+| [044 Outbox](completed/044-outbox.md) | 1 | Done |
 
 ## Rationale
 

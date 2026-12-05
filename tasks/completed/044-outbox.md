@@ -4,7 +4,7 @@ description: >-
   Every email the API sends goes through a generic outbox table in Postgres, written in the same transaction as the
   change it is about, sent right after the commit and retried by a background job. One still failing after a day waits
   on the operator page for an operator to retry or delete it. Implements ADR-025.
-status: 'In progress'
+status: 'Done'
 phase: 1
 depends_on: []
 purpose: 'Implementation spec for task 044.'
@@ -16,7 +16,7 @@ purpose: 'Implementation spec for task 044.'
 
 - **Why**: the API sent mail after saving, and only logged a failure. A restart between the two, or a short SMTP
   outage, lost the email for good. Found in task 043's review: an hours grant could be saved and never told.
-- **What**: [ADR-025](../docs/adr/ADR-025-outbox.md). Table `outbox` with a type per handler (email first),
+- **What**: [ADR-025](../../docs/adr/ADR-025-outbox.md). Table `outbox` with a type per handler (email first),
   `OutboxService` to stage, send and retry, `OutboxJob`, metrics, alerts, a dashboard row, and an **Outbox** view on
   the operator page for given-up messages.
 - **Where**: `Features/Outbox/`, `Features/Email/EmailOutbox.cs`, and every place that sends mail: beta invites and
@@ -46,8 +46,8 @@ purpose: 'Implementation spec for task 044.'
 
 ## UI
 
-Prototypes: [prototypes/outbox/](../prototypes/outbox/index.html), compare and pick in
-[pick.html](../prototypes/outbox/pick.html). 01 Table (recommended), 02 By reason, 03 Queue. Two questions: whether
+Prototypes: [prototypes/outbox/](../../prototypes/outbox/index.html), compare and pick in
+[pick.html](../../prototypes/outbox/pick.html). 01 Table (recommended), 02 By reason, 03 Queue. Two questions: whether
 operators may see the email itself (recommended: no), and whether Retry sends now (recommended) or puts it back in the
 queue.
 
@@ -73,3 +73,6 @@ happened.
 - **2026-12-05**: Made generic, with given-up messages kept for an operator to retry or delete (owner's ask). API,
   CLI, MCP, metrics, alerts built; three prototypes for the Outbox view.
 - **2026-12-05**: Owner picked 01 Table. Outbox view built on the operator page, in both languages.
+- **2026-12-05**: Review fixes: rows claimed one at a time with a handler deadline inside the lease, unreadable rows
+  retried, staged emails dropped on a failed change, waitlist removal clears queued mail. Done. The E2E flow stays a
+  gap (`tests/e2e/flows.ts`): the stack can't age an email a day.
