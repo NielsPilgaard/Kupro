@@ -27,6 +27,10 @@ purpose: 'Implementation spec for task 039.'
 - [x] `signInToProject` creates a fresh project per test (unique name); per-worker workspace. Paging and screenshot
       specs seed data through the API.
 - [ ] `fullyParallel: true`, workers from CPU count; the suite passes `--repeat-each=5` locally with no failures.
+      Tried 2026-12-05 on the compose stack (4 workers): 128 passed, 10 failed. `beta.spec` and `operator.spec` (4
+      each) get 429 from `POST /waitlist`, whose limit of 10 an hour per address the repeats exceed: the E2E stack
+      needs a higher `Beta:WaitlistRequestsPerHour`. `data.spec` CSV import failed 2 of 5: "Import 2 issues" stayed
+      disabled.
 - [x] `e2e.yml` split into a build job (`docker save` of api, keycloak, postgres, web as an artifact) and a 4-way shard
       matrix, each with its own compose stack; blob reports merged into one HTML report.
 - [x] Wall clock from E2E start to report ≤ 5 minutes on a cached run: 4 min 10 s on 2026-11-29 (images 2 min 13 s,
