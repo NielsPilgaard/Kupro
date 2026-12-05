@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Kupro.Api.Common;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Operators;
+using Kupro.Api.Features.Outbox;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -9,7 +10,8 @@ namespace Kupro.Api.Mcp;
 
 /// <summary>
 /// The operator backoffice for Kupro's staff (task 040), read-only: one tool to keep the list small (ADR-001). Sending,
-/// re-sending and voiding invites are left out on purpose: they email real people.
+/// re-sending and voiding invites, and retrying or deleting given-up emails, are left out on purpose: they decide what
+/// real people get.
 /// </summary>
 public sealed partial class KuproTools
 {
@@ -18,12 +20,13 @@ public sealed partial class KuproTools
         "content. Actions: workspaces (search?) | workspace (slug): counts, its beta invite and operator actions | " +
         "waitlist (status?, teamSize?, currentTool?, aiAgents?, language?, search?) | invites (inviteStatus?, search?) | " +
         "log | hours (hoursStatus?): requests for more AI hours with each month's numbers | usage (months?): AI hours " +
-        "per workspace and month with the median and 90th percentile per seat, for pricing. Granting and declining hours " +
-        "are not here. Lists page with limit and cursor (nextCursor).")]
+        "per workspace and month with the median and 90th percentile per seat, for pricing | outbox (failure?): emails " +
+        "Kupro gave up on after a day of retries, with why. Granting and declining hours, and retrying or deleting " +
+        "emails, are not here. Lists page with limit and cursor (nextCursor).")]
     [CoversOperations("listOperatorWorkspaces", "getOperatorWorkspace", "listOperatorWaitlist", "listOperatorInvites", "listOperatorActions",
-        "listOperatorHoursRequests", "getOperatorAiUsage")]
+        "listOperatorHoursRequests", "getOperatorAiUsage", "listOperatorOutbox")]
     public async Task<object> Operator(
-        [Description("workspaces, workspace, waitlist, invites, log, hours or usage.")] string action,
+        [Description("workspaces, workspace, waitlist, invites, log, hours, usage or outbox.")] string action,
         [Description("workspace: its slug.")] string? slug = null,
         [Description("workspaces, waitlist, invites: text the name, slug or email contains.")] string? search = null,
         [Description("waitlist: unconfirmed, waiting, invited or accepted.")] WaitlistStatus? status = null,
@@ -34,6 +37,7 @@ public sealed partial class KuproTools
         [Description("invites: pending, expired, accepted, used or voided.")] BetaInviteStatus? inviteStatus = null,
         [Description("hours: open, granted or declined.")] HoursRequestStatus? hoursStatus = null,
         [Description("usage: months back, 1-12, default 6.")] int? months = null,
+        [Description("outbox: unavailable, rejected, unreadable or other.")] OutboxFailure? failure = null,
         [Description("Page size 1-200, default 50.")] int? limit = null,
         [Description("nextCursor from the previous call.")] string? cursor = null,
         CancellationToken ct = default)
@@ -54,7 +58,8 @@ public sealed partial class KuproTools
             "log" => await operators.ListActionsAsync(limit, cursor, ct),
             "hours" => await operatorHours.ListAsync(hoursStatus, limit, cursor, ct),
             "usage" => await operatorHours.UsageAsync(months ?? 6, ct),
-            _ => throw new McpException($"unknown_action: {action}. Use workspaces, workspace, waitlist, invites, log, hours or usage."),
+            "outbox" => await outbox.ListDeadAsync(failure, limit, cursor, ct),
+            _ => throw new McpException($"unknown_action: {action}. Use workspaces, workspace, waitlist, invites, log, hours, usage or outbox."),
         };
     }
 }

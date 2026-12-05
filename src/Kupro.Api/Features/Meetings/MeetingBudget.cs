@@ -4,6 +4,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -122,7 +123,7 @@ public sealed partial class MeetingBudget(
     WorkspaceContext workspace,
     IOptions<MeetingAgentOptions> options,
     IOptions<BetaOptions> beta,
-    IEmailSender email,
+    EmailOutbox outbox,
     MeetingAgentMetrics metrics,
     TimeProvider clock,
     ILogger<MeetingBudget> logger)
@@ -319,6 +320,7 @@ public sealed partial class MeetingBudget(
     /// <summary>
     /// Emails everyone with billing access once at 80 % and once at 100 % a month. Each threshold is claimed with a
     /// conditional update, so concurrent calls crossing it send one email. Crossing both at once sends only the 100 %.
+    /// The claim and its emails commit together (ADR-025).
     /// </summary>
     private async Task WarnAsync(KuproDbContext db, Guid workspaceId, DateOnly period, decimal totalCents, DateTimeOffset now,
         CancellationToken ct)
@@ -329,6 +331,36 @@ public sealed partial class MeetingBudget(
             return;
         }
 
+        List<OutboxMessage> emails;
+        try
+        {
+            emails = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                db.ChangeTracker.Clear();
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                var queued = await AddWarningsAsync(db, workspaceId, period, totalCents, budgetCents, now, ct);
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                return queued;
+            });
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The usage is already recorded: a failed warning mustn't fail the call that spent it. The claim rolled
+            // back with its emails, so the next recorded usage tries again.
+            LogWarningFailed(logger, workspaceId, ex);
+            return;
+        }
+
+        await outbox.SendAsync(emails);
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Couldn't stage the AI budget warning for workspace {WorkspaceId}")]
+    private static partial void LogWarningFailed(ILogger logger, Guid workspaceId, Exception exception);
+
+    private async Task<List<OutboxMessage>> AddWarningsAsync(KuproDbContext db, Guid workspaceId, DateOnly period, decimal totalCents,
+        decimal budgetCents, DateTimeOffset now, CancellationToken ct)
+    {
         var full = totalCents >= budgetCents && await db.Database.ExecuteSqlAsync($"""
             UPDATE meeting_usage SET warned100at = {now}, warned80at = COALESCE(warned80at, {now})
             WHERE workspace_id = {workspaceId} AND period = {period} AND paid_by = 'Kupro' AND feature = 'Meetings' AND warned100at IS NULL
@@ -339,7 +371,7 @@ public sealed partial class MeetingBudget(
             """, ct) == 1;
         if (!full && !almost)
         {
-            return;
+            return [];
         }
 
         var name = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
@@ -350,17 +382,8 @@ public sealed partial class MeetingBudget(
             .ToListAsync(ct);
         var hours = (double)(budgetCents / (Budget!.EuroPerHour * 100));
         var reset = period.AddMonths(1);
-        foreach (var to in recipients.Where(r => r is not null))
-        {
-            try
-            {
-                await email.SendAsync(Message(to!.Email, to.Locale, name, full, hours, reset), ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                LogWarnFailed(logger, workspaceId, ex);
-            }
-        }
+        return [.. recipients.Where(r => r is not null)
+            .Select(to => outbox.Add(db, Message(to!.Email, to.Locale, name, full, hours, reset), EmailKinds.AiBudgetWarning))];
     }
 
     private static EmailMessage Message(string to, string locale, string workspaceName, bool full, double hours, DateOnly reset)
@@ -421,9 +444,6 @@ public sealed partial class MeetingBudget(
         var today = Today(now);
         return new DateOnly(today.Year, today.Month, 1);
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Meeting budget warning email for workspace {WorkspaceId} failed")]
-    private static partial void LogWarnFailed(ILogger logger, Guid workspaceId, Exception exception);
 }
 
 /// <summary>

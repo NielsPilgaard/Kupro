@@ -10,6 +10,7 @@ using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Operators;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
@@ -70,6 +71,7 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<BetaInvite> BetaInvites => Set<BetaInvite>();
     public DbSet<OperatorAction> OperatorActions => Set<OperatorAction>();
     public DbSet<AiHoursRequest> AiHoursRequests => Set<AiHoursRequest>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AiHoursAsker> AiHoursAskers => Set<AiHoursAsker>();
     public DbSet<AiHoursGrant> AiHoursGrants => Set<AiHoursGrant>();
 

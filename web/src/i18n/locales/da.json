@@ -1519,7 +1519,8 @@
       "workspaces": "Arbejdsområder",
       "log": "Log",
       "hours": "Timeanmodninger",
-      "usage": "Forbrug"
+      "usage": "Forbrug",
+      "outbox": "Udbakke"
     },
     "empty": "Ingen passer på filtrene.",
     "more": "Vis flere",
@@ -1652,7 +1653,9 @@
       "resendInvite": "Sendte invitationen til {{email}} igen",
       "voidInvite": "Annullerede invitationen til {{email}}",
       "grantHours": "Gav AI-timer til {{email}}",
-      "declineHours": "Afslog flere AI-timer til {{email}}"
+      "declineHours": "Afslog flere AI-timer til {{email}}",
+      "retryOutbox": "Prøvede igen med en e-mail, Kupro havde opgivet",
+      "deleteOutbox": "Slettede en e-mail, Kupro havde opgivet"
     },
     "removedAddress": "en fjernet adresse",
     "hours": {
@@ -1740,6 +1743,68 @@
       },
       "bar": "{{workspace}}: {{hours}} pr. plads, {{kind}}",
       "ownKeyHint": "Egen nøgle: hvad arbejdsområdets egen AI-nøgle har kørt, til Kupros priser; det koster ikke Kupro noget. Samme rækker som kupro operator usage --csv."
+    },
+    "outbox": {
+      "lede_one": "{{count}} e-mail, Kupro opgav efter et døgns forsøg · {{retrying}} flere prøves stadig",
+      "lede_other": "{{count}} e-mails, Kupro opgav efter et døgns forsøg · {{retrying}} flere prøves stadig",
+      "none": "Intet venter på dig. Alle e-mails er sendt eller prøves stadig.",
+      "anyReason": "Alle årsager",
+      "newestFirst": "Nyeste først",
+      "to": "Til",
+      "what": "Hvad",
+      "why": "Hvorfor",
+      "gaveUp": "Opgivet",
+      "deleted": "Slettes",
+      "tries_one": "{{count}} forsøg",
+      "tries_other": "{{count}} forsøg",
+      "retry": "Prøv igen",
+      "delete": "Slet",
+      "retryCount_one": "Prøv {{count}} igen",
+      "retryCount_other": "Prøv {{count}} igen",
+      "deleteCount_one": "Slet {{count}}",
+      "deleteCount_other": "Slet {{count}}",
+      "sent_one": "Sendte {{count}}.",
+      "sent_other": "Sendte {{count}}.",
+      "failedAgain_one": "{{count}} fejlede igen: {{why}}.",
+      "failedAgain_other": "{{count}} fejlede igen: {{why}}.",
+      "failedAgainMixed_one": "{{count}} fejlede igen. Åbn den for at se hvorfor.",
+      "failedAgainMixed_other": "{{count}} fejlede igen, af forskellige grunde. Åbn dem for at se hvorfor.",
+      "skipped_one": "{{count}} sprunget over: allerede sendt, slettet eller ved at blive prøvet igen.",
+      "skipped_other": "{{count}} sprunget over: allerede sendt, slettet eller ved at blive prøvet igen.",
+      "loadFailed": "Kunne ikke hente udbakken.",
+      "deletedCount_one": "Slettede {{count}}. Ikke sendt, og ingen får besked.",
+      "deletedCount_other": "Slettede {{count}}. Ikke sendt, og ingen får besked.",
+      "deleteTitle_one": "Slet denne e-mail?",
+      "deleteTitle_other": "Slet {{count}} e-mails?",
+      "deleteItem": "{{kind}} til {{to}}",
+      "deleteBody": "Den bliver ikke sendt, og ingen får besked. Operatørloggen viser, hvem der slettede den.",
+      "detail_one": "Skrevet {{written}} · opgivet {{gaveUp}} efter {{count}} forsøg",
+      "detail_other": "Skrevet {{written}} · opgivet {{gaveUp}} efter {{count}} forsøg",
+      "retention": "Prøv igen sender med det samme og viser, hvad der skete. Alle e-mails slettes 30 dage efter, de blev skrevet, sendt eller ej. Selve e-mailen vises aldrig her.",
+      "failure": {
+        "unavailable": "Server utilgængelig",
+        "rejected": "Adresse afvist",
+        "unreadable": "Kan ikke læses",
+        "other": "Anden fejl"
+      },
+      "advice": {
+        "unavailable": "Mailserveren kunne ikke nås eller bad os prøve senere. Hvis der sendes mail igen, bliver den højst sandsynligt sendt, når du prøver igen.",
+        "rejected": "Modtagerens server afviste den, som regel fordi adressen ikke findes. Det hjælper ikke at prøve igen: slet den, og ret adressen, hvor den kom fra.",
+        "unreadable": "Dens krypteringsnøgle kunne ikke findes. Hvis nøglerne kun manglede et stykke tid, så prøv igen; er de væk for altid, så slet den.",
+        "other": "Noget andet gik galt. Fejlen siger hvad; prøv igen, når det er rettet, eller slet den."
+      },
+      "kind": {
+        "waitlist-confirm": "Bekræftelse af venteliste",
+        "beta-invite": "Beta-invitation",
+        "member-invite": "Medlemsinvitation",
+        "ai-budget-warning": "Advarsel om AI-timer",
+        "ai-key-rejected": "AI-nøgle afvist",
+        "import-done": "Import færdig",
+        "import-sync-off": "Importsynk slået fra",
+        "export-ready": "Eksport klar",
+        "hours-request": "Anmodning om timer",
+        "hours-decision": "Svar på timer"
+      }
     }
   }
 }

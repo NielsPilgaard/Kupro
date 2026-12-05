@@ -1,3 +1,4 @@
+using Kupro.Api.Features.Outbox;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -93,7 +94,7 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILog
 
 public static class EmailSetup
 {
-    /// <summary>SMTP when <c>Email:Host</c> is set, otherwise the logging sender.</summary>
+    /// <summary>SMTP when <c>Email:Host</c> is set, otherwise the logging sender. Emails go through the outbox either way.</summary>
     public static IHostApplicationBuilder AddKuproEmail(this IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection(EmailOptions.Section);
@@ -107,6 +108,9 @@ public static class EmailSetup
             builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
         }
 
+        // Every email goes through the outbox (ADR-025); only its handler calls the sender.
+        builder.Services.AddScoped<EmailOutbox>();
+        builder.Services.AddSingleton<IOutboxHandler, EmailOutboxHandler>();
         return builder;
     }
 }

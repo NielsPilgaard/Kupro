@@ -324,6 +324,22 @@ there is nothing to exclude it from. Both are open in task 039.
 return 500 (not `/api/v1/status`, which the version check reads). Expect the smoke tests or the bake to fail, the
 rollback to pass its smoke tests, and the revert PR to merge by itself. Note the time from the deploy's start to the rollback's smoke pass in task 039.
 
+## Outbox
+
+Every email waits in the `outbox` table until it is sent ([ADR-025](../adr/ADR-025-outbox.md)). Nothing needs
+setting up: the migration creates the table, and the message is encrypted with the `KeyStorage` key ring. The alerts
+**Kupro email not going out** and **Kupro email given up** point here.
+
+- **Waiting**: the job retries 1, 2, 4 … 60 minutes apart. The log says why (`Outbox email … failed`); usually SMTP.
+  Check `SMTP_USER` and `SMTP_PASSWORD` against Scaleway TEM, fix and redeploy. To retry everything waiting at once
+  (`docker exec` into the postgres container, `psql -U postgres kupro`):
+  `UPDATE outbox SET next_attempt_at = now() WHERE dead_at IS NULL;`
+- **Given up**: it failed for a day. It waits on the operator page under **Outbox** (or
+  `kupro operator outbox list`), with why it failed. Retry it once mail is going out again, or delete it if it no longer
+  makes sense to send (an 80 % warning from last month, an address that doesn't exist). An `unreadable` one
+  sends once its Data Protection keys are back; if they are lost for good, delete it. Both are in the operator log.
+  Every row is deleted 30 days after it was written, sent or not.
+
 ## Open gaps
 
 These are not wired yet. Each one blocks or degrades production:

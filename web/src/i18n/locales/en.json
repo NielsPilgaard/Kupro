@@ -1519,7 +1519,8 @@
       "workspaces": "Workspaces",
       "log": "Log",
       "hours": "Hours requests",
-      "usage": "Usage"
+      "usage": "Usage",
+      "outbox": "Outbox"
     },
     "empty": "No one matches these filters.",
     "more": "Show more",
@@ -1652,7 +1653,9 @@
       "resendInvite": "Resent the invite to {{email}}",
       "voidInvite": "Voided the invite to {{email}}",
       "grantHours": "Granted AI hours to {{email}}",
-      "declineHours": "Declined more AI hours for {{email}}"
+      "declineHours": "Declined more AI hours for {{email}}",
+      "retryOutbox": "Retried an email Kupro gave up on",
+      "deleteOutbox": "Deleted an email Kupro gave up on"
     },
     "removedAddress": "a removed address",
     "hours": {
@@ -1740,6 +1743,68 @@
       },
       "bar": "{{workspace}}: {{hours}} a seat, {{kind}}",
       "ownKeyHint": "Own key: what the workspace's own AI key served, at Kupro's rates; it costs Kupro nothing. Same rows as kupro operator usage --csv."
+    },
+    "outbox": {
+      "lede_one": "{{count}} email Kupro gave up on after a day of retries · {{retrying}} more still being retried",
+      "lede_other": "{{count}} emails Kupro gave up on after a day of retries · {{retrying}} more still being retried",
+      "none": "Nothing waiting on you. Every email went out or is still being retried.",
+      "anyReason": "Any reason",
+      "newestFirst": "Newest first",
+      "to": "To",
+      "what": "What",
+      "why": "Why",
+      "gaveUp": "Gave up",
+      "deleted": "Deletes on",
+      "tries_one": "{{count}} try",
+      "tries_other": "{{count}} tries",
+      "retry": "Retry",
+      "delete": "Delete",
+      "retryCount_one": "Retry {{count}}",
+      "retryCount_other": "Retry {{count}}",
+      "deleteCount_one": "Delete {{count}}",
+      "deleteCount_other": "Delete {{count}}",
+      "sent_one": "Sent {{count}}.",
+      "sent_other": "Sent {{count}}.",
+      "failedAgain_one": "{{count}} failed again: {{why}}.",
+      "failedAgain_other": "{{count}} failed again: {{why}}.",
+      "failedAgainMixed_one": "{{count}} failed again. Open it to see why.",
+      "failedAgainMixed_other": "{{count}} failed again, for different reasons. Open them to see why.",
+      "skipped_one": "{{count}} skipped: already sent, deleted or being retried.",
+      "skipped_other": "{{count}} skipped: already sent, deleted or being retried.",
+      "loadFailed": "Couldn’t load the outbox.",
+      "deletedCount_one": "Deleted {{count}}. Not sent, and nobody is told.",
+      "deletedCount_other": "Deleted {{count}}. Not sent, and nobody is told.",
+      "deleteTitle_one": "Delete this email?",
+      "deleteTitle_other": "Delete {{count}} emails?",
+      "deleteItem": "{{kind}} to {{to}}",
+      "deleteBody": "It won’t be sent, and nobody is told. The operator log records who deleted it.",
+      "detail_one": "Written {{written}} · gave up {{gaveUp}} after {{count}} try",
+      "detail_other": "Written {{written}} · gave up {{gaveUp}} after {{count}} tries",
+      "retention": "Retry sends now and tells you what happened. Every email is deleted 30 days after it was written, sent or not. The email itself is never shown here.",
+      "failure": {
+        "unavailable": "Server unreachable",
+        "rejected": "Address rejected",
+        "unreadable": "Can’t be read",
+        "other": "Other error"
+      },
+      "advice": {
+        "unavailable": "The mail server couldn’t be reached, or said to try later. If mail is going out again, a retry will most likely send it.",
+        "rejected": "The recipient’s server refused it, usually because the address doesn’t exist. Retrying won’t help: delete it, and fix the address where it came from.",
+        "unreadable": "Its encryption key couldn’t be found. If the keys were only missing for a while, retry it; if they’re gone for good, delete it.",
+        "other": "Something else went wrong. The error says what; retry once it’s fixed, or delete it."
+      },
+      "kind": {
+        "waitlist-confirm": "Waitlist confirmation",
+        "beta-invite": "Beta invite",
+        "member-invite": "Member invite",
+        "ai-budget-warning": "AI hours warning",
+        "ai-key-rejected": "AI key rejected",
+        "import-done": "Import done",
+        "import-sync-off": "Import sync off",
+        "export-ready": "Export ready",
+        "hours-request": "Hours request",
+        "hours-decision": "Hours decision"
+      }
     }
   }
 }

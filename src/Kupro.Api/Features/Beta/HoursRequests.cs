@@ -3,6 +3,7 @@ using System.Globalization;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Users;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
@@ -180,7 +181,7 @@ public sealed partial class HoursRequestService(
     MeetingBudget budget,
     IOptions<BetaOptions> beta,
     HoursMail mail,
-    IEmailSender email,
+    EmailOutbox outbox,
     TimeProvider clock,
     ILogger<HoursRequestService> logger)
 {
@@ -218,7 +219,7 @@ public sealed partial class HoursRequestService(
             memberId = person.Id;
         }
 
-        var (result, notify) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        var (result, emails) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -228,7 +229,7 @@ public sealed partial class HoursRequestService(
             var existing = await db.AiHoursRequests.Include(r => r.Askers).SingleOrDefaultAsync(r => r.Period == period, ct);
             if (existing?.Status == HoursRequestStatus.Declined)
             {
-                return (AskForHoursResult.Declined, (Notify?)null);
+                return (AskForHoursResult.Declined, (List<OutboxMessage>)[]);
             }
 
             var asked = existing?.Askers.FirstOrDefault(a => a.MemberId == memberId);
@@ -240,12 +241,12 @@ public sealed partial class HoursRequestService(
                 asked.Note = note ?? asked.Note;
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
-                return (AskForHoursResult.Ok, null);
+                return (AskForHoursResult.Ok, []);
             }
 
             if (!low)
             {
-                return (AskForHoursResult.NotLow, null);
+                return (AskForHoursResult.NotLow, []);
             }
 
             var target = existing ?? new AiHoursRequest { Id = Guid.CreateVersion7(), WorkspaceId = workspaceId, Period = period };
@@ -298,6 +299,8 @@ public sealed partial class HoursRequestService(
                 }
             }
 
+            // The operator's email, and the decision for an automatic grant, are saved with the request (ADR-025).
+            var queued = opening ? await AddEmailsAsync(db, target, automatic, usage.RanOutAt is not null, ct) : [];
             await db.SaveChangesAsync(ct);
             if (automatic > 0)
             {
@@ -305,7 +308,7 @@ public sealed partial class HoursRequestService(
             }
 
             await tx.CommitAsync(ct);
-            return (AskForHoursResult.Ok, opening ? new Notify(target.Id, automatic, usage.RanOutAt is not null) : null);
+            return (AskForHoursResult.Ok, queued);
         });
 
         if (result != AskForHoursResult.Ok)
@@ -313,11 +316,7 @@ public sealed partial class HoursRequestService(
             return (result, null);
         }
 
-        if (notify is { } n)
-        {
-            // Committed: the emails go out even if the caller has gone.
-            await NotifyAsync(n, CancellationToken.None);
-        }
+        await outbox.SendAsync(emails);
 
         return (AskForHoursResult.Ok, await StateAsync(ct));
     }
@@ -387,40 +386,31 @@ public sealed partial class HoursRequestService(
         request.Reply = note;
     }
 
-    private sealed record Notify(Guid RequestId, int AutomaticHours, bool RanOut);
-
-    private async Task NotifyAsync(Notify notify, CancellationToken ct)
+    private async Task<List<OutboxMessage>> AddEmailsAsync(KuproDbContext db, AiHoursRequest request, int automaticHours, bool ranOut,
+        CancellationToken ct)
     {
-        try
+        var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
+        var emails = new List<OutboxMessage>();
+        if (beta.Value.OperatorEmail is { Length: > 0 } to)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
-            var request = await db.AiHoursRequests.AsNoTracking().Include(r => r.Askers).SingleAsync(r => r.Id == notify.RequestId, ct);
-            var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-            if (beta.Value.OperatorEmail is { Length: > 0 } to)
-            {
-                await email.SendAsync(mail.ToOperator(to, name, request, notify.AutomaticHours), ct);
-            }
-            else
-            {
-                LogNoOperatorEmail(logger, workspace.Slug);
-            }
+            emails.Add(outbox.Add(db, mail.ToOperator(to, name, request, automaticHours), EmailKinds.HoursRequest));
+        }
+        else
+        {
+            LogNoOperatorEmail(logger, workspace.Slug);
+        }
 
-            if (notify.AutomaticHours > 0)
-            {
-                await HoursMail.SendDecisionAsync(db, email, mail, request, name, notify.RanOut, logger, ct);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        if (automaticHours > 0)
         {
-            LogNotifyFailed(logger, workspace.Slug, ex);
+            emails.AddRange(await HoursMail.AddDecisionEmailsAsync(db, outbox, mail, request, name, ranOut, ct));
         }
+
+        return emails;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Hours request from {Workspace}: no Beta:OperatorEmail, so no email to the operator")]
     private static partial void LogNoOperatorEmail(ILogger logger, string workspace);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Hours request emails for {Workspace} failed")]
-    private static partial void LogNotifyFailed(ILogger logger, string workspace, Exception exception);
 }
 
 /// <summary>The hours request emails (task 043): to the operator, and the grant or decline to the people who asked, the
@@ -468,9 +458,12 @@ public sealed partial class HoursMail(IConfiguration configuration)
         };
     }
 
-    /// <summary>The grant or decline, once each to the people who asked, the Owners and members with billing access.</summary>
-    internal static async Task SendDecisionAsync(KuproDbContext db, IEmailSender email, HoursMail mail, AiHoursRequest request,
-        string workspaceName, bool ranOut, ILogger logger, CancellationToken ct)
+    /// <summary>
+    /// Queues the grant or decline in <paramref name="db"/>, once each to the people who asked, the Owners and members
+    /// with billing access: saved with the decision (ADR-025).
+    /// </summary>
+    internal static async Task<List<OutboxMessage>> AddDecisionEmailsAsync(KuproDbContext db, EmailOutbox outbox, HoursMail mail,
+        AiHoursRequest request, string workspaceName, bool ranOut, CancellationToken ct)
     {
         // Called from the operator's cross-tenant service too, so the workspace is filtered here (ADR-009).
         var askers = request.Askers.Select(a => a.MemberId).ToList();
@@ -488,19 +481,7 @@ public sealed partial class HoursMail(IConfiguration configuration)
                 .Where(g => g.RequestId == request.Id).OrderByDescending(g => g.At).Select(g => g.Hours).FirstOrDefaultAsync(ct);
         }
 
-        foreach (var to in recipients)
-        {
-            try
-            {
-                await email.SendAsync(mail.Decision(to.Email, to.Locale, workspaceName, request, hours, ranOut), ct);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                LogSendFailed(logger, request.Id, ex);
-            }
-        }
+        return [.. recipients.Select(to => outbox.Add(db, mail.Decision(to.Email, to.Locale, workspaceName, request, hours, ranOut),
+            EmailKinds.HoursDecision))];
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Hours request {RequestId}: a decision email failed")]
-    private static partial void LogSendFailed(ILogger logger, Guid requestId, Exception exception);
 }

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Email;
+using Kupro.Api.Features.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -64,10 +65,9 @@ public sealed record BetaStatus(bool InviteOnly, bool CanCreateWorkspace, bool O
 public sealed partial class BetaService(
     IDbContextFactory<KuproDbContext> dbFactory,
     IEntitlements entitlements,
-    IEmailSender email,
+    EmailOutbox outbox,
     BetaMail mail,
-    TimeProvider clock,
-    ILogger<BetaService> logger)
+    TimeProvider clock)
 {
     /// <summary>Unconfirmed entries are deleted after this.</summary>
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromDays(7);
@@ -91,8 +91,7 @@ public sealed partial class BetaService(
 
         var address = request.Email.Trim().ToLowerInvariant();
         var now = clock.GetUtcNow();
-        string? token;
-        WaitlistEntry? entry;
+        OutboxMessage? email;
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -101,7 +100,7 @@ public sealed partial class BetaService(
                 return;
             }
 
-            entry = await db.WaitlistEntries.SingleOrDefaultAsync(e => e.Email == address, ct);
+            var entry = await db.WaitlistEntries.SingleOrDefaultAsync(e => e.Email == address, ct);
             if (entry?.ConfirmedAt is not null)
             {
                 return;
@@ -128,7 +127,13 @@ public sealed partial class BetaService(
             entry.CurrentTool = request.CurrentTool ?? entry.CurrentTool;
             entry.AiAgents = request.AiAgents ?? entry.AiAgents;
             entry.SwitchReason = Trimmed(request.SwitchReason) ?? entry.SwitchReason;
-            token = entry.ConfirmSentAt is { } sent && now - sent < ResendAfter ? null : NewConfirmation(entry, now);
+            var token = entry.ConfirmSentAt is { } sent && now - sent < ResendAfter ? null : NewConfirmation(entry, now);
+            if (token is not null && db.Entry(entry).State != EntityState.Added)
+            {
+                await DropOldConfirmationAsync(db, entry.Email, ct);
+            }
+
+            email = token is null ? null : outbox.Add(db, mail.Confirm(entry.Email, entry.Language, token), EmailKinds.WaitlistConfirm);
 
             try
             {
@@ -140,9 +145,9 @@ public sealed partial class BetaService(
             }
         }
 
-        if (token is not null)
+        if (email is not null)
         {
-            await SendAsync(mail.Confirm(entry.Email, entry.Language, token), ct);
+            await outbox.SendAsync([email]);
         }
     }
 
@@ -181,6 +186,8 @@ public sealed partial class BetaService(
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.BetaInvites.Where(i => i.Email == address && i.UsedAt == null).ExecuteDeleteAsync(ct);
             await db.WaitlistEntries.Where(e => e.Email == address).ExecuteDeleteAsync(ct);
+            // Removed means no more waitlist or invite mail, including what the outbox still holds.
+            await EmailOutbox.DropAsync(db, address, [EmailKinds.WaitlistConfirm, EmailKinds.BetaInvite], ct);
             await tx.CommitAsync(ct);
         });
         return true;
@@ -204,12 +211,11 @@ public sealed partial class BetaService(
     public async Task<BetaStatus> JoinSignedInAsync(Guid userId, JoinWaitlistSignedInRequest request, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        string? token = null;
-        WaitlistEntry? entry;
+        OutboxMessage? email = null;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             var user = await db.Users.Where(u => u.Id == userId).Select(u => new { u.Email, u.EmailVerified }).SingleAsync(ct);
-            entry = await db.WaitlistEntries.SingleOrDefaultAsync(e => e.Email == user.Email, ct);
+            var entry = await db.WaitlistEntries.SingleOrDefaultAsync(e => e.Email == user.Email, ct);
             if (entry is null)
             {
                 entry = new WaitlistEntry
@@ -233,7 +239,12 @@ public sealed partial class BetaService(
                 }
                 else if (entry.ConfirmSentAt is not { } sent || now - sent >= ResendAfter)
                 {
-                    token = NewConfirmation(entry, now);
+                    if (db.Entry(entry).State != EntityState.Added)
+                    {
+                        await DropOldConfirmationAsync(db, entry.Email, ct);
+                    }
+
+                    email = outbox.Add(db, mail.Confirm(entry.Email, entry.Language, NewConfirmation(entry, now)), EmailKinds.WaitlistConfirm);
                 }
             }
 
@@ -248,9 +259,9 @@ public sealed partial class BetaService(
             }
         }
 
-        if (token is not null)
+        if (email is not null)
         {
-            await SendAsync(mail.Confirm(entry.Email, entry.Language, token), ct);
+            await outbox.SendAsync([email]);
         }
 
         return await StatusAsync(userId, ct);
@@ -318,6 +329,10 @@ public sealed partial class BetaService(
             && (i.BoundUserId != null || (i.VoidedAt == null && i.ExpiresAt > now)), ct);
     }
 
+    /// <summary>A new confirmation link replaces the old one: an old email still in the outbox would carry a dead link.</summary>
+    private static Task DropOldConfirmationAsync(KuproDbContext db, string address, CancellationToken ct) =>
+        EmailOutbox.DropAsync(db, address, [EmailKinds.WaitlistConfirm], ct);
+
     private static string NewConfirmation(WaitlistEntry entry, DateTimeOffset now)
     {
         var token = BetaTokens.New();
@@ -327,20 +342,4 @@ public sealed partial class BetaService(
     }
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-
-    /// <summary>The entry is saved either way; a failed send is logged, and the next sign-up sends again.</summary>
-    private async Task SendAsync(EmailMessage message, CancellationToken ct)
-    {
-        try
-        {
-            await email.SendAsync(message, ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogEmailFailed(logger, ex);
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Waitlist confirmation email failed")]
-    private static partial void LogEmailFailed(ILogger logger, Exception exception);
 }

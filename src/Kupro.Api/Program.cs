@@ -13,6 +13,7 @@ using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Realtime;
@@ -24,8 +25,8 @@ using Kupro.Api.Mcp;
 using Kupro.Api.Tenancy;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +38,7 @@ builder.AddKuproBeta();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddWorkspaceCache();
+builder.AddKuproOutbox();
 builder.AddKuproEmail();
 builder.Services.Configure<MembersOptions>(builder.Configuration.GetSection(MembersOptions.Section));
 builder.Services.AddScoped<WorkspaceService>();

@@ -4,6 +4,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Realtime;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -164,13 +165,12 @@ public sealed class MembersOptions
 public sealed partial class WorkspaceService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
-    IEmailSender email,
+    EmailOutbox outbox,
     TimeProvider clock,
     IOptions<MembersOptions> options,
     WorkspaceConnections connections,
     WorkspaceCache cache,
-    IEntitlements entitlements,
-    ILogger<WorkspaceService> logger)
+    IEntitlements entitlements)
 {
     public const decimal DefaultHoursPerWeek = 37m;
 
@@ -397,8 +397,8 @@ public sealed partial class WorkspaceService(
         var inviteEmail = request.Email.Trim().ToLowerInvariant();
         var workspaceId = workspace.RequireWorkspaceId();
         var now = clock.GetUtcNow();
-        string workspaceName;
         Member invite;
+        OutboxMessage email;
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -411,16 +411,15 @@ public sealed partial class WorkspaceService(
             invite.InviteEmail = inviteEmail;
             invite.CanManageBilling = request.CanManageBilling ?? false;
             db.Members.Add(invite);
+            email = await AddInviteEmailAsync(db, inviteEmail, workspaceId, ct);
             var limit = await SaveUnlessGuestLimitAsync(db, invite, request.Role == WorkspaceRole.Guest, accepting: false, ct);
             if (limit is not null)
             {
                 return (MemberChangeResult.GuestLimitReached, null, limit);
             }
-
-            workspaceName = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
         }
 
-        await SendInviteAsync(inviteEmail, workspaceName, ct);
+        await outbox.SendAsync([email]);
 
         return (MemberChangeResult.Ok, new MemberResponse(
             invite.Id, invite.Kind, inviteEmail, inviteEmail, invite.Role, invite.CanManageBilling, invite.Status, null, null),
@@ -449,8 +448,8 @@ public sealed partial class WorkspaceService(
         Guid memberId, InvitePlaceholderRequest request, CancellationToken ct)
     {
         string inviteEmail;
-        string workspaceName;
         Member invite;
+        OutboxMessage email;
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -477,16 +476,15 @@ public sealed partial class WorkspaceService(
             invite.PlaceholderEmail = null;
             invite.Role = request.Role;
             invite.CanManageBilling = request.CanManageBilling ?? false;
+            email = await AddInviteEmailAsync(db, inviteEmail, invite.WorkspaceId, ct);
             var limit = await SaveUnlessGuestLimitAsync(db, invite, request.Role == WorkspaceRole.Guest, accepting: false, ct);
             if (limit is not null)
             {
                 return (MemberChangeResult.GuestLimitReached, null, limit);
             }
-
-            workspaceName = await db.Workspaces.Where(w => w.Id == invite.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
         }
 
-        await SendInviteAsync(inviteEmail, workspaceName, ct);
+        await outbox.SendAsync([email]);
 
         return (MemberChangeResult.Ok, new MemberResponse(
             invite.Id, invite.Kind, invite.DisplayName!, inviteEmail, invite.Role, invite.CanManageBilling, invite.Status, null, null),
@@ -539,24 +537,15 @@ public sealed partial class WorkspaceService(
             || (m.Kind == MemberKind.Human && m.Status != MemberStatus.Invited
                 && db.Users.Any(u => u.Id == m.UserId && u.Email == inviteEmail)), ct);
 
-    /// <summary>The invite stands if the email fails: it shows when they sign in with that address.</summary>
-    private async Task SendInviteAsync(string inviteEmail, string workspaceName, CancellationToken ct)
+    /// <summary>Queued with the invite, so it is saved only if the invite is (ADR-025). The invite also shows when they sign in.</summary>
+    private async Task<OutboxMessage> AddInviteEmailAsync(KuproDbContext db, string inviteEmail, Guid workspaceId, CancellationToken ct)
     {
-        try
-        {
-            await email.SendAsync(new EmailMessage(
-                inviteEmail,
-                $"You're invited to {workspaceName} on Kupro",
-                $"Sign in to Kupro with {inviteEmail} to accept. Workspace: {workspace.Slug}."), ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            LogInviteEmailFailed(logger, workspace.RequireWorkspaceId(), ex);
-        }
+        var workspaceName = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
+        return outbox.Add(db, new EmailMessage(
+            inviteEmail,
+            $"You're invited to {workspaceName} on Kupro",
+            $"Sign in to Kupro with {inviteEmail} to accept. Workspace: {workspace.Slug}."), EmailKinds.MemberInvite);
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Member invite email for workspace {WorkspaceId} failed")]
-    private static partial void LogInviteEmailFailed(ILogger logger, Guid workspaceId, Exception exception);
 
     /// <summary>
     /// Changes a person's role or billing access. Demoting someone to Guest counts as a new guest under the cap.

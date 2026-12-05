@@ -100,6 +100,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [040 Private beta, waitlist and the operator backoffice](completed/040-launch-access.md) | 1 | Done |
 | [037 First-run onboarding](completed/037-onboarding.md) | 2 | Done |
 | [042 Phone navigation](completed/042-phone-navigation.md) | 2 | Done |
+| [044 Outbox](completed/044-outbox.md) | 1 | Done |
 
 ## Rationale
 

@@ -515,6 +515,31 @@ P += [
 ]
 y += 4
 
+# Outbox (ADR-025): counters and the waiting and dead gauges from OutboxMetrics in the API. Emails are its only type so far.
+OUTBOX_SENT = f'kupro_outbox_sent_total{{{JOB}}}'
+OUTBOX_FAILED = f'kupro_outbox_failed_total{{{JOB}}}'
+OUTBOX_WAITING = f'kupro_outbox_waiting{{{JOB}}}'
+OUTBOX_DEAD = f'kupro_outbox_dead{{{JOB}}}'
+P.append(row("Outbox: email (ADR-025)", y)); y += 1
+outbox_waiting = stat("Waiting", [prom(f'max({OUTBOX_WAITING})', instant=True)], 0, y, w=4, decimals=0,
+                      thresholds=[{"color": "green", "value": None}, {"color": "orange", "value": 1}],
+                      desc="Messages not sent within 5 minutes of being written. The outbox job retries them; usually SMTP "
+                           "(Scaleway TEM) is down or refusing. Deploy runbook: 'Outbox'.")
+outbox_dead = stat("Given up", [prom(f'max({OUTBOX_DEAD})', instant=True)], 4, y, w=4, decimals=0,
+                   thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 1}],
+                   desc="Messages still failing a day after they were written, waiting for an operator to retry or delete "
+                        "them on the operator page (Outbox). Deleted 30 days after they were written.")
+P += [
+    outbox_waiting,
+    outbox_dead,
+    ts("Messages per hour by outcome", [
+        prom(f'sum by (kind) (increase({OUTBOX_SENT}[1h]))', legend="sent {{kind}}"),
+        prom(f'sum by (kind) (increase({OUTBOX_FAILED}[1h]))', legend="failed {{kind}}", ref="B"),
+    ], 8, y, w=16, h=8, draw="bars", stack=True,
+       desc="Sent messages, and attempts that failed and will be retried (1, 2, 4 … 60 minutes apart)."),
+]
+y += 8
+
 P.append(row("Recent errors and warnings", y)); y += 1
 P.append(logs_panel("Errors and warnings", ALL + f' | severity_number >= 13 | {NOT_REQLOG}', 0, y))
 
@@ -825,6 +850,26 @@ alerts = {"apiVersion": 1, "groups": [{"orgId": 1, "name": "kupro-api", "folder"
         "running (Settings → Import, or `kupro import list` per workspace) and the bucket's size in the OVHcloud console. "
         "Imports keep going; this is a heads-up, not a stop.",
         usage, import_bytes),
+    rule("kupro-outbox-waiting", "Kupro email not going out", "C", [
+        q_prom("A", f'max({OUTBOX_WAITING})', 600),
+        q_reduce("B", "A"),
+        q_threshold("C", "B", "gt", 0),
+    ], "30m", "warning",
+        "{{ $values.B.Value }} email(s) have waited over 5 minutes, for 30 minutes.",
+        "The outbox job keeps retrying (ADR-025). Check 'Errors and warnings' for 'Outbox email … failed': usually SMTP "
+        "(Scaleway TEM) refuses or is down, or Email:Password expired. Nothing is lost: after a day an email waits on "
+        "the operator page (Outbox). Deploy runbook: 'Outbox'.",
+        health, outbox_waiting),
+    rule("kupro-outbox-dead", "Kupro email given up", "C", [
+        q_prom("A", f'max({OUTBOX_DEAD})', 600),
+        q_reduce("B", "A"),
+        q_threshold("C", "B", "gt", 0),
+    ], "0s", "warning",
+        "{{ $values.B.Value }} email(s) are waiting for an operator.",
+        "They failed for a day, or their key is gone. On the operator page, Outbox: retry them if mail is going out "
+        "again, or delete those that no longer make sense. The alert stays on until none are left; each is deleted 30 "
+        "days after it was written. Deploy runbook: 'Outbox'.",
+        health, outbox_dead),
 ]}]}
 
 for name, d in [("health", health), ("usage", usage), ("errors", errors)]:
