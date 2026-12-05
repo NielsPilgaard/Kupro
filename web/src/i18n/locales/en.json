@@ -1652,7 +1652,9 @@
       "resendInvite": "Resent the invite to {{email}}",
       "voidInvite": "Voided the invite to {{email}}",
       "grantHours": "Granted AI hours to {{email}}",
-      "declineHours": "Declined more AI hours for {{email}}"
+      "declineHours": "Declined more AI hours for {{email}}",
+      "retryOutbox": "Retried an email Kupro gave up on",
+      "deleteOutbox": "Deleted an email Kupro gave up on"
     },
     "removedAddress": "a removed address",
     "hours": {

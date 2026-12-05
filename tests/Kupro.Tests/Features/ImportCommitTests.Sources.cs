@@ -3,6 +3,7 @@ using System.Net;
 using System.Runtime.CompilerServices;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
+using Kupro.Api.Features.Outbox;
 using Kupro.Import;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
@@ -123,7 +124,8 @@ public sealed partial class ImportCommitTests
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             // The job's outbox, sending through this test's sender.
-            var outbox = ActivatorUtilities.CreateInstance<EmailOutbox>(scope.ServiceProvider, email);
+            var outbox = new EmailOutbox(ActivatorUtilities.CreateInstance<OutboxService>(
+                scope.ServiceProvider, (IEnumerable<IOutboxHandler>)[new EmailOutboxHandler(email)]));
             await WithDbAsync(async db => await ImportJob.AutoSyncAsync(db, outbox, now, Ct));
         }
         Factory.Services.GetRequiredService<ImportSignal>().Signal();

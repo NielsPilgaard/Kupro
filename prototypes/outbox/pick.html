@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare and pick · Outbox prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (max-width: 39.99rem) {
+  :root:has([data-tabbar]) {
+    --tabbar: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-ui)}
+a{color:var(--acc-ink)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.proto span{flex:1}.proto a{color:inherit}.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+.wrap{max-width:1400px;margin:0 auto;padding:24px 20px 140px}
+h1{font:600 24px var(--font-display);margin:0 0 4px}h2{font:600 18px var(--font-display);margin:0}
+.lead{color:var(--mute);margin:0 0 20px;max-width:820px}
+.part{margin-top:28px}.part>header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.part>header p{margin:0;color:var(--mute)}
+.n{font:600 12px var(--font-mono);background:var(--side);color:var(--side-ink);border-radius:99px;padding:1px 8px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:var(--r2);display:grid;grid-template-rows:auto 1fr;overflow:hidden;cursor:pointer}
+.card:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 3px var(--sel)}
+.card:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.shot{position:relative;aspect-ratio:1280/820;overflow:hidden;background:var(--sunk);border-bottom:1px solid var(--line)}
+.shot iframe{position:absolute;left:0;top:0;width:1280px;height:820px;border:0;transform-origin:0 0;pointer-events:none}
+.shot a{position:absolute;right:8px;bottom:8px;background:var(--side);color:var(--side-ink);font-size:12px;padding:3px 9px;border-radius:var(--r1);text-decoration:none}
+.body{padding:12px 14px 14px;display:grid;gap:8px;align-content:start}
+.title{display:flex;gap:8px;align-items:center}
+.title input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.title b{font:600 16px var(--font-display)}
+.rec{font-size:11px;font-weight:600;color:var(--on-acc);background:var(--acc);border-radius:99px;padding:1px 8px;margin-left:auto}
+.one{margin:0}
+ul{margin:0;padding-left:18px;font-size:13px}li{margin:2px 0}
+.pro::marker{content:'+  ';color:var(--ok);font-weight:700}.con::marker{content:'–  ';color:var(--bad);font-weight:700}
+.facts{display:flex;gap:6px;flex-wrap:wrap}
+.fact{font-size:12px;background:var(--sunk);color:var(--mute);border-radius:99px;padding:1px 8px}
+.dep{font-size:12px;color:var(--warn)}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:14px;display:grid;gap:8px;align-content:start}
+.q b{font-weight:600}.q p{margin:0;color:var(--mute);font-size:13px}
+.q label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.q input{accent-color:var(--acc);margin-top:3px}
+.q small{color:var(--mute)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--side);color:var(--side-ink);padding:12px 20px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow-float)}
+.bar .sum{flex:1;font-size:13px;min-width:0}.bar #sum .warn{color:var(--warn);display:block}
+.bar button{font:inherit;font-weight:600;background:var(--acc);color:var(--on-acc);border:0;border-radius:var(--r1);height:var(--control);padding:0 14px;cursor:pointer;white-space:nowrap}
+@media (max-width:980px){.cards,.qs{grid-template-columns:1fr}.bar{flex-direction:column;align-items:stretch}}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}}
+</style>
+</head>
+<body>
+<div class="proto"><span>PROTOTYPE · task 044 · Compare and pick</span><a href="index.html">All directions</a><button type="button" onclick="var r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'">Theme</button></div>
+<main class="wrap">
+  <h1>Pick how the operator handles messages Kupro gave up on</h1>
+  <p class="lead">When an email still can’t be sent after a day of retries, Kupro keeps it for 30 days and it shows up in a new <b>Outbox</b> view on the operator page. There you retry it or delete it. My recommendation is already selected: change anything you disagree with, answer the two questions, then press <b>Copy my pick</b> and paste it to Claude. The previews are live, and “Open” shows the full prototype, where Retry and Delete work.</p>
+  <div id="parts"></div>
+  <section class="part"><header><span class="n">2</span><h2>Two questions</h2><p>These decide the rules, whichever design you pick.</p></header><div class="qs" id="qs" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></section>
+</main>
+<div class="bar" role="region" aria-label="Your pick"><div class="sum"><div id="sum" aria-live="polite"></div><textarea id="manual" hidden readonly rows="3" aria-label="Your pick, to copy" style="width:100%;margin-top:6px;font:13px var(--font-ui);border-radius:var(--r1);border:0;padding:6px"></textarea></div><button type="button" id="copy">Copy my pick</button></div>
+<script>
+const PARTS=[
+ {key:'view',title:'The Outbox view',sub:'Where you see given-up messages and act on them.',rec:'01',opts:[
+  {id:'01',name:'Table',file:'01-table.html',q:'select=1',one:'A row per message, like the waitlist and invites. Select rows to retry or delete them together.',
+   pro:['Matches the rest of the operator page','Bulk retry after an outage','Smallest build: reuses the page’s table and selection'],con:['You read the reason on each row'],facts:['Smallest build','Bulk']},
+  {id:'02',name:'By reason',file:'02-by-reason.html',q:'',one:'Grouped by why they failed, each group with advice and one button for all of it.',
+   pro:['An outage is one click','Says what to do: retry, or delete because retrying won’t help'],con:['A new layout on the operator page','Groups need the server to sort errors into reasons'],facts:['Medium build','Bulk by reason']},
+  {id:'03',name:'Queue',file:'03-queue.html',q:'',one:'One message at a time: list on the left, everything about it on the right, with keys.',
+   pro:['Every detail in view','Same as the hours requests queue'],con:['Slow after an outage: one click per message'],facts:['Medium build','One at a time']}]}
+];
+const QS=[
+ {key:'body',title:'Show the email itself to operators?',sub:'Q1',opts:[['no','No, metadata only','Recipient, subject, kind, error. The operator page shows no workspace content, and invite links are secrets.',1],['yes','Yes, behind a “Show email” button','Helps judge whether it still makes sense to send. Every view is logged.']]},
+ {key:'retry',title:'What does Retry do?',sub:'Q2',opts:[['now','Sends now and shows what happened','You know at once. If it fails again it stays here.',1],['queue','Puts it back in the queue for another day','The job retries it with backoff. You learn later, by the alert.']]}
+];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('parts').innerHTML=PARTS.map((p,i)=>`<section class="part"><header><span class="n">${i+1}</span><h2 id="h-${p.key}">${p.title}</h2><p>${p.sub}</p></header>
+ <div class="cards" role="radiogroup" aria-labelledby="h-${p.key}">${p.opts.map(o=>`<label class="card">
+  <div class="shot"><iframe title="${esc(p.title)}: ${o.id} ${o.name}" src="${o.file}?embed=1&${o.q}" loading="lazy" tabindex="-1"></iframe><a href="${o.file}?${o.q}">Open ↗</a></div>
+  <div class="body"><div class="title"><input type="radio" name="${p.key}" value="${o.id}" ${o.id===p.rec?'checked':''}><b>${o.id} ${o.name}</b>${o.id===p.rec?'<span class="rec">Recommended</span>':''}</div>
+  <p class="one">${o.one}</p><ul>${o.pro.map(x=>`<li class="pro">${x}</li>`).join('')}${o.con.map(x=>`<li class="con">${x}</li>`).join('')}</ul>
+  <div class="facts">${o.facts.map(f=>`<span class="fact">${f}</span>`).join('')}</div></div></label>`).join('')}</div></section>`).join('');
+document.getElementById('qs').innerHTML=QS.map(q=>`<fieldset class="q" style="margin:0"><legend><b>${q.title}</b> <small>${q.sub}</small></legend>${q.opts.map(([v,l,d,r])=>`<label><input type="radio" name="${q.key}" value="${v}" ${r?'checked':''}><span>${l}${r?' <small>(recommended)</small>':''}<br><small>${d}</small></span></label>`).join('')}</fieldset>`).join('');
+function fit(){document.querySelectorAll('.shot').forEach(s=>s.querySelector('iframe').style.transform=`scale(${s.clientWidth/1280})`)}
+new ResizeObserver(fit).observe(document.body);fit();
+const val=k=>document.querySelector(`input[name="${k}"]:checked`).value;
+const qtext=k=>QS.find(x=>x.key===k).opts.find(o=>o[0]===val(k))[1];
+function text(){const v=PARTS[0].opts.find(o=>o.id===val('view'));return `Task 044 pick: outbox view ${v.id} ${v.name}. Q1 show the email: ${qtext('body')}. Q2 retry: ${qtext('retry')}.`}
+function update(){document.getElementById('manual').hidden=true;document.getElementById('sum').textContent=text()}
+document.addEventListener('change',update);update();
+document.getElementById('copy').onclick=async e=>{const t=text(),box=document.getElementById('manual');try{await navigator.clipboard.writeText(t);box.hidden=true;e.target.textContent='Copied: paste it to Claude'}catch{box.hidden=false;box.value=t;box.focus();box.select();e.target.textContent='Select all and copy'}setTimeout(()=>e.target.textContent='Copy my pick',3000)};
+</script>
+</body>
+</html>

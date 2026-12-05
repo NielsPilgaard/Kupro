@@ -32,6 +32,7 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | [operator/](operator/index.html) | Operator backoffice: waitlist, invites, beta workspaces: three directions | [Task 040](../tasks/completed/040-launch-access.md) |
 | [onboarding/](onboarding/index.html) | First-run voice question: a card, a full-screen step or a banner: three directions | [Task 037](../tasks/completed/037-onboarding.md) |
 | [ai-hours/](ai-hours/index.html) | Ask for more AI hours when they run out, and the operator's requests and usage views: three directions, and `pick.html` to compare and pick | [Task 043](../tasks/043-ai-hours-request.md) |
+| [outbox/](outbox/index.html) | Operator → Outbox: messages Kupro gave up on, to retry or delete: a table, grouped by reason, or a queue, and `pick.html` | [Task 044](../tasks/044-outbox.md) |
 | [phone-nav/](phone-nav/index.html) | Getting around on a phone: a drawer, a bottom tab bar or a "Go to" sheet: three directions, and 04 (picked) joining the last two | [Task 042](../tasks/completed/042-phone-navigation.md) |
 
 ## Conventions

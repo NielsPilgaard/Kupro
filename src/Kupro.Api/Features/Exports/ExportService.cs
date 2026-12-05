@@ -4,6 +4,7 @@ using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
@@ -201,7 +202,7 @@ public sealed partial class ExportJob(
         await using var db = await DbAsync(scope, ct);
         var export = await db.WorkspaceExports.SingleAsync(e => e.Id == id, ct);
         var path = Path.GetTempFileName();
-        OutboxEmail? email;
+        OutboxMessage? email;
         try
         {
             await using (var file = File.Create(path))
@@ -237,7 +238,7 @@ public sealed partial class ExportJob(
     /// Queues the email telling the owner who asked, in their language, where to download it. The export is ready even
     /// if it can't be written: Settings shows it.
     /// </summary>
-    private async Task<OutboxEmail?> AddReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
+    private async Task<OutboxMessage?> AddReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
     {
         try
         {
@@ -250,7 +251,7 @@ public sealed partial class ExportJob(
         }
     }
 
-    private static async Task<OutboxEmail?> ReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
+    private static async Task<OutboxMessage?> ReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
     {
         var to = await db.Members.Where(m => m.Id == export.RequestedById)
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())

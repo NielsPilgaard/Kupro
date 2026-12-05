@@ -916,7 +916,7 @@
           }
         },
         {
-          "uid": "kupro-email-waiting",
+          "uid": "kupro-outbox-waiting",
           "title": "Kupro email not going out",
           "condition": "C",
           "data": [
@@ -929,7 +929,7 @@
               },
               "model": {
                 "refId": "A",
-                "expr": "max(kupro_email_waiting{job=\"kupro/api\"})",
+                "expr": "max(kupro_outbox_waiting{job=\"kupro/api\"})",
                 "instant": true,
                 "range": false,
                 "intervalMs": 1000,
@@ -992,13 +992,13 @@
           },
           "annotations": {
             "summary": "{{ $values.B.Value }} email(s) have waited over 5 minutes, for 30 minutes.",
-            "description": "The outbox job keeps retrying (ADR-025). Check 'Errors and warnings' for 'Email … failed': usually SMTP (Scaleway TEM) refuses or is down, or Email:Password expired. Nothing is lost until a day has passed. Deploy runbook: 'Email outbox'.",
+            "description": "The outbox job keeps retrying (ADR-025). Check 'Errors and warnings' for 'Outbox email … failed': usually SMTP (Scaleway TEM) refuses or is down, or Email:Password expired. Nothing is lost: after a day an email waits on the operator page (Outbox). Deploy runbook: 'Outbox'.",
             "__dashboardUid__": "kupro-health",
             "__panelId__": "42"
           }
         },
         {
-          "uid": "kupro-email-dead",
+          "uid": "kupro-outbox-dead",
           "title": "Kupro email given up",
           "condition": "C",
           "data": [
@@ -1006,12 +1006,12 @@
               "refId": "A",
               "datasourceUid": "prometheus",
               "relativeTimeRange": {
-                "from": 3600,
+                "from": 600,
                 "to": 0
               },
               "model": {
                 "refId": "A",
-                "expr": "sum(increase(kupro_email_dead_total{job=\"kupro/api\"}[1h]))",
+                "expr": "max(kupro_outbox_dead{job=\"kupro/api\"})",
                 "instant": true,
                 "range": false,
                 "intervalMs": 1000,
@@ -1073,8 +1073,8 @@
             "severity": "warning"
           },
           "annotations": {
-            "summary": "{{ $values.B.Value }} email(s) were given up in the last hour.",
-            "description": "They failed for a day, or their key is gone. The rows keep recipient, subject and kind for 7 days: list them with the query in the deploy runbook ('Email outbox') and tell the people another way, or redo the action (resend an invite from the operator page).",
+            "summary": "{{ $values.B.Value }} email(s) are waiting for an operator.",
+            "description": "They failed for a day, or their key is gone. On the operator page, Outbox: retry them if mail is going out again, or delete those that no longer make sense. The alert stays on until none are left; each is deleted 30 days after it was written. Deploy runbook: 'Outbox'.",
             "__dashboardUid__": "kupro-health",
             "__panelId__": "43"
           }

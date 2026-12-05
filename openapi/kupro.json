@@ -2996,6 +2996,162 @@
         }
       }
     },
+    "/api/v1/operator/outbox": {
+      "get": {
+        "tags": [
+          "OperatorOutbox"
+        ],
+        "summary": "Messages Kupro gave up on, newest first, and how many are still being retried. Deleted 30 days after they were written.",
+        "operationId": "listOperatorOutbox",
+        "parameters": [
+          {
+            "name": "failure",
+            "in": "query",
+            "description": "Only these: unavailable, rejected, unreadable or other.",
+            "schema": {
+              "$ref": "#/components/schemas/OutboxFailure"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxDeadPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/outbox/retry": {
+      "post": {
+        "tags": [
+          "OperatorOutbox"
+        ],
+        "summary": "Send given-up messages now. A sent one is deleted; one that fails again stays, with the new error.",
+        "operationId": "retryOutboxMessages",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxIdsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxIdsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxIdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxRetried"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/outbox/delete": {
+      "post": {
+        "tags": [
+          "OperatorOutbox"
+        ],
+        "summary": "Delete given-up messages: they are never sent, and nobody is told.",
+        "operationId": "deleteOutboxMessages",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxIdsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxIdsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxIdsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxDeleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operator/workspaces": {
       "get": {
         "tags": [
@@ -12582,7 +12738,9 @@
           "resendInvite",
           "voidInvite",
           "grantHours",
-          "declineHours"
+          "declineHours",
+          "retryOutbox",
+          "deleteOutbox"
         ]
       },
       "OperatorAiUsage": {
@@ -13582,6 +13740,214 @@
               "string"
             ],
             "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "OutboxDeadMessage": {
+        "required": [
+          "id",
+          "type",
+          "kind",
+          "target",
+          "summary",
+          "failure",
+          "error",
+          "attempts",
+          "createdAt",
+          "deadAt",
+          "deletesAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The message.",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "description": "Which handler sends it, e.g. `email`."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What it is, e.g. `beta-invite`."
+          },
+          "target": {
+            "type": "string",
+            "description": "Who it goes to: an email address."
+          },
+          "summary": {
+            "type": "string",
+            "description": "An email's subject."
+          },
+          "failure": {
+            "description": "Why the last attempt failed: whether a retry can help.",
+            "$ref": "#/components/schemas/OutboxFailure"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last error, cut short."
+          },
+          "attempts": {
+            "type": "integer",
+            "description": "Attempts so far.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was written, with the change it is about.",
+            "format": "date-time"
+          },
+          "deadAt": {
+            "type": "string",
+            "description": "When Kupro gave up on it.",
+            "format": "date-time"
+          },
+          "deletesAt": {
+            "type": "string",
+            "description": "When it is deleted if nobody retries or deletes it: 30 days after it was written.",
+            "format": "date-time"
+          }
+        }
+      },
+      "OutboxDeadPage": {
+        "required": [
+          "items",
+          "total",
+          "retrying",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutboxDeadMessage"
+            },
+            "description": "This page, newest first."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Every given-up message, whatever the filter.",
+            "format": "int32"
+          },
+          "retrying": {
+            "type": "integer",
+            "description": "Messages that failed and are still being retried: not given up yet.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "OutboxDeleted": {
+        "required": [
+          "deleted",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "description": "Messages deleted.",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Ids not deleted: not found, not given up, or being retried right now.",
+            "format": "int32"
+          }
+        }
+      },
+      "OutboxFailure": {
+        "enum": [
+          "unavailable",
+          "rejected",
+          "unreadable",
+          "other"
+        ],
+        "description": "Why the last attempt failed, for the operator: whether a retry can help."
+      },
+      "OutboxIdsRequest": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Given-up messages, 1 to 100."
+          }
+        }
+      },
+      "OutboxRetried": {
+        "required": [
+          "items",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutboxRetryOutcome"
+            },
+            "description": "One per message tried."
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Ids not tried: not found, not given up, or being retried by someone else.",
+            "format": "int32"
+          }
+        }
+      },
+      "OutboxRetryOutcome": {
+        "required": [
+          "id",
+          "sent",
+          "failure",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The message.",
+            "format": "uuid"
+          },
+          "sent": {
+            "type": "boolean",
+            "description": "Sent and deleted. Otherwise it stays given up, with the new error."
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why it failed again.",
+                "$ref": "#/components/schemas/OutboxFailure"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The new error, cut short."
           }
         }
       },
@@ -16740,6 +17106,9 @@
     },
     {
       "name": "Operator"
+    },
+    {
+      "name": "OperatorOutbox"
     },
     {
       "name": "Plan"

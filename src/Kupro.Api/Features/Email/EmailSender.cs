@@ -1,3 +1,4 @@
+using Kupro.Api.Features.Outbox;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -37,9 +38,6 @@ public sealed class EmailOptions
 
     /// <summary>Where replies go, e.g. <c>contact@kupro.dk</c>; the invite emails tell people to reply. Optional.</summary>
     public string? ReplyTo { get; set; }
-
-    /// <summary>How often the outbox job retries what wasn't sent at once (ADR-025). 0 turns the job off (tests).</summary>
-    public int OutboxPollSeconds { get; set; } = 30;
 
     public bool Enabled => !string.IsNullOrWhiteSpace(Host);
 }
@@ -96,7 +94,7 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILog
 
 public static class EmailSetup
 {
-    /// <summary>SMTP when <c>Email:Host</c> is set, otherwise the logging sender; the outbox and its job either way.</summary>
+    /// <summary>SMTP when <c>Email:Host</c> is set, otherwise the logging sender. Emails go through the outbox either way.</summary>
     public static IHostApplicationBuilder AddKuproEmail(this IHostApplicationBuilder builder)
     {
         var section = builder.Configuration.GetSection(EmailOptions.Section);
@@ -110,10 +108,9 @@ public static class EmailSetup
             builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
         }
 
-        // Every email goes through the outbox (ADR-025); only it calls the sender.
+        // Every email goes through the outbox (ADR-025); only its handler calls the sender.
         builder.Services.AddScoped<EmailOutbox>();
-        builder.Services.AddSingleton<EmailMetrics>();
-        builder.Services.AddHostedService<EmailOutboxJob>();
+        builder.Services.AddSingleton<IOutboxHandler, EmailOutboxHandler>();
         return builder;
     }
 }

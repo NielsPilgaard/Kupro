@@ -6,6 +6,7 @@ using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -383,7 +384,7 @@ public sealed partial class AiConnectionService(
     private static IssueError ModelRequired(AiCapability capability) =>
         new("model_required", $"This provider has no tested default for {capability}; name the model.");
 
-    private async Task<List<OutboxEmail>> AddRejectedEmailsAsync(KuproDbContext db, Guid connectionId, string error, CancellationToken ct)
+    private async Task<List<OutboxMessage>> AddRejectedEmailsAsync(KuproDbContext db, Guid connectionId, string error, CancellationToken ct)
     {
         var workspaceId = workspace.RequireWorkspaceId();
         var name = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);

@@ -5,6 +5,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -363,7 +364,7 @@ public sealed partial class OperatorService(
     {
         var now = clock.GetUtcNow();
         var created = new List<(BetaInvite Invite, string Token)>();
-        List<OutboxEmail> emails;
+        List<OutboxMessage> emails;
         var skipped = 0;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -408,7 +409,7 @@ public sealed partial class OperatorService(
     {
         var now = clock.GetUtcNow();
         BetaInvite? invite;
-        OutboxEmail email;
+        OutboxMessage email;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             invite = await db.BetaInvites.SingleOrDefaultAsync(i => i.Id == inviteId, ct);
@@ -575,11 +576,11 @@ public sealed partial class OperatorService(
                 a.Note));
 
     /// <summary>Offset paging: operator lists are small and read by one person at a time.</summary>
-    private static (int Offset, int Take) Page(int? limit, string? cursor) =>
+    internal static (int Offset, int Take) Page(int? limit, string? cursor) =>
         (int.TryParse(cursor, NumberStyles.None, CultureInfo.InvariantCulture, out var offset) ? offset : 0,
             Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit));
 
-    private static string? Next(int offset, int take, int total) =>
+    internal static string? Next(int offset, int take, int total) =>
         offset + take < total ? (offset + take).ToString(CultureInfo.InvariantCulture) : null;
 
     /// <summary>An ILIKE pattern for "contains", with the wildcards in the search escaped; null for an empty search.</summary>

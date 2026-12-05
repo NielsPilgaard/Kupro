@@ -1652,7 +1652,9 @@
       "resendInvite": "Sendte invitationen til {{email}} igen",
       "voidInvite": "Annullerede invitationen til {{email}}",
       "grantHours": "Gav AI-timer til {{email}}",
-      "declineHours": "Afslog flere AI-timer til {{email}}"
+      "declineHours": "Afslog flere AI-timer til {{email}}",
+      "retryOutbox": "Prøvede igen med en e-mail, Kupro havde opgivet",
+      "deleteOutbox": "Slettede en e-mail, Kupro havde opgivet"
     },
     "removedAddress": "en fjernet adresse",
     "hours": {

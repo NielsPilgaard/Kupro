@@ -5,6 +5,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -248,7 +249,7 @@ public sealed class OperatorHoursService(
                 .Where(r => r.Id == id).Select(r => (Guid?)r.WorkspaceId).SingleOrDefaultAsync(ct);
             if (workspaceId is null)
             {
-                return (HoursDecisionResult.NotFound, (AiHoursRequest?)null, (List<OutboxEmail>)[]);
+                return (HoursDecisionResult.NotFound, (AiHoursRequest?)null, (List<OutboxMessage>)[]);
             }
 
             // The same lock as asking, so a decision and a new ask don't cross.

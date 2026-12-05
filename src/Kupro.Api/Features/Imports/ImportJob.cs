@@ -6,6 +6,7 @@ using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Realtime;
 using Kupro.Api.Tenancy;
 using Kupro.Import;
@@ -380,7 +381,7 @@ public sealed partial class ImportJob(
         return queued;
     }
 
-    private static async Task<OutboxEmail?> AddSyncOffEmailAsync(KuproDbContext db, EmailOutbox outbox, WorkspaceImport import, CancellationToken ct)
+    private static async Task<OutboxMessage?> AddSyncOffEmailAsync(KuproDbContext db, EmailOutbox outbox, WorkspaceImport import, CancellationToken ct)
     {
         var to = await db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter]).Where(m => m.Id == import.CreatedById)
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
@@ -540,7 +541,7 @@ public sealed partial class ImportJob(
     /// Queues the email to the owner who created the import, in their language (ADR-019 Email), in <paramref name="db"/>
     /// with the run's end. The run stands even if the email can't be written.
     /// </summary>
-    private async Task<OutboxEmail?> AddDoneEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceImport import, ImportRun run, CancellationToken ct)
+    private async Task<OutboxMessage?> AddDoneEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceImport import, ImportRun run, CancellationToken ct)
     {
         try
         {

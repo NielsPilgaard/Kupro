@@ -39,7 +39,8 @@ public sealed partial class KuproTools(
     Features.Ai.AiConnectionService ai,
     Features.Operators.OperatorService operators,
     Features.Beta.HoursRequestService hoursRequests,
-    Features.Operators.OperatorHoursService operatorHours)
+    Features.Operators.OperatorHoursService operatorHours,
+    Features.Outbox.OutboxService outbox)
 {
     // Every tool takes an optional `workspace` slug. It has no description: the server instructions explain it once,
     // rather than every tool's schema repeating it (ADR-001 IMP-004).

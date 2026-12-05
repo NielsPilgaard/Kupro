@@ -33,7 +33,7 @@ public sealed class KuproApiFactory(
         builder.UseSetting("services:keycloak:http:0", "http://keycloak.test");
         // The outbox job off: every test host shares the database, and one host's job would send another test's queued
         // email through its own fake sender. Tests drive the job's pass themselves (ADR-025).
-        builder.UseSetting("Email:OutboxPollSeconds", "0");
+        builder.UseSetting("Outbox:PollSeconds", "0");
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);

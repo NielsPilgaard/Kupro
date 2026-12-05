@@ -4,6 +4,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Realtime;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -397,7 +398,7 @@ public sealed partial class WorkspaceService(
         var workspaceId = workspace.RequireWorkspaceId();
         var now = clock.GetUtcNow();
         Member invite;
-        OutboxEmail email;
+        OutboxMessage email;
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -448,7 +449,7 @@ public sealed partial class WorkspaceService(
     {
         string inviteEmail;
         Member invite;
-        OutboxEmail email;
+        OutboxMessage email;
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -537,7 +538,7 @@ public sealed partial class WorkspaceService(
                 && db.Users.Any(u => u.Id == m.UserId && u.Email == inviteEmail)), ct);
 
     /// <summary>Queued with the invite, so it is saved only if the invite is (ADR-025). The invite also shows when they sign in.</summary>
-    private async Task<OutboxEmail> AddInviteEmailAsync(KuproDbContext db, string inviteEmail, Guid workspaceId, CancellationToken ct)
+    private async Task<OutboxMessage> AddInviteEmailAsync(KuproDbContext db, string inviteEmail, Guid workspaceId, CancellationToken ct)
     {
         var workspaceName = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
         return outbox.Add(db, new EmailMessage(

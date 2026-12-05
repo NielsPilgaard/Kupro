@@ -4,6 +4,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -341,7 +342,7 @@ public sealed partial class MeetingBudget(
         await outbox.SendAsync(emails);
     }
 
-    private async Task<List<OutboxEmail>> AddWarningsAsync(KuproDbContext db, Guid workspaceId, DateOnly period, decimal totalCents,
+    private async Task<List<OutboxMessage>> AddWarningsAsync(KuproDbContext db, Guid workspaceId, DateOnly period, decimal totalCents,
         decimal budgetCents, DateTimeOffset now, CancellationToken ct)
     {
         var full = totalCents >= budgetCents && await db.Database.ExecuteSqlAsync($"""

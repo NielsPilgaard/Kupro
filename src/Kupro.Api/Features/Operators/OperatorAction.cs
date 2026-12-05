@@ -31,6 +31,12 @@ public enum OperatorActionKind
 
     /// <summary>Declined a workspace's request for more AI hours, with a reply.</summary>
     DeclineHours,
+
+    /// <summary>Retried a message the outbox gave up on (ADR-025). The note says its kind and how it went.</summary>
+    RetryOutbox,
+
+    /// <summary>Deleted a message the outbox gave up on, so it is never sent. The note says its kind.</summary>
+    DeleteOutbox,
 }
 
 /// <summary>

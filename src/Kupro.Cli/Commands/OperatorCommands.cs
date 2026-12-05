@@ -70,6 +70,7 @@ internal static class OperatorCommands
         command.Subcommands.Add(Invites());
         command.Subcommands.Add(Hours());
         command.Subcommands.Add(Usage());
+        command.Subcommands.Add(Outbox());
 
         var limit = new Option<int?>("--limit") { Description = "Page size 1-200 (default 50)." };
         var cursor = new Option<string?>("--cursor") { Description = "Next page, from the previous output." };
@@ -325,6 +326,57 @@ internal static class OperatorCommands
             }));
 
         return hours;
+    }
+
+    private static Command Outbox()
+    {
+        var outbox = new Command("outbox", "Emails Kupro gave up on after a day of retries (ADR-025): retry or delete them. Deleted 30 days after they were written.");
+        var failure = Cli.EnumOption<OutboxFailure>("--failure", "Why the last attempt failed");
+        var limit = new Option<int?>("--limit") { Description = "Page size 1-200 (default 50)." };
+        var cursor = new Option<string?>("--cursor") { Description = "Next page, from the previous output." };
+        outbox.Subcommands.Add(new ApiCommand("list", "Given-up messages, newest first, with why they failed.", "listOperatorOutbox") { failure, limit, cursor }
+            .Handle(async (c, ct) =>
+            {
+                var page = await c.Api.Api.V1.Operator.Outbox.GetAsync(r =>
+                {
+                    r.QueryParameters.Failure = c.Get(failure);
+                    r.QueryParameters.Limit = c.Get(limit);
+                    r.QueryParameters.Cursor = c.Get(cursor);
+                }, ct);
+                if (c.Out.Json)
+                {
+                    await c.Out.ItemAsync(page!);
+                    return;
+                }
+
+                await c.Out.ListAsync(page!.Items ?? [], ["ID", "KIND", "TO", "SUBJECT", "WHY", "TRIES", "GAVE UP", "DELETED", "ERROR"],
+                    m => [m.Id?.ToString(), m.Kind, m.Target, m.Summary, Cli.Dashed(m.Failure.ToString()!),
+                        m.Attempts?.ToString(CultureInfo.InvariantCulture), Time(m.DeadAt), Date(m.DeletesAt), m.Error]);
+                await c.Out.MessageAsync($"{page.Total} given up, {page.Retrying} still being retried. `operator outbox retry <id>...` sends now.");
+                await MoreAsync(c, page.NextCursor);
+            }));
+
+        var ids = new Argument<Guid[]>("ids") { Description = "Message ids, from `operator outbox list`; up to 100.", Arity = ArgumentArity.OneOrMore };
+        outbox.Subcommands.Add(new ApiCommand("retry", "Send given-up messages now. A sent one is deleted; one that fails again stays.", "retryOutboxMessages") { ids }
+            .Handle(async (c, ct) =>
+            {
+                var r = (await c.Api.Api.V1.Operator.Outbox.Retry.PostAsync(
+                    new OutboxIdsRequest { Ids = [.. c.Get(ids)!.Select(i => (Guid?)i)] }, cancellationToken: ct))!;
+                var items = r.Items ?? [];
+                var failed = items.Where(i => i.Sent != true).ToList();
+                await c.Out.DoneAsync(r, $"Sent {items.Count - failed.Count}, failed again {failed.Count}, skipped {r.Skipped}."
+                    + string.Concat(failed.Select(f => $"\n  {f.Id}: {f.Error}")));
+            }));
+
+        outbox.Subcommands.Add(new ApiCommand("delete", "Delete given-up messages: they are never sent, and nobody is told.", "deleteOutboxMessages") { ids }
+            .Handle(async (c, ct) =>
+            {
+                var r = (await c.Api.Api.V1.Operator.Outbox.DeletePath.PostAsync(
+                    new OutboxIdsRequest { Ids = [.. c.Get(ids)!.Select(i => (Guid?)i)] }, cancellationToken: ct))!;
+                await c.Out.DoneAsync(r, $"Deleted {r.Deleted}, skipped {r.Skipped}.");
+            }));
+
+        return outbox;
     }
 
     private static Command Usage()

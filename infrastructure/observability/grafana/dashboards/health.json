@@ -3298,7 +3298,7 @@
     {
       "type": "row",
       "id": 41,
-      "title": "Email (ADR-025 outbox)",
+      "title": "Outbox: email (ADR-025)",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -3312,7 +3312,7 @@
       "type": "stat",
       "id": 42,
       "title": "Waiting",
-      "description": "Emails not sent within 5 minutes of being written. The outbox job retries them; usually SMTP (Scaleway TEM) is down or refusing. Deploy runbook: 'Email outbox'.",
+      "description": "Messages not sent within 5 minutes of being written. The outbox job retries them; usually SMTP (Scaleway TEM) is down or refusing. Deploy runbook: 'Outbox'.",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -3330,7 +3330,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max(kupro_email_waiting{job=\"kupro/api\"})",
+          "expr": "max(kupro_outbox_waiting{job=\"kupro/api\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -3379,8 +3379,8 @@
     {
       "type": "stat",
       "id": 43,
-      "title": "Given up (selected range)",
-      "description": "Emails still failing a day after they were written. Their rows keep recipient, subject, kind and error for 7 days; the body is wiped.",
+      "title": "Given up",
+      "description": "Messages still failing a day after they were written, waiting for an operator to retry or delete them on the operator page (Outbox). Deleted 30 days after they were written.",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -3398,7 +3398,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(increase(kupro_email_dead_total{job=\"kupro/api\"}[$__range]))",
+          "expr": "max(kupro_outbox_dead{job=\"kupro/api\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -3447,8 +3447,8 @@
     {
       "type": "timeseries",
       "id": 44,
-      "title": "Emails per hour by outcome",
-      "description": "Sent emails, and attempts that failed and will be retried (1, 2, 4 … 60 minutes apart).",
+      "title": "Messages per hour by outcome",
+      "description": "Sent messages, and attempts that failed and will be retried (1, 2, 4 … 60 minutes apart).",
       "gridPos": {
         "h": 8,
         "w": 16,
@@ -3466,7 +3466,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (kind) (increase(kupro_email_sent_total{job=\"kupro/api\"}[1h]))",
+          "expr": "sum by (kind) (increase(kupro_outbox_sent_total{job=\"kupro/api\"}[1h]))",
           "legendFormat": "sent {{kind}}",
           "range": true
         },
@@ -3476,7 +3476,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum by (kind) (increase(kupro_email_failed_total{job=\"kupro/api\"}[1h]))",
+          "expr": "sum by (kind) (increase(kupro_outbox_failed_total{job=\"kupro/api\"}[1h]))",
           "legendFormat": "failed {{kind}}",
           "range": true
         }

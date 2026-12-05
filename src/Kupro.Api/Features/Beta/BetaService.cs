@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Email;
+using Kupro.Api.Features.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -90,7 +91,7 @@ public sealed partial class BetaService(
 
         var address = request.Email.Trim().ToLowerInvariant();
         var now = clock.GetUtcNow();
-        OutboxEmail? email;
+        OutboxMessage? email;
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
@@ -203,7 +204,7 @@ public sealed partial class BetaService(
     public async Task<BetaStatus> JoinSignedInAsync(Guid userId, JoinWaitlistSignedInRequest request, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        OutboxEmail? email = null;
+        OutboxMessage? email = null;
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
         {
             var user = await db.Users.Where(u => u.Id == userId).Select(u => new { u.Email, u.EmailVerified }).SingleAsync(ct);

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 Table · Outbox prototype</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+@media (max-width: 39.99rem) {
+  :root:has([data-tabbar]) {
+    --tabbar: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc-ink)}
+.proto{background:var(--side);color:var(--side-ink);font:12px var(--font-mono);padding:6px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:relative;z-index:20}
+.proto span.t{flex:1;min-width:180px}
+.proto button{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--r1);padding:2px 8px;cursor:pointer}
+h1{font:600 22px var(--font-display);margin:0}
+h2{font:600 16px var(--font-display);margin:0 0 8px}
+.sub{color:var(--mute);margin:2px 0 0}
+.btn{height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--acc-ink)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.f:focus-visible,.side button:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.f{height:var(--control);border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:0 8px;min-width:0}
+textarea.f{height:auto;padding:6px 8px;resize:vertical;width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.mono{font-family:var(--font-mono)}
+.hint{font-size:12px;color:var(--mute)}
+kbd{font:11px var(--font-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--sunk);color:var(--mute);white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.acc{background:var(--sel);color:var(--acc-ink)}
+.chip.prog{background:color-mix(in srgb,var(--prog) 15%,transparent);color:var(--prog)}
+.chip.rev{background:color-mix(in srgb,var(--rev) 15%,transparent);color:var(--rev)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:calc(100vh - 30px)}
+.side{background:var(--side);color:var(--side-ink);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.side .ws{font:600 15px var(--font-display);padding:6px 10px 2px}
+.side .ws-sub{font:11px var(--font-mono);opacity:.7;padding:0 10px 14px}
+.side button{all:unset;cursor:pointer;height:var(--nav-item);padding:0 10px;border-radius:var(--r1);display:flex;align-items:center;gap:8px}
+.side button .n{margin-left:auto;font:11px var(--font-mono);opacity:.75}
+.side button[aria-current=true]{background:var(--side-sel);font-weight:600}
+.side .foot{margin-top:auto;font-size:12px;opacity:.7;padding:10px}
+.main{padding:20px 24px 80px;min-width:0}
+.head{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+table.t{border-collapse:collapse;width:100%}
+.t th,.t td{padding:0 10px;height:var(--row);border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.t th{font-size:12px;color:var(--mute);font-weight:500;background:var(--sunk);position:sticky;top:0}
+.t tr:last-child td{border-bottom:0}
+.t td.n,.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+.t td.why{max-width:320px;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.t tbody tr:hover{background:color-mix(in srgb,var(--sel) 50%,transparent)}
+.t tr.sel{background:var(--sel)}
+.t input[type=checkbox]{accent-color:var(--acc)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--side);color:var(--side-ink);padding:8px 14px;border-radius:var(--r1);display:none;z-index:40;box-shadow:var(--shadow-float);max-width:calc(100vw - 32px)}
+.toast.on{display:block}
+.pop{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:30}
+.pop.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);width:min(520px,calc(100vw - 32px));padding:18px;max-height:80vh;overflow:auto;display:grid;gap:12px}
+.fld{display:grid;gap:4px}
+.fld>label{font-size:12px;color:var(--mute)}
+.mailprev{background:var(--sunk);border-radius:var(--r1);padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+[hidden]{display:none!important}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:6px}.side .ws,.side .ws-sub,.side .foot{display:none}.main{padding:16px}}
+
+
+.chip.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.status{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:4px}
+.status b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:middle}
+.err{font:12px/1.5 var(--font-mono);background:var(--sunk);border-radius:var(--r1);padding:8px 10px;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.advice{font-size:13px;color:var(--mute)}
+.selbar{display:flex;gap:8px;align-items:center;background:var(--sel);border:1px solid var(--acc);border-radius:var(--r2);padding:6px 10px;margin-bottom:10px}
+.t td.subj{max-width:270px;overflow:hidden;text-overflow:ellipsis}
+.t tr.more td{height:auto;padding:10px 12px;background:var(--sunk);white-space:normal}
+.t tr[data-id]{cursor:pointer}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.btn.sm{height:26px;padding:0 9px;font-size:13px}
+.groups{display:grid;gap:14px;max-width:1040px}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.grp>header{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;flex-wrap:wrap}
+.grp>header .what{flex:1;min-width:260px;display:grid;gap:4px}
+.grp>header h2{margin:0;display:flex;gap:8px;align-items:center}
+.grp ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.grp li{display:grid;grid-template-columns:150px minmax(0,1fr) 120px auto;gap:10px;align-items:center;padding:6px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.grp li:last-child{border-bottom:0}
+.grp li>.chip{justify-self:start}
+#tools .f{width:auto}
+.grp li .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.queue{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.queue .list{display:grid;gap:6px}
+.queue .item{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;display:grid;gap:3px}
+.queue .item .chip{justify-self:start}
+.queue .item[aria-current=true]{border-color:var(--acc);background:var(--sel)}
+.queue .item:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;font-size:13px;margin:0}
+.dl dt{color:var(--mute)}.dl dd{margin:0}
+.hidden-body{border:1px dashed var(--line);border-radius:var(--r1);padding:10px 12px;font-size:13px;color:var(--mute)}
+@media (max-width:760px){.queue{grid-template-columns:1fr}.grp li{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="proto"><span class="t">PROTOTYPE · task 044 · 01 Table</span><button type="button" onclick="reset();toast('Sample data reset')">Reset sample</button><a href="index.html" style="color:inherit">All directions</a><button type="button" onclick="theme()">Theme</button></div>
+<div class="app">
+  <nav class="side" aria-label="Operator">
+    <div class="ws">Kupro operator</div><div class="ws-sub">niels · kupro-operator</div>
+    <button>Waitlist <span class="n">14</span></button><button>Invites</button><button>Workspaces</button><button>Hours requests <span class="n">1</span></button><button>Usage</button>
+    <button aria-current="true">Outbox <span class="n" id="n-dead"></span></button><button>Log</button>
+    <div class="foot">Counts and metadata only. The other views are in prototypes/operator and prototypes/ai-hours.</div>
+  </nav>
+  <main class="main">
+    <div class="head"><div><h1>Outbox</h1><p class="sub">Messages Kupro gave up on after a day of retries. Retry sends now; delete what no longer makes sense to send.</p><div id="status"></div></div><span class="sp"></span><span id="tools" class="row"></span></div>
+    <div id="selbar"></div><div class="tw"><table class="t"><thead><tr><th style="width:32px"><input type="checkbox" id="all" aria-label="Select all"></th><th>To</th><th>What</th><th>Why</th><th>Gave up</th><th class="n">Deleted in</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="hint">Click a row for the full error. Retry sends now and tells you what happened.</p>
+  </main>
+</div>
+<div class="pop" id="dlg-del" role="dialog" aria-modal="true" aria-labelledby="del-title"><div class="dlg">
+  <h2 id="del-title">Delete?</h2>
+  <ul id="del-list" style="margin:0;padding-left:18px"></ul>
+  <p class="mute" style="margin:0">It won’t be sent, and nobody is told. The operator log records who deleted it.</p>
+  <div class="row"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn danger" id="del-go">Delete</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// Sample data, the same in all three outbox prototypes. "Now" is 5 December 2026, 09:40. The mail provider refused
+// connections from 3 Dec 22:00 to 4 Dec 23:40, so four messages gave up a day later; one address doesn't exist; one
+// message's encryption key is gone. Two more are still being retried and are not the operator's to act on yet.
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function theme(){const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3600)}
+const KIND={'beta-invite':'Beta invite','waitlist-confirm':'Waitlist confirmation','member-invite':'Member invite','hours-decision':'Hours decision',
+  'export-ready':'Export ready','ai-budget-warning':'AI hours warning','import-done':'Import done','ai-key-rejected':'AI key rejected'};
+// Why it failed, from the exception type: the server groups these, the prototype fakes it.
+const CAUSE={
+  down:{label:'Couldn’t reach the mail server',short:'Server unreachable',chip:'warn',advice:'Mail was down for a while. It’s going out again now, so these will most likely send if you retry.',retry:true},
+  rejected:{label:'Address rejected',short:'Address rejected',chip:'bad',advice:'The recipient’s server says the address doesn’t exist. Retrying won’t help: delete it, and fix the address where it came from.',retry:true},
+  unreadable:{label:'Can’t be read',short:'Can’t be read',chip:'bad',advice:'Its encryption key is gone, so it can never be sent. Delete it.',retry:false}};
+const REFUSED='SocketException: Connection refused (smtp.mail.ovh.net:587)';
+const SEED=[
+  {id:'m1',kind:'hours-decision',to:'mette@havnelab.dk',subj:'Havnelab gets 9 more AI hours this month',cause:'down',err:REFUSED,tries:30,written:'3 Dec 22:14',dead:'4 Dec 22:15',ago:'11 h ago',left:28},
+  {id:'m2',kind:'member-invite',to:'peter.holm@fjordsoft.dk',subj:'Jonas Berg invited you to Fjordsoft on Kupro',cause:'down',err:REFUSED,tries:30,written:'3 Dec 23:02',dead:'4 Dec 23:05',ago:'10 h ago',left:28},
+  {id:'m3',kind:'export-ready',to:'jonas@fjordsoft.dk',subj:'Your Kupro export is ready',cause:'down',err:'TimeoutException: The operation has timed out.',tries:30,written:'4 Dec 01:40',dead:'5 Dec 01:41',ago:'8 h ago',left:29},
+  {id:'m4',kind:'ai-budget-warning',to:'lise@tangent.dk',subj:'Tangent has used 80 % of December’s AI hours',cause:'down',err:REFUSED,tries:30,written:'4 Dec 06:12',dead:'5 Dec 06:13',ago:'3 h ago',left:29},
+  {id:'m5',kind:'beta-invite',to:'anna@havnelab.dk',subj:'Your invite to Kupro’s private beta',cause:'rejected',err:'SmtpCommandException: 550 5.1.1 <anna@havnelab.dk>: Recipient address rejected: User unknown in virtual mailbox table',tries:30,written:'2 Dec 10:20',dead:'3 Dec 10:31',ago:'2 days ago',left:27},
+  {id:'m6',kind:'waitlist-confirm',to:'sara.k@nordlys.io',subj:'Confirm your place on Kupro’s waitlist',cause:'unreadable',err:'CryptographicException: The key {3f2a9c1e-…} was not found in the key ring.',tries:1,written:'1 Dec 14:02',dead:'1 Dec 14:02',ago:'4 days ago',left:26}];
+let MSGS=[];
+const reset=()=>{MSGS=SEED.map(m=>({...m}));render()};
+const byId=id=>MSGS.find(m=>m.id===id);
+const kindChip=m=>`<span class="chip">${esc(KIND[m.kind])}</span>`;
+const causeChip=m=>`<span class="chip ${CAUSE[m.cause].chip}" title="${esc(m.err)}">${esc(CAUSE[m.cause].short)}</span>`;
+const n=(k,one,many)=>`${k} ${k===1?one:many}`;
+function statusLine(){return `<div class="status"><span><span class="dot"></span>Mail is going out: last sent <b>2 min ago</b></span><span><b>2</b> more still being retried</span><span>Given-up messages are deleted 30 days after they were written</span></div>`}
+// Retry sends now: the outage ones go, the rejected address fails again.
+function retry(ids){let sent=0,again=[];ids.forEach(id=>{const m=byId(id);if(!m||!CAUSE[m.cause].retry)return;
+  if(m.cause==='down'){MSGS=MSGS.filter(x=>x!==m);sent++}else{m.tries++;m.ago='just now';again.push(m)}});
+  render();toast(again.length?`Sent ${sent}. ${n(again.length,'failed','failed')} again: ${CAUSE[again[0].cause].label.toLowerCase()}. In the operator log.`:`Sent ${n(sent,'message','messages')}. In the operator log.`)}
+function askDelete(ids){const list=ids.map(byId).filter(Boolean);if(!list.length)return;
+  $('del-title').textContent=list.length===1?'Delete this message?':`Delete ${list.length} messages?`;
+  $('del-list').innerHTML=list.map(m=>`<li>${esc(KIND[m.kind])} to ${esc(m.to)}</li>`).join('');
+  $('del-go').onclick=()=>{MSGS=MSGS.filter(m=>!ids.includes(m.id));close();render();toast(`Deleted ${n(list.length,'message','messages')}. Not sent, and nobody is told. In the operator log.`)};
+  $('dlg-del').classList.add('on');$('del-go').focus()}
+function close(){document.querySelectorAll('.pop').forEach(p=>p.classList.remove('on'))}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('pop'))close()});
+const empty=()=>`<div class="card empty">Nothing waiting on you. Every message went out or is still being retried.</div>`;
+
+
+let SEL=new Set(),OPEN=null,FILTER='';
+function render(){
+  $('n-dead').textContent=MSGS.length||'';$('status').innerHTML=statusLine();
+  $('tools').innerHTML=`<select class="f" id="flt" aria-label="Why"><option value="">Any reason</option>${Object.entries(CAUSE).map(([k,c])=>`<option value="${k}" ${FILTER===k?'selected':''}>${c.label}</option>`).join('')}</select>`;
+  $('flt').onchange=e=>{FILTER=e.target.value;SEL.clear();render()};
+  const rows=MSGS.filter(m=>!FILTER||m.cause===FILTER);SEL=new Set([...SEL].filter(id=>rows.some(m=>m.id===id)));
+  $('selbar').innerHTML=SEL.size?`<div class="selbar"><b>${SEL.size} selected</b><span class="sp"></span><button class="btn sm" id="b-retry">Retry ${SEL.size}</button><button class="btn sm danger" id="b-del">Delete ${SEL.size}</button><button class="btn sm ghost" id="b-clear">Clear</button></div>`:'';
+  if(SEL.size){$('b-retry').onclick=()=>{retry([...SEL]);SEL.clear();render()};$('b-del').onclick=()=>askDelete([...SEL]);$('b-clear').onclick=()=>{SEL.clear();render()}}
+  $('all').checked=rows.length>0&&rows.every(m=>SEL.has(m.id));
+  $('rows').innerHTML=rows.length?rows.map(m=>`<tr data-id="${m.id}" class="${SEL.has(m.id)?'sel':''}">
+    <td><input type="checkbox" data-cb="${m.id}" ${SEL.has(m.id)?'checked':''} aria-label="Select ${esc(m.to)}"></td>
+    <td>${esc(m.to)}</td><td class="subj" title="${esc(m.subj)}">${kindChip(m)} ${esc(m.subj)}</td><td>${causeChip(m)}</td>
+    <td>${esc(m.ago)} <span class="hint">· ${n(m.tries,'try','tries')}</span></td><td class="n">${m.left} d</td>
+    <td><div class="acts"><button class="btn sm" data-r="${m.id}" ${CAUSE[m.cause].retry?'':'disabled title="Can’t be read: it can never be sent"'}>Retry</button><button class="btn sm ghost danger" data-d="${m.id}">Delete</button></div></td></tr>
+    ${OPEN===m.id?`<tr class="more"><td></td><td colspan="6"><div style="display:grid;gap:8px"><div class="err">${esc(m.err)}</div><span class="advice">${esc(CAUSE[m.cause].advice)}</span><span class="hint">Written ${esc(m.written)} · gave up ${esc(m.dead)} after ${n(m.tries,'try','tries')}</span></div></td></tr>`:''}`).join('')
+    :`<tr><td colspan="7">${empty()}</td></tr>`}
+$('all').onchange=e=>{MSGS.filter(m=>!FILTER||m.cause===FILTER).forEach(m=>e.target.checked?SEL.add(m.id):SEL.delete(m.id));render()};
+$('rows').onclick=e=>{const cb=e.target.closest('[data-cb]');if(cb){cb.checked?SEL.add(cb.dataset.cb):SEL.delete(cb.dataset.cb);render();return}
+  const r=e.target.closest('[data-r]');if(r)return retry([r.dataset.r]);const d=e.target.closest('[data-d]');if(d)return askDelete([d.dataset.d]);
+  const tr=e.target.closest('tr[data-id]');if(tr){OPEN=OPEN===tr.dataset.id?null:tr.dataset.id;render()}};
+
+reset();
+(()=>{const q=new URLSearchParams(location.search);if(q.get('embed'))document.querySelector('.proto').hidden=true;if(q.get('select'))['m1','m2','m3','m4'].forEach(id=>SEL.add(id)),render();if(q.get('expand'))OPEN='m5',render();})();
+</script>
+</body>
+</html>

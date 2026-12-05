@@ -3,6 +3,7 @@ using System.Globalization;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Users;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
@@ -228,7 +229,7 @@ public sealed partial class HoursRequestService(
             var existing = await db.AiHoursRequests.Include(r => r.Askers).SingleOrDefaultAsync(r => r.Period == period, ct);
             if (existing?.Status == HoursRequestStatus.Declined)
             {
-                return (AskForHoursResult.Declined, (List<OutboxEmail>)[]);
+                return (AskForHoursResult.Declined, (List<OutboxMessage>)[]);
             }
 
             var asked = existing?.Askers.FirstOrDefault(a => a.MemberId == memberId);
@@ -385,11 +386,11 @@ public sealed partial class HoursRequestService(
         request.Reply = note;
     }
 
-    private async Task<List<OutboxEmail>> AddEmailsAsync(KuproDbContext db, AiHoursRequest request, int automaticHours, bool ranOut,
+    private async Task<List<OutboxMessage>> AddEmailsAsync(KuproDbContext db, AiHoursRequest request, int automaticHours, bool ranOut,
         CancellationToken ct)
     {
         var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-        var emails = new List<OutboxEmail>();
+        var emails = new List<OutboxMessage>();
         if (beta.Value.OperatorEmail is { Length: > 0 } to)
         {
             emails.Add(outbox.Add(db, mail.ToOperator(to, name, request, automaticHours), EmailKinds.HoursRequest));
@@ -461,7 +462,7 @@ public sealed partial class HoursMail(IConfiguration configuration)
     /// Queues the grant or decline in <paramref name="db"/>, once each to the people who asked, the Owners and members
     /// with billing access: saved with the decision (ADR-025).
     /// </summary>
-    internal static async Task<List<OutboxEmail>> AddDecisionEmailsAsync(KuproDbContext db, EmailOutbox outbox, HoursMail mail,
+    internal static async Task<List<OutboxMessage>> AddDecisionEmailsAsync(KuproDbContext db, EmailOutbox outbox, HoursMail mail,
         AiHoursRequest request, string workspaceName, bool ranOut, CancellationToken ct)
     {
         // Called from the operator's cross-tenant service too, so the workspace is filtered here (ADR-009).
