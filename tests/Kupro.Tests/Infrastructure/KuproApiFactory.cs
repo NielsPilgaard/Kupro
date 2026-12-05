@@ -34,6 +34,9 @@ public sealed class KuproApiFactory(
         // The outbox job off: every test host shares the database, and one host's job would send another test's queued
         // email through its own fake sender. Tests drive the job's pass themselves (ADR-025).
         builder.UseSetting("Outbox:PollSeconds", "0");
+        // Only warnings reach the console: every request's Information line made the CI log 55k lines long. Applies to
+        // the console provider alone, so tests that capture logs with their own provider still see every level.
+        builder.UseSetting("Logging:Console:LogLevel:Default", "Warning");
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
             builder.UseSetting(key, value);
