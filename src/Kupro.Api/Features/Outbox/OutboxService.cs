@@ -444,15 +444,15 @@ public sealed partial class OutboxJob(
                 var outbox = scope.ServiceProvider.GetRequiredService<OutboxService>();
                 // Counted before the drain too, so a slow drain (an outage) can't hold the gauges and alerts back.
                 (metrics.Waiting, metrics.Dead) = await outbox.TidyAsync(stoppingToken);
-                // A full batch means more are due: keep going.
+                // A full batch means more are due: keep going. Counted after every batch, so a long drain keeps the
+                // gauges current.
                 int claimed;
                 do
                 {
                     claimed = await outbox.SendDueAsync(Batch, stoppingToken);
+                    (metrics.Waiting, metrics.Dead) = await outbox.TidyAsync(stoppingToken);
                 }
                 while (claimed == Batch);
-
-                (metrics.Waiting, metrics.Dead) = await outbox.TidyAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
