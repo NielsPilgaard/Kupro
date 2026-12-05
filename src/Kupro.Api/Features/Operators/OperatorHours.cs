@@ -250,7 +250,13 @@ public sealed class OperatorHoursService(
             if (granted)
             {
                 // Read before the grant clears the warnings: the 100 % warning is the meter's "used up". The request keeps
-                // the first times, also when the hours ran out after the ask, so the usage report still counts it.
+                // the first times, also when the hours ran out after the ask, so the usage report still counts it. The
+                // row lock makes a warning being written either land before this read or wait until after the clear.
+                await db.Database.ExecuteSqlAsync($"""
+                    SELECT 1 FROM meeting_usage
+                    WHERE workspace_id = {found.WorkspaceId} AND period = {found.Period} AND paid_by = 'Kupro' AND feature = 'Meetings'
+                    FOR UPDATE
+                    """, ct);
                 var warned = await db.MeetingUsage.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
                     .Where(u => u.WorkspaceId == found.WorkspaceId && u.Period == found.Period && u.PaidBy == AiPaidBy.Kupro
                         && u.Feature == AiFeature.Meetings)

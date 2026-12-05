@@ -442,6 +442,41 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
     }
 
     [Fact]
+    public async Task A_grant_keeps_a_run_out_time_the_meter_writes_while_it_runs()
+    {
+        _clock.Now = Copenhagen(2033, 5, 20, 9);
+        await using var app = Beta(o => o.FirstGrantPercent = 0);
+        var (owner, ws) = await WorkspaceAsync(app);
+        await SpendAsync(ws, 85, warned80: _clock.Now.AddHours(-2));
+        await ReadAsync<HoursRequestState>(await AskAsync(owner, ws));
+        var id = (await RequestsAsync(ws)).Single().Id;
+        var ranOut = _clock.Now.AddMinutes(-5);
+
+        // The meter's 100 % warning is written but not committed yet when the operator grants.
+        await using var meter = await DbAsync();
+        var workspaceId = await meter.Workspaces.Where(w => w.Slug == ws).Select(w => w.Id).SingleAsync(Ct);
+        var period = MeetingBudget.Period(_clock.Now);
+        await using (var tx = await meter.Database.BeginTransactionAsync(Ct))
+        {
+            await meter.Database.ExecuteSqlAsync($"""
+                UPDATE meeting_usage SET warned100at = {ranOut}
+                WHERE workspace_id = {workspaceId} AND period = {period} AND paid_by = 'Kupro' AND feature = 'Meetings'
+                """, Ct);
+            var grant = _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/grant", new GrantHoursRequest(1), Json.Options, Ct);
+            await Task.Delay(500, Ct);
+            grant.IsCompleted.ShouldBeFalse("the grant waits for the meter's row");
+            await tx.CommitAsync(Ct);
+            await ReadAsync<OperatorHoursRequest>(await grant);
+        }
+
+        var kept = (await RequestsAsync(ws)).Single();
+        (kept.Status, kept.RanOutAt).ShouldBe((HoursRequestStatus.Granted, (DateTimeOffset?)ranOut));
+        (await UsageRowAsync(ws)).Warned100At.ShouldBeNull();
+        _email.To(Owner(ws)).Single(m => m.Subject.StartsWith("Kupro added", StringComparison.Ordinal)).Body
+            .ShouldContain("the microphone works again");
+    }
+
+    [Fact]
     public async Task The_usage_report_keeps_when_a_workspace_ran_out_after_a_grant_clears_the_warnings()
     {
         _clock.Now = Copenhagen(2033, 4, 20, 9);
