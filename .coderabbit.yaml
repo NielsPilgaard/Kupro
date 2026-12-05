@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit's review is advisory: the merge gate is `CI result` (ADR-023). How PRs work with it: AGENTS.md, "Pull requests".
+reviews:
+  profile: chill
+  poem: false
+  # Generated files: review the source they come from instead.
+  path_filters:
+    - "!deploy/**"
+    - "!openapi/**"
+    - "!infrastructure/observability/grafana/dashboards/**"
+    - "!infrastructure/observability/grafana/provisioning/alerting/alert-rules.json"
+    - "!src/Kupro.Api/Data/Migrations/*.Designer.cs"
+    - "!src/Kupro.Api/Data/Migrations/KuproDbContextModelSnapshot.cs"
+    - "!**/bun.lock"
+chat:
+  # Answers only when a comment tags @coderabbitai, so a reply declining a finding doesn't start a chat.
+  auto_reply: false

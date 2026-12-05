@@ -5,10 +5,10 @@ name: E2E
 # and from Staging on main (the images CI published for that commit). The web image is always built here: the
 # published one has the production Keycloak URL baked in.
 #
-# ADR-023: one job builds the images and hands them to 4 shards as an artifact (so fork PRs need no registry access);
-# each shard starts its own stack and runs a quarter of the tests with several workers; the reports are merged into
-# one. The N-1 job runs the last good release on this commit's schema. "E2E result" sums them up; CI's "CI result" is
-# the check to require.
+# ADR-023: two jobs build the images side by side (the API on its own runner, as it is the slowest) and hand them to 4
+# shards as artifacts (so fork PRs need no registry access); each shard starts its own stack and runs a quarter of the
+# tests with several workers; the reports are merged into one. The N-1 job runs the last good release on this commit's
+# schema. "E2E result" sums them up; CI's "CI result" is the check to require.
 
 on:
   workflow_call:
@@ -61,26 +61,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Tagged with the local names in e2e.env, so the shards need no image variables.
-      - name: Published API, Keycloak and Postgres images
+      - name: Published Keycloak and Postgres images
         if: inputs.image_tag != ''
         run: |
           prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro"
           eval "$(scripts/infra-image-tags.sh)"
-          for pair in "api:${{ inputs.image_tag }}" "keycloak:${{ inputs.image_tag }}" "postgres:$POSTGRES_TAG"; do
+          for pair in "keycloak:${{ inputs.image_tag }}" "postgres:$POSTGRES_TAG"; do
             docker pull "$prefix-$pair"
             docker tag "$prefix-$pair" "kupro-${pair%%:*}:e2e"
           done
-
-      - uses: actions/setup-dotnet@v6
-        if: inputs.image_tag == ''
-        with:
-          global-json-file: global.json
-
-      - name: Build API image
-        if: inputs.image_tag == ''
-        run: >-
-          dotnet publish src/Kupro.Api -c Release -t:PublishContainer --os linux --arch x64
-          -p:ContainerRepository=kupro-api '-p:ContainerImageTags="e2e"'
 
       - uses: docker/setup-buildx-action@v4
 
@@ -117,12 +106,60 @@ jobs:
           cache-to: type=gha,scope=e2e-web,mode=max
 
       - name: Save images
-        run: docker save kupro-api:e2e kupro-keycloak:e2e kupro-postgres:e2e kupro-web:e2e | zstd -T0 -3 -o images.tar.zst
+        run: docker save kupro-keycloak:e2e kupro-postgres:e2e kupro-web:e2e | zstd -T0 -3 -o stack.tar.zst
 
       - uses: actions/upload-artifact@v7
         with:
-          name: e2e-images
-          path: images.tar.zst
+          name: e2e-image-stack
+          path: stack.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  # The API image, built next to the others: dotnet publish is the slowest build, so it gets its own runner.
+  api:
+    name: Build API image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        if: inputs.image_tag != ''
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Published API image
+        if: inputs.image_tag != ''
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-api:${{ inputs.image_tag }}"
+          docker pull "$image"
+          docker tag "$image" kupro-api:e2e
+
+      - uses: ./.github/actions/setup-dotnet
+        if: inputs.image_tag == ''
+
+      - name: Build API image
+        if: inputs.image_tag == ''
+        run: >-
+          dotnet publish src/Kupro.Api -c Release -t:PublishContainer --os linux --arch x64
+          -p:ContainerRepository=kupro-api '-p:ContainerImageTags="e2e"'
+
+      - name: Save image
+        run: docker save kupro-api:e2e | zstd -T0 -3 -o api.tar.zst
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-image-api
+          path: api.tar.zst
           compression-level: 0
           retention-days: 1
 
@@ -139,6 +176,7 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
+      # Not the repo's setup-dotnet action: Staging checks out inputs.ref, which can predate it.
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -157,7 +195,7 @@ jobs:
 
   shard:
     name: Shard ${{ matrix.shard }}/4
-    needs: [images, cli]
+    needs: [images, api, cli]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -174,7 +212,8 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: e2e-images
+          pattern: e2e-image-*
+          merge-multiple: true
 
       - uses: actions/download-artifact@v8
         with:
@@ -182,12 +221,12 @@ jobs:
           path: cli
 
       # The browser reaches the storage service under the name the API uses (tests/e2e/compose.yaml).
+      # Not in the background while Playwright installs: tried, and the contention made the stack ready later.
       - name: Start stack
         run: |
           echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
           chmod +x cli/kupro
-          zstd -dc images.tar.zst | docker load
-          rm images.tar.zst
+          for image in *.tar.zst; do zstd -dc "$image" | docker load; rm "$image"; done
           docker compose up -d web
 
       - uses: oven-sh/setup-bun@v2
@@ -267,7 +306,7 @@ jobs:
   # promoted a first release (IMP-003).
   previous:
     name: N-1 (last good release on this schema)
-    needs: [images]
+    needs: [images, api]
     if: vars.LAST_GOOD_TAG != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -294,7 +333,8 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: e2e-images
+          pattern: e2e-image-*
+          merge-multiple: true
 
       - uses: docker/login-action@v4
         with:
@@ -319,8 +359,7 @@ jobs:
       - name: Start stack
         run: |
           echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
-          zstd -dc images.tar.zst | docker load
-          rm images.tar.zst
+          for image in *.tar.zst; do zstd -dc "$image" | docker load; rm "$image"; done
           docker pull "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-api:$LAST_GOOD_TAG"
           API_IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-api:$LAST_GOOD_TAG" WEB_IMAGE=kupro-web:n-1 docker compose up -d web
 
@@ -357,7 +396,7 @@ jobs:
 
   result:
     name: E2E result
-    needs: [images, cli, shard, previous]
+    needs: [images, api, cli, shard, previous]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -398,6 +437,6 @@ jobs:
 
       - name: Result
         run: |
-          echo "images: ${{ needs.images.result }}, shards: ${{ needs.shard.result }}, N-1: ${{ needs.previous.result }}"
+          echo "images: ${{ needs.images.result }}, API image: ${{ needs.api.result }}, shards: ${{ needs.shard.result }}, N-1: ${{ needs.previous.result }}"
           test "${{ needs.shard.result }}" = success
           test "${{ needs.previous.result }}" = success -o "${{ needs.previous.result }}" = skipped

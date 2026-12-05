@@ -1,0 +1,31 @@
+name: Set up .NET
+description: >-
+  The SDK from global.json and the NuGet package cache, so restores and `dotnet tool restore` skip the download. Only
+  CI's .NET job saves the cache: it restores the whole solution, and a job that restores less would save an incomplete
+  cache under the same key. Every other job only reads it.
+
+inputs:
+  save-cache:
+    description: Save the package cache when the key missed ("true" in CI's .NET job only).
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    - if: inputs.save-cache == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('global.json', '.config/dotnet-tools.json', 'Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+        restore-keys: nuget-${{ runner.os }}-
+
+    - if: inputs.save-cache != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('global.json', '.config/dotnet-tools.json', 'Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+        restore-keys: nuget-${{ runner.os }}-

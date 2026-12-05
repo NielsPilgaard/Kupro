@@ -53,6 +53,17 @@ tasks/                      # numbered task specs
     `prototypes/<feature>/` (self-contained, design-guide tokens). The owner picks one and the task file records the
     pick before any `web/` code is written. Small changes to existing screens are exempt.
 
+## Pull requests
+
+Review rounds, not CI, are what make a PR slow: each push restarts CI (~6 min) and CodeRabbit (~10 min).
+
+- **Before the first push**: `pwsh scripts/verify.ps1` passes and the diff has been reviewed locally (agents: `/code-review`).
+- **One push per round**: wait until CodeRabbit has finished, fix every finding in one commit, verify once, then push.
+  Things you remember mid-review are welcome in the PR: put them in the same push as the round's fixes.
+- **Fixed findings get no reply**: resolve the thread. Reply only to decline a finding, with the reason.
+- **Auto-merge (squash)** once the last round's fixes are pushed and nothing is left to answer: the PR merges when
+  `CI result` passes.
+
 ## Security
 
 - Never commit secrets; local secrets in `.env` (gitignored), production in Dokploy env.
