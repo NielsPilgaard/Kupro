@@ -176,7 +176,10 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - uses: ./.github/actions/setup-dotnet
+      # Not the repo's setup-dotnet action: Staging checks out inputs.ref, which can predate it.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
 
       # Retry: dotnet/sdk#53783 (see CI's dotnet job).
       - run: dotnet tool restore || dotnet tool restore
@@ -218,21 +221,13 @@ jobs:
           path: cli
 
       # The browser reaches the storage service under the name the API uses (tests/e2e/compose.yaml).
-      # Loads the images and starts the stack in the background while Playwright installs; "Wait for the stack" checks
-      # how it went (stack.exit) and prints its output (stack.log).
+      # Not in the background while Playwright installs: tried, and the contention made the stack ready later.
       - name: Start stack
         run: |
-          set -o pipefail
           echo "127.0.0.1 host.docker.internal" | sudo tee -a /etc/hosts
           chmod +x cli/kupro
-          start() {
-            for image in *.tar.zst; do
-              zstd -dc "$image" | docker load || return
-              rm "$image"
-            done
-            docker compose up -d web
-          }
-          ( set +e; start; echo $? > stack.exit ) > stack.log 2>&1 < /dev/null &
+          for image in *.tar.zst; do zstd -dc "$image" | docker load; rm "$image"; done
+          docker compose up -d web
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -249,12 +244,9 @@ jobs:
           bun install --frozen-lockfile
           bunx playwright install --with-deps chromium
 
-      - name: Wait for the stack, API and Keycloak
+      - name: Wait for API and Keycloak
         timeout-minutes: 5
         run: |
-          until [ -s stack.exit ]; do sleep 1; done
-          cat stack.log
-          test "$(cat stack.exit)" = 0
           until curl -sf -o /dev/null http://localhost:5180/api/v1/status && curl -sf -o /dev/null http://localhost:8180/realms/kupro; do
             sleep 3
           done
