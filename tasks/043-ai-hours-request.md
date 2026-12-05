@@ -82,6 +82,8 @@ purpose: 'Implementation spec for task 043.'
   workspace's last three months of usage, plus the beta's median hours per seat this month.
 - `POST operator/hours-requests/{id}/grant` `{ hours, note? }`: adds `hours` to that workspace's budget for the
   request's month (whole hours, 1 to 100). Grants end with the month: the next month starts at the normal allowance.
+  Only an open request takes a grant (409 `hours_request_not_open` otherwise), so a retried grant can't add the hours
+  twice; a granted request gets more when its people ask again, which reopens it.
 - `POST operator/hours-requests/{id}/decline` `{ note }`: the note is the reply the customer sees, so it is required.
 - Each is an `OperatorAction` (`grantHours`, `declineHours`) with the hours and the note.
 - **Emails** (EN/DA, in each recipient's language, [ADR-011](../docs/adr/ADR-011-i18n.md)):
@@ -173,7 +175,8 @@ purpose: 'Implementation spec for task 043.'
   - **Gap**: the E2E flow `ai-hours` (run out, ask, grant, microphone works) isn't automated: the E2E stack runs
     without beta mode and without metered AI, so nothing can run out. Recorded in `tests/e2e/flows.ts` and
     [task 039](039-safe-delivery.md). The operator views are opened in `operator.spec.ts`.
-- **2026-12-04, review**: a declined request can't be granted (409 `hours_request_declined`); an agent asks only while
+- **2026-12-04, review**: only an open request can be granted (409 `hours_request_not_open`), so a declined one stays
+  declined and a retried grant can't add the hours twice; an agent asks only while
   its person is an active Owner or Member; the request keeps when the month first reached 80 % and ran out, since a
   grant clears the meter's warnings; a note can follow the first request's automatic grant without reopening it; the
   grant email mentions the microphone only if it was off. The tables are left out of the workspace export, like the

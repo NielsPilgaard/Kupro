@@ -3479,7 +3479,7 @@
         "tags": [
           "Operator"
         ],
-        "summary": "Add whole hours to the request's month. They end on the 1st. Emails the people who asked, the Owners and billing.",
+        "summary": "Add whole hours to an open request's month. They end on the 1st. Emails the people who asked, the Owners and billing.",
         "operationId": "grantAiHours",
         "parameters": [
           {

@@ -137,8 +137,8 @@ public enum HoursDecisionResult
     NotFound,
 
     /// <summary>
-    /// Declining needs an open request; granting needs one that isn't declined (a granted one can still get more hours,
-    /// a declined one stays declined for the month).
+    /// Granting and declining need an open request. A granted one gets more hours when its people ask again, which
+    /// reopens it; so a retried grant can't add the hours twice, and a declined one stays declined for the month.
     /// </summary>
     Decided,
 }
@@ -182,14 +182,14 @@ public sealed class OperatorHoursService(
             open, median, (double)(Budget?.HoursPerSeat ?? 0));
     }
 
-    /// <summary>Adds hours to the request's month and emails the people who asked, the Owners and billing.</summary>
+    /// <summary>Adds hours to an open request's month and emails the people who asked, the Owners and billing.</summary>
     public async Task<(HoursDecisionResult Result, OperatorHoursRequest? Request)> GrantAsync(
         Guid operatorId, Guid id, GrantHoursRequest grant, CancellationToken ct)
     {
         var note = string.IsNullOrWhiteSpace(grant.Note) ? null : grant.Note.Trim();
         return await DecideAsync(operatorId, id, (db, request, now) =>
         {
-            if (request.Status == HoursRequestStatus.Declined)
+            if (request.Status != HoursRequestStatus.Open)
             {
                 return false;
             }

@@ -124,7 +124,7 @@ public sealed class OperatorController(OperatorService operators, OperatorHoursS
         [FromQuery, StringLength(20)] string? cursor, CancellationToken ct) =>
         hours.ListAsync(status, limit, cursor, ct);
 
-    /// <summary>Add whole hours to the request's month. They end on the 1st. Emails the people who asked, the Owners and billing.</summary>
+    /// <summary>Add whole hours to an open request's month. They end on the 1st. Emails the people who asked, the Owners and billing.</summary>
     [HttpPost("hours-requests/{id:guid}/grant", Name = "grantAiHours")]
     [NoAgentSurface(AgentSurface.Mcp, "Grants spend Kupro's money and email people: an operator decides, not an agent.")]
     [ProducesResponseType<OperatorHoursRequest>(StatusCodes.Status200OK)]
@@ -136,8 +136,8 @@ public sealed class OperatorController(OperatorService operators, OperatorHoursS
         return result switch
         {
             HoursDecisionResult.Ok => row!,
-            HoursDecisionResult.Decided => this.Problem(StatusCodes.Status409Conflict, "hours_request_declined",
-                "This request was declined; it stays declined for the month."),
+            HoursDecisionResult.Decided => this.Problem(StatusCodes.Status409Conflict, "hours_request_not_open",
+                "Only an open request can be granted. A granted one reopens when its people ask again; a declined one stays declined for the month."),
             _ => this.Problem(StatusCodes.Status404NotFound, "hours_request_not_found"),
         };
     }

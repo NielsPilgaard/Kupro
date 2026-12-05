@@ -202,6 +202,10 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         granted.Status.ShouldBe(HoursRequestStatus.Granted);
         granted.Grants.ShouldHaveSingleItem().ShouldBe(new OperatorHoursGrant(2, "Olga Operator", _clock.Now, "Good luck with the sprint"));
         granted.RanOutAt.ShouldNotBeNull();
+        // A retried grant (the answer lost on the way) can't add the hours twice: only an open request takes a grant.
+        await ShouldBeProblemAsync(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/grant",
+            new GrantHoursRequest(2, "Good luck with the sprint"), Json.Options, Ct), HttpStatusCode.Conflict, "hours_request_not_open");
+        (await RequestsAsync(ws)).Single().Grants.ShouldHaveSingleItem();
         var usage = (await SettingsAsync(owner, ws)).Usage!;
         (usage.HoursIncluded, usage.HoursGranted, usage.Spent).ShouldBe((1.0, 2.0, false));
         usage.Request!.Reply.ShouldBe("Good luck with the sprint");
@@ -259,7 +263,7 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         await ShouldBeProblemAsync(await _operator.PostAsJsonAsync(url, new DeclineHoursRequest("Again"), Json.Options, Ct),
             HttpStatusCode.Conflict, "hours_request_not_open");
         await ShouldBeProblemAsync(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/grant",
-            new GrantHoursRequest(2), Json.Options, Ct), HttpStatusCode.Conflict, "hours_request_declined");
+            new GrantHoursRequest(2), Json.Options, Ct), HttpStatusCode.Conflict, "hours_request_not_open");
         (await RequestsAsync(ws)).Single().Grants.ShouldBeEmpty();
         await ShouldBeProblemAsync(await AskAsync(member, ws), HttpStatusCode.Conflict, "hours_request_declined");
         await ShouldBeProblemAsync(await AskAsync(Client(app, KuproApiFactory.CreateJwt(other)), ws), HttpStatusCode.Conflict,
