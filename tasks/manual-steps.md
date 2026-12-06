@@ -82,7 +82,7 @@ access is only for seeding; the import itself only reads.
 | Trello (026) | A free workspace with one board | An API key (from a Power-Up) and a token made with it |
 | YouTrack (027) | A free Cloud instance | A permanent token |
 | Monday (027) | A free trial account (start it just before the run: it expires) | A personal API token |
-| Jira Data Center (024), optional | An evaluation licence for the `atlassian/jira-software` Docker image | None: an agent with Docker runs it |
+| Jira Data Center (024) | An evaluation licence for the `atlassian/jira-software` Docker image | None: an agent with Docker runs it |
 
 ## Before charging
 
