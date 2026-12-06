@@ -158,9 +158,9 @@ purpose: 'Implementation spec for task 043.'
       content (DTO shape test).
 - [x] The usage report matches the ledger for a seeded set of workspaces and months.
 - [x] Parity test passes; the grant and decline opt-outs are recorded.
-- [ ] Web: the button and its states in the meeting panel, the voice card and Settings → AI; the operator views, built
-      to the pick. EN and DA. E2E: run out, ask, the operator grants, the microphone works.
-      Web and component tests done; the E2E is a recorded gap (below).
+- [x] Web: the button and its states in the meeting panel, the voice card and Settings → AI; the operator views, built
+      to the pick. EN and DA. E2E: run out, ask, the operator grants, the microphone works
+      (`ai-hours.beta.spec.ts`, on the beta stack).
 - [ ] Deploy runbook: `BETA_OPERATOR_EMAIL`. Privacy policy row reviewed by the owner. The runbook row is done; the
       review is part of manual step E2.
 
@@ -186,3 +186,12 @@ purpose: 'Implementation spec for task 043.'
   AI ledger. A grant names the grants it saw (`grantsSeen`), so a retry after the request was granted and
   reopened is refused (409 `hours_request_changed`). The voice card says the microphone is back only after a
   successful refresh.
+- **2026-12-05**: the E2E flow `ai-hours` closes the gap. The beta stack (`tests/e2e/compose.beta.yaml`, its own
+  runner in `e2e.yml`, ADR-023 IMP-009) runs with `Beta:InviteOnly` and a stand-in AI vendor (`fake-ai.ts`); one
+  hour a seat at €1 and the stand-in's token counts let one typed sentence use up a new workspace's month.
+  `ai-hours.beta.spec.ts`: the operator invites, the invitee creates a workspace, runs out in a meeting and asks from
+  the meeting panel (granted at once, the first request), checks that the microphone works, runs out again, asks from
+  the voice card, the operator grants +100 % in the queue, and the microphone works again.
+- **2026-12-06, review**: the operator's grant or decline pushes a `meetings` change to the workspace
+  (`RealtimeEvents.MeetingUsageChangedAsync`), so an open meeting panel refetches its usage and the microphone comes
+  back without a reload. Covered in `HoursRequestTests` and the E2E flow.

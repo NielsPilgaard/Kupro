@@ -180,6 +180,11 @@ it; if it still contains the bad change it fails and rolls back too, which is no
   and the Grafana token can only be made once the first release runs, so CD skips the smoke tests and the bake with a
   warning while their secrets are unset. Until the product has a project delete and something that bills seats or
   counts workspaces, the smoke workspace keeps what the tests create and carries no internal flag.
+- **IMP-009**: Flows that need hosted Kupro's settings run on a fifth runner, the beta stack
+  (`tests/e2e/compose.beta.yaml`, `*.beta.spec.ts`, `KUPRO_STACK=beta`): `Beta:InviteOnly` would stop the main
+  stack's tests from creating workspaces, and running out of AI hours needs a metered AI route. A stand-in
+  (`tests/e2e/fake-ai.ts`) answers as the AI vendor, and its token counts let one sentence use up a month's hours. It
+  runs in parallel with the shards, so the wall clock stays the same.
 
 ## Related Decisions
 

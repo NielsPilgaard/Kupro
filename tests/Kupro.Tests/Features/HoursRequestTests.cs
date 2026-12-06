@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Beta;
@@ -11,11 +12,14 @@ using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Operators;
 using Kupro.Api.Features.Projects;
+using Kupro.Api.Features.Realtime;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Cli;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -436,6 +440,34 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
     }
 
     [Fact]
+    public async Task A_decision_reaches_the_workspaces_open_pages_at_once()
+    {
+        // The operator's grant and decline come from outside the workspace's routes: open meeting panels hear of them
+        // through realtime and refetch their usage, so the microphone comes back without a reload.
+        _clock.Now = Copenhagen(2033, 7, 10, 9);
+        await using var app = Beta(o => o.FirstGrantPercent = 0);
+        var (owner, ws) = await WorkspaceAsync(app);
+        await using var browser = await ConnectAsync(_app, owner.DefaultRequestHeaders.Authorization!.Parameter!);
+        var changes = new ConcurrentQueue<ChangedEvent>();
+        browser.On<ChangedEvent>("Changed", changes.Enqueue);
+        (await browser.InvokeAsync<bool>("Join", ws, Ct)).ShouldBeTrue();
+
+        await SpendAsync(ws, 100);
+        await ReadAsync<HoursRequestState>(await AskAsync(owner, ws));
+        var id = (await RequestsAsync(ws)).Single().Id;
+        await ReadAsync<OperatorHoursRequest>(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/grant",
+            new GrantHoursRequest(1), Json.Options, Ct));
+        var granted = await NextAsync(changes);
+        (granted.Topic, granted.IssueKey, granted.ActorId).ShouldBe((ChangeTopic.Meetings, null, Guid.Empty));
+
+        await SpendAsync(ws, 200);
+        await ReadAsync<HoursRequestState>(await AskAsync(owner, ws));
+        await ReadAsync<OperatorHoursRequest>(await _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/decline",
+            new DeclineHoursRequest("Not this month"), Json.Options, Ct));
+        (await NextAsync(changes)).Topic.ShouldBe(ChangeTopic.Meetings);
+    }
+
+    [Fact]
     public async Task A_first_request_granted_at_once_still_takes_the_note_without_reopening()
     {
         _clock.Now = Copenhagen(2032, 11, 10, 9);
@@ -623,6 +655,36 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
         return client;
+    }
+
+    /// <summary>A browser's realtime connection to <paramref name="app"/> (WebSockets, the token in the query string).</summary>
+    private static async Task<HubConnection> ConnectAsync(WebApplicationFactory<Program> app, string token)
+    {
+        var url = new Uri(app.Server.BaseAddress, WorkspaceHub.Path + $"?access_token={Uri.EscapeDataString(token)}");
+        var connection = new HubConnectionBuilder()
+            .WithUrl(url, options =>
+            {
+                options.HttpMessageHandlerFactory = _ => app.Server.CreateHandler();
+                options.Transports = HttpTransportType.WebSockets;
+                options.WebSocketFactory = async (context, ct) => await app.Server.CreateWebSocketClient().ConnectAsync(context.Uri, ct);
+            })
+            .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)))
+            .Build();
+        await connection.StartAsync(Ct);
+        return connection;
+    }
+
+    /// <summary>The next change pushed, within a second.</summary>
+    private static async Task<ChangedEvent> NextAsync(ConcurrentQueue<ChangedEvent> changes)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+        ChangedEvent? change;
+        while (!changes.TryDequeue(out change) && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20, Ct);
+        }
+
+        return change.ShouldNotBeNull();
     }
 
     private readonly Dictionary<string, string> _owners = [];
