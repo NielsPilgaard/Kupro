@@ -192,3 +192,6 @@ purpose: 'Implementation spec for task 043.'
   `ai-hours.beta.spec.ts`: the operator invites, the invitee creates a workspace, runs out in a meeting and asks from
   the meeting panel (granted at once, the first request), checks that the microphone works, runs out again, asks from
   the voice card, the operator grants +100 % in the queue, and the microphone works again.
+- **2026-12-06, review**: the operator's grant or decline pushes a `meetings` change to the workspace
+  (`RealtimeEvents.MeetingUsageChangedAsync`), so an open meeting panel refetches its usage and the microphone comes
+  back without a reload. Covered in `HoursRequestTests` and the E2E flow.

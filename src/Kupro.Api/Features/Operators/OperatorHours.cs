@@ -6,6 +6,7 @@ using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Outbox;
+using Kupro.Api.Features.Realtime;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -169,6 +170,7 @@ public sealed class OperatorHoursService(
     IOptions<MeetingAgentOptions> options,
     EmailOutbox outbox,
     HoursMail mail,
+    RealtimeEvents realtime,
     TimeProvider clock)
 {
     private MeetingBudgetOptions? Budget => options.Value.Budget is { EuroPerHour: > 0 } budget ? budget : null;
@@ -302,6 +304,8 @@ public sealed class OperatorHoursService(
 
         // Committed: the emails and the answer don't depend on the caller staying, and a retried grant would add hours twice.
         await outbox.SendAsync(emails);
+        // The workspace's open meeting panels and AI pages show the decision, and a grant's microphone, at once.
+        await realtime.MeetingUsageChangedAsync(request.WorkspaceId);
         return (HoursDecisionResult.Ok, (await ItemsAsync(db, [id], CancellationToken.None)).Single());
     }
 

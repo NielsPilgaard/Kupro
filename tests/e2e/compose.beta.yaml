@@ -3,7 +3,7 @@
 #
 #   docker compose -p kupro-e2e -f deploy/docker-compose.yaml -f tests/e2e/compose.yaml -f tests/e2e/compose.beta.yaml \
 #     --env-file tests/e2e/e2e.env up -d web fake-ai
-#   KUPRO_STACK=beta bunx playwright test
+#   (cd tests/e2e && KUPRO_STACK=beta bunx playwright test)
 #
 # - Beta:InviteOnly, as on hosted Kupro: creating a workspace needs an invite, so the main stack's tests can't run here.
 # - fake-ai.ts stands in for the AI vendor. One seat's month is €1 (1 hour at €1), and the stand-in's "a million

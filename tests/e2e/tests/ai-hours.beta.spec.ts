@@ -78,6 +78,7 @@ test('run out of AI hours, ask, the first ask is granted at once, the operator g
   // The grant is in this month's budget: the microphone works again.
   await card.getByRole('button', { name: 'Close' }).click();
   await microphoneWorks();
+  await expect(mic).toBeEnabled();
   await page.reload();
   await expect(meeting).toContainText('(+ 2 from Kupro)');
   await expect(mic).toBeEnabled();
