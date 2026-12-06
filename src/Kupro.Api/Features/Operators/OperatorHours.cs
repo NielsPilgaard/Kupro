@@ -302,10 +302,11 @@ public sealed class OperatorHoursService(
             return (result, null);
         }
 
-        // Committed: the emails and the answer don't depend on the caller staying, and a retried grant would add hours twice.
-        await outbox.SendAsync(emails);
-        // The workspace's open meeting panels and AI pages show the decision, and a grant's microphone, at once.
+        // Committed: the push, the emails and the answer don't depend on the caller staying, and a retried grant would add
+        // hours twice. The workspace's open meeting panels and AI pages show the decision, and a grant's microphone, at
+        // once: before the emails, which are sent one at a time and can wait on a slow mail server.
         await realtime.MeetingUsageChangedAsync(request.WorkspaceId);
+        await outbox.SendAsync(emails);
         return (HoursDecisionResult.Ok, (await ItemsAsync(db, [id], CancellationToken.None)).Single());
     }
 
