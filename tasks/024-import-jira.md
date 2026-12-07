@@ -62,11 +62,22 @@ The connector is in: `Kupro.Import/Jira` (`JiraConnector`, client, reading), reg
   adds its copy under `switch.sources` in `site/src/i18n/{en,da}.ts`, a page id in `site/src/i18n/index.ts`, its id
   in `Props.source` in `Switch.astro`, and two page files.
 
-Not done: recorded fixtures and the live run need a Cloud sandbox and a Data Center instance (a manual step); until
-then the fake stands in for them. The changelog criterion is also open (see Acceptance criteria).
+- Cloud is recorded (2026-12-07): `scripts/import-sandboxes/jira.mjs` seeds the sandbox (KCM company-managed, KTM
+  team-managed: Epic › Story › Sub-task, sprints, a version, components, links, remote links, Danish ADF with every
+  node, an inline image, comments, worklogs, and status, assignee, priority and sprint history). The explicit test
+  `Record_the_jira_cloud_sandbox` reads it live through the connector and writes `Features/Recorded/jira-cloud.json`,
+  with the owner scrubbed out; `RecordedHttp` replays it, and `ImportCommitTests.JiraRecorded` plans and commits it
+  end to end. Other sources can record the same way.
+- Real data showed that a Cloud media node names its file only by a Media Services ID, which the attachment list
+  doesn't carry: the search now asks for `renderedFields` (paged comments for `renderedBody`), whose HTML pairs each ID
+  with its file name, so inline images are re-hosted.
+- The sandbox's Done screen has no resolution field, so Won't Do isn't in the recording; the fake covers it.
+
+No Data Center recording (owner, 2026-12-07: an evaluation licence is too much work); `FakeJira`'s v2 shapes cover it.
+Not done: a run of the wizard against the Cloud sandbox before the close.
 
 **Sandbox**: a free Jira Cloud site with one company-managed and one team-managed project (an agent can seed them with
-an API token), and a Data Center evaluation licence for the `atlassian/jira-software` Docker image.
+an API token).
 
 ## Scope
 
@@ -139,12 +150,12 @@ an API token), and a Data Center evaluation licence for the `atlassian/jira-soft
 
 ## Acceptance criteria
 
-- [ ] Recorded fixtures from a Cloud sandbox (company-managed and team-managed project) and a Data Center instance
-      import with no errors; plan and commit agree.
+- [x] Recorded fixtures from a Cloud sandbox (company-managed and team-managed project) import with no errors; plan
+      and commit agree. Data Center is covered by `FakeJira` only (see Progress).
 - [x] Epic > Story > Sub-task arrives as Epic > Feature > Task; Initiative handling follows the owner's choice.
 - [x] ADF and wiki golden files convert; unknown nodes appear as fenced blocks, never vanish.
 - [x] Mentions, issue links in text and inline images are rewritten; images open from Kupro storage.
-- [ ] Changelog: status, assignee, sprint and priority history shows as Kupro updates with original actor and time;
+- [x] Changelog: status, assignee, sprint and priority history shows as Kupro updates with original actor and time;
       custom-field history as source changes.
 - [x] Delta re-run picks up an edit made in Jira after the first run, including one inside the overlap window, without
       duplicating anything.

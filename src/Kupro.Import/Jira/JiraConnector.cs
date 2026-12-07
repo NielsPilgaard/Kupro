@@ -132,7 +132,8 @@ public sealed class JiraConnector : ISourceConnector
                     yield return newSprint;
                 }
 
-                var item = reading.Item(project, issue, epic, sprint.Id);
+                var media = JiraReading.MediaNames(issue, comments);
+                var item = reading.Item(project, issue, epic, sprint.Id, media);
                 if (scope.ResolvedAfter is not null && item.Resolved < scope.ResolvedAfter)
                 {
                     continue;
@@ -143,7 +144,7 @@ public sealed class JiraConnector : ISourceConnector
                 var attachments = reading.Attachments(issue, item).ToList();
                 var relations = reading.Relations(issue, item).ToList();
                 var files = Jira.Array(issue.Fields, "attachment").ToList();
-                var sourceComments = comments.Select(c => reading.Comment(item, c, files)).ToList();
+                var sourceComments = comments.Select(c => reading.Comment(item, c, files, media)).ToList();
                 var changes = reading.Changes(item, histories).ToList();
                 var sourceWorklogs = worklogs.Select(w => reading.Worklog(item, w)).OfType<SourceWorklog>().ToList();
                 foreach (var person in reading.TakePeople())
@@ -229,7 +230,7 @@ public sealed class JiraConnector : ISourceConnector
             var body = new JsonObject { ["jql"] = jql, ["maxResults"] = PageSize, ["fields"] = fields.DeepClone() };
             if (catalog.Cloud)
             {
-                body["expand"] = "changelog";
+                body["expand"] = "changelog,renderedFields";
                 if (token is not null)
                 {
                     body["nextPageToken"] = token;
@@ -310,7 +311,8 @@ public sealed class JiraConnector : ISourceConnector
         for (var startAt = 0; ;)
         {
             var page = await _client.GetAsync(
-                $"rest/api/{catalog.Api}/issue/{issue.Id}/comment?startAt={startAt}&maxResults={PageSize}&orderBy=created", JiraJson.Default.JiraCommentPage, ct);
+                $"rest/api/{catalog.Api}/issue/{issue.Id}/comment?startAt={startAt}&maxResults={PageSize}&orderBy=created{(catalog.Cloud ? "&expand=renderedBody" : "")}",
+                JiraJson.Default.JiraCommentPage, ct);
             comments.AddRange(page.Comments);
             startAt += page.Comments.Count;
             if (page.Comments.Count == 0 || startAt >= page.Total)

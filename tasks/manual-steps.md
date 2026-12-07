@@ -69,20 +69,19 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 ### Import sandboxes
 
 For the recorded fixtures and live runs of tasks 024–027 and 034. You make the account and the token; the agent seeds
-the data (each task's Sandbox paragraph) through the API, records the fixtures and does the live run. Do one source at a
-time and tell the agent: it asks for the token in a secure form. Never paste a token in chat or in this file. Write
-access is only for seeding; the import itself only reads.
+the data (each task's Sandbox paragraph, `scripts/import-sandboxes/`) through the API, records the fixtures and does the
+live run. Do one source at a time: put the token in `notes/<source>-sandbox.env` (gitignored) and tell the agent. Never
+paste a token in chat or in this file. Write access is only for seeding; the import itself only reads. Revoke the token
+once the source's tasks are Done.
 
 | Source | Create | Token |
 |---|---|---|
 | GitHub (027) | A free organisation with issue types on, and one repository | Fine-grained, that repository only: Issues, Pull requests and Contents read and write |
-| Jira Cloud (024, 034) | A free Jira Cloud site with one company-managed and one team-managed project | An Atlassian API token |
 | Azure DevOps (025) | A free organisation | A PAT with Work Items read and write, and Project and Team read, write and manage |
 | Linear (026) | A free workspace | A personal API key |
 | Trello (026) | A free workspace with one board | An API key (from a Power-Up) and a token made with it |
 | YouTrack (027) | A free Cloud instance | A permanent token |
 | Monday (027) | A free trial account (start it just before the run: it expires) | A personal API token |
-| Jira Data Center (024) | An evaluation licence for the `atlassian/jira-software` Docker image | None: an agent with Docker runs it |
 
 ## Before charging
 

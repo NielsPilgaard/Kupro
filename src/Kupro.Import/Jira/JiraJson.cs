@@ -150,6 +150,9 @@ internal sealed record JiraIssue
     public required string Key { get; init; }
     public Dictionary<string, JsonElement> Fields { get; set; } = [];
     public JiraChangelog? Changelog { get; init; }
+
+    /// <summary>Cloud: the fields as HTML, which name the attachment behind each ADF media ID.</summary>
+    public Dictionary<string, JsonElement>? RenderedFields { get; init; }
 }
 
 internal sealed record JiraChangelog
@@ -209,6 +212,9 @@ internal sealed record JiraComment
 
     /// <summary>ADF (an object) on v3, wiki markup (a string) on v2.</summary>
     public JsonElement Body { get; init; }
+
+    /// <summary>Cloud, on a paged-in comment: the body as HTML (see <see cref="JiraIssue.RenderedFields"/>).</summary>
+    public string? RenderedBody { get; init; }
 
     public string? Created { get; init; }
     public string? Updated { get; init; }

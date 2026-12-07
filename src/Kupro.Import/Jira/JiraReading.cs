@@ -43,7 +43,68 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
         return people;
     }
 
-    public SourceItem Item(JiraProject project, JiraIssue issue, string? epic, string? sprint)
+    /// <summary>
+    /// Attachment names by ADF media ID, from the rendered HTML: on Cloud a media node in a description or comment names
+    /// its file only by a Media Services ID, which the attachment list doesn't carry.
+    /// </summary>
+    public static Dictionary<string, string> MediaNames(JiraIssue issue, IEnumerable<JiraComment> comments)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Scan(string? html)
+        {
+            if (html is null || !html.Contains("data-media-services-id", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            foreach (Match tag in MediaTag().Matches(html))
+            {
+                if (MediaId().Match(tag.Value) is { Success: true } id
+                    && MediaName().Match(tag.Value) is { Success: true } name)
+                {
+                    names.TryAdd(System.Net.WebUtility.HtmlDecode(id.Groups[1].Value), System.Net.WebUtility.HtmlDecode(name.Groups[1].Value));
+                }
+            }
+        }
+
+        void Walk(JsonElement value)
+        {
+            switch (value.ValueKind)
+            {
+                case JsonValueKind.String:
+                    Scan(value.GetString());
+                    break;
+                case JsonValueKind.Object:
+                    foreach (var property in value.EnumerateObject())
+                    {
+                        Walk(property.Value);
+                    }
+
+                    break;
+                case JsonValueKind.Array:
+                    foreach (var element in value.EnumerateArray())
+                    {
+                        Walk(element);
+                    }
+
+                    break;
+            }
+        }
+
+        foreach (var value in issue.RenderedFields?.Values.AsEnumerable() ?? [])
+        {
+            Walk(value);
+        }
+
+        foreach (var comment in comments)
+        {
+            Scan(comment.RenderedBody);
+        }
+
+        return names;
+    }
+
+    public SourceItem Item(JiraProject project, JiraIssue issue, string? epic, string? sprint, IReadOnlyDictionary<string, string>? media = null)
     {
         var f = issue.Fields;
         IdsByKey[issue.Key] = issue.Id;
@@ -83,7 +144,7 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
             Type = Jira.Prop(Jira.Field(f, "issuetype"), "id") ?? "",
             Status = Jira.Prop(Jira.Field(f, "status"), "id") ?? "",
             Title = Jira.Text(f, "summary") ?? "",
-            Description = Markup(Jira.Field(f, "description"), attachments),
+            Description = Markup(Jira.Field(f, "description"), attachments, media),
             DescriptionMarkup = catalog.Cloud ? MarkupKind.Adf : MarkupKind.JiraWiki,
             Parent = Jira.Prop(Jira.Field(f, "parent"), "id") ?? epic,
             Assignee = PersonId(Jira.Field(f, "assignee")),
@@ -165,7 +226,7 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
         }
     }
 
-    public SourceComment Comment(SourceItem item, JiraComment comment, IReadOnlyList<JsonElement> attachments)
+    public SourceComment Comment(SourceItem item, JiraComment comment, IReadOnlyList<JsonElement> attachments, IReadOnlyDictionary<string, string>? media = null)
     {
         var created = Jira.Time(comment.Created) ?? item.Created;
         var updated = Jira.Time(comment.Updated);
@@ -174,7 +235,7 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
             Id = comment.Id,
             Item = item.Id,
             Author = PersonId(comment.Author),
-            Body = Markup(comment.Body, attachments) ?? "",
+            Body = Markup(comment.Body, attachments, media) ?? "",
             Markup = catalog.Cloud ? MarkupKind.Adf : MarkupKind.JiraWiki,
             Created = created,
             Updated = updated > created ? updated : null,
@@ -386,9 +447,10 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
 
     /// <summary>
     /// Description or comment markup, with images and file links that name an attachment pointed at its content URL,
-    /// so the import re-hosts them: ADF media get <c>attrs.url</c>, wiki <c>!name!</c> and <c>[^name]</c> the URL.
+    /// so the import re-hosts them: ADF media get <c>attrs.url</c>, wiki <c>!name!</c> and <c>[^name]</c> the URL. An ADF
+    /// media node without a name is found by its ID in <paramref name="media"/>.
     /// </summary>
-    private static string? Markup(JsonElement? value, IReadOnlyList<JsonElement> attachments)
+    private static string? Markup(JsonElement? value, IReadOnlyList<JsonElement> attachments, IReadOnlyDictionary<string, string>? media)
     {
         if (value is not { } markup || markup.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
         {
@@ -422,17 +484,17 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
         }
 
         var document = JsonNode.Parse(markup.GetRawText())!;
-        AdfAttachments(document, files);
+        AdfAttachments(document, files, media ?? new Dictionary<string, string>());
         return document.ToJsonString();
     }
 
-    private static void AdfAttachments(JsonNode? node, Dictionary<string, (string Url, string? Type)> files)
+    private static void AdfAttachments(JsonNode? node, Dictionary<string, (string Url, string? Type)> files, IReadOnlyDictionary<string, string> media)
     {
         if (node is JsonArray array)
         {
             foreach (var child in array)
             {
-                AdfAttachments(child, files);
+                AdfAttachments(child, files, media);
             }
 
             return;
@@ -445,16 +507,18 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
 
         if (element["type"]?.GetValueKind() == JsonValueKind.String && element["type"]!.GetValue<string>() is "media" or "mediaInline"
             && element["attrs"] is JsonObject attrs && attrs["url"] is null
-            && (Str(attrs["alt"]) ?? Str(attrs["fileName"])) is { } name && files.TryGetValue(name, out var file))
+            && (Str(attrs["alt"]) ?? Str(attrs["fileName"]) ?? (Str(attrs["id"]) is { } id ? media.GetValueOrDefault(id) : null)) is { } name
+            && files.TryGetValue(name, out var file))
         {
             attrs["url"] = file.Url;
+            attrs["alt"] ??= name;
             if (attrs["mimeType"] is null && file.Type is not null)
             {
                 attrs["mimeType"] = file.Type;
             }
         }
 
-        AdfAttachments(element["content"], files);
+        AdfAttachments(element["content"], files, media);
 
         static string? Str(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
     }
@@ -488,6 +552,16 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
 
         return person.Id;
     }
+
+    // A rendered tag that carries a media ID, and its ID and file name.
+    [GeneratedRegex(@"<[^>]*\bdata-media-services-id=""[^""]*""[^>]*>", RegexOptions.CultureInvariant, 2000)]
+    private static partial Regex MediaTag();
+
+    [GeneratedRegex(@"\bdata-media-services-id=""([^""]*)""", RegexOptions.CultureInvariant, 2000)]
+    private static partial Regex MediaId();
+
+    [GeneratedRegex(@"\bdata-attachment-name=""([^""]*)""", RegexOptions.CultureInvariant, 2000)]
+    private static partial Regex MediaName();
 
     // !name! and !name|thumbnail!, not !http…!; [^name] and [label|^name].
     [GeneratedRegex(@"!(?<image>(?!https?://)[^!\s|][^!|\n]*?)(?<params>\|[^!\n]*)?!|\[(?:(?<label>[^|\]\n]*)\|)?\^(?<file>[^\]\n]+)\]", RegexOptions.CultureInvariant, 2000)]

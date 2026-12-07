@@ -203,7 +203,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
             var start = int.TryParse(query["nextPageToken"], CultureInfo.InvariantCulture, out var token) ? token : 0;
             var size = Int(query["maxResults"], 50);
             var page = found.Skip(start).Take(size).ToList();
-            var body = new JsonObject { ["issues"] = Array(page.Select(i => i.Json(Embedded, query["expand"] == "changelog", TimeTracking))), ["isLast"] = start + size >= found.Count };
+            var body = new JsonObject { ["issues"] = Array(page.Select(i => i.Json(Embedded, Expands(query["expand"], "changelog"), TimeTracking))), ["isLast"] = start + size >= found.Count };
             if (start + size < found.Count)
             {
                 body["nextPageToken"] = (start + size).ToString(CultureInfo.InvariantCulture);
@@ -223,7 +223,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
                 ["startAt"] = start,
                 ["maxResults"] = size,
                 ["total"] = found.Count,
-                ["issues"] = Array(page.Select(i => i.Json(Embedded, query["expand"] == "changelog", TimeTracking))),
+                ["issues"] = Array(page.Select(i => i.Json(Embedded, Expands(query["expand"], "changelog"), TimeTracking))),
             });
         }
 
@@ -241,7 +241,7 @@ internal sealed partial class FakeJira : HttpMessageHandler
             switch (issuePath.Groups["what"].Value)
             {
                 case "":
-                    return Json(issue.Json(int.MaxValue, query["expand"] == "changelog", TimeTracking));
+                    return Json(issue.Json(int.MaxValue, Expands(query["expand"], "changelog"), TimeTracking));
                 case "/changelog" when Cloud:
                     var histories = issue.Histories.Skip(start).Take(size).ToList();
                     return Json(new JsonObject
@@ -321,6 +321,10 @@ internal sealed partial class FakeJira : HttpMessageHandler
 
     [GeneratedRegex(@"^project = (?<project>\d+)(?: AND updated >= ""(?:-(?<minutes>\d+)m|(?<at>\d{4}-\d\d-\d\d \d\d:\d\d))"")?(?: AND \(resolutiondate is EMPTY OR resolutiondate >= ""[\d-]+""\))? ORDER BY key ASC$")]
     private static partial Regex Jql();
+
+    /// <summary>Jira takes several expansions as one comma-separated value.</summary>
+    private static bool Expands(string? expand, string what) =>
+        expand?.Split(',', StringSplitOptions.TrimEntries).Contains(what, StringComparer.Ordinal) == true;
 
     [GeneratedRegex(@"^rest/api/(?<api>\d)/project/(?<id>\d+)/(?<what>statuses|versions)$")]
     private static partial Regex ProjectPath();
