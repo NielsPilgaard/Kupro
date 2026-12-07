@@ -15,6 +15,9 @@ permissions: {}
 env:
   # Named bots only: coding-agent bots author commits for outside contributors and must sign (ADR-024).
   ALLOWLIST: NielsPilgaard dependabot[bot] github-actions[bot]
+  # Opens the changelog workflow's PRs. Exempt as PR author only on branches in this repo, which only the owner and
+  # workflows can push; never on forks. Its commits are still checked.
+  OWN_BRANCH_PR_AUTHORS: claude[bot]
   SIGNATURES: signatures/v1/cla.json
   SIGNATURES_BRANCH: cla-signatures
   SENTENCE: I have read the CLA Document and I hereby sign the CLA
@@ -36,7 +39,7 @@ jobs:
           set -euo pipefail
           signed=$(gh api "repos/$GITHUB_REPOSITORY/contents/$SIGNATURES?ref=$SIGNATURES_BRANCH" --jq .content \
             | base64 -d | jq '[.signedContributors[].id]')
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '{commits, user: {id: .user.id, login: .user.login}}')
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '{commits, head: .head.repo.full_name, user: {id: .user.id, login: .user.login}}')
           commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" --paginate \
             --jq '.[] | {id: .author.id, login: .author.login, name: .commit.author.name}' | jq -s .)
 
@@ -50,9 +53,11 @@ jobs:
 
           # Commit names and emails are whatever the committer typed, so the PR's author, who is signed in, is checked too.
           # An author without an account id never matches: a display name must not pass as a login.
-          missing=$(jq -r --argjson signed "$signed" --argjson pr "$pr" --arg allowlist "$ALLOWLIST" '
+          missing=$(jq -r --argjson signed "$signed" --argjson pr "$pr" --arg allowlist "$ALLOWLIST" \
+            --arg own "$OWN_BRANCH_PR_AUTHORS" --arg repo "$GITHUB_REPOSITORY" '
             ($allowlist | split(" ")) as $allowed
-            | [.[], $pr.user]
+            | (if $pr.head == $repo and any($own | split(" ")[]; . == $pr.user.login) then [] else [$pr.user] end) as $author
+            | [.[], $author[]]
             | map(. as $author
               | if .id == null then "\(.name) (commit email not linked to a GitHub account: link it, or change the commit author)"
                 elif any($allowed[]; . == $author.login) or any($signed[]; . == $author.id) then empty

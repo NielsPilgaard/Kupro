@@ -109,6 +109,8 @@ Use FSL-1.1-ALv2, unmodified, for everything in the repo.
   comments into the `cla-signatures` branch, on `pull_request` and `issue_comment` (GitHub blocks
   `pull_request_target` on public repositories by default), with only the owner, Dependabot and GitHub Actions on the
   allowlist. A coding agent's commits are authored by the person who runs it, who signs; agent bot accounts are not exempt.
+  One exception: `claude[bot]`, which opens the changelog workflow's PRs, need not sign as a PR's author when the
+  branch is in this repo (only the owner and workflows push there). Its commits are still checked.
 - **IMP-003**: Dependency review allows only permissive licenses (an allow list, so a GPL, AGPL or SSPL license
   inside an `AND` expression is caught too): their terms would conflict with the FSL.
   Separate processes we run over the network (Keycloak, the Grafana stack) are not affected.
