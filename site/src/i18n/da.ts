@@ -535,9 +535,6 @@ export const da: Copy = {
   },
   legal: {
     nav: 'Juridisk',
-    pendingTitle: 'Den danske udgave er på vej',
-    pendingBody: 'Indtil den danske tekst er gennemgået, gælder den engelske udgave.',
-    readEnglish: 'Læs den engelske udgave',
     descriptions: {
       privacy: 'Hvilke personoplysninger Kupro indsamler, også i møder, hvorfor vi bruger dem, hvor længe vi gemmer dem, hvem der ellers ser dem, og dine rettigheder.',
       terms: 'Vilkårene for at bruge Kupro: konti og arbejdsområder, agenter, mødeagenten, jeres data, abonnement og betaling samt ansvar.',
