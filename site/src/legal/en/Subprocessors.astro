@@ -1,5 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/subprocessors.html (draft for legal review, manual step E2).
+// Carried over from docs/design/public-pages/subprocessors.html.
+import { legalDate } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#list">Sub-processors</a></li><li><a href="#other">Other vendors</a></li><li><a href="#not">Not used</a></li><li><a href="#changes">Changes</a></li></ol></aside>
@@ -7,7 +8,7 @@
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Sub-processors</h1>
-    <p class="meta">Last updated <span class="ph">[go-live date]</span></p>
+    <p class="meta">Last updated {legalDate}</p>
     <p>These companies process data from your workspace on our behalf. All are EU companies, processing in the EU, under a data
       processing agreement with us. The list is part of appendix B of our <a href="/dpa">data processing agreement</a>.</p>
 
@@ -17,17 +18,18 @@
       <tbody>
         <tr><td><b>OVHcloud</b><br>OVH SAS, France</td><td>Servers, database, file storage, backups</td><td>All workspace and account data</td><td>France</td></tr>
         <tr><td><b>Scaleway</b><br>Scaleway SAS, France</td><td>Sending email</td><td>Recipient address, email content</td><td>Paris, France</td></tr>
-        <tr><td><b>Scaleway</b><br>Scaleway SAS, France</td><td>Meeting agent: speech-to-text and suggested changes. Only when your workspace runs a meeting session</td><td>Seconds of audio, transcript text, issue titles</td><td>Paris, France</td></tr>
+        <tr><td><b>Scaleway</b><br>Scaleway SAS, France</td><td>Meeting agent and voice: speech-to-text, suggested changes and understanding spoken requests. Only when your workspace uses them</td><td>Seconds of audio, transcript text, issue titles</td><td>Paris, France</td></tr>
       </tbody>
     </table></div>
 
+    <p>A workspace can connect its own AI provider instead. That provider works for the workspace under its own agreement,
+      not for us, so it isn't listed here. For the tasks it handles, Scaleway gets no audio or text from that workspace.</p>
+
     <h2 id="other">Other vendors</h2>
-    <p>These handle data we control about the paying company, not the content of your workspace.</p>
+    <p>These see no workspace content.</p>
     <div class="tbl"><table>
       <thead><tr><th>Company</th><th>What for</th><th>Where</th></tr></thead>
       <tbody>
-        <tr><td>Alunta</td><td>Subscriptions and invoices</td><td>Denmark</td></tr>
-        <tr><td><span class="ph">[OnPay or QuickPay, chosen before billing starts]</span></td><td>Card payments</td><td>Denmark</td></tr>
         <tr><td>PingPuffin</td><td>Checks from outside that Kupro is up. Calls a public health address only; sees no personal data</td><td>Denmark</td></tr>
       </tbody>
     </table></div>

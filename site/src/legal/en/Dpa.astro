@@ -1,5 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/dpa.html (draft for legal review, manual step E2).
+// Carried over from docs/design/public-pages/dpa.html.
+import { legalDate } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#how">How this agreement works</a></li><li><a href="#choices">Choices in the clauses</a></li>
@@ -9,9 +10,7 @@
 <article>
     <span class="eyebrow">Legal · Databehandleraftale</span>
     <h1>Data processing agreement</h1>
-    <p class="meta">Version 1.0, <span class="ph">[go-live date]</span> · <a href="/da/databehandleraftale" hreflang="da">Dansk version</a></p>
-    <p class="draft"><b>Draft for legal review.</b> The body is Datatilsynet's standard contractual clauses, unchanged. Only the
-      choices and appendices below are Kupro's own text.</p>
+    <p class="meta">Version 1.0, {legalDate} · <a href="/da/databehandleraftale" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
@@ -47,16 +46,16 @@
     <h2 id="a">Appendix A · The processing</h2>
     <h3>A.1 Purpose</h3>
     <p>To provide the Kupro service to the data controller: issue tracking, sprints, the delivery plan, the API, CLI and MCP
-      access, GitHub integration, email notifications, and, when the controller uses it, the meeting agent.</p>
+      access, GitHub integration, email notifications, and, when the controller uses them, the meeting agent and voice commands.</p>
     <h3>A.2 Nature of the processing</h3>
     <p>Storage, hosting, backup, search, display and transmission of workspace content; sending emails; transcription of meeting audio
-      and generation of suggested issue changes from the transcript.</p>
+      and generation of suggested issue changes from the transcript; transcription and interpretation of spoken requests (voice).</p>
     <h3>A.3 Types of personal data</h3>
     <ul>
       <li>Names, email addresses, roles and capacity (hours per week) of members and guests.</li>
       <li>Any personal data the controller's users put into issues, comments, attachments and descriptions.</li>
-      <li>Meeting audio (in memory only, seconds), and transcripts with the words behind each suggestion (until the meeting ends, or as long as the controller sets, at most 365 days).</li>
-      <li>Activity history: who changed what, when, and through which surface (web, CLI, MCP, meeting agent).</li>
+      <li>Meeting and voice audio (in memory only, seconds), the words of a change made by voice, and meeting transcripts with the words behind each suggestion (until the meeting ends, or as long as the controller sets, at most 365 days).</li>
+      <li>Activity history: who changed what, when, and through which surface (web, CLI, MCP, meeting agent, voice).</li>
       <li>Technical data: IP addresses and request logs.</li>
     </ul>
     <p>Kupro is not designed for special categories of data (Article 9) or data about criminal convictions. The controller should not put such data in a workspace.</p>
@@ -74,7 +73,11 @@
         <tr><td>Scaleway SAS</td><td>8 rue de la Ville l'Évêque, 75008 Paris, France</td><td>Transactional email. Meeting agent transcription and suggestions (only when used)</td><td>Paris, France</td></tr>
       </tbody>
     </table></div>
-    <p>Billing vendors (Alunta, card acquirer) process data we control about the paying company, not workspace content, so they are not sub-processors under this agreement.</p>
+    <p>If the controller connects its own AI provider in the workspace settings, audio and text for the tasks that
+      provider handles go to it instead of to Scaleway. That provider is the controller's own processor, under the
+      controller's agreement with it, not a sub-processor under this agreement. The controller confirms that it is in
+      the EU/EEA.</p>
+    <p>Billing vendors, once paid plans open, process data we control about the paying company, not workspace content, so they are not sub-processors under this agreement.</p>
 
     <h2 id="c">Appendix C · Instructions and security</h2>
     <h3>C.1 Instructions</h3>
@@ -87,7 +90,7 @@
       <li><b>Tenant separation</b>: every workspace-owned record carries the workspace id; a database query filter limits every request to the signed-in workspace, and automated tests check it.</li>
       <li><b>Access</b>: production access limited to the founders, with SSH keys and two-factor authentication. Admin consoles behind separate accounts with 2FA.</li>
       <li><b>Authentication</b>: self-hosted Keycloak; hashed passwords; brute-force protection; revocable API and agent tokens.</li>
-      <li><b>Meeting audio</b>: held in memory only, never written to disk or logs; transcripts deleted when the meeting ends unless the controller sets a retention period.</li>
+      <li><b>Meeting and voice audio</b>: held in memory only, never written to disk or logs; transcripts deleted when the meeting ends unless the controller sets a retention period.</li>
       <li><b>Backups</b>: nightly database backups and continuous WAL archiving to EU object storage, kept 35 days; restore tested weekly.</li>
       <li><b>Monitoring</b>: self-hosted logs, traces and metrics kept 30 days; alerts on errors and downtime.</li>
       <li><b>Development</b>: code review, automated tests and dependency updates; secrets kept out of the source code.</li>
@@ -97,7 +100,7 @@
       written request. We also help with impact assessments and prior consultations with information about the processing.</p>
     <h3>C.4 Storage period and deletion</h3>
     <ul>
-      <li>Meeting audio: seconds, in memory. Transcripts and suggestion snippets: until the meeting ends, or after a day if it is never ended. The controller can set up to 365 days in the workspace settings.</li>
+      <li>Meeting and voice audio: seconds, in memory. The words of a change made by voice: as long as the change's history. Transcripts and suggestion snippets: until the meeting ends, or after a day if it is never ended. The controller can set up to 365 days in the workspace settings.</li>
       <li>Workspace content: until the controller deletes it. After the subscription ends, read-only and exportable for 30 days, then deleted.</li>
       <li>Time entries and their change history: 6 years after the day they record, while the workspace exists. The controller must keep them for 5 years after the end of the reference period the day falls in (Working Time Act, § 4 b, stk. 3); a reference period is 4 to 12 months, so 6 years covers it wherever the period starts. Past the legal period, the rest of the 6 years is our retention rule. An erasure request doesn't delete them before then. A member can delete their own entry on an open issue: it then leaves the export, but its change history is kept for the same 6 years. A change that moved an entry to another day is kept until both days are past 6 years.</li>
       <li>Backups: overwritten within 35 days after deletion.</li>

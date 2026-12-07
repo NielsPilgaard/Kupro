@@ -1,18 +1,17 @@
 ---
-// Carried over from docs/design/public-pages/privacy.html (draft for legal review, manual step E2).
+// Carried over from docs/design/public-pages/privacy.html.
+import { legalDate } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#who">Who we are</a></li><li><a href="#roles">Your data or your company's</a></li><li><a href="#what">What we collect</a></li>
-    <li><a href="#meetings">Meeting agent</a></li><li><a href="#why">Why we may use it</a></li><li><a href="#keep">How long we keep it</a></li>
+    <li><a href="#meetings">Meeting agent</a></li><li><a href="#voice">Talking to Kupro</a></li><li><a href="#why">Why we may use it</a></li><li><a href="#keep">How long we keep it</a></li>
     <li><a href="#share">Who else sees it</a></li><li><a href="#not">What we don't do</a></li><li><a href="#security">Security</a></li>
     <li><a href="#rights">Your rights</a></li><li><a href="#changes">Changes</a></li></ol></aside>
 
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Privacy policy</h1>
-    <p class="meta">Last updated <span class="ph">[go-live date]</span> · <a href="/da/privatliv" hreflang="da">Dansk version</a></p>
-    <p class="draft"><b>Draft for legal review.</b> Placeholders are highlighted. Describes Kupro as built in October 2026, with
-      transcripts deleted when a meeting ends.</p>
+    <p class="meta">Last updated {legalDate} · <a href="/da/privatliv" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
@@ -48,7 +47,6 @@
         <tr><td>Workspace membership</td><td>You and your workspace owner</td><td>Workspaces you belong to, your role, hours per week for capacity planning</td></tr>
         <tr><td>Agents and tokens</td><td>You</td><td>Agent names you create, API tokens and when they were last used</td></tr>
         <tr><td>Workspace content</td><td>You and your team</td><td>Issues, comments, attachments, activity history. We process this for your company (see above)</td></tr>
-        <tr><td>Billing</td><td>The workspace owner</td><td>Company name, CVR/VAT number, billing email, invoices. Card details go straight to the card acquirer; we never see them</td></tr>
         <tr><td>Security and operations logs</td><td>Your browser, the CLI or an MCP client</td><td>IP address, time, which request, errors, sign-in attempts</td></tr>
         <tr><td>Support</td><td>You, when you write to us</td><td>Your email and what you tell us</td></tr>
         <tr><td>Beta waitlist</td><td>You, on the beta page or in the app</td><td>Your email, the page's language, the answers you choose to give (team size, the tool you use, whether you use AI agents, what would make you switch), and the consent you ticked with its time</td></tr>
@@ -72,6 +70,13 @@
     <p class="callout">Everyone in a session sees that it is listening. If people who are not Kupro users are in the meeting, the
       workspace owner is responsible for telling them and, where needed, asking for their consent. The person who starts the
       session can pause or stop it at any time.</p>
+
+    <h2 id="voice">Talking to Kupro</h2>
+    <p>Kupro listens only after you press the microphone or hold the talk key, never in the background. Your browser sends
+      what you said to our servers, one sentence at a time. We send it to Scaleway in Paris for transcription, and the text
+      to a language model there to work out what you asked for, then drop the audio. <b>Audio is held in memory only and
+      never written to disk.</b> A change you make by voice keeps the words you said on its entry in the history, like the
+      change itself.</p>
 
     <h2 id="waitlist">Beta waitlist</h2>
     <p>While Kupro is in private beta, you can ask for a place on the beta page or in the app. We store your email in Kupro's own
@@ -124,8 +129,10 @@
       processing agreement. The full list, with what each one does, is on the <a href="/subprocessors">sub-processors page</a>.</p>
     <ul>
       <li><b>OVHcloud</b> (France): servers, database, file storage and backups, in EU data centres.</li>
-      <li><b>Scaleway</b> (France): sending email, and transcription and suggestions for the meeting agent.</li>
-      <li><b>Alunta</b> (Denmark) and our card acquirer <span class="ph">[OnPay or QuickPay, chosen before billing starts]</span> (Denmark): subscriptions and payments.</li>
+      <li><b>Scaleway</b> (France): sending email, and transcription and suggestions for the meeting agent and voice.</li>
+      <li><b>An AI provider your workspace chose</b>: a workspace owner can connect the workspace's own AI provider. For the
+        tasks it handles, meeting and voice audio and text go to that provider instead of Scaleway, under the workspace's own
+        agreement with it. The owner confirms that it is in the EU/EEA.</li>
     </ul>
     <p>We don't transfer personal data outside the EU/EEA. Our source code is hosted on GitHub; no customer data is stored there.
       We share data with public authorities only when Danish or EU law requires it.</p>
