@@ -1,0 +1,171 @@
+---
+// Danish text of the privacy policy. Same content as ../en/Privacy.astro: change both together.
+import { legalDateText } from '../date';
+---
+<aside class="toc"><b>Indhold</b><ol>
+    <li><a href="#who">Hvem vi er</a></li><li><a href="#roles">Dine data eller virksomhedens</a></li><li><a href="#what">Hvad vi indsamler</a></li>
+    <li><a href="#meetings">Mødeagenten</a></li><li><a href="#voice">Tal til Kupro</a></li><li><a href="#why">Hvorfor vi må bruge dem</a></li><li><a href="#keep">Hvor længe vi gemmer dem</a></li>
+    <li><a href="#share">Hvem der ellers ser dem</a></li><li><a href="#not">Det gør vi ikke</a></li><li><a href="#security">Sikkerhed</a></li>
+    <li><a href="#rights">Dine rettigheder</a></li><li><a href="#changes">Ændringer</a></li></ol></aside>
+
+<article>
+    <span class="eyebrow">Juridisk</span>
+    <h1>Privatlivspolitik</h1>
+    <p class="meta">Senest opdateret {legalDateText('da')} · <a href="/privacy" hreflang="en">English version</a></p>
+
+    <section class="short" aria-labelledby="short-h">
+      <h2 id="short-h">Kort fortalt</h2>
+      <ul>
+        <li>Vi indsamler det, vi skal bruge for at drive din konto og dit arbejdsområde. Intet til reklamer.</li>
+        <li>Alt gemmes og behandles i EU, af virksomheder i EU.</li>
+        <li>Lyd fra møder gemmes aldrig. Transskriptioner slettes, når mødet slutter, medmindre jeres arbejdsområde vælger at gemme dem.</li>
+        <li>Vi bruger ikke dine data til at træne AI-modeller, og det gør vores leverandører heller ikke.</li>
+        <li>Vi bruger ingen sporingscookies. Du kan se, eksportere og slette dine data.</li>
+      </ul>
+    </section>
+
+    <h2 id="who">Hvem vi er</h2>
+    <p>Kupro drives af Pilgaard Development, CVR 41249269, Nordlyvej 20, 8550 Ryomgård.
+      Spørgsmål om privatliv sendes til <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>. Vi svarer inden for 30 dage, som regel meget hurtigere.</p>
+
+    <h2 id="roles">Dine data eller virksomhedens</h2>
+    <p>Kupro har to slags personoplysninger, og reglerne er forskellige.</p>
+    <ul>
+      <li><b>Oplysninger om dig som bruger</b>: din konto, hvordan du logger ind, fakturaer, supportmails og sikkerhedslogge. Vi bestemmer,
+        hvordan de bruges, så vi er <i>dataansvarlige</i>. Denne politik handler om dem.</li>
+      <li><b>Data i et arbejdsområde</b>: opgaver, kommentarer, vedhæftede filer, mødetransskriptioner og alt andet, jeres team lægger ind.
+        Den virksomhed, der ejer arbejdsområdet, bestemmer, hvad der kommer ind, og hvem der ser det. Den er dataansvarlig, og vi er
+        dens <i>databehandler</i>, bundet af vores <a href="/da/databehandleraftale">databehandleraftale</a>. Spørgsmål om de data går
+        først til ejeren af dit arbejdsområde; vi hjælper med at svare.</li>
+    </ul>
+
+    <h2 id="what">Hvad vi indsamler</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Data</th><th>Hvor de kommer fra</th><th>Eksempler</th></tr></thead>
+      <tbody>
+        <tr><td>Konto</td><td>Dig, når du opretter dig eller bliver inviteret</td><td>Navn, e-mail, adgangskode (gemt kun som hash), sprog, tidszone</td></tr>
+        <tr><td>Medlemskab af arbejdsområder</td><td>Dig og ejeren af dit arbejdsområde</td><td>De arbejdsområder, du er med i, din rolle, timer pr. uge til kapacitetsplanlægning</td></tr>
+        <tr><td>Agenter og tokens</td><td>Dig</td><td>Navne på agenter, du opretter, API-tokens og hvornår de sidst blev brugt</td></tr>
+        <tr><td>Indhold i arbejdsområdet</td><td>Dig og dit team</td><td>Opgaver, kommentarer, vedhæftede filer, aktivitetshistorik. Dem behandler vi for din virksomhed (se ovenfor)</td></tr>
+        <tr><td>Sikkerheds- og driftslogge</td><td>Din browser, CLI'en eller en MCP-klient</td><td>IP-adresse, tidspunkt, hvilken forespørgsel, fejl, loginforsøg</td></tr>
+        <tr><td>Support</td><td>Dig, når du skriver til os</td><td>Din e-mail og det, du fortæller os</td></tr>
+        <tr><td>Venteliste til betaen</td><td>Dig, på betasiden eller i appen</td><td>Din e-mail, sidens sprog, de svar du vælger at give (teamstørrelse, det værktøj I bruger, om I bruger AI-agenter, hvad der skulle få jer til at skifte), og det samtykke du satte flueben ved, med tidspunkt</td></tr>
+        <tr><td>Anmodninger om flere AI-timer</td><td>Dig, når du beder Kupro om flere AI-timer i den lukkede beta</td><td>Hvem der spurgte og hvornår, om det kom gennem en agent, den note du vælger at skrive, og arbejdsområdets brugte AI-timer den måned</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="meetings">Mødeagenten</h2>
+    <p>Mødeagenten er slået fra, indtil nogen i jeres arbejdsområde starter en mødesession. Mens den kører:</p>
+    <ul>
+      <li>Din browser optager korte stykker tale, nogle få sekunder ad gangen, og sender dem til vores servere.</li>
+      <li>Vi sender hvert stykke til Scaleway i Paris til transskription og smider derefter lyden væk. <b>Lyden ligger kun i
+        hukommelsen og skrives aldrig til disk.</b></li>
+      <li>Vi sender teksten, sammen med titlerne på opgaver, der kan være relevante, til en sprogmodel hos Scaleway, som foreslår ændringer til opgaverne.</li>
+      <li>Transskriptionen gemmes, mens mødet kører, så agenten kan følge samtalen. Hvert forslag viser de få ord, der udløste det,
+        så du kan se, hvorfor det blev foreslået. <b>Når mødet slutter, slettes transskriptionen og de ord.</b> Hvis ingen afslutter
+        mødet, slettes de efter et døgn.</li>
+      <li>En ejer af arbejdsområdet kan i stedet vælge at gemme transskriptioner i op til 365 dage, fx for at kunne se tilbage på et
+        planlægningsmøde. Alle i en session kan så se, hvor længe transskriptionen gemmes.</li>
+    </ul>
+    <p class="callout">Alle i en session kan se, at den lytter. Hvis der er folk med i mødet, som ikke bruger Kupro, er det ejeren af
+      arbejdsområdet, der skal fortælle dem det og, hvor det er nødvendigt, bede om deres samtykke. Den, der starter sessionen, kan
+      sætte den på pause eller stoppe den når som helst.</p>
+
+    <h2 id="voice">Tal til Kupro</h2>
+    <p>Kupro lytter kun, når du har trykket på mikrofonen eller holder taletasten nede, aldrig i baggrunden. Din browser sender det,
+      du siger, til vores servere, én sætning ad gangen. Vi sender det til Scaleway i Paris til transskription og teksten til en
+      sprogmodel samme sted for at forstå, hvad du bad om, og smider derefter lyden væk. <b>Lyden ligger kun i hukommelsen og
+      skrives aldrig til disk.</b> En ændring, du laver med stemmen, beholder de ord, du sagde, på sin linje i historikken, ligesom
+      selve ændringen.</p>
+
+    <h2 id="waitlist">Venteliste til betaen</h2>
+    <p>Mens Kupro er i lukket beta, kan du bede om en plads på betasiden eller i appen. Vi gemmer din e-mail i Kupros egen database,
+      sammen med sidens sprog, de svar du vælger at give, og det samtykke du satte flueben ved. Ingen nyhedsbrevstjeneste eller anden
+      leverandør får den. Vi sender dig én mail for at bekræfte, at det var dig; indtil du gør det, er du ikke på listen, og vi
+      sletter anmodningen efter 7 dage. Når der er plads, sender vi dig en invitation. Hver mail om ventelisten og hver invitation
+      har et link, der sletter din plads på listen, og enhver invitation du ikke har brugt endnu, med det samme.</p>
+    <p>I den lukkede beta kan en ejer eller et medlem bede Kupro om flere AI-timer, når månedens timer er ved at slippe op. Vi gemmer,
+      hvem der spurgte, hvornår, en eventuel note og de timer, arbejdsområdet har brugt, og mailer det til Kupros egen indbakke, så
+      et menneske kan tage stilling. Vi ser også på AI-forbruget på tværs af beta-arbejdsområder, i timer pr. plads, for at sætte
+      prisen ved lanceringen.</p>
+
+    <h2 id="why">Hvorfor vi må bruge dem</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Formål</th><th>Retsgrundlag (GDPR)</th></tr></thead>
+      <tbody>
+        <tr><td>Oprette din konto, logge dig ind, levere den tjeneste, du eller din virksomhed har tilmeldt sig</td><td>Kontrakt, art. 6, stk. 1, litra b</td></tr>
+        <tr><td>Sende de mails, tjenesten kræver: invitationer, nulstilling af adgangskode, notifikationer du har slået til</td><td>Kontrakt, art. 6, stk. 1, litra b</td></tr>
+        <tr><td>Holde tjenesten sikker, stoppe misbrug, finde og rette fejl</td><td>Legitim interesse, art. 6, stk. 1, litra f: en tjeneste, der virker og ikke bliver misbrugt</td></tr>
+        <tr><td>Fakturaer og bogføring</td><td>Retlig forpligtelse, art. 6, stk. 1, litra c: bogføringsloven</td></tr>
+        <tr><td>Svare på supportspørgsmål</td><td>Kontrakt eller legitim interesse, afhængigt af spørgsmålet</td></tr>
+        <tr><td>Mails om nye funktioner (kun hvis du har sagt ja)</td><td>Samtykke, art. 6, stk. 1, litra a. Afmeld fra enhver mail</td></tr>
+        <tr><td>Tage stilling til anmodninger om flere AI-timer og sætte prisen ved lanceringen ud fra AI-forbruget i betaen</td><td>Kontrakt, art. 6, stk. 1, litra b, for anmodningen; legitim interesse, art. 6, stk. 1, litra f, for forbruget i timer pr. plads: en pris, der dækker det, AI koster os</td></tr>
+        <tr><td>Ventelisten til betaen: bekræfte din e-mail og invitere dig, når der er plads</td><td>Samtykke, art. 6, stk. 1, litra a. Fjern dig selv fra enhver mail, vi sender</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="keep">Hvor længe vi gemmer dem</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Data</th><th>Gemmes</th></tr></thead>
+      <tbody>
+        <tr><td>Lyd fra møder</td><td>Nogle få sekunder, kun i hukommelsen</td></tr>
+        <tr><td>Mødetransskription og ordene bag hvert forslag</td><td>Indtil mødet slutter, eller op til 365 dage, hvis ejeren af arbejdsområdet vælger det</td></tr>
+        <tr><td>Indhold i arbejdsområdet</td><td>Indtil ejeren af arbejdsområdet sletter det, eller 30 dage efter abonnementet ophører</td></tr>
+        <tr><td>Konto</td><td>Indtil du sletter den. Dit navn bliver stående på de ændringer, du har lavet i et arbejdsområdes historik; bed ejeren eller os om at erstatte det med "Tidligere medlem"</td></tr>
+        <tr><td>Sikkerheds- og driftslogge</td><td>30 dage</td></tr>
+        <tr><td>Backup</td><td>35 dage, derefter overskrevet</td></tr>
+        <tr><td>Tidsregistreringer og deres historik</td><td>6 år efter den dag, de registrerer, så længe arbejdsområdet findes. Arbejdsgivere skal gemme dem i 5 år efter udløbet af den referenceperiode, dagen hører til, og den er 4 til 12 måneder (arbejdstidsloven, § 4 b, stk. 3); 6 år dækker det, uanset hvornår perioden begynder, og resten er vores egen opbevaringsregel. En anmodning om sletning sletter dem ikke før. En registrering, som et medlem sletter, forsvinder fra eksporten, men dens ændringshistorik gemmes i de samme 6 år; en ændring, der flyttede en registrering til en anden dag, gemmes, indtil begge dage er mere end 6 år gamle</td></tr>
+        <tr><td>Fakturaer og regnskabsmateriale</td><td>5 år fra udgangen af regnskabsåret, som dansk lov kræver</td></tr>
+        <tr><td>Supportmails</td><td>12 måneder efter samtalen er slut</td></tr>
+        <tr><td>Plads på ventelisten, du ikke bekræftede</td><td>7 dage</td></tr>
+        <tr><td>Plads på ventelisten, du bekræftede, men som vi aldrig inviterede</td><td>12 måneder efter du bekræftede</td></tr>
+        <tr><td>En invitation, du tog imod, med dine svar fra ventelisten</td><td>Så længe din konto findes: den viser, hvilket arbejdsområde der er gratis under betaen. Selve pladsen på ventelisten slettes, når du tager imod invitationen</td></tr>
+        <tr><td>Anmodninger om flere AI-timer og AI-forbruget bag dem</td><td>Så længe arbejdsområdet findes. En anmodning nævner de medlemmer, der spurgte; deres navn erstattes som ved enhver anden ændring i arbejdsområdets historik</td></tr>
+        <tr><td>En mail eller anden besked, der venter på at blive sendt (adressen, emnet og selve beskeden, krypteret)</td><td>Indtil den er sendt, som regel inden for sekunder. Kan den stadig ikke sendes efter et døgn, gemmer vi den, så vi kan undersøge det og sende den igen. Den slettes, når den er sendt, når vi beslutter ikke at sende den, eller senest efter 30 dage</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="share">Hvem der ellers ser dem</h2>
+    <p>Vi bruger et lille antal virksomheder i EU til at drive Kupro. De behandler kun data efter vores instruks og under en
+      databehandleraftale. Hele listen, med hvad hver af dem gør, står på siden om <a href="/da/underdatabehandlere">underdatabehandlere</a>.</p>
+    <ul>
+      <li><b>OVHcloud</b> (Frankrig): servere, database, fillager og backup, i datacentre i EU.</li>
+      <li><b>Scaleway</b> (Frankrig): afsendelse af mails samt transskription og forslag til mødeagenten og stemmestyring.</li>
+      <li><b>En AI-udbyder, jeres arbejdsområde har valgt</b>: en ejer af arbejdsområdet kan forbinde arbejdsområdets egen AI-udbyder.
+        For de opgaver, den håndterer, går lyd og tekst fra møder og stemmestyring til den udbyder i stedet for til Scaleway, under
+        arbejdsområdets egen aftale med den. Ejeren bekræfter, at den ligger i EU/EØS.</li>
+    </ul>
+    <p>Vi overfører ikke personoplysninger til lande uden for EU/EØS. Vores kildekode ligger på GitHub; der gemmes ingen kundedata
+      der. Vi deler kun data med offentlige myndigheder, når dansk lov eller EU-retten kræver det.</p>
+
+    <h2 id="not">Det gør vi ikke</h2>
+    <ul>
+      <li>Ingen reklamer, intet salg eller udlejning af data, ingen datamæglere.</li>
+      <li>Ingen sporingscookies eller analyseværktøjer fra tredjepart. Se <a href="/da/cookies">cookiepolitikken</a>.</li>
+      <li>Ingen træning af AI-modeller på dine data. Scaleway behandler lyd og tekst for at levere et resultat. Scaleway gemmer
+        ikke det, vi sender, og bruger det ikke til at træne eller forbedre modeller. Den eneste undtagelse: hvis trafik skader
+        deres tjeneste, kan Scaleway gemme de berørte forespørgsler i op til to uger for at undersøge det. Scaleway gemmer
+        anonym brugsstatistik (fx antal forespørgsler) i op til 6 måneder.</li>
+      <li>Ingen automatiske afgørelser med retsvirkning eller tilsvarende betydning for dig. Forslag fra møder bliver kun gennemført,
+        når jeres arbejdsområde tillader det, og kan altid fortrydes.</li>
+    </ul>
+
+    <h2 id="security">Sikkerhed</h2>
+    <p>Data krypteres under overførsel (TLS). Adgangskoder hashes af Keycloak, den open source-loginserver, vi selv hoster. Adgang til
+      produktion er begrænset til stifterne og beskyttet med totrinsgodkendelse. Hvert arbejdsområdes data er adskilt i databasen,
+      og hver forespørgsel tjekkes mod det arbejdsområde, du er logget ind i. Hvis et brud rammer dine data, giver vi ejeren af
+      arbejdsområdet besked uden unødig forsinkelse og Datatilsynet inden for 72 timer, hvor loven kræver det.</p>
+
+    <h2 id="rights">Dine rettigheder</h2>
+    <p>Du kan bede os om at vise dig de oplysninger, vi har om dig, rette dem, slette dem, begrænse hvordan vi bruger dem, eller give
+      dig dem i et maskinlæsbart format. Du kan gøre indsigelse mod behandling, der bygger på legitim interesse. Skriv til
+      <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>. For data i et arbejdsområde giver vi din anmodning videre til ejeren af
+      arbejdsområdet og hjælper med at håndtere den.</p>
+    <p>Meget af det kan du gøre selv: ret din profil i appen, eksportér et arbejdsområde (ejere), eller slet din konto.</p>
+    <p>Hvis du mener, at vi behandler dine data forkert, kan du klage til Datatilsynet, Carl Jacobsens Vej 35, 2500 Valby,
+      <span class="mono">dt@datatilsynet.dk</span>, datatilsynet.dk. Vi vil gerne have chancen for at rette det først.</p>
+
+    <h2 id="changes">Ændringer</h2>
+    <p>Når vi ændrer denne politik på en måde, der betyder noget, mailer vi ejerne af arbejdsområder mindst 30 dage før, ændringen
+      træder i kraft, og viser en besked i appen. Tidligere udgaver kan fås ved henvendelse til <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>.</p>
+  </article>

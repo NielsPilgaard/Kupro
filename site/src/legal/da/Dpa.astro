@@ -1,0 +1,133 @@
+---
+// Danish text of the data processing agreement. Same content as ../en/Dpa.astro: change both together.
+// Datatilsynet's standard clauses are Danish in the original, so this is the version they are written in.
+import { legalDateText } from '../date';
+---
+<aside class="toc"><b>Indhold</b><ol>
+    <li><a href="#how">Sådan virker aftalen</a></li><li><a href="#choices">Valg i bestemmelserne</a></li>
+    <li><a href="#a">A. Behandlingen</a></li><li><a href="#b">B. Underdatabehandlere</a></li>
+    <li><a href="#c">C. Instruks og sikkerhed</a></li><li><a href="#d">D. Øvrige vilkår</a></li><li><a href="#sign">Accept</a></li></ol></aside>
+
+<article>
+    <span class="eyebrow">Juridisk</span>
+    <h1>Databehandleraftale</h1>
+    <p class="meta">Version 1.0, {legalDateText('da')} · <a href="/dpa" hreflang="en">English version</a></p>
+
+    <section class="short" aria-labelledby="short-h">
+      <h2 id="short-h">Kort fortalt</h2>
+      <ul>
+        <li>I (kunden) er dataansvarlige for alt i jeres arbejdsområde. Vi er jeres databehandler.</li>
+        <li>Vi behandler kun data for at drive Kupro for jer, kun i EU og kun med de underdatabehandlere, der står her.</li>
+        <li>Vi varsler mindst 30 dage, før vi tager en ny underdatabehandler i brug, og I kan gøre indsigelse.</li>
+        <li>Vi giver jer besked om et brud på persondatasikkerheden senest 48 timer efter, at vi har opdaget det.</li>
+        <li>Når I stopper, kan I eksportere alt; derefter sletter vi det.</li>
+      </ul>
+    </section>
+
+    <h2 id="how">Sådan virker aftalen</h2>
+    <p>Denne aftale bruger <b>standardkontraktbestemmelserne for databehandling</b>, som Datatilsynet har vedtaget efter
+      databeskyttelsesforordningens artikel 28, stk. 8, i den udgave Datatilsynet har offentliggjort, som ændret i marts 2024
+      (<a href="https://www.datatilsynet.dk/presse-og-nyheder/nyhedsarkiv/2024/mar/aendring-i-datatilsynets-standarddatabehandleraftale">datatilsynet.dk</a>).
+      Bestemmelserne (afsnit 1 til 15) gælder ordret mellem jer og Pilgaard Development, CVR 41249269. Bilag A til D nedenfor
+      udfylder dem.</p>
+    <p>Hvis noget i vores <a href="/da/vilkaar">vilkår</a> strider mod denne aftale om beskyttelse af personoplysninger, går denne
+      aftale forud.</p>
+
+    <h2 id="choices">Valg i bestemmelserne</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Bestemmelse</th><th>Vores valg</th></tr></thead>
+      <tbody>
+        <tr><td>7.3 Underdatabehandlere</td><td>Generel skriftlig godkendelse. Vi varsler ændringer mindst <b>30 dage</b> før.</td></tr>
+        <tr><td>10.1 Underretning om brud</td><td>Uden unødig forsinkelse og senest <b>48 timer</b> efter, at vi er blevet opmærksomme på et brud.</td></tr>
+        <tr><td>11.1 Ophør af behandlingen</td><td>Data slettes efter den 30 dages periode til eksport, medmindre EU-retten eller dansk lov kræver, at vi gemmer dem.</td></tr>
+        <tr><td>12 Revision</td><td>En årlig skriftlig erklæring om vores sikkerhedsforanstaltninger, på anmodning. Fysisk tilsyn som i bilag C.7.</td></tr>
+        <tr><td>15 Kontaktpersoner</td><td>Vores kontakt: Niels Pilgaard Grøndahl, niels@kupro.dk. Jeres: e-mailen på ejeren af arbejdsområdet, medmindre I oplyser andet.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="a">Bilag A · Behandlingen</h2>
+    <h3>A.1 Formål</h3>
+    <p>At levere tjenesten Kupro til den dataansvarlige: opgavestyring, sprints, leveranceplanen, adgang via API, CLI og MCP,
+      integration med GitHub, notifikationer på mail og, når den dataansvarlige bruger dem, mødeagenten og stemmestyring.</p>
+    <h3>A.2 Behandlingens karakter</h3>
+    <p>Opbevaring, hosting, backup, søgning, visning og overførsel af indhold i arbejdsområdet; afsendelse af mails; transskription
+      af lyd fra møder og forslag til ændringer af opgaver ud fra transskriptionen; transskription og fortolkning af talte
+      anmodninger (stemmestyring).</p>
+    <h3>A.3 Typer af personoplysninger</h3>
+    <ul>
+      <li>Navne, e-mailadresser, roller og kapacitet (timer pr. uge) for medlemmer og gæster.</li>
+      <li>Alle personoplysninger, som den dataansvarliges brugere lægger i opgaver, kommentarer, vedhæftede filer og beskrivelser.</li>
+      <li>Lyd fra møder og stemmestyring (kun i hukommelsen, sekunder), ordene bag en ændring lavet med stemmen, og mødetransskriptioner med ordene bag hvert forslag (indtil mødet slutter, eller så længe den dataansvarlige bestemmer, højst 365 dage).</li>
+      <li>Aktivitetshistorik: hvem der ændrede hvad, hvornår og gennem hvilken flade (web, CLI, MCP, mødeagent, stemme).</li>
+      <li>Tekniske data: IP-adresser og logge over forespørgsler.</li>
+    </ul>
+    <p>Kupro er ikke beregnet til særlige kategorier af personoplysninger (artikel 9) eller oplysninger om strafbare forhold. Den dataansvarlige bør ikke lægge sådanne oplysninger i et arbejdsområde.</p>
+    <h3>A.4 Registrerede</h3>
+    <p>Den dataansvarliges ansatte, konsulenter og gæster, der bruger Kupro; personer, der nævnes i indholdet i arbejdsområdet; personer, der taler i et møde, hvor mødeagenten kører.</p>
+    <h3>A.5 Varighed</h3>
+    <p>Så længe den dataansvarlige har et arbejdsområde i Kupro, plus perioderne til eksport og sletning i C.4.</p>
+
+    <h2 id="b">Bilag B · Underdatabehandlere</h2>
+    <p>Den dataansvarlige godkender disse underdatabehandlere. Den aktuelle liste står også på siden om <a href="/da/underdatabehandlere">underdatabehandlere</a>.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Underdatabehandler</th><th>Adresse</th><th>Behandling</th><th>Placering</th></tr></thead>
+      <tbody>
+        <tr><td>OVH SAS (OVHcloud)</td><td>2 rue Kellermann, 59100 Roubaix, Frankrig</td><td>Servere, database, fillager, backup</td><td>Frankrig</td></tr>
+        <tr><td>Scaleway SAS</td><td>8 rue de la Ville l'Évêque, 75008 Paris, Frankrig</td><td>Afsendelse af mails. Transskription og forslag til mødeagenten (kun når den bruges)</td><td>Paris, Frankrig</td></tr>
+      </tbody>
+    </table></div>
+    <p>Hvis den dataansvarlige forbinder sin egen AI-udbyder i arbejdsområdets indstillinger, går lyd og tekst til de opgaver,
+      udbyderen håndterer, til den i stedet for til Scaleway. Den udbyder er den dataansvarliges egen databehandler under den
+      dataansvarliges aftale med den, ikke en underdatabehandler under denne aftale. Den dataansvarlige bekræfter, at den ligger i
+      EU/EØS.</p>
+    <p>Leverandører til betaling, når de betalte planer åbner, behandler oplysninger om den betalende virksomhed, som vi er
+      dataansvarlige for, ikke indhold i arbejdsområder, og er derfor ikke underdatabehandlere under denne aftale.</p>
+
+    <h2 id="c">Bilag C · Instruks og sikkerhed</h2>
+    <h3>C.1 Instruks</h3>
+    <p>Databehandleren behandler kun personoplysninger for at levere Kupro som beskrevet i A.1, som den dataansvarlige indstiller
+      det i produktet (fx hvilke medlemmer der har adgang, om mødeagenten kører, forslag eller fuld auto), og som den
+      dataansvarlige skriftligt instruerer.</p>
+    <h3>C.2 Sikkerhedsforanstaltninger</h3>
+    <ul>
+      <li><b>Kryptering</b>: TLS for al trafik. Backup krypteres med AES-256, før den forlader serveren. Serverdiske er beskyttet af OVHclouds fysiske sikring og adgangskontrol.</li>
+      <li><b>Adskillelse af kunder</b>: hver post, et arbejdsområde ejer, har arbejdsområdets id; et filter i databasen begrænser hver forespørgsel til det arbejdsområde, brugeren er logget ind i, og automatiske tests tjekker det.</li>
+      <li><b>Adgang</b>: adgang til produktion er begrænset til stifterne, med SSH-nøgler og totrinsgodkendelse. Administrationskonsoller ligger bag separate konti med totrinsgodkendelse.</li>
+      <li><b>Godkendelse</b>: selvhostet Keycloak; hashede adgangskoder; beskyttelse mod brute force; API- og agenttokens, der kan tilbagekaldes.</li>
+      <li><b>Lyd fra møder og stemmestyring</b>: ligger kun i hukommelsen og skrives aldrig til disk eller logge; transskriptioner slettes, når mødet slutter, medmindre den dataansvarlige sætter en opbevaringsperiode.</li>
+      <li><b>Backup</b>: natlig backup af databasen og løbende arkivering af WAL til objektlager i EU, gemt i 35 dage; gendannelse testes hver uge.</li>
+      <li><b>Overvågning</b>: selvhostede logge, traces og metrikker gemt i 30 dage; alarmer ved fejl og nedetid.</li>
+      <li><b>Udvikling</b>: kodegennemgang, automatiske tests og opdatering af afhængigheder; hemmeligheder holdes ude af kildekoden.</li>
+    </ul>
+    <h3>C.3 Bistand til den dataansvarlige</h3>
+    <p>De fleste anmodninger fra registrerede kan håndteres i produktet (ret, eksportér, slet). For resten hjælper vi inden for 14 dage
+      efter en skriftlig anmodning. Vi hjælper også med konsekvensanalyser og forudgående høringer med oplysninger om behandlingen.</p>
+    <h3>C.4 Opbevaringsperiode og sletning</h3>
+    <ul>
+      <li>Lyd fra møder og stemmestyring: sekunder, i hukommelsen. Ordene bag en ændring lavet med stemmen: så længe ændringens historik. Transskriptioner og uddrag bag forslag: indtil mødet slutter, eller efter et døgn, hvis det aldrig afsluttes. Den dataansvarlige kan sætte op til 365 dage i arbejdsområdets indstillinger.</li>
+      <li>Indhold i arbejdsområdet: indtil den dataansvarlige sletter det. Når abonnementet er ophørt, skrivebeskyttet og muligt at eksportere i 30 dage, derefter slettet.</li>
+      <li>Tidsregistreringer og deres ændringshistorik: 6 år efter den dag, de registrerer, så længe arbejdsområdet findes. Den dataansvarlige skal gemme dem i 5 år efter udløbet af den referenceperiode, dagen hører til (arbejdstidsloven, § 4 b, stk. 3); en referenceperiode er 4 til 12 måneder, så 6 år dækker den, uanset hvornår perioden begynder. Ud over den lovpligtige periode er resten af de 6 år vores egen opbevaringsregel. En anmodning om sletning sletter dem ikke før. Et medlem kan slette sin egen registrering på en åben opgave: den forsvinder så fra eksporten, men dens ændringshistorik gemmes i de samme 6 år. En ændring, der flyttede en registrering til en anden dag, gemmes, indtil begge dage er mere end 6 år gamle.</li>
+      <li>Backup: overskrives inden for 35 dage efter sletning.</li>
+    </ul>
+    <h3>C.5 Lokalitet</h3>
+    <p>Behandlingen foregår hos databehandleren og hos underdatabehandlerne i EU, der står i bilag B, og af databehandlerens medarbejdere, der arbejder fra EU.</p>
+    <h3>C.6 Overførsel til tredjelande</h3>
+    <p>Ingen overførsler uden for EU/EØS. Enhver fremtidig overførsel kræver forudgående skriftlig instruks fra den dataansvarlige og et gyldigt overførselsgrundlag efter databeskyttelsesforordningens kapitel V.</p>
+    <h3>C.7 Tilsyn med databehandleren</h3>
+    <p>En gang om året sender vi på anmodning en skriftlig erklæring, der beskriver vores sikkerhedsforanstaltninger og eventuelle
+      hændelser. Den dataansvarlige kan med 30 dages varsel og for egen regning foretage eller lade foretage et fysisk tilsyn eller
+      et tilsyn på afstand, højst en gang om året, medmindre et brud eller en tilsynsmyndighed giver anledning til det.</p>
+    <h3>C.8 Tilsyn med underdatabehandlere</h3>
+    <p>Vi gennemgår hver underdatabehandlers certificeringer og databehandlervilkår, før vi tager den i brug, og derefter hvert år (fx ISO 27001 for OVHcloud og Scaleway).</p>
+
+    <h2 id="d">Bilag D · Øvrige vilkår</h2>
+    <ul>
+      <li>Ansvar under denne aftale følger afsnit 11 i <a href="/da/vilkaar#t11">vilkårene</a>, uden at begrænse nogen parts ansvar over for registrerede eller myndigheder efter databeskyttelsesforordningen.</li>
+      <li>Bistand, der går ud over det, produktet selv kan, og som tager mere end 2 timer om året, kan faktureres til vores almindelige timepris efter aftale på forhånd.</li>
+      <li>Aftalen ophører, når hovedaftalen ophører, og alle personoplysninger er slettet eller leveret tilbage.</li>
+    </ul>
+
+    <h2 id="sign">Accept</h2>
+    <p>Aftalen er accepteret, når en ejer af et arbejdsområde accepterer vilkårene. Har I brug for en underskrevet kopi, så skriv til
+      <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>, så sender vi en til digital underskrift.</p>
+  </article>

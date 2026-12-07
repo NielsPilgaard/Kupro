@@ -1,6 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/privacy.html.
-import { legalDate } from '../date';
+// Carried over from docs/design/public-pages/privacy.html. The Danish text is ../da/Privacy.astro: change both together.
+import { legalDateText } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#who">Who we are</a></li><li><a href="#roles">Your data or your company's</a></li><li><a href="#what">What we collect</a></li>
@@ -11,7 +11,7 @@ import { legalDate } from '../date';
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Privacy policy</h1>
-    <p class="meta">Last updated {legalDate} · <a href="/da/privatliv" hreflang="da">Dansk version</a></p>
+    <p class="meta">Last updated {legalDateText('en')} · <a href="/da/privatliv" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>

@@ -45,7 +45,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | Step | Why it's manual |
 |---|---|
 | Rehearse a restore on the VPS through the backup console: restore, go live, check the app, switch back ([restore runbook](../docs/runbooks/restore.md)). Log the time as the first manual drill; repeat every quarter | Production sign-in |
-| **E2**: legal pages (`site/src/legal/en/`, ready for sign-off): read the five pages and approve them; on the day Kupro goes public, set the date in `site/src/legal/date.ts`; after the first deploy, check the cookie names and lifetimes on the cookie page in the browser (they depend on Keycloak); then the Danish text in `site/src/legal/da/` | Sign-off |
+| **E2**: legal pages: the English text is approved. Read the Danish text (`site/src/legal/da/`, the same content); on the day Kupro goes public, set the date (YYYY-MM-DD) in `site/src/legal/date.ts`; after the first deploy, check the cookie names and lifetimes on the cookie page in the browser (they depend on Keycloak) | Sign-off |
 | Data processing agreements with the sub-processors in the [vendor register](../docs/adr/ADR-006-eu-vendor-policy.md#vendor-register), and the published sub-processor list | Contracts |
 
 ## By task

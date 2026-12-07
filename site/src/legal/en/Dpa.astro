@@ -1,6 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/dpa.html.
-import { legalDate } from '../date';
+// Carried over from docs/design/public-pages/dpa.html. The Danish text is ../da/Dpa.astro: change both together.
+import { legalDateText } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#how">How this agreement works</a></li><li><a href="#choices">Choices in the clauses</a></li>
@@ -10,7 +10,7 @@ import { legalDate } from '../date';
 <article>
     <span class="eyebrow">Legal · Databehandleraftale</span>
     <h1>Data processing agreement</h1>
-    <p class="meta">Version 1.0, {legalDate} · <a href="/da/databehandleraftale" hreflang="da">Dansk version</a></p>
+    <p class="meta">Version 1.0, {legalDateText('en')} · <a href="/da/databehandleraftale" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
