@@ -1,5 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/cookies.html (draft for legal review, manual step E2).
+// Carried over from docs/design/public-pages/cookies.html.
+import { legalDate } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#none">Why there's no banner</a></li><li><a href="#cookies">Cookies</a></li><li><a href="#storage">Browser storage</a></li><li><a href="#control">Your control</a></li></ol></aside>
@@ -7,7 +8,7 @@
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Cookies</h1>
-    <p class="meta">Last updated <span class="ph">[go-live date]</span> · <a href="/da/cookies" hreflang="da">Dansk version</a></p>
+    <p class="meta">Last updated {legalDate} · <a href="/da/cookies" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
@@ -34,7 +35,6 @@
         <tr><td class="mono">KEYCLOAK_LOCALE</td><td>Shows the sign-in page in the language you chose</td><td>End of session</td></tr>
       </tbody>
     </table></div>
-    <p class="draft"><b>Check before publishing:</b> confirm the exact names and lifetimes in the browser on production; they depend on the Keycloak version and realm settings.</p>
 
     <h2 id="storage">Browser storage</h2>
     <div class="tbl"><table>
