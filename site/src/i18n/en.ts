@@ -543,9 +543,6 @@ export const en = {
   },
   legal: {
     nav: 'Legal',
-    pendingTitle: 'The Danish version is on its way',
-    pendingBody: 'Until the Danish text has been reviewed, the English version applies.',
-    readEnglish: 'Read the English version',
     /** Meta description per legal page. */
     descriptions: {
       privacy: 'What personal data Kupro collects, including in meetings, why we use it, how long we keep it, who else sees it and your rights.',
