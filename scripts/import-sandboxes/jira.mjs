@@ -13,7 +13,8 @@ if (existsSync(envFile)) {
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
   }
 }
-const { JIRA_SITE: site, JIRA_EMAIL: email, JIRA_TOKEN: token } = process.env;
+const { JIRA_EMAIL: email, JIRA_TOKEN: token } = process.env;
+const site = process.env.JIRA_SITE?.replace(/\/+$/, '');
 if (!site || !email || !token) throw new Error('Set JIRA_SITE, JIRA_EMAIL and JIRA_TOKEN (or notes/jira-sandbox.env).');
 const auth = `Basic ${Buffer.from(`${email}:${token}`).toString('base64')}`;
 
@@ -49,6 +50,9 @@ const projects = [
 const exists = async (key) => (await fetch(`${site}/rest/api/3/project/${key}`, { headers: { Authorization: auth } })).ok;
 for (const { key, name, template } of projects) {
   if (process.argv.includes('--reset') && (await exists(key))) {
+    // Only a project this script made: a real site could have its own KCM.
+    const found = await get(`rest/api/3/project/${key}`);
+    if (found.name !== name) throw new Error(`${key} is "${found.name}", not "${name}": not deleting it.`);
     await api('DELETE', `rest/api/3/project/${key}?enableUndo=false`);
     console.log(`Deleted ${key}.`);
   }

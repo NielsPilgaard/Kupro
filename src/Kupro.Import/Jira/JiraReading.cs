@@ -507,7 +507,9 @@ internal sealed partial class JiraReading(Catalog catalog, Uri site)
 
         if (element["type"]?.GetValueKind() == JsonValueKind.String && element["type"]!.GetValue<string>() is "media" or "mediaInline"
             && element["attrs"] is JsonObject attrs && attrs["url"] is null
-            && (Str(attrs["alt"]) ?? Str(attrs["fileName"]) ?? (Str(attrs["id"]) is { } id ? media.GetValueOrDefault(id) : null)) is { } name
+            // alt can be the user's own text, so each candidate must name an attachment.
+            && new[] { Str(attrs["alt"]), Str(attrs["fileName"]), Str(attrs["id"]) is { } id ? media.GetValueOrDefault(id) : null }
+                .FirstOrDefault(n => n is not null && files.ContainsKey(n)) is { } name
             && files.TryGetValue(name, out var file))
         {
             attrs["url"] = file.Url;

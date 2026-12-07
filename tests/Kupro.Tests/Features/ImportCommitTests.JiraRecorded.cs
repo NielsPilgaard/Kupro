@@ -108,6 +108,12 @@ public sealed partial class ImportCommitTests
                 .Count(d => JsonElement.Parse(d).GetProperty("field").GetString() == "Resolution")
                 .ShouldBe(4, "a field Kupro has no counterpart for stays a source change");
             (await db.TimeEntries.Where(e => e.MemberId == owner).SumAsync(e => e.Minutes, Ct)).ShouldBe(150);
+
+            // Links keep their direction: the bug blocks the story.
+            var blocks = await db.IssueRelations.Where(r => r.Type == RelationType.Blocks).Select(r => new { r.SourceId, r.TargetId }).ToListAsync(Ct);
+            blocks.ShouldContain(new { SourceId = bug.Id, TargetId = story.Id });
+            blocks.ShouldNotContain(new { SourceId = story.Id, TargetId = bug.Id });
+            (await db.IssueRelations.CountAsync(r => r.Type == RelationType.Duplicates, Ct)).ShouldBe(1);
         });
     }
 
