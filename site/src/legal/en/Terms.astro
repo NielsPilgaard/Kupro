@@ -1,5 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/terms.html (draft for legal review, manual step E2).
+// Carried over from docs/design/public-pages/terms.html.
+import { legalDate } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#t1">1. Agreement</a></li><li><a href="#t2">2. Accounts and workspaces</a></li><li><a href="#t3">3. Agents and tokens</a></li>
@@ -11,8 +12,7 @@
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Terms of service</h1>
-    <p class="meta">Last updated <span class="ph">[go-live date]</span> · <a href="/da/vilkaar" hreflang="da">Dansk version</a></p>
-    <p class="draft"><b>Draft for legal review.</b> Written for business customers only. Placeholders are highlighted.</p>
+    <p class="meta">Last updated {legalDate} · <a href="/da/vilkaar" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
@@ -82,7 +82,7 @@
       <li>Subscriptions renew automatically until cancelled. You can cancel in the app; it ends at the close of the period you paid for.
         We don't refund part periods.</li>
       <li>Custom plans follow the agreement we make with you; where it differs from these terms, the agreement applies.</li>
-      <li>Payments are handled by Alunta and our card acquirer <span class="ph">[OnPay or QuickPay, chosen before billing starts]</span>. If a payment fails we email you; after
+      <li>If a payment fails we email you; after
         14 days unpaid we may make the workspace read-only until it is paid.</li>
       <li>We announce price changes at least 60 days ahead. They apply from your next renewal after that.</li>
       <li>Kupro is in a private beta. Creating a workspace needs an invite from us; anyone can still join a workspace they are invited to. A workspace created with an invite is free, with the full service and the limits on the pricing page, until we give notice. When paid plans open, we email the workspace's owners at least 30 days before anything changes for it, and you can export it the whole time.</li>
