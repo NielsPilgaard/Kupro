@@ -46,7 +46,7 @@ const fieldLabels = {
 /** Items per request; a full page means there may be older ones (an import can leave thousands). */
 const pageSize = 500;
 
-/** History and comments, oldest first, with a composer at the bottom (task 008). */
+/** History and comments, newest first, under a composer (task 008). */
 export function ActivityFeed({
   workspace,
   issueKey,
@@ -117,32 +117,6 @@ function Feed({
   return (
     <section className="flex flex-col gap-3" aria-label={t("feed.title")}>
       <h3 className="text-sm font-semibold text-mute">{t("feed.title")}</h3>
-      {canShowOlder && (
-        <Button
-          variant="ghost"
-          className="self-start"
-          disabled={showOlder.isPending}
-          onClick={() => showOlder.mutate()}
-        >
-          {t("feed.showOlder")}
-        </Button>
-      )}
-      <ol className="flex flex-col gap-3">
-        {items?.map((item) =>
-          item.kind === "comment" ? (
-            <CommentItem
-              key={item.id}
-              workspace={workspace}
-              issueKey={issueKey}
-              item={item}
-              mine={item.actor.id === myId}
-              onChanged={refresh}
-            />
-          ) : (
-            <EventItem key={item.id} item={item} />
-          ),
-        )}
-      </ol>
       <CommentEditor
         workspace={workspace}
         issueKey={issueKey}
@@ -156,6 +130,34 @@ function Feed({
           )
         }
       />
+      <ol className="flex flex-col gap-3">
+        {items
+          ?.toReversed()
+          .map((item) =>
+            item.kind === "comment" ? (
+              <CommentItem
+                key={item.id}
+                workspace={workspace}
+                issueKey={issueKey}
+                item={item}
+                mine={item.actor.id === myId}
+                onChanged={refresh}
+              />
+            ) : (
+              <EventItem key={item.id} item={item} />
+            ),
+          )}
+      </ol>
+      {canShowOlder && (
+        <Button
+          variant="ghost"
+          className="self-start"
+          disabled={showOlder.isPending}
+          onClick={() => showOlder.mutate()}
+        >
+          {t("feed.showOlder")}
+        </Button>
+      )}
     </section>
   );
 }

@@ -26,14 +26,19 @@ public sealed class JiraConnectorTests
     private static JsonObject Jonas(bool cloud = true) => FakeJira.User(cloud ? "acc-jonas" : "JIRAUSER10002", "Jonas Holm", "jonas@acme.example", cloud);
 
     [Fact]
-    public async Task Describe_reports_projects_types_with_levels_statuses_and_fields()
+    public async Task Describe_reports_projects_people_types_with_levels_statuses_and_fields()
     {
-        var description = await Connect(Cloud()).DescribeAsync(Ct);
+        var jira = Cloud();
+        jira.Assignable.AddRange([Jonas(), FakeJira.User("app-1", "Automation for Jira", type: "app")]);
+        var description = await Connect(jira).DescribeAsync(Ct);
 
         description.Source.ShouldBe(new SnapshotSource { Kind = SourceKinds.Jira, BaseUrl = "https://acme.atlassian.net" });
         description.Projects.Select(p => (p.Key, p.Name, p.Process)).ShouldBe(
             [("WEB", "Web", "software"), ("MOB", "Mobile", "software"), ("HELP", "Help desk", "service_desk")]);
         description.Projects[0].Url.ShouldBe("https://acme.atlassian.net/browse/WEB");
+        description.People.Select(p => (p.Id, p.Name, p.Email, p.Bot)).ShouldBe(
+            [("acc-jonas", "Jonas Holm", "jonas@acme.example", false), ("app-1", "Automation for Jira", null, true)],
+            "the People step has someone to map before anything is read");
 
         var types = description.ItemTypes.ToDictionary(t => t.Id);
         types["10005"].Level.ShouldBe(2, "Initiative sits above Epic");

@@ -148,10 +148,12 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     setPhase('listening');
     setCard(style === 'topBar' || field.current ? { kind: 'listening', dictating: !!field.current } : null);
     setAnnounce(t(field.current ? 'voice.status.dictating' : 'voice.status.listening'));
-    recording.current = recordUtterance(() => releaseRef.current()).catch(() => {
+    recording.current = recordUtterance(() => releaseRef.current()).catch((e: unknown) => {
+      // Allowed but no device is a different fix from a refused permission.
+      const key = e instanceof DOMException && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'noMicrophone' : 'microphone';
       setPhase('idle');
-      setCard({ kind: 'blocked', code: 'microphone' });
-      setAnnounce(t('voice.blocked.microphoneTitle'));
+      setCard({ kind: 'blocked', code: key });
+      setAnnounce(t(`voice.blocked.${key}Title`));
       return null;
     });
   }, [style, t, setPhase]);
@@ -330,9 +332,8 @@ function useLabel(phase: Phase) {
   return t(phase === 'listening' ? 'voice.button.listening' : phase === 'thinking' ? 'voice.button.thinking' : 'voice.button.idle');
 }
 
-/** Prototype 01: a Talk button in the top bar, next to search. Renders nothing for the thumb style or outside a workspace. */
+/** Prototype 01: a microphone button in the top bar, next to search. Renders nothing for the thumb style or outside a workspace. */
 export function TopBarMic() {
-  const { t } = useTranslation();
   const voice = useVoice();
   const handlers = usePushToTalk(voice ?? { style: 'topBar', phase: 'idle', press: () => {}, release: () => {} });
   const label = useLabel(voice?.phase ?? 'idle');
@@ -345,7 +346,7 @@ export function TopBarMic() {
       {...handlers}
       aria-label={label}
       title={label}
-      className={`inline-flex h-[var(--control)] touch-none items-center gap-2 rounded-full border px-2.5 select-none sm:pr-1.5 ${
+      className={`inline-flex h-[var(--control)] touch-none items-center gap-2 rounded-full border px-2.5 select-none ${!live ? 'sm:pr-1.5' : ''} ${
         live ? 'border-acc bg-acc text-on-acc' : 'border-line bg-panel text-ink hover:border-acc'
       }`}
     >
@@ -354,7 +355,6 @@ export function TopBarMic() {
       ) : (
         <Mic size={16} strokeWidth={1.5} aria-hidden="true" />
       )}
-      <span className="max-sm:hidden">{t('voice.talk')}</span>
       {!live && (
         <span className="max-sm:hidden">
           <kbd>Ctrl Space</kbd>

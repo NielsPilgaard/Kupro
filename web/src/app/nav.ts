@@ -42,6 +42,10 @@ export function useNav(workspace: string) {
   }
   if (isOperator) admin.push({ key: 'operator', label: t('nav.operator'), icon: ShieldCheck, link: { to: '/operator' } });
 
+  // Next to New project too: that is where people look for a way to bring their projects in.
+  const importProjects: NavLink | undefined =
+    role === 'owner' ? { key: 'importProjects', label: t('nav.importProjects'), icon: ArrowDownToLine, link: { to: '/w/$workspace/imports/new', params } } : undefined;
+
   const settings: NavLink = { key: 'settings', label: t('nav.settings'), icon: CircleUser, link: { to: '/settings' } };
 
   return {
@@ -50,6 +54,7 @@ export function useNav(workspace: string) {
     projects: projects ?? [],
     pages,
     admin,
+    importProjects,
     settings,
   };
 }

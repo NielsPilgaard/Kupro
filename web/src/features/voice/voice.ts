@@ -4,11 +4,12 @@ import type { VoiceInterpretation, VoiceOperation, VoiceTarget } from '../../api
  * Codes that turn the microphone off, with their `voice.blocked.*` messages; typing still works (ADR-022 decision 7,
  * ADR-013). Any other error is `failed`.
  */
-export const blockedKeys: Record<string, 'budget' | 'rejected' | 'unavailable' | 'microphone'> = {
+export const blockedKeys: Record<string, 'budget' | 'rejected' | 'unavailable' | 'microphone' | 'noMicrophone'> = {
   ai_budget_spent: 'budget',
   ai_connection_rejected: 'rejected',
   transcription_unavailable: 'unavailable',
   microphone: 'microphone',
+  noMicrophone: 'noMicrophone',
 };
 
 /** Proposals that may apply at once when the person allows it: sure, one issue, not cancelling, not new (task 036). */

@@ -132,7 +132,8 @@ public sealed class JiraConnector : ISourceConnector
                     yield return newSprint;
                 }
 
-                var item = reading.Item(project, issue, epic, sprint.Id);
+                var media = JiraReading.MediaNames(issue, comments);
+                var item = reading.Item(project, issue, epic, sprint.Id, media);
                 if (scope.ResolvedAfter is not null && item.Resolved < scope.ResolvedAfter)
                 {
                     continue;
@@ -143,7 +144,7 @@ public sealed class JiraConnector : ISourceConnector
                 var attachments = reading.Attachments(issue, item).ToList();
                 var relations = reading.Relations(issue, item).ToList();
                 var files = Jira.Array(issue.Fields, "attachment").ToList();
-                var sourceComments = comments.Select(c => reading.Comment(item, c, files)).ToList();
+                var sourceComments = comments.Select(c => reading.Comment(item, c, files, media)).ToList();
                 var changes = reading.Changes(item, histories).ToList();
                 var sourceWorklogs = worklogs.Select(w => reading.Worklog(item, w)).OfType<SourceWorklog>().ToList();
                 foreach (var person in reading.TakePeople())
@@ -229,7 +230,7 @@ public sealed class JiraConnector : ISourceConnector
             var body = new JsonObject { ["jql"] = jql, ["maxResults"] = PageSize, ["fields"] = fields.DeepClone() };
             if (catalog.Cloud)
             {
-                body["expand"] = "changelog";
+                body["expand"] = "changelog,renderedFields";
                 if (token is not null)
                 {
                     body["nextPageToken"] = token;
@@ -310,7 +311,8 @@ public sealed class JiraConnector : ISourceConnector
         for (var startAt = 0; ;)
         {
             var page = await _client.GetAsync(
-                $"rest/api/{catalog.Api}/issue/{issue.Id}/comment?startAt={startAt}&maxResults={PageSize}&orderBy=created", JiraJson.Default.JiraCommentPage, ct);
+                $"rest/api/{catalog.Api}/issue/{issue.Id}/comment?startAt={startAt}&maxResults={PageSize}&orderBy=created{(catalog.Cloud ? "&expand=renderedBody" : "")}",
+                JiraJson.Default.JiraCommentPage, ct);
             comments.AddRange(page.Comments);
             startAt += page.Comments.Count;
             if (page.Comments.Count == 0 || startAt >= page.Total)
@@ -452,7 +454,44 @@ public sealed class JiraConnector : ISourceConnector
         }
 
         var fields = await _client.GetAsync($"rest/api/{api}/field", JiraJson.Default.ListJiraField, ct);
-        return new Catalog(_client.Site, cloud, projects, types, workflows, fields, await ResolutionsAsync(cloud, ct));
+        return new Catalog(_client.Site, cloud, projects, types, workflows, fields, await ResolutionsAsync(cloud, ct), await PeopleAsync(api, projects, ct));
+    }
+
+    /// <summary>Most people a site lists for the People step; anyone past it still arrives with the read.</summary>
+    internal const int MaxPeople = 1000;
+
+    /// <summary>
+    /// Everyone who can be assigned an issue in the projects, for the People step before anything is read. Reporters and
+    /// commenters outside that arrive with the read. A site that won't list them (403, 404) gives none.
+    /// </summary>
+    private async Task<List<SourcePerson>> PeopleAsync(string api, List<JiraProject> projects, CancellationToken ct)
+    {
+        var people = new Dictionary<string, SourcePerson>(StringComparer.Ordinal);
+        // Keys go in the URL, so a site with many projects asks in chunks.
+        foreach (var keys in projects.Select(p => p.Key).Chunk(50))
+        {
+            var startAt = 0;
+            while (people.Count < MaxPeople)
+            {
+                var page = await _client.TryGetAsync(
+                    $"rest/api/{api}/user/assignable/multiProjectSearch?projectKeys={Uri.EscapeDataString(string.Join(',', keys))}&startAt={startAt}&maxResults={PageSize}",
+                    JiraJson.Default.ListJsonElement, ct);
+                foreach (var person in (page ?? []).Select(Jira.Person).OfType<SourcePerson>())
+                {
+                    people.TryAdd(person.Id, person);
+                }
+
+                // Cloud may drop users it hides from a page, so only an empty page ends it.
+                if (page is not { Count: > 0 })
+                {
+                    break;
+                }
+
+                startAt += page.Count;
+            }
+        }
+
+        return [.. people.Values.Take(MaxPeople)];
     }
 
     /// <summary>The resolution names, so the mapping can say which ones cancel. Cloud deprecated the unpaged list.</summary>
@@ -493,7 +532,7 @@ public sealed class JiraConnector : ISourceConnector
     {
         public Catalog(
             Uri site, bool cloud, List<JiraProject> projects, List<JiraIssueType> types,
-            Dictionary<string, List<JiraTypeStatuses>> workflows, List<JiraField> fields, List<string> resolutions)
+            Dictionary<string, List<JiraTypeStatuses>> workflows, List<JiraField> fields, List<string> resolutions, List<SourcePerson> people)
         {
             Cloud = cloud;
             Projects = projects;
@@ -560,6 +599,7 @@ public sealed class JiraConnector : ISourceConnector
                     Url = $"{siteUrl}/browse/{p.Key}",
                     Process = p.ProjectTypeKey,
                 })],
+                People = people,
                 ItemTypes = [.. itemTypes.Values.Select(t => new SourceItemType
                 {
                     Id = t.Type.Id,
