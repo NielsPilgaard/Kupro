@@ -256,12 +256,10 @@ services:
       OpsBucket__BucketName: "${BACKUP_OPS_BUCKET}"
       OpsBucket__AccessKey: "${BACKUP_OPS_ACCESS_KEY}"
       OpsBucket__SecretKey: "${BACKUP_OPS_SECRET_KEY}"
-      Heartbeats__ElmahIo__ApiKey: "${ELMAHIO_API_KEY}"
-      Heartbeats__ElmahIo__LogId: "${ELMAHIO_LOG_ID}"
-      Heartbeats__Wal: "${ELMAHIO_HEARTBEAT_WAL}"
-      Heartbeats__Backup: "${ELMAHIO_HEARTBEAT_BACKUP}"
-      Heartbeats__Verify: "${ELMAHIO_HEARTBEAT_VERIFY}"
-      Heartbeats__Drill: "${ELMAHIO_HEARTBEAT_DRILL}"
+      Heartbeats__Wal: "${HEARTBEAT_WAL}"
+      Heartbeats__Backup: "${HEARTBEAT_BACKUP}"
+      Heartbeats__Verify: "${HEARTBEAT_VERIFY}"
+      Heartbeats__Drill: "${HEARTBEAT_DRILL}"
     ports:
       - "127.0.0.1:${BACKUP_CONSOLE_PORT:-9090}:9090"
     volumes:

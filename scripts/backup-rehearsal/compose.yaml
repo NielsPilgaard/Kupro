@@ -5,7 +5,7 @@
 #     --env-file scripts/backup-rehearsal/rehearsal.env up -d
 #
 # - Silo stands in for both backup buckets and the attachments bucket (as under `aspire run`).
-# - A ping receiver stands in for elmah.io: the agent pings it (Heartbeats__Provider=Ping), and its access log shows
+# - A ping receiver stands in for Healthchecks.io: the agent pings it, and its access log shows
 #   which heartbeats went out and which failed.
 # - Host ports one hundred above the dev stack's (app 5280, Keycloak 8280, Silo 8290, console 9290), so it runs next
 #   to `aspire run`. The web image is built with Keycloak on :8280; the realm allows the SPA on API_PUBLIC_URL.
@@ -80,7 +80,6 @@ services:
       Agent__VolumeNamePrefix: "kupro-rehearsal-pgdata-"
       # Silo speaks plain HTTP on 9000 (pgBackRest's default is HTTPS on 443).
       PGBACKREST_REPO1_STORAGE_PORT: "9000"
-      Heartbeats__Provider: "Ping"
       # Fast cadence, as under `aspire run`, so RPO and status changes show within minutes.
       Agent__WalSwitchInterval: "00:01:00"
       Agent__StatusInterval: "00:01:00"
