@@ -10,7 +10,7 @@ description: >-
   A backup-agent container next to Postgres streams WAL over a replication slot into an encrypted pgBackRest repo
   in OVHcloud Object Storage, takes a nightly full backup, drills a restore every week, and serves a break-glass
   restore console over an SSH tunnel. Restores go to a spare data volume and go live by swapping volumes. Ported
-  from Skoleoverblikket. Alerts through Grafana and elmah.io heartbeats.
+  from Skoleoverblikket. Alerts through Grafana and Healthchecks.io heartbeats.
 ---
 
 # ADR-016: Postgres backups — backup agent, pgBackRest, A/B data volumes
@@ -20,7 +20,7 @@ description: >-
 - `backup-agent` (infrastructure/backup-agent) streams WAL with `pg_receivewal` and pushes it to a pgBackRest repo (S3, AES-256). Postgres has no `archive_command`. RPO 15 minutes; full backup nightly at 02:00; retention 35 days (the DPA draft).
 - Restores never touch live: the wizard restores into the spare of two data volumes (`pgdata-a`/`pgdata-b`), checks it, and a person makes it live; Postgres starts on whichever `/pg-control/active` names.
 - Weekly drill restores the newest backup into tmpfs, checks it against live and throws it away. Weekly `pgbackrest verify`.
-- Alerts: agent metrics → Grafana rules (ADR-014), plus elmah.io heartbeats from outside the VPS. Console: `127.0.0.1` only, reached over SSH.
+- Alerts: agent metrics → Grafana rules (ADR-014), plus Healthchecks.io heartbeats from outside the VPS. Console: `127.0.0.1` only, reached over SSH.
 
 ## Status
 
@@ -50,7 +50,7 @@ and tested exactly this agent ([its README](../../infrastructure/backup-agent/RE
    `workspace_id` has no workspace, [ADR-009](ADR-009-multi-tenancy.md)), the point reached and Keycloak's realm and
    users. A quarterly manual drill (rebuild from nothing) is logged in the console.
 6. **Alerting.** The agent exports its health as OTLP metrics to Alloy; Grafana alerts when it is unhealthy or silent
-   ([ADR-014](ADR-014-observability.md)). elmah.io heartbeats alert when the agent goes quiet even if the whole VPS,
+   ([ADR-014](ADR-014-observability.md)). Healthchecks.io heartbeats alert when the agent goes quiet even if the whole VPS,
    Grafana included, is gone.
 7. **Image tags by content.** The Postgres and agent images are tagged with a hash of their sources, so a normal
    deploy doesn't replace the database container.
@@ -105,7 +105,7 @@ and tested exactly this agent ([its README](../../infrastructure/backup-agent/RE
 ## Related Decisions
 
 - [ADR-004](ADR-004-hosting.md) — hosting; this ADR owns backups
-- [ADR-006](ADR-006-eu-vendor-policy.md) — elmah.io added to the vendor register
+- [ADR-006](ADR-006-eu-vendor-policy.md) — Healthchecks.io in the vendor register
 - [ADR-009](ADR-009-multi-tenancy.md) — tenant isolation check in the drill
 - [ADR-012](ADR-012-aspire.md) — the AppHost publishes Postgres and the agent into the compose file
 - [ADR-014](ADR-014-observability.md) — agent metrics and the backup alert rules

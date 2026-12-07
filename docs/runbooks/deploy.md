@@ -55,9 +55,7 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `BACKUP_OPS_ACCESS_KEY` | | S3 user access key | `backup-agent` | User with read/write on the ops bucket only. |
 | `BACKUP_OPS_SECRET_KEY` | yes | S3 user secret key | `backup-agent` | |
 | `BACKUP_CONSOLE_SSH` | | `ssh -L 9090:127.0.0.1:9090 ubuntu@<vps>` | `backup-agent` | Shown in the console. |
-| `ELMAHIO_API_KEY` | yes | elmah.io API key | `backup-agent` | Only the *Heartbeats - Write* permission. Empty: no heartbeats (Grafana still alerts). |
-| `ELMAHIO_LOG_ID` | | elmah.io log id | `backup-agent` | |
-| `ELMAHIO_HEARTBEAT_WAL`, `_BACKUP`, `_VERIFY`, `_DRILL` | | elmah.io heartbeat ids | `backup-agent` | Four heartbeats; suggested intervals: WAL 5 min (grace 15), backup 1 day (grace 3 h), verify and drill 7 days (grace 6 h). |
+| `HEARTBEAT_WAL`, `_BACKUP`, `_VERIFY`, `_DRILL` | yes | Healthchecks.io ping URLs (`https://hc-ping.com/<uuid>`) | `backup-agent` | Four checks; suggested period and grace: WAL 5 min (grace 15 min), backup 1 day (grace 3 h), verify and drill 7 days (grace 6 h). Empty: that heartbeat is skipped (Grafana still alerts). Secret: a URL can send a false "all well". |
 | `KEYCLOAK_PUBLIC_URL` | | `https://auth.<domain>` | `keycloak`, `api` | No trailing slash. It is also baked into the web image at build time, so a change needs a web rebuild. |
 | `GRAFANA_PUBLIC_URL` | | `https://grafana.<domain>` | `grafana` | Links in alert emails. |
 | `GRAFANA_ADMIN_PASSWORD` | yes | long random | `grafana` | Applied **only on first start** (empty volume). Afterwards change it in the UI. |
@@ -192,7 +190,7 @@ loopback address. Once the panel domain loads, close port 3000: `docker service 
 
 Still by hand: ordering the VPS and an OVHcloud Zimbra Starter account for `contact@<domain>` (create it in the control panel, after
 a free DNS zone for the domain there; `dns` prints its records), the DNS records, the Dokploy admin account and API key, making the GHCR packages
-public (or a Dokploy registry), elmah.io, PingPuffin, the password manager and the smoke test. The `www.` redirect to the apex is a Dokploy middleware; the kit routes `www.` to
+public (or a Dokploy registry), Healthchecks.io, PingPuffin, the password manager and the smoke test. The `www.` redirect to the apex is a Dokploy middleware; the kit routes `www.` to
 the site.
 
 ## First deploy (once per environment)
@@ -213,7 +211,7 @@ the site.
    with read/write on it only (`KEYS_*`). The keys encrypt import source tokens ([ADR-019](../adr/ADR-019-import.md)).
    Don't reuse the attachments bucket or its user, and don't empty this bucket: every stored source token would have
    to be pasted again.
-3. **Backups**: buckets, elmah.io and the data volumes, as in [Backups](#backups-once-per-environment) below. The first
+3. **Backups**: buckets, Healthchecks.io and the data volumes, as in [Backups](#backups-once-per-environment) below. The first
    deploy fails without the volumes.
 4. **Dokploy compose app**: source = this GitHub repository, branch `main`, compose path `./deploy/docker-compose.yaml`
    (its bind mounts point into the checkout, e.g. the observability config). Turn
@@ -241,7 +239,7 @@ the site.
    dashboard.
 10. **Backups running**: open the backup console (`pwsh scripts/backup-console.ps1 <user>@<vps>`, [restore runbook](restore.md) §1).
    Within minutes the Overview shows a first full backup and "Data secured just now", Grafana's **Backups** row turns
-   HEALTHY, and the elmah.io heartbeats report. Click **Drill now** on Drills and wait for "Drill OK".
+   HEALTHY, and the Healthchecks.io checks turn green. Click **Drill now** on Drills and wait for "Drill OK".
 11. **Automatic rollback** ([ADR-023](../adr/ADR-023-safe-delivery.md)): `DEPLOY_BOT_TOKEN` (GitHub → Settings →
    Developer settings → Fine-grained tokens, this repository only, the permissions in
    [GitHub configuration](#github-configuration)) goes in `go-live.env` before the kit's `github`, so the first deploy
@@ -261,9 +259,9 @@ The backup agent and our Postgres image ([ADR-016](../adr/ADR-016-postgres-backu
    reuse the attachments bucket or its user.
 2. **Cipher pass**: generate a long random `BACKUP_CIPHER_PASS` and store it in the password manager together with the
    two S3 users' keys. Restoring after losing the VPS needs exactly these ([restore runbook](restore.md) §10).
-3. **elmah.io** ([ADR-006](../adr/ADR-006-eu-vendor-policy.md), DK): a log for Kupro, an API key with only
-   *Heartbeats - Write*, and four heartbeats (WAL, backup, verify, drill) with the intervals in the variables table.
-   Alerts by email and SMS.
+3. **Healthchecks.io** ([ADR-006](../adr/ADR-006-eu-vendor-policy.md), LV): a project for Kupro with four checks
+   (WAL, backup, verify, drill), each with the period and grace in the variables table. Put each ping URL in the
+   matching `HEARTBEAT_*` value. Alerts by email; add a phone integration if the plan has one.
 4. **Data volumes**, over SSH on the VPS. They are external in the compose file, so compose refuses to start without
    them instead of starting an empty database:
 

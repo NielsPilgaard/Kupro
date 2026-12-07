@@ -24,21 +24,18 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 
 | # | Step | Why it's manual |
 |---|---|---|
-| 1 | On an OVHcloud account in an EU subsidiary (France: OVH SAS, as the DPA names), have the VPS (OVHcloud support is asked to move it there) and create contact@kupro.dk on the Zimbra Starter account (Web Cloud → Emails) | Purchases; support |
-| 2 | `init`, then fill in the TODOs in `notes/go-live.env` (it prints where the OVHcloud token and Scaleway key come from), including `DEPLOY_BOT_TOKEN`: a fine-grained GitHub token for this repository only with Variables, Contents, Pull requests, Issues and Workflows (read and write; a revert can touch `.github/workflows/`), so CD can promote from the first deploy | Credentials only the owner can create |
-| 3 | `vps`, then within minutes open the tunnel it prints and create the Dokploy admin and an API key | The first visitor gets the admin account |
-| 4 | Copy `notes/production.env` (written by `vps`) to the password manager | The backup encryption password can't be recovered |
-| 5 | `storage`, `email`, `dns`; add the printed records at one.com and rerun `dns` until all resolve | one.com has no API |
-| 6 | `dokploy` twice (panel domain first), then `github` | Scripted; the second run needs the HTTPS panel |
-| 7 | Make the GHCR packages public: github.com → Packages → each `kupro-*` → Settings → Change visibility | No API for package visibility |
-| 8 | First deploy: `gh variable set DEPLOY_ENABLED --body true`, then merge to main; or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
-| 9 | Sign up at https://app.kupro.dk, then `keycloak` (it also creates CD's smoke user smoke@kupro.dk and stores its password in GitHub); set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
-| 10 | Automatic rollback (task 039, [runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11): run `cd`. Sign in as smoke@kupro.dk in a private window, open a beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace **Kupro smoke**. Run `cd.yml` by hand with the live tag and check that the smoke tests and the bake ran | Token and sign-in only the owner can do |
-| 11 | An elmah.io log, key and four heartbeats (runbook, Backups step 3): fill in the `ELMAHIO_*` values in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
-| 12 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
-| 13 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
-| 14 | Rollback drill: merge a commit that makes an endpoint the smoke tests call return 500; watch CD roll back and the revert PR merge by itself; note the time in task 039 ([runbook](../docs/runbooks/deploy.md#automatic-rollback)) | Merging to production is the owner's call |
-| 15 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
+| 1 | On an OVHcloud account in an EU subsidiary (France: OVH SAS, as the DPA names), have the VPS (OVHcloud support is asked to move it there) | Support |
+| 2 | `vps`, then within minutes open the tunnel it prints and create the Dokploy admin and an API key | The first visitor gets the admin account |
+| 3 | Copy `notes/production.env` (written by `vps`) to the password manager | The backup encryption password can't be recovered |
+| 4 | `dokploy` twice (panel domain first), then `github` | Scripted; the second run needs the HTTPS panel |
+| 5 | First deploy: `gh variable set DEPLOY_ENABLED --body true`, then merge to main; or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
+| 6 | Sign up at https://app.kupro.dk, then `keycloak` (it also creates CD's smoke user smoke@kupro.dk and stores its password in GitHub); set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
+| 7 | Automatic rollback (task 039, [runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11): run `cd`. Sign in as smoke@kupro.dk in a private window, open a beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace **Kupro smoke**. Run `cd.yml` by hand with the live tag and check that the smoke tests and the bake ran | Token and sign-in only the owner can do |
+| 8 | Four Healthchecks.io checks (runbook, Backups step 3): fill in the `HEARTBEAT_*` ping URLs in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
+| 9 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
+| 10 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
+| 11 | Rollback drill: merge a commit that makes an endpoint the smoke tests call return 500; watch CD roll back and the revert PR merge by itself; note the time in task 039 ([runbook](../docs/runbooks/deploy.md#automatic-rollback)) | Merging to production is the owner's call |
+| 12 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
 
 ## Before the first external user
 
