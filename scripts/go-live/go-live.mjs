@@ -386,7 +386,7 @@ async function check(testEmail) {
         });
         ok(`sent to ${prod.get("ALERT_EMAIL")}; check the inbox`);
     }
-    log("Still by hand: elmah.io heartbeats, PingPuffin check, the smoke test (runbook steps 8–10).");
+    log("Still by hand: the Healthchecks.io checks (runbook Backups step 3), PingPuffin check, the smoke test (runbook steps 8–10).");
 }
 
 const [cmd, ...args] = process.argv.slice(2);

@@ -99,13 +99,12 @@ internal static class Backups
                 .WithEnvironment("OpsBucket__BucketName", builder.AddParameter("backup-ops-bucket"))
                 .WithEnvironment("OpsBucket__AccessKey", builder.AddParameter("backup-ops-access-key"))
                 .WithEnvironment("OpsBucket__SecretKey", builder.AddParameter("backup-ops-secret-key", secret: true))
-                // elmah.io heartbeats: alert from outside the VPS when the agent goes quiet (ADR-016). Empty = skipped.
-                .WithEnvironment("Heartbeats__ElmahIo__ApiKey", builder.AddParameter("elmahio-api-key", secret: true))
-                .WithEnvironment("Heartbeats__ElmahIo__LogId", builder.AddParameter("elmahio-log-id"))
-                .WithEnvironment("Heartbeats__Wal", builder.AddParameter("elmahio-heartbeat-wal"))
-                .WithEnvironment("Heartbeats__Backup", builder.AddParameter("elmahio-heartbeat-backup"))
-                .WithEnvironment("Heartbeats__Verify", builder.AddParameter("elmahio-heartbeat-verify"))
-                .WithEnvironment("Heartbeats__Drill", builder.AddParameter("elmahio-heartbeat-drill"))
+                // Healthchecks.io ping URLs: alert from outside the VPS when the agent goes quiet (ADR-016). Empty = skipped.
+                // Secret: a ping URL is enough to send a false "all well".
+                .WithEnvironment("Heartbeats__Wal", builder.AddParameter("heartbeat-wal", secret: true))
+                .WithEnvironment("Heartbeats__Backup", builder.AddParameter("heartbeat-backup", secret: true))
+                .WithEnvironment("Heartbeats__Verify", builder.AddParameter("heartbeat-verify", secret: true))
+                .WithEnvironment("Heartbeats__Drill", builder.AddParameter("heartbeat-drill", secret: true))
                 .PublishAsDockerComposeService((_, service) =>
                 {
                     // 127.0.0.1 only: reached over an SSH tunnel (scripts/backup-console.ps1).

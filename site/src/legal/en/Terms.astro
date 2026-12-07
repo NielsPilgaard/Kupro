@@ -1,6 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/terms.html.
-import { legalDate } from '../date';
+// Carried over from docs/design/public-pages/terms.html. The Danish text is ../da/Terms.astro: change both together.
+import { legalDateText } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#t1">1. Agreement</a></li><li><a href="#t2">2. Accounts and workspaces</a></li><li><a href="#t3">3. Agents and tokens</a></li>
@@ -12,7 +12,7 @@ import { legalDate } from '../date';
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Terms of service</h1>
-    <p class="meta">Last updated {legalDate} · <a href="/da/vilkaar" hreflang="da">Dansk version</a></p>
+    <p class="meta">Last updated {legalDateText('en')} · <a href="/da/vilkaar" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
@@ -20,13 +20,13 @@ import { legalDate } from '../date';
         <li>Kupro is for businesses. You own your data; we host it in the EU and give it back when you leave.</li>
         <li>You are responsible for what your people and your agents do with their access.</li>
         <li>The meeting agent suggests changes. Tell people in the meeting it is listening.</li>
-        <li>Pay per seat, monthly or yearly, in advance. Cancel any time; it ends with the period you paid for. No refunds for part periods.</li>
-        <li>Danish law, Copenhagen courts.</li>
+        <li>Free during the private beta. After that, pay per seat, monthly or yearly, in advance. Cancel any time; it ends with the period you paid for. No refunds for part periods.</li>
+        <li>Danish law, the court in Aarhus.</li>
       </ul>
     </section>
 
     <h2 id="t1">1. Agreement</h2>
-    <p>These terms are an agreement between Pilgaard Development, CVR 41249269 ("we") and the company or
+    <p>These terms are an agreement between Pilgaard Development, CVR 41249269, Nordlyvej 20, 8550 Ryomgård, Denmark ("we") and the company or
       organisation that creates or pays for a Kupro workspace ("you"). The person who accepts them confirms they may bind that
       organisation. Kupro is offered to businesses only; consumer protection rules for private buyers don't apply.</p>
     <p>Our <a href="/dpa">data processing agreement</a> is part of these terms. Our <a href="/privacy">privacy policy</a> explains how we handle
@@ -110,7 +110,7 @@ import { legalDate } from '../date';
     <h2 id="t11">11. Liability</h2>
     <p>Each party's total liability under this agreement is limited to the fees you paid us in the 12 months before the claim.
       Neither party is liable for indirect loss, such as lost profit, lost revenue or lost goodwill. These limits don't apply to
-      breaches of confidentiality, your payment obligations, or damage caused by gross negligence or intent.</p>
+      your payment obligations or to damage caused by gross negligence or intent.</p>
     <p>During the private beta, Kupro is free and provided as is. We are not liable for any loss from using it, except where the law doesn't allow liability to be excluded, such as for intent or gross negligence.</p>
     <p>Neither party is responsible for delays caused by events outside its reasonable control, such as major internet or power
       failures, war, or actions by authorities.</p>
@@ -121,6 +121,6 @@ import { legalDate } from '../date';
 
     <h2 id="t13">13. Law and disputes</h2>
     <p>Danish law governs this agreement, excluding its conflict-of-laws rules. We'll try to settle disagreements by talking first. If
-      that fails, disputes go to the Copenhagen City Court (Københavns Byret) as the first instance.</p>
+      that fails, disputes go to the court in Aarhus (Retten i Aarhus) as the first instance.</p>
     <p>Questions about these terms: <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>.</p>
   </article>

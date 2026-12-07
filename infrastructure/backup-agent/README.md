@@ -22,7 +22,7 @@ The decision is [ADR-016](../../docs/adr/ADR-016-postgres-backups.md); the incid
 - **Weekly drill.** Every Sunday the agent restores the newest backup into tmpfs, checks it against live, and throws it
   away. Restore time (RTO) is tracked per drill.
 - **Alerts** two ways: OTLP metrics to Alloy, with Grafana rules for "unhealthy" and "silent" ([ADR-014](../../docs/adr/ADR-014-observability.md));
-  and elmah.io heartbeats (WAL/overall health every 5 minutes, backup, verify, drill), which still fire when the VPS
+  and Healthchecks.io heartbeats (WAL/overall health every 5 minutes, backup, verify, drill), which still fire when the VPS
   and Grafana are gone. An overdue quarterly manual drill also raises an alert.
 - **History** of every run, action and checklist tick, in the console and in an S3 ops bucket. No row content is ever
   stored, only names and counts.
@@ -48,7 +48,7 @@ flowchart LR
   agent -- "WAL + backups (encrypted)" --> repo[("S3: pgBackRest repo")]
   agent -- "status, history" --> ops[("S3: ops bucket")]
   agent -- "OTLP, backup network" --> alloy["alloy → Grafana"]
-  agent -- "heartbeats" --> elmah["elmah.io"]
+  agent -- "heartbeats" --> hc["Healthchecks.io"]
   you["you"] -- "ssh -L 9090" --> agent
 ```
 
@@ -96,7 +96,7 @@ flowchart LR
 | [Status.cs](Status.cs) | Health and issues. This is what the metrics, the WAL heartbeat and `status.json` carry |
 | [AgentMetrics.cs](AgentMetrics.cs) | The status as OTLP gauges (`backup_agent_*`) for Grafana |
 | [OpsBucket.cs](OpsBucket.cs) | `status.json`, `history/`, `migrations.json` in S3 |
-| [Heartbeats.cs](Heartbeats.cs) | Heartbeats, one sender per vendor: elmah.io or ping URLs |
+| [Heartbeats.cs](Heartbeats.cs) | Heartbeats: a POST to each ping URL, `/fail` appended on Unhealthy |
 | [Pages/](Pages/) | The console: server-rendered HTML, no JavaScript framework |
 
 **Elsewhere:**
@@ -151,9 +151,8 @@ Dokploy variables (deploy runbook) onto these.
 | `PGBACKREST_REPO1_S3_KEY`, `_S3_KEY_SECRET` | – | Read-write key for the repo bucket only |
 | `PGBACKREST_REPO1_CIPHER_PASS` | – | Encrypts everything in the repo. Keep it in a password manager: without it the backups are unreadable |
 | `OpsBucket__ServiceUrl`, `__BucketName`, `__AccessKey`, `__SecretKey` | bucket `kupro-ops` | Status, history and migration list. Unset URL or keys: nothing is written to S3 |
-| `Heartbeats__Provider` | `ElmahIo` | `ElmahIo` or `Ping` |
-| `Heartbeats__Wal`, `__Backup`, `__Verify`, `__Drill` | – | Each heartbeat's elmah.io id (or ping URL). A heartbeat without one is skipped |
-| `Heartbeats__ElmahIo__ApiKey`, `__LogId` | – | elmah.io. Use a key with only *Heartbeats - Write* |
+| `Heartbeats__Wal`, `__Backup`, `__Verify`, `__Drill` | – | Each heartbeat's ping URL (Healthchecks.io). A heartbeat without one is skipped |
+| `Heartbeats__FailSuffix` | `/fail` | Appended to a ping URL to report Unhealthy |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | – | Alloy. Unset: no metrics or OTLP logs |
 | `Agent__SshTunnelCommand` | – | Shown in the console |
 | `Agent__VolumeNamePrefix` | `pgdata-` | Volume names as the console shows them and asks you to type (`kupro-pgdata-` from the AppHost). Display only |
@@ -206,7 +205,7 @@ The agent is infrastructure, so it's proven by breaking it on purpose rather tha
 [scripts/backup-rehearsal.ps1](../../scripts/backup-rehearsal.ps1) breaks the agent on purpose and restores, on the
 stack closest to production: the generated [deploy/docker-compose.yaml](../../deploy/docker-compose.yaml) plus
 [scripts/backup-rehearsal/compose.yaml](../../scripts/backup-rehearsal/compose.yaml), which adds Silo for the buckets,
-an nginx that stands in for elmah.io's heartbeats, host ports one hundred above the dev stack's, and the external data
+an nginx that stands in for Healthchecks.io, host ports one hundred above the dev stack's, and the external data
 volumes under `kupro-rehearsal-*` names. Keycloak's database is in the cluster here, so its checks run too.
 
 ```powershell

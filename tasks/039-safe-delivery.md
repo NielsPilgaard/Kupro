@@ -106,4 +106,4 @@ purpose: 'Implementation spec for task 039.'
 The main ruleset and auto-merge; before the first deploy, `DEPLOY_BOT_TOKEN` (a fine-grained token: Variables,
 Contents, Pull requests, Issues, Workflows), stored by the go-live kit's `github`; after it, the kit's `keycloak` (smoke
 user) and `cd` (Grafana token, `GRAFANA_URL`), the smoke user's workspace, and the drill. All in the deploy runbook,
-first deploy step 11, and in [manual steps](manual-steps.md) (go-live 2, 10 and 14).
+first deploy step 11, and in [manual steps](manual-steps.md) (go-live 7 and 10).

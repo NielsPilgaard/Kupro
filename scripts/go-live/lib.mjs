@@ -118,7 +118,7 @@ function createProdEnv(kit) {
         "SMTP_PASSWORD=TODO",
         "SCALEWAY_AI_KEY=TODO",
         "TRELLO_API_KEY=",
-        ...["ELMAHIO_API_KEY", "ELMAHIO_LOG_ID", "ELMAHIO_HEARTBEAT_WAL", "ELMAHIO_HEARTBEAT_BACKUP", "ELMAHIO_HEARTBEAT_VERIFY", "ELMAHIO_HEARTBEAT_DRILL"].map(k => `${k}=`),
+        ...["HEARTBEAT_WAL", "HEARTBEAT_BACKUP", "HEARTBEAT_VERIFY", "HEARTBEAT_DRILL"].map(k => `${k}=`),
         "",
     ];
     writeFileSync(PROD_ENV, lines.join("\n"), { mode: 0o600 });
