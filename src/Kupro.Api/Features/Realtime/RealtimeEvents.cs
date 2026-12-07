@@ -1,3 +1,4 @@
+using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Tenancy;
 using Microsoft.AspNetCore.SignalR;
@@ -34,13 +35,19 @@ public sealed partial class RealtimeEvents(
         return SendAsync(client => client.Changed(new ChangedEvent(topic, issueKey, workspace.MemberId, workspace.Surface)));
     }
 
-    private async Task SendAsync(Func<IWorkspaceClient, Task> send)
-    {
-        if (workspace.WorkspaceId is not { } id)
-        {
-            return;
-        }
+    /// <summary>
+    /// A change to <paramref name="workspaceId"/>'s meeting usage made outside its routes: the operator granting or
+    /// declining hours (task 043). Open meeting panels and AI pages refetch it, so the microphone comes back at once.
+    /// No member made it, so the actor is empty.
+    /// </summary>
+    public Task MeetingUsageChangedAsync(Guid workspaceId) =>
+        SendAsync(workspaceId, client => client.Changed(new ChangedEvent(ChangeTopic.Meetings, null, Guid.Empty, Surface.Api)));
 
+    private Task SendAsync(Func<IWorkspaceClient, Task> send) =>
+        workspace.WorkspaceId is { } id ? SendAsync(id, send) : Task.CompletedTask;
+
+    private async Task SendAsync(Guid id, Func<IWorkspaceClient, Task> send)
+    {
         try
         {
             await send(hub.Clients.Group(WorkspaceHub.Group(id)));

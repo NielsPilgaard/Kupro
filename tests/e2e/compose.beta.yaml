@@ -1,0 +1,38 @@
+# The beta E2E stack: compose.yaml plus hosted Kupro's private beta and metered AI, for the flows the main stack can't
+# run (task 043, flow ai-hours). Its own CI job (e2e.yml, "Beta stack") starts it on top of compose.yaml:
+#
+#   docker compose -p kupro-e2e -f deploy/docker-compose.yaml -f tests/e2e/compose.yaml -f tests/e2e/compose.beta.yaml \
+#     --env-file tests/e2e/e2e.env up -d web fake-ai
+#   (cd tests/e2e && KUPRO_STACK=beta bunx playwright test)
+#
+# - Beta:InviteOnly, as on hosted Kupro: creating a workspace needs an invite, so the main stack's tests can't run here.
+# - fake-ai.ts stands in for the AI vendor. One seat's month is €1 (1 hour at €1), and the stand-in's "a million
+#   tokens" utterance costs €1 at €1 per million input tokens: one typed sentence uses up a new workspace's hours.
+#   Audio keeps production's rate: a second of it costs next to nothing.
+# - No daily ceiling worth the name, so local reruns on one stack don't hit it.
+services:
+  fake-ai:
+    image: oven/bun:1.4.5-alpine
+    command: ["bun", "/srv/fake-ai.ts"]
+    # Paths are relative to the first compose file's folder, deploy/.
+    volumes:
+      - ../tests/e2e/fake-ai.ts:/srv/fake-ai.ts:ro
+    networks:
+      - aspire
+  api:
+    depends_on:
+      fake-ai:
+        condition: "service_started"
+    environment:
+      Beta__InviteOnly: "true"
+      Beta__OperatorEmail: "operator@kupro.local"
+      MeetingAgent__Transcription__Endpoint: "http://fake-ai:8080/v1"
+      MeetingAgent__Transcription__ApiKey: "e2e-fake-ai"
+      MeetingAgent__Extraction__Endpoint: "http://fake-ai:8080/v1"
+      MeetingAgent__Extraction__ApiKey: "e2e-fake-ai"
+      MeetingAgent__Extraction__EuroPerMillionInputTokens: "1"
+      MeetingAgent__Extraction__EuroPerMillionCachedInputTokens: "1"
+      MeetingAgent__Extraction__EuroPerMillionOutputTokens: "0"
+      MeetingAgent__Budget__HoursPerSeat: "1"
+      MeetingAgent__Budget__EuroPerHour: "1"
+      MeetingAgent__Budget__DailyCeilingEuro: "100000"

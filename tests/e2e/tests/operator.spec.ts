@@ -49,7 +49,7 @@ test('operator sees a waitlist sign-up, invites an email, voids it, and finds bo
   await page.getByRole('navigation', { name: 'Kupro operator' }).getByRole('button', { name: 'Workspaces' }).click();
   await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
 
-  // Task 043's views open; asking needs the beta and a metered AI route, which the stack lacks (flow gap ai-hours).
+  // Task 043's views open; asking and granting run on the beta stack (ai-hours.beta.spec.ts).
   await page.getByRole('navigation', { name: 'Kupro operator' }).getByRole('button', { name: 'Hours requests' }).click();
   await expect(page.getByRole('heading', { name: 'Hours requests' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Kupro operator' }).getByRole('button', { name: 'Usage' }).click();

@@ -62,8 +62,7 @@ export const flows: Flow[] = [
   {
     id: 'ai-hours',
     area: 'Beta',
-    name: 'Ask for more AI hours, the operator grants, the microphone works again (task 043)',
-    gap: 'The stack runs without Beta:InviteOnly and without a metered AI route, so no workspace can run out. HoursRequestTests and the web tests cover it.',
+    name: 'Ask for more AI hours, the operator grants, the microphone works again (task 043, beta stack)',
   },
   {
     id: 'operator-outbox',

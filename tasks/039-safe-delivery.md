@@ -26,7 +26,11 @@ purpose: 'Implementation spec for task 039.'
       only on a fresh `kupro-keycloak-data` volume.
 - [x] `signInToProject` creates a fresh project per test (unique name); per-worker workspace. Paging and screenshot
       specs seed data through the API.
-- [ ] `fullyParallel: true`, workers from CPU count; the suite passes `--repeat-each=5` locally with no failures.
+- [x] `fullyParallel: true`, workers from CPU count; the suite passes `--repeat-each=5` locally with no failures:
+      138 passed on 2026-12-05 (compose stack, 4 workers; the README screenshot specs skip). The repeats needed a higher
+      `Beta:WaitlistRequestsPerHour` in the E2E stack (every test posts from one address), a project key of its own for
+      each import (a CSV's key comes from the source) and an exact title count after search (it also matches similar
+      titles).
 - [x] `e2e.yml` split into a build job (`docker save` of api, keycloak, postgres, web as an artifact) and a 4-way shard
       matrix, each with its own compose stack; blob reports merged into one HTML report.
 - [x] Wall clock from E2E start to report ≤ 5 minutes on a cached run: 4 min 10 s on 2026-11-29 (images 2 min 13 s,
@@ -58,8 +62,9 @@ purpose: 'Implementation spec for task 039.'
 | Agents | API token create/revoke; CLI sign-in with token, issue create/list/update; MCP list tools, create and update an issue |
 | Beta (task 040) | operator: waitlist filters, invite an email, void, log; confirm the waitlist and accept a beta invite (links read from Mailpit) |
 
-- [ ] Gap `ai-hours` (task 043): asking for more AI hours and the operator's grant need `Beta:InviteOnly` and a
-      metered AI route in the stack; until then `HoursRequestTests` and the web tests cover it.
+- [x] `ai-hours` (task 043): asking for more AI hours and the operator's grant need `Beta:InviteOnly` and a metered
+      AI route, so it runs on a fifth runner, the beta stack (`compose.beta.yaml`, ADR-023 IMP-009), with a stand-in
+      for the AI vendor (`fake-ai.ts`).
 - [x] `@smoke` on the flows that must work in production: sign in, open project, create and edit an issue, board,
       search, log time, CLI and MCP issue create.
 
