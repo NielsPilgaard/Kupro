@@ -16,6 +16,29 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-07',
+    en: {
+      title: 'Kupro fits your phone',
+      items: [
+        'On a phone, a tab bar at the bottom takes you to My issues, Projects, Plan, Sprints and More, and the top bar, sprint tabs and milestone form fit the screen.',
+        'On a phone, the talk button stays above the dictation sheet while Kupro listens, so you can always turn the microphone off.',
+        'Holding Ctrl Space while a page loads no longer leaves the microphone on. When the microphone is off, “Or type it” gets the focus and Kupro says why.',
+        'Enter on a focused button or link now clicks it, instead of opening the active issue in the list.',
+        'If an email can’t be sent right away, Kupro tries again later instead of dropping it.',
+      ],
+    },
+    da: {
+      title: 'Kupro passer til din telefon',
+      items: [
+        'På telefonen fører en fanebjælke nederst dig til Mine opgaver, Projekter, Plan, Sprints og Mere, og topbjælken, sprintfanerne og formularen til milepæle passer til skærmen.',
+        'På telefonen bliver taleknappen over dikteringsarket, mens Kupro lytter, så du altid kan slå mikrofonen fra.',
+        'Holder du Ctrl Mellemrum nede, mens en side indlæses, bliver mikrofonen ikke længere stående tændt. Er mikrofonen slået fra, får „Eller skriv det“ fokus, og Kupro fortæller hvorfor.',
+        'Enter på en knap eller et link med fokus virker nu som et klik i stedet for at åbne den aktive opgave på listen.',
+        'Kan en mail ikke sendes med det samme, prøver Kupro igen senere i stedet for at opgive den.',
+      ],
+    },
+  },
+  {
     date: '2026-12-03',
     en: {
       title: 'Talk to Kupro, and bring your issues with you',
