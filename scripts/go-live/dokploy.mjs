@@ -18,7 +18,7 @@ const HOSTED = domain => ({
 });
 
 // Variables that may stay empty: CD sets the images; the rest switch optional features off.
-const MAY_BE_EMPTY = /^(\w+_IMAGE|ELMAHIO_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|EMAIL_REPLY_TO)$/;
+const MAY_BE_EMPTY = /^(\w+_IMAGE|HEARTBEAT_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|EMAIL_REPLY_TO)$/;
 
 function client(kit) {
     const base = kit.need("DOKPLOY_URL").replace(/\/$/, "");
