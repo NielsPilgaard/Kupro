@@ -33,7 +33,8 @@ tested in `time.test.ts` and the E2E `time.spec.ts`. Jira worklogs and YouTrack 
 Import below). The site has its lines: the delivery plan section, a pricing FAQ answer, and the Jira and YouTrack
 switch pages; the FAQ says Kupro records daily working time as the act asks, never that it makes an employer
 compliant. The legal check is done: retention is 6 years, and the setting and My time ask for meetings and admin on an
-issue. Left: a live run against a Jira sandbox (with 024's close).
+issue. The recorded Jira Cloud sandbox (task 024) brings its worklogs in as entries for the person who logged them.
+Left: closing with 024.
 
 - **Web**: My time (`/w/:workspace/time`, the week grid with `?week=`), Team time (`/team-time`, Owners, with the
   export dialog), and workspace settings (`/settings`, Owners, the time registration switch). The Log time dialog opens
@@ -161,8 +162,8 @@ EN and DA strings; the DA term is "tidsregistrering" (add it to the [branding.md
 - [x] An edit keeps the old value in the entry's history.
 - [x] An Owner exports a month for all members as CSV; a Member can't.
 - [x] Entries of a member who left are kept and still exported.
-- [x] Jira worklogs import as entries when the setting is on (connector tested against the fake; a live sandbox run
-      waits on 024's close).
+- [x] Jira worklogs import as entries when the setting is on (against the fake, and the recorded Cloud sandbox in
+      `ImportCommitTests.JiraRecorded`).
 - [x] A week's timesheet loads within the latency budget with a year of entries for 50 members.
 
 ## Out of scope

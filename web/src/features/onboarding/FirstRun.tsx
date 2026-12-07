@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Mic } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getMeQueryKey, getWorkspaceOptions, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
@@ -66,17 +67,17 @@ function Question({ workspace, name }: { workspace: string; name: string }) {
       onKeyDown={onKeyDown}
       className="fixed inset-0 z-50 grid place-items-center overflow-auto bg-bg p-5 text-ink"
     >
-      <section className="flex w-full max-w-[560px] flex-col gap-4">
-        <span className="text-sm text-mute">{t('onboarding.firstRun.welcome', { workspace: info?.name ?? '', name })}</span>
-        <h2 id="first-run-title" ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-bold outline-none">
+      <section className="flex w-full max-w-[560px] flex-col gap-4 lg:max-w-[720px] lg:gap-5">
+        <span className="text-sm text-mute lg:text-md">{t('onboarding.firstRun.welcome', { workspace: info?.name ?? '', name })}</span>
+        <h2 id="first-run-title" ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-bold outline-none lg:text-4xl">
           {t('onboarding.firstRun.title')}
         </h2>
-        <p className="text-md text-mute">{t('onboarding.firstRun.lede')}</p>
-        <div role="radiogroup" aria-labelledby="first-run-title" className="grid gap-2.5 sm:grid-cols-2">
+        <p className="text-md text-mute lg:text-lg">{t('onboarding.firstRun.lede')}</p>
+        <div role="radiogroup" aria-labelledby="first-run-title" className="grid gap-2.5 sm:grid-cols-2 lg:gap-4">
           {options.map((o) => (
             <label
               key={o.value}
-              className="relative flex cursor-pointer flex-col gap-2 rounded-r2 border border-line bg-panel p-3 has-checked:border-acc has-checked:bg-sel has-focus-visible:outline-2 has-focus-visible:outline-acc"
+              className="relative flex cursor-pointer flex-col gap-2 rounded-r2 border border-line bg-panel p-3 lg:gap-3 lg:p-4 has-checked:border-acc has-checked:bg-sel has-focus-visible:outline-2 has-focus-visible:outline-acc"
             >
               <input
                 type="radio"
@@ -87,8 +88,8 @@ function Question({ workspace, name }: { workspace: string; name: string }) {
                 className="absolute inset-0 size-full cursor-pointer opacity-0"
               />
               <Preview style={o.value} />
-              <b className="text-base">{o.title}</b>
-              <span className="text-sm text-mute">{o.hint}</span>
+              <b className="text-base lg:text-lg">{o.title}</b>
+              <span className="text-sm text-mute lg:text-md">{o.hint}</span>
             </label>
           ))}
         </div>
@@ -112,15 +113,14 @@ function Question({ workspace, name }: { workspace: string; name: string }) {
 
 /** A small drawing of where the talk button sits in each style. */
 function Preview({ style }: { style: VoiceButton }) {
-  const { t } = useTranslation();
   return (
-    <div aria-hidden="true" className="relative h-[58px] overflow-hidden rounded-r1 border border-line bg-bg">
+    <div aria-hidden="true" className="relative h-[58px] overflow-hidden lg:h-[96px] rounded-r1 border border-line bg-bg">
       <div className="flex h-3.5 items-center justify-end border-b border-line px-1.5">
-        {style === 'topBar' && <span className="rounded-[3px] border border-line bg-panel px-1 text-[9px] leading-tight text-acc-ink">{t('voice.talk')}</span>}
+        {style === 'topBar' && <Mic size={9} strokeWidth={2} className="text-acc-ink" />}
       </div>
       <div className="mx-2 mt-1.5 h-1 rounded-sm bg-line" />
       <div className="mx-2 mt-1.5 h-1 w-3/5 rounded-sm bg-line" />
-      {style === 'thumb' && <div className="absolute right-1.5 bottom-1.5 size-5 rounded-full bg-acc" />}
+      {style === 'thumb' && <div className="absolute right-1.5 bottom-1.5 size-5 rounded-full bg-acc lg:right-2.5 lg:bottom-2.5 lg:size-8" />}
     </div>
   );
 }

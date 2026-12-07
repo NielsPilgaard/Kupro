@@ -56,6 +56,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 023 | Three official product marks for the import page | Licensing |
 | 024–027, 034 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |
+| 024 | Run the import wizard against the Jira Cloud sandbox (KCM and KTM) again with a new API token, to confirm the fixes from the first run (People, States, Fields); tell the agent what came across, then revoke the token | Owner's account |
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
@@ -65,20 +66,19 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 ### Import sandboxes
 
 For the recorded fixtures and live runs of tasks 024–027 and 034. You make the account and the token; the agent seeds
-the data (each task's Sandbox paragraph) through the API, records the fixtures and does the live run. Do one source at a
-time and tell the agent: it asks for the token in a secure form. Never paste a token in chat or in this file. Write
-access is only for seeding; the import itself only reads.
+the data (each task's Sandbox paragraph, `scripts/import-sandboxes/`) through the API, records the fixtures and does the
+live run. Do one source at a time: put the token in `notes/<source>-sandbox.env` (gitignored) and tell the agent. Never
+paste a token in chat or in this file. Write access is only for seeding; the import itself only reads. Revoke the token
+once the source's tasks are Done.
 
 | Source | Create | Token |
 |---|---|---|
 | GitHub (027) | A free organisation with issue types on, and one repository | Fine-grained, that repository only: Issues, Pull requests and Contents read and write |
-| Jira Cloud (024, 034) | A free Jira Cloud site with one company-managed and one team-managed project | An Atlassian API token |
 | Azure DevOps (025) | A free organisation | A PAT with Work Items read and write, and Project and Team read, write and manage |
 | Linear (026) | A free workspace | A personal API key |
 | Trello (026) | A free workspace with one board | An API key (from a Power-Up) and a token made with it |
 | YouTrack (027) | A free Cloud instance | A permanent token |
 | Monday (027) | A free trial account (start it just before the run: it expires) | A personal API token |
-| Jira Data Center (024) | An evaluation licence for the `atlassian/jira-software` Docker image | None: an agent with Docker runs it |
 
 ## Before charging
 
