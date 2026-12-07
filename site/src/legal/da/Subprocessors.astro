@@ -1,0 +1,48 @@
+---
+// Danish text of the sub-processor list. Same content as ../en/Subprocessors.astro: change both together.
+import { legalDateText } from '../date';
+---
+<aside class="toc"><b>Indhold</b><ol>
+    <li><a href="#list">Underdatabehandlere</a></li><li><a href="#other">Andre leverandører</a></li><li><a href="#not">Ikke brugt</a></li><li><a href="#changes">Ændringer</a></li></ol></aside>
+
+<article>
+    <span class="eyebrow">Juridisk</span>
+    <h1>Underdatabehandlere</h1>
+    <p class="meta">Senest opdateret {legalDateText('da')} · <a href="/subprocessors" hreflang="en">English version</a></p>
+    <p>Disse virksomheder behandler data fra jeres arbejdsområde på vores vegne. Alle er virksomheder i EU, behandler data i EU og
+      har en databehandleraftale med os. Listen er en del af bilag B i vores <a href="/da/databehandleraftale">databehandleraftale</a>.</p>
+
+    <h2 id="list">Underdatabehandlere</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Virksomhed</th><th>Hvad de gør for Kupro</th><th>Data</th><th>Hvor</th></tr></thead>
+      <tbody>
+        <tr><td><b>OVHcloud</b><br>OVH SAS, Frankrig</td><td>Servere, database, fillager, backup, vores indbakke</td><td>Alle data i arbejdsområder og konti</td><td>Frankrig</td></tr>
+        <tr><td><b>Scaleway</b><br>Scaleway SAS, Frankrig</td><td>Afsendelse af mails</td><td>Modtagerens adresse, mailens indhold</td><td>Paris, Frankrig</td></tr>
+        <tr><td><b>Scaleway</b><br>Scaleway SAS, Frankrig</td><td>Mødeagent og stemmestyring: tale til tekst, forslag til ændringer og forståelse af talte anmodninger. Kun når jeres arbejdsområde bruger dem</td><td>Sekunder af lyd, transskriberet tekst, titler på opgaver</td><td>Paris, Frankrig</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>Et arbejdsområde kan i stedet forbinde sin egen AI-udbyder. Den udbyder arbejder for arbejdsområdet under dets egen aftale,
+      ikke for os, så den står ikke her. For de opgaver, den håndterer, får Scaleway ingen lyd eller tekst fra det arbejdsområde.</p>
+
+    <h2 id="other">Andre leverandører</h2>
+    <p>De ser intet indhold fra arbejdsområder.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Virksomhed</th><th>Til hvad</th><th>Hvor</th></tr></thead>
+      <tbody>
+        <tr><td>PingPuffin</td><td>Tjekker udefra, at Kupro kører. Kalder kun en offentlig sundhedsadresse; ser ingen personoplysninger</td><td>Danmark</td></tr>
+        <tr><td>Healthchecks.io</td><td>Giver os besked, hvis en backup holder op med at køre. Får en kort status fra vores backupjob; ser ingen personoplysninger</td><td>Letland</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="not">Det bruger vi ikke</h2>
+    <p>Ingen amerikanske cloududbydere, ingen analyseværktøjer fra tredjepart, ingen reklamenetværk, ingen SaaS til fejlsporing.
+      Logge, traces og metrikker kører på vores egne servere. Vores kildekode ligger på GitHub, som ikke gemmer kundedata.</p>
+
+    <h2 id="changes">Ændringer</h2>
+    <p>Før vi tilføjer eller udskifter en underdatabehandler, mailer vi ejerne af arbejdsområder mindst 30 dage før og opdaterer
+      denne side. Hvis I gør indsigelse af en rimelig databeskyttelsesgrund, så skriv til <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>
+      inden for de 30 dage. Vi forsøger at finde en løsning; lykkes det ikke, kan I opsige jeres abonnement, og vi refunderer
+      forudbetalte beløb for den resterende periode.</p>
+    <p>Vil du have mailen? Ejere af arbejdsområder får den automatisk. Andre kan tilmelde sig på <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>.</p>
+  </article>

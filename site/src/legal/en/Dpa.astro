@@ -1,6 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/dpa.html.
-import { legalDate } from '../date';
+// Carried over from docs/design/public-pages/dpa.html. The Danish text is ../da/Dpa.astro: change both together.
+import { legalDateText } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#how">How this agreement works</a></li><li><a href="#choices">Choices in the clauses</a></li>
@@ -10,7 +10,7 @@ import { legalDate } from '../date';
 <article>
     <span class="eyebrow">Legal · Databehandleraftale</span>
     <h1>Data processing agreement</h1>
-    <p class="meta">Version 1.0, {legalDate} · <a href="/da/databehandleraftale" hreflang="da">Dansk version</a></p>
+    <p class="meta">Version 1.0, {legalDateText('en')} · <a href="/da/databehandleraftale" hreflang="da">Dansk version</a></p>
 
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">The short version</h2>
@@ -26,7 +26,7 @@ import { legalDate } from '../date';
     <h2 id="how">How this agreement works</h2>
     <p>This agreement uses the <b>standard contractual clauses for data processing</b> adopted by the Danish Data Protection Agency
       (Datatilsynet) under GDPR Article 28(8), in the version published by Datatilsynet, as amended in March 2024 (<a href="https://www.datatilsynet.dk/presse-og-nyheder/nyhedsarkiv/2024/mar/aendring-i-datatilsynets-standarddatabehandleraftale">datatilsynet.dk</a>). Those clauses
-      (sections 1 to 15) apply word for word between you and Pilgaard Development, CVR 41249269.
+      (sections 1 to 15) apply word for word between you and Pilgaard Development, CVR 41249269, Nordlyvej 20, 8550 Ryomgård, Denmark.
       Appendices A to D below complete them.</p>
     <p>If anything in our <a href="/terms">terms of service</a> conflicts with this agreement on the protection of personal data,
       this agreement wins.</p>
@@ -36,10 +36,10 @@ import { legalDate } from '../date';
       <thead><tr><th>Clause</th><th>Our choice</th></tr></thead>
       <tbody>
         <tr><td>7.3 Sub-processors</td><td>General written authorisation. We notify you of changes at least <b>30 days</b> ahead.</td></tr>
-        <tr><td>10.1 Breach notification</td><td>Without undue delay, and no later than <b>48 hours</b> after we become aware of a breach.</td></tr>
-        <tr><td>11.1 End of processing</td><td>Delete the data after the 30-day export window, unless EU or Danish law requires us to keep it.</td></tr>
+        <tr><td>10.2 Breach notification</td><td>Without undue delay, and no later than <b>48 hours</b> after we become aware of a breach.</td></tr>
+        <tr><td>11.1 End of processing</td><td>Option 2: return the data (the controller exports it within 30 days after the subscription ends), then delete existing copies, unless EU or Danish law requires us to keep them.</td></tr>
         <tr><td>12 Audit</td><td>A yearly written statement on our security measures, on request. On-site audits as in appendix C.7.</td></tr>
-        <tr><td>15 Contacts</td><td>Our contact: Niels Pilgaard Grøndahl, niels@kupro.dk. Yours: the workspace owner's email unless you tell us otherwise.</td></tr>
+        <tr><td>15 Contacts</td><td>Our contact: Niels Pilgaard Grøndahl, contact@kupro.dk. Yours: the workspace owner's email unless you tell us otherwise.</td></tr>
       </tbody>
     </table></div>
 
@@ -69,7 +69,7 @@ import { legalDate } from '../date';
     <div class="tbl"><table>
       <thead><tr><th>Sub-processor</th><th>Address</th><th>Processing</th><th>Location</th></tr></thead>
       <tbody>
-        <tr><td>OVH SAS (OVHcloud)</td><td>2 rue Kellermann, 59100 Roubaix, France</td><td>Servers, database, file storage, backups</td><td>France</td></tr>
+        <tr><td>OVH SAS (OVHcloud)</td><td>2 rue Kellermann, 59100 Roubaix, France</td><td>Servers, database, file storage, backups, our email inbox</td><td>France</td></tr>
         <tr><td>Scaleway SAS</td><td>8 rue de la Ville l'Évêque, 75008 Paris, France</td><td>Transactional email. Meeting agent transcription and suggestions (only when used)</td><td>Paris, France</td></tr>
       </tbody>
     </table></div>
@@ -124,6 +124,7 @@ import { legalDate } from '../date';
     </ul>
 
     <h2 id="sign">Accepting</h2>
-    <p>This agreement is accepted when a workspace owner accepts the terms of service. If you need a signed copy for your records,
+    <p>This agreement is accepted when a workspace owner accepts the terms of service. That acceptance online counts as both
+      parties' signature under clause 14.1, and the clauses take effect when it is given. If you need a signed copy for your records,
       write to <a href="mailto:contact@kupro.dk">contact@kupro.dk</a> and we send one for e-signature.</p>
   </article>
