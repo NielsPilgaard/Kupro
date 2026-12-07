@@ -127,6 +127,12 @@ export function TabBar({ workspace }: { workspace: string }) {
                 <Plus size={18} strokeWidth={1.5} aria-hidden="true" />
                 {t('nav.newProject')}
               </Link>
+              {nav.importProjects && (
+                <Link {...nav.importProjects.link} className={item} activeProps={active}>
+                  <nav.importProjects.icon size={18} strokeWidth={1.5} aria-hidden="true" />
+                  {nav.importProjects.label}
+                </Link>
+              )}
             </>
           ) : query.trim() ? (
             <div ref={results}>

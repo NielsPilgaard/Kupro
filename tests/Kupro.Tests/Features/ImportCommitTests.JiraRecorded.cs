@@ -32,15 +32,9 @@ public sealed partial class ImportCommitTests
         var description = await connector.DescribeAsync(Ct);
         IReadOnlyList<string> projects = [.. description.Projects.Where(p => p.Key is "KCM" or "KTM").Select(p => p.Id)];
         projects.Count.ShouldBe(2);
-        ImportMapping mapping;
-        await using (var file = new MemoryStream())
-        {
-            await connector.WriteSnapshotAsync(file, new ReadScope { Projects = projects }, null, includeFiles: false, clock, Ct);
-            file.Position = 0;
-            await using var reader = await SnapshotReader.OpenAsync(file, Ct);
-            mapping = ImportMappingDefaults.Propose(reader.Header, []);
-        }
-
+        // Proposed from Describe, as the wizard does: the People step has the owner before anything is read.
+        var mapping = ImportMappingDefaults.Propose(description, []);
+        mapping.People.Keys.ShouldContain("sandbox-owner");
         mapping = mapping with { Scope = mapping.Scope with { Projects = projects } };
         await WithDbAsync(async db =>
             await db.WorkspaceImports.Where(i => i.Id == import).ExecuteUpdateAsync(s => s.SetProperty(i => i.Mapping, mapping.ToJson()), Ct));
@@ -141,6 +135,7 @@ public sealed partial class ImportCommitTests
         var now = TimeProvider.System.GetUtcNow();
         var description = await connector.DescribeAsync(Ct);
         IReadOnlyList<string> projects = [.. description.Projects.Where(p => p.Key is "KCM" or "KTM").Select(p => p.Id)];
+        projects.Count.ShouldBe(2, "Seed KCM and KTM first: an empty scope would record every project on the site.");
         await using (var file = new MemoryStream())
         {
             (await connector.WriteSnapshotAsync(file, new ReadScope { Projects = projects }, null, includeFiles: true, TimeProvider.System, Ct)).ShouldBe(0);

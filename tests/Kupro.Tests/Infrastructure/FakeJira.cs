@@ -41,6 +41,9 @@ internal sealed partial class FakeJira : HttpMessageHandler
     public List<FakeJiraIssue> Issues { get; } = [];
     public Dictionary<long, JsonObject> Sprints { get; } = [];
     public Dictionary<string, byte[]> Files { get; } = [];
+    /// <summary>Who <c>user/assignable/multiProjectSearch</c> lists.</summary>
+    public List<JsonObject> Assignable { get; } = [];
+
     public List<string> Resolutions { get; } = ["Done", "Won't Do", "Duplicate", "Cannot Reproduce"];
 
     /// <summary>Off: searches leave out the worklog field and the worklog endpoint answers 400, as Jira does.</summary>
@@ -171,6 +174,12 @@ internal sealed partial class FakeJira : HttpMessageHandler
         if (path == api + "issuetype")
         {
             return Json(Array(IssueTypes));
+        }
+
+        if (path == api + "user/assignable/multiProjectSearch")
+        {
+            var page = Assignable.Skip(Int(query["startAt"])).Take(Int(query["maxResults"], 50));
+            return Json(Array(page));
         }
 
         if (path == api + "field")

@@ -282,4 +282,5 @@ internal sealed record JiraIssueRef
 [JsonSerializable(typeof(JiraWorklogPage))]
 [JsonSerializable(typeof(JiraSprint))]
 [JsonSerializable(typeof(JiraIssueRef))]
+[JsonSerializable(typeof(List<JsonElement>))]
 internal sealed partial class JiraJson : JsonSerializerContext;

@@ -74,7 +74,10 @@ The connector is in: `Kupro.Import/Jira` (`JiraConnector`, client, reading), reg
 - The sandbox's Done screen has no resolution field, so Won't Do isn't in the recording; the fake covers it.
 
 No Data Center recording (owner, 2026-12-07: an evaluation licence is too much work); `FakeJira`'s v2 shapes cover it.
-Not done: a run of the wizard against the Cloud sandbox before the close.
+The owner's wizard run against the Cloud sandbox (2026-12-07) found an empty People step (Describe listed no users; it
+now lists the projects' assignable users, and the recorded test proposes from Describe as the wizard does), each
+team-managed project's statuses listed without their project, and a Fields step full of site-wide fields with no choice
+to make; all fixed. Not done: a second wizard run to confirm, before the close.
 
 **Sandbox**: a free Jira Cloud site with one company-managed and one team-managed project (an agent can seed them with
 an API token).

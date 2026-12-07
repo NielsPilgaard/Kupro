@@ -93,11 +93,21 @@ internal sealed partial class RecordedHttp : HttpMessageHandler
         }
 
         /// <summary>
-        /// Writes the fixture with every <paramref name="replace"/> key swapped for its value (plain and URL-encoded) and
-        /// avatar hashes blanked: the fixture is public, the sandbox's people are not. Fails if a key survives.
+        /// Writes the fixture with every <paramref name="replace"/> key swapped for its value (plain, URL-encoded and
+        /// JSON-escaped) and avatar hashes blanked: the fixture is public, the sandbox's people are not. Fails if a key
+        /// survives. A throttled answer loses to the retry's, so replay doesn't back off forever.
         /// </summary>
         public void Save(string path, string site, DateTimeOffset recordedAt, IReadOnlyDictionary<string, string> replace)
         {
+            static IEnumerable<(string From, string To)> Forms(string from, string to) =>
+            [
+                (from, to),
+                (Uri.EscapeDataString(from), Uri.EscapeDataString(to)),
+                (JsonEncodedText.Encode(from).Value, JsonEncodedText.Encode(to).Value),
+                (JsonEncodedText.Encode(from, Indented.Encoder).Value, JsonEncodedText.Encode(to, Indented.Encoder).Value),
+            ];
+            var forms = replace.SelectMany(r => Forms(r.Key, r.Value)).DistinctBy(f => f.From).ToList();
+
             string Scrub(string? s)
             {
                 if (s is null)
@@ -105,10 +115,9 @@ internal sealed partial class RecordedHttp : HttpMessageHandler
                     return null!;
                 }
 
-                foreach (var (from, to) in replace)
+                foreach (var (from, to) in forms)
                 {
-                    s = s.Replace(from, to, StringComparison.OrdinalIgnoreCase)
-                        .Replace(Uri.EscapeDataString(from), Uri.EscapeDataString(to), StringComparison.OrdinalIgnoreCase);
+                    s = s.Replace(from, to, StringComparison.OrdinalIgnoreCase);
                 }
 
                 s = Gravatar().Replace(s, "${1}00000000000000000000000000000000");
@@ -117,12 +126,14 @@ internal sealed partial class RecordedHttp : HttpMessageHandler
 
             var exchanges = _exchanges
                 .Select(e => e with { Path = Scrub(e.Path), Body = Scrub(e.Body), Text = Scrub(e.Text) })
+                .OrderBy(e => e.Status is 429 or 503)
                 .DistinctBy(e => Key(e.Method, e.Path, e.Body))
                 .OrderBy(e => e.Path, StringComparer.Ordinal)
                 .ThenBy(e => e.Body, StringComparer.Ordinal)
                 .ToList();
             var json = JsonSerializer.Serialize(new RecordedFixture(Scrub(site), recordedAt, exchanges), Indented);
-            var leak = replace.Keys.FirstOrDefault(k => json.Contains(k, StringComparison.OrdinalIgnoreCase));
+            var leak = forms.FirstOrDefault(f => json.Contains(f.From, StringComparison.OrdinalIgnoreCase)
+                || exchanges.Any(e => $"{e.Path}\n{e.Body}\n{e.Text}".Contains(f.From, StringComparison.OrdinalIgnoreCase))).From;
             if (leak is not null)
             {
                 throw new InvalidOperationException("A value meant to be scrubbed is still in the fixture.");
@@ -142,7 +153,7 @@ internal sealed partial class RecordedHttp : HttpMessageHandler
     [GeneratedRegex("(gravatar\\.com/avatar/)[0-9a-f]{32}", RegexOptions.IgnoreCase)]
     private static partial Regex Gravatar();
 
-    [GeneratedRegex("(initials/)[A-Z]{1,3}-")]
+    [GeneratedRegex("(initials(?:/|%2F))[A-Z]{1,3}-", RegexOptions.IgnoreCase)]
     private static partial Regex Initials();
 }
 

@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   CsvColumns,
@@ -438,6 +438,10 @@ function HierarchyTrees({ sample, fold, kind }: { sample: HierarchySample; fold?
 
 const kuproTypes: IssueType[] = ['epic', 'feature', 'task'];
 
+/** A type or status scoped to one project shows only while that project is imported; shared ones always show. */
+const projectInScope = (mapping: ImportMapping, project?: string | null) => !project || !mapping.scope?.projects?.length || mapping.scope.projects.includes(project);
+const projectName = (description: SourceDescription, project?: string | null) => (project && description.projects?.find((p) => p.id === project)?.name) ?? '';
+
 export function TypesStep({ mapping, update, description }: StepProps) {
   const { t } = useTranslation();
   const skipped = mapping.scope?.skipTypes ?? [];
@@ -464,13 +468,13 @@ export function TypesStep({ mapping, update, description }: StepProps) {
           </tr>
         </thead>
         <tbody>
-          {(description.itemTypes ?? []).map((type) => {
+          {(description.itemTypes ?? []).filter((type) => projectInScope(mapping, type.project)).map((type) => {
             const target = mapping.types?.[type.id];
             const value = skipped.includes(type.id) ? 'skip' : (target?.type ?? 'task');
             return (
               <tr key={type.id}>
                 <td>{type.name}</td>
-                <td className="text-mute">{(type.project && description.projects?.find((p) => p.id === type.project)?.name) ?? ''}</td>
+                <td className="text-mute">{projectName(description, type.project)}</td>
                 <td>
                   <span className="flex items-center gap-2">
                     <select
@@ -524,12 +528,13 @@ export function StatesStep({ mapping, update, description }: StepProps) {
         <thead>
           <tr>
             <th>{t('importWizard.col.state')}</th>
+            <th>{t('importWizard.col.project')}</th>
             <th>{t('importWizard.col.category')}</th>
             <th>{t('importWizard.col.kuproState')}</th>
           </tr>
         </thead>
         <tbody>
-          {(description.statuses ?? []).filter((s) => onBoard(s.board) && shown.status(s.id)).map((s) => {
+          {(description.statuses ?? []).filter((s) => onBoard(s.board) && shown.status(s.id) && projectInScope(mapping, s.project)).map((s) => {
             const value = mapping.states?.[s.id] ?? 'todo';
             return (
               <tr key={s.id}>
@@ -537,6 +542,7 @@ export function StatesStep({ mapping, update, description }: StepProps) {
                   {s.name}
                   {s.itemType && <span className="ml-2 text-sm text-mute">{typeName(s.itemType)}</span>}
                 </td>
+                <td className="text-mute">{projectName(description, s.project)}</td>
                 <td className="text-mute">{s.category ?? ''}</td>
                 <td>
                   <span className="flex items-center gap-2">
@@ -625,16 +631,19 @@ export function FieldsStep({ mapping, update, description }: StepProps) {
   const { t } = useTranslation();
   const labelFields = mapping.labelFields ?? [];
   const shown = columnFilter(description, mapping);
-  const fields = (description.fields ?? []).filter((f) => shown.field(f.id));
+  const all = (description.fields ?? []).filter((f) => shown.field(f.id));
+  // Only a select field has a choice to make; the rest always go to the details block, so they are one line, not rows.
+  const selectable = (f: (typeof all)[number]) => f.kind === 'select' || f.kind === 'multi-select';
+  const fields = all.filter(selectable);
+  const rest = all.filter((f) => !selectable(f));
   const toggle = (id: string, on: boolean) =>
     update((m) => ({ ...m, labelFields: on ? [...(m.labelFields ?? []), id] : (m.labelFields ?? []).filter((x) => x !== id) }));
 
   return (
     <>
       <StepHead title={t('importWizard.fieldsTitle')} lede={t('importWizard.fieldsLede')} />
-      {fields.length === 0 ? (
-        <p className="text-mute">{t('importWizard.noFields')}</p>
-      ) : (
+      {all.length === 0 && <p className="text-mute">{t('importWizard.noFields')}</p>}
+      {fields.length > 0 && (
         <TableCard>
           <thead>
             <tr>
@@ -647,14 +656,11 @@ export function FieldsStep({ mapping, update, description }: StepProps) {
           </thead>
           <tbody>
             {fields.map((f) => {
-              const selectable = f.kind === 'select' || f.kind === 'multi-select';
               const on = labelFields.includes(f.id);
               return (
                 <tr key={f.id}>
                   <td className="w-8">
-                    {selectable && (
-                      <input type="checkbox" checked={on} onChange={(e) => toggle(f.id, e.target.checked)} aria-label={t('importWizard.useField', { name: f.name })} />
-                    )}
+                    <input type="checkbox" checked={on} onChange={(e) => toggle(f.id, e.target.checked)} aria-label={t('importWizard.useField', { name: f.name })} />
                   </td>
                   <td>
                     {f.name}
@@ -669,6 +675,12 @@ export function FieldsStep({ mapping, update, description }: StepProps) {
           </tbody>
         </TableCard>
       )}
+      {rest.length > 0 && (
+        <details className="text-sm text-mute">
+          <summary className="cursor-pointer">{t('importWizard.detailsFields', { count: rest.length })}</summary>
+          <p className="mt-1">{rest.map((f) => f.name).join(', ')}</p>
+        </details>
+      )}
     </>
   );
 }
@@ -677,6 +689,8 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
   const { t } = useTranslation();
   const hours = useHours();
   const noEffort = decided.effort && mapping.hoursPerPoint == null;
+  // Ticking "no effort" clears the factor; unticking puts back what was typed.
+  const typed = useRef(mapping.hoursPerPoint ?? null);
   return (
     <>
       <StepHead title={t('importWizard.effortTitle')} lede={t('importWizard.effortLede')} />
@@ -694,7 +708,8 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
             const value = Number(e.target.value.replace(',', '.'));
             const valid = e.target.value.trim() !== '' && Number.isFinite(value) && value > 0;
             decide('effort', valid);
-            update((m) => ({ ...m, hoursPerPoint: valid ? value : null }));
+            typed.current = valid ? value : null;
+            update((m) => ({ ...m, hoursPerPoint: typed.current }));
           }}
         />
         <small className="text-sm text-mute">{t('importWizard.hoursHint')}</small>
@@ -704,8 +719,8 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
           type="checkbox"
           checked={noEffort}
           onChange={(e) => {
-            decide('effort', e.target.checked);
-            if (e.target.checked) update((m) => ({ ...m, hoursPerPoint: null }));
+            decide('effort', e.target.checked || typed.current != null);
+            update((m) => ({ ...m, hoursPerPoint: e.target.checked ? null : typed.current }));
           }}
         />
         {t('importWizard.noEffort')}

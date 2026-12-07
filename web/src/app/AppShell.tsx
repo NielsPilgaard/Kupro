@@ -146,6 +146,12 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
           <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
           {!collapsed && t('nav.newProject')}
         </Link>
+        {nav.importProjects && (
+          <Link {...nav.importProjects.link} className={`${item} opacity-80`} title={collapsed ? nav.importProjects.label : undefined}>
+            <nav.importProjects.icon size={16} strokeWidth={1.5} aria-hidden="true" />
+            {!collapsed && nav.importProjects.label}
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-col gap-0.5">

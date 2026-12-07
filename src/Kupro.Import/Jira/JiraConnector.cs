@@ -454,7 +454,44 @@ public sealed class JiraConnector : ISourceConnector
         }
 
         var fields = await _client.GetAsync($"rest/api/{api}/field", JiraJson.Default.ListJiraField, ct);
-        return new Catalog(_client.Site, cloud, projects, types, workflows, fields, await ResolutionsAsync(cloud, ct));
+        return new Catalog(_client.Site, cloud, projects, types, workflows, fields, await ResolutionsAsync(cloud, ct), await PeopleAsync(api, projects, ct));
+    }
+
+    /// <summary>Most people a site lists for the People step; anyone past it still arrives with the read.</summary>
+    internal const int MaxPeople = 1000;
+
+    /// <summary>
+    /// Everyone who can be assigned an issue in the projects, for the People step before anything is read. Reporters and
+    /// commenters outside that arrive with the read. A site that won't list them (403, 404) gives none.
+    /// </summary>
+    private async Task<List<SourcePerson>> PeopleAsync(string api, List<JiraProject> projects, CancellationToken ct)
+    {
+        var people = new Dictionary<string, SourcePerson>(StringComparer.Ordinal);
+        // Keys go in the URL, so a site with many projects asks in chunks.
+        foreach (var keys in projects.Select(p => p.Key).Chunk(50))
+        {
+            var startAt = 0;
+            while (people.Count < MaxPeople)
+            {
+                var page = await _client.TryGetAsync(
+                    $"rest/api/{api}/user/assignable/multiProjectSearch?projectKeys={Uri.EscapeDataString(string.Join(',', keys))}&startAt={startAt}&maxResults={PageSize}",
+                    JiraJson.Default.ListJsonElement, ct);
+                foreach (var person in (page ?? []).Select(Jira.Person).OfType<SourcePerson>())
+                {
+                    people.TryAdd(person.Id, person);
+                }
+
+                // Cloud may drop users it hides from a page, so only an empty page ends it.
+                if (page is not { Count: > 0 })
+                {
+                    break;
+                }
+
+                startAt += page.Count;
+            }
+        }
+
+        return [.. people.Values.Take(MaxPeople)];
     }
 
     /// <summary>The resolution names, so the mapping can say which ones cancel. Cloud deprecated the unpaged list.</summary>
@@ -495,7 +532,7 @@ public sealed class JiraConnector : ISourceConnector
     {
         public Catalog(
             Uri site, bool cloud, List<JiraProject> projects, List<JiraIssueType> types,
-            Dictionary<string, List<JiraTypeStatuses>> workflows, List<JiraField> fields, List<string> resolutions)
+            Dictionary<string, List<JiraTypeStatuses>> workflows, List<JiraField> fields, List<string> resolutions, List<SourcePerson> people)
         {
             Cloud = cloud;
             Projects = projects;
@@ -562,6 +599,7 @@ public sealed class JiraConnector : ISourceConnector
                     Url = $"{siteUrl}/browse/{p.Key}",
                     Process = p.ProjectTypeKey,
                 })],
+                People = people,
                 ItemTypes = [.. itemTypes.Values.Select(t => new SourceItemType
                 {
                     Id = t.Type.Id,
