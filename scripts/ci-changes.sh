@@ -15,6 +15,8 @@ while IFS= read -r path; do
     src/*.md | docs/*.json | docs/design/brand/*) other=true ;;
     # No job reads these.
     *.md | docs/* | tasks/* | notes/* | prototypes/* | LICENSE | .github/ISSUE_TEMPLATE/* | .coderabbit.yaml) ;;
+    # Workflows no CI job calls; they run on the PR that changes them.
+    .github/workflows/cla.yml | .github/workflows/changelog.yml | .github/workflows/dependency-review.yml) ;;
     # The CLI and what it links: the native builds as well as .NET and E2E.
     src/Kupro.Cli/* | src/Kupro.Import/*) cli=true ;;
     # Server code and the Keycloak image: .NET and E2E only. The CLI links neither, and an API change that alters the
