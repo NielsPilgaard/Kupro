@@ -239,7 +239,8 @@ the site.
    dashboard.
 10. **Backups running**: open the backup console (`pwsh scripts/backup-console.ps1 <user>@<vps>`, [restore runbook](restore.md) §1).
    Within minutes the Overview shows a first full backup and "Data secured just now", Grafana's **Backups** row turns
-   HEALTHY, and the Healthchecks.io checks turn green. Click **Drill now** on Drills and wait for "Drill OK".
+   HEALTHY, and the WAL and backup checks on Healthchecks.io turn green. Verify and drill ping only when they run: click
+   **Verify now** and **Drill now**, wait for each to pass, and check that their checks turn green too.
 11. **Automatic rollback** ([ADR-023](../adr/ADR-023-safe-delivery.md)): `DEPLOY_BOT_TOKEN` (GitHub → Settings →
    Developer settings → Fine-grained tokens, this repository only, the permissions in
    [GitHub configuration](#github-configuration)) goes in `go-live.env` before the kit's `github`, so the first deploy

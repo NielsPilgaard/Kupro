@@ -31,11 +31,10 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 5 | First deploy: `gh variable set DEPLOY_ENABLED --body true`, then merge to main; or run `cd.yml`. Not before the VPS is on an EU OVHcloud contract (step 1): a deploy makes the site and waitlist public | Waits on OVHcloud |
 | 6 | Sign up at https://app.kupro.dk, then `keycloak` (it also creates CD's smoke user smoke@kupro.dk and stores its password in GitHub); set the password and 2FA; then `keycloak --delete-bootstrap` | Gives the owner the operator role |
 | 7 | Automatic rollback (task 039, [runbook](../docs/runbooks/deploy.md#first-deploy-once-per-environment) step 11): run `cd`. Sign in as smoke@kupro.dk in a private window, open a beta invite link (operator backoffice → invite your own address → the link in the email) and create the workspace **Kupro smoke**. Run `cd.yml` by hand with the live tag and check that the smoke tests and the bake ran | Token and sign-in only the owner can do |
-| 8 | Four Healthchecks.io checks (runbook, Backups step 3): fill in the `HEARTBEAT_*` ping URLs in `notes/production.env`, rerun `dokploy`, redeploy | Outside account |
-| 9 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
-| 10 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
-| 11 | Rollback drill: merge a commit that makes an endpoint the smoke tests call return 500; watch CD roll back and the revert PR merge by itself; note the time in task 039 ([runbook](../docs/runbooks/deploy.md#automatic-rollback)) | Merging to production is the owner's call |
-| 12 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
+| 8 | `check --test-email` and confirm the mail arrives; change Grafana's `admin` password (runbook step 7) | Mailbox; sign-in |
+| 9 | The PingPuffin check, the smoke test, the backup console and a first drill (runbook steps 8–10) | Outside account; sign-in |
+| 10 | Rollback drill: merge a commit that makes an endpoint the smoke tests call return 500; watch CD roll back and the revert PR merge by itself; note the time in task 039 ([runbook](../docs/runbooks/deploy.md#automatic-rollback)) | Merging to production is the owner's call |
+| 11 | Last: confirm every value in `notes/production.env` and `notes/go-live.env` is in the password manager (above all `BACKUP_CIPHER_PASS` and the backup S3 keys), then delete both files on every machine, the OVHcloud API token and the personal Scaleway key | Irreversible: without the cipher password no backup can be read |
 
 ## Before the first external user
 
