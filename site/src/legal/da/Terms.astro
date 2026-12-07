@@ -1,0 +1,129 @@
+---
+// Danish text of the terms of service. Same content as ../en/Terms.astro: change both together.
+import { legalDateText } from '../date';
+---
+<aside class="toc"><b>Indhold</b><ol>
+    <li><a href="#t1">1. Aftalen</a></li><li><a href="#t2">2. Konti og arbejdsområder</a></li><li><a href="#t3">3. Agenter og tokens</a></li>
+    <li><a href="#t4">4. Mødeagenten</a></li><li><a href="#t5">5. Jeres data</a></li><li><a href="#t6">6. Acceptabel brug</a></li>
+    <li><a href="#t7">7. Abonnement og betaling</a></li><li><a href="#t8">8. Drift og ændringer</a></li><li><a href="#t9">9. Ophør</a></li>
+    <li><a href="#t10">10. Kildekode</a></li><li><a href="#t11">11. Ansvar</a></li><li><a href="#t12">12. Ændringer i vilkårene</a></li>
+    <li><a href="#t13">13. Lovvalg og tvister</a></li></ol></aside>
+
+<article>
+    <span class="eyebrow">Juridisk</span>
+    <h1>Vilkår</h1>
+    <p class="meta">Senest opdateret {legalDateText('da')} · <a href="/terms" hreflang="en">English version</a></p>
+
+    <section class="short" aria-labelledby="short-h">
+      <h2 id="short-h">Kort fortalt</h2>
+      <ul>
+        <li>Kupro er til virksomheder. I ejer jeres data; vi hoster dem i EU og giver jer dem tilbage, når I stopper.</li>
+        <li>I står for, hvad jeres folk og jeres agenter gør med deres adgang.</li>
+        <li>Mødeagenten foreslår ændringer. Fortæl dem, der er med i mødet, at den lytter.</li>
+        <li>Gratis i den lukkede beta. Derefter betaler I pr. plads, månedligt eller årligt, forud. Opsig når som helst; abonnementet slutter med den periode, I har betalt for. Ingen refusion for dele af en periode.</li>
+        <li>Dansk ret, Retten i Aarhus.</li>
+      </ul>
+    </section>
+
+    <h2 id="t1">1. Aftalen</h2>
+    <p>Disse vilkår er en aftale mellem Pilgaard Development, CVR 41249269, Nordlyvej 20, 8550 Ryomgård ("vi") og den virksomhed eller organisation, der opretter
+      eller betaler for et Kupro-arbejdsområde ("I"). Den person, der accepterer vilkårene, bekræfter at kunne forpligte
+      organisationen. Kupro tilbydes kun til erhvervsdrivende; forbrugerbeskyttelsesregler for private købere gælder ikke.</p>
+    <p>Vores <a href="/da/databehandleraftale">databehandleraftale</a> er en del af disse vilkår. Vores <a href="/da/privatliv">privatlivspolitik</a>
+      forklarer, hvordan vi håndterer de personoplysninger, vi er dataansvarlige for.</p>
+
+    <h2 id="t2">2. Konti og arbejdsområder</h2>
+    <ul>
+      <li>Et <b>arbejdsområde</b> tilhører jer. Dets ejere inviterer medlemmer og gæster, tildeler roller og kan slette det.</li>
+      <li>Hver person skal have sin egen konto. Hold loginoplysninger for jer selv, og slå totrinsgodkendelse til, hvor vi tilbyder det.</li>
+      <li>Skriv straks til <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>, hvis I tror, at en konto eller et token er blevet misbrugt.</li>
+    </ul>
+
+    <h2 id="t3">3. Agenter og tokens</h2>
+    <p>I kan lade softwareagenter bruge Kupro gennem API'et, CLI'en eller MCP med tokens, I opretter. En agent handler med de
+      rettigheder, som den person eller det arbejdsområde, der oprettede dens token, har. I står for, hvad jeres agenter gør, på samme
+      måde som for jeres medlemmer. Tilbagekald et token for at stoppe en agent med det samme. Vi kan begrænse eller sætte et token
+      på pause, hvis det skader tjenesten for andre, og vi giver jer besked, når vi gør det.</p>
+
+    <h2 id="t4">4. Mødeagenten</h2>
+    <ul>
+      <li>Mødeagenten lytter kun under en session, som nogen i jeres arbejdsområde starter. Den foreslår ændringer til opgaver; i
+        forslagstilstand ændres intet, før et menneske godkender det.</li>
+      <li>Hvis en administrator slår fuld auto til, gennemføres ændringer uden godkendelse og kan fortrydes. I bestemmer, hvilke slags ændringer der er tilladt.</li>
+      <li><b>I skal fortælle alle i et møde, at det bliver behandlet</b>, og indhente samtykke, hvor loven der, hvor I er, kræver det.
+        Brug den ikke i møder, hvor optagelse ville være ulovlig, eller hvor deltagerne har sagt nej.</li>
+      <li>Transskription og forslag kan være forkerte, især med navne, accenter og blandede sprog. Tjek det, I godkender.</li>
+      <li>Lyd gemmes ikke. Transskriptioner slettes, når mødet slutter, medmindre en ejer har sat en opbevaringsperiode. Detaljerne står i <a href="/da/privatliv#meetings">privatlivspolitikken</a>.</li>
+    </ul>
+
+    <h2 id="t5">5. Jeres data</h2>
+    <p>Alt, hvad I og jeres agenter lægger i et arbejdsområde, er jeres. I giver os ret til at hoste, kopiere, behandle og vise det,
+      men kun i det omfang, det er nødvendigt for at drive Kupro for jer. Vi bruger det ikke til andet, og vi bruger det ikke til
+      at træne AI-modeller.</p>
+    <p>Ejere kan når som helst eksportere et arbejdsområde som en ZIP-fil med JSON, CSV og de vedhæftede filer, fra Indstillinger i appen, API'et eller CLI'en. En eksport kan hentes i 7 dage.</p>
+
+    <h2 id="t6">6. Acceptabel brug</h2>
+    <p>Brug ikke Kupro til at:</p>
+    <ul>
+      <li>bryde loven eller gemme indhold, I ikke har ret til at gemme;</li>
+      <li>uploade malware eller forsøge at få adgang til andre kunders data eller vores systemer ud over jeres adgang;</li>
+      <li>overbelaste tjenesten med vilje eller omgå begrænsninger på forespørgsler, antal pladser eller planens grænser;</li>
+      <li>videresælge den hostede tjeneste uden en skriftlig aftale med os.</li>
+    </ul>
+    <p>Sikkerhedsforskning er velkommen: rapportér det, I finder, til <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>, og giv os
+      rimelig tid til at rette det, før I offentliggør det. Vi kan lukke adgang, der bringer tjenesten eller andre kunder i fare.
+      Hvor vi kan, advarer vi jer først og giver jer tid til at rette det.</p>
+
+    <h2 id="t7">7. Abonnement og betaling</h2>
+    <ul>
+      <li>Priserne står på vores prisside og er i euro (EUR) eller danske kroner (DKK), som I vælger, når I tegner abonnement, ekskl. moms. Vi lægger moms til, hvor det gælder.</li>
+      <li>Betalte planer afregnes pr. plads. En plads er et aktivt medlem med rollen Ejer eller Medlem, uanset om personen bruger
+        tjenesten. Gæster og agenter kræver ikke en plads, inden for grænserne på prissiden. Vi viser jer, hvilke pladser der ikke
+        er brugt i 30 dage, og minder jer om det før en årlig fornyelse, så I kan fjerne dem.</li>
+      <li>I betaler forud for hver måned eller hvert år. Pladser, der tilføjes midt i en periode, afregnes forholdsmæssigt; pladser, der fjernes, gælder fra næste fornyelse.</li>
+      <li>Abonnementer fornyes automatisk, indtil de opsiges. I kan opsige i appen; abonnementet slutter ved udgangen af den periode,
+        I har betalt for. Vi refunderer ikke dele af en periode.</li>
+      <li>Særlige planer følger den aftale, vi laver med jer; hvor den afviger fra disse vilkår, gælder aftalen.</li>
+      <li>Hvis en betaling fejler, mailer vi jer; efter 14 dage uden betaling kan vi gøre arbejdsområdet skrivebeskyttet, indtil der er betalt.</li>
+      <li>Vi varsler prisændringer mindst 60 dage før. De gælder fra jeres første fornyelse derefter.</li>
+      <li>Kupro er i lukket beta. Det kræver en invitation fra os at oprette et arbejdsområde; alle kan stadig blive medlem af et arbejdsområde, de er inviteret til. Et arbejdsområde oprettet med en invitation er gratis, med hele tjenesten og grænserne på prissiden, indtil vi giver besked. Når de betalte planer åbner, mailer vi arbejdsområdets ejere mindst 30 dage før, noget ændrer sig for det, og I kan eksportere det hele tiden.</li>
+    </ul>
+
+    <h2 id="t8">8. Drift og ændringer i tjenesten</h2>
+    <p>Vi stræber efter at holde Kupro hurtig og tilgængelig og mailer ejerne af arbejdsområder om driftsforstyrrelser, der rammer dem.
+      Vi lover ikke en bestemt oppetid på standardplaner. Planlagt vedligeholdelse, der kan afbryde tjenesten, varsler vi mindst
+      48 timer før.</p>
+    <p>Kupro ændrer sig, mens vi bygger det. Vi fjerner ikke en kernefunktion, I er afhængige af (opgaver, sprints, leveranceplan,
+      eksport, API'et), uden 90 dages varsel.</p>
+
+    <h2 id="t9">9. Ophør</h2>
+    <ul>
+      <li>I kan stoppe når som helst ved at opsige og slette jeres arbejdsområde.</li>
+      <li>Vi kan opsige aftalen med 90 dages varsel, eller straks hvis I væsentligt misligholder disse vilkår og ikke retter det inden for 14 dage efter vores påkrav.</li>
+      <li>Når et abonnement er ophørt, er arbejdsområdet skrivebeskyttet og kan eksporteres i 30 dage. Derefter sletter vi det.
+        Backup overskrives inden for 35 dage efter det.</li>
+    </ul>
+
+    <h2 id="t10">10. Kildekode</h2>
+    <p>Kupros kildekode er udgivet under Functional Source License 1.1 (FSL-1.1-ALv2). Disse vilkår gælder vores hostede tjeneste,
+      ikke koden. I kan selv køre koden under den licens; gør I det, gælder disse vilkår ikke for den installation. Navnet og logoet
+      Kupro er vores; brug dem ikke til jeres egen hostede tjeneste uden tilladelse.</p>
+
+    <h2 id="t11">11. Ansvar</h2>
+    <p>Hver parts samlede ansvar under denne aftale er begrænset til de beløb, I har betalt os i de 12 måneder før kravet.
+      Ingen af parterne hæfter for indirekte tab, som tabt fortjeneste, tabt omsætning eller tabt goodwill. Begrænsningerne gælder
+      ikke for jeres betalingsforpligtelser eller for skade forvoldt ved grov uagtsomhed eller forsæt.</p>
+    <p>Under den lukkede beta er Kupro gratis og leveres, som det er. Vi hæfter ikke for tab ved at bruge det, undtagen hvor loven ikke tillader, at ansvaret udelukkes, fx ved forsæt eller grov uagtsomhed.</p>
+    <p>Ingen af parterne er ansvarlig for forsinkelser, der skyldes forhold uden for partens rimelige kontrol, som store udfald af
+      internet eller strøm, krig eller myndighedsindgreb.</p>
+
+    <h2 id="t12">12. Ændringer i disse vilkår</h2>
+    <p>Vi mailer ejerne af arbejdsområder mindst 30 dage før, ændringer der berører jer, træder i kraft. Er I ikke enige, kan I opsige
+      inden da, og vi refunderer forudbetalte beløb for den resterende periode. Små rettelser og præciseringer gælder fra
+      offentliggørelsen.</p>
+
+    <h2 id="t13">13. Lovvalg og tvister</h2>
+    <p>Aftalen er underlagt dansk ret, med undtagelse af de danske lovvalgsregler. Vi forsøger først at løse uenigheder ved at tale
+      sammen. Lykkes det ikke, afgøres tvister ved Retten i Aarhus som første instans.</p>
+    <p>Spørgsmål om disse vilkår: <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>.</p>
+  </article>

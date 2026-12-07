@@ -1,0 +1,53 @@
+---
+// Danish text of the cookie policy. Same content as ../en/Cookies.astro: change both together.
+import { legalDateText } from '../date';
+---
+<aside class="toc"><b>Indhold</b><ol>
+    <li><a href="#none">Hvorfor der ikke er et banner</a></li><li><a href="#cookies">Cookies</a></li><li><a href="#storage">Lager i browseren</a></li><li><a href="#control">Det bestemmer du</a></li></ol></aside>
+
+<article>
+    <span class="eyebrow">Juridisk</span>
+    <h1>Cookies</h1>
+    <p class="meta">Senest opdateret {legalDateText('da')} · <a href="/cookies" hreflang="en">English version</a></p>
+
+    <section class="short" aria-labelledby="short-h">
+      <h2 id="short-h">Kort fortalt</h2>
+      <ul>
+        <li>Vi gemmer kun det, du skal bruge for at logge ind og forblive logget ind.</li>
+        <li>Ingen sporing, ingen statistik, ingen reklamecookies og intet fra andre virksomheder.</li>
+        <li>Derfor ser du ikke et cookiebanner.</li>
+      </ul>
+    </section>
+
+    <h2 id="none">Hvorfor der ikke er et banner</h2>
+    <p>Cookiebekendtgørelsen kræver samtykke, før der gemmes oplysninger i din browser, undtagen når det er strengt nødvendigt for en
+      tjeneste, du har bedt om. Alt, hvad Kupro gemmer, er nødvendigt for at logge dig ind og holde din session sikker, så der
+      kræves ikke samtykke. Hvis vi nogensinde tilføjer noget, der kræver samtykke, spørger vi først, og "Afvis" bliver lige så
+      let som "Accepter".</p>
+
+    <h2 id="cookies">Cookies</h2>
+    <p>Sat af vores loginserver (Keycloak, som vi selv hoster på auth.kupro.dk). De er førstepartscookies og deles aldrig.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Navn</th><th>Formål</th><th>Udløber</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">AUTH_SESSION_ID<br>KC_AUTH_SESSION_HASH</td><td>Holder styr på et login, mens det er i gang</td><td>Når sessionen slutter</td></tr>
+        <tr><td class="mono">KC_RESTART</td><td>Lader et login fortsætte, hvis det blev afbrudt</td><td>Når sessionen slutter</td></tr>
+        <tr><td class="mono">KEYCLOAK_IDENTITY<br>KEYCLOAK_SESSION</td><td>Holder dig logget ind, så du ikke skal skrive din adgangskode ved hvert besøg</td><td>Når sessionen slutter, eller op til 90 dage (30 dage uden brug) med "Husk mig"</td></tr>
+        <tr><td class="mono">KEYCLOAK_LOCALE</td><td>Viser loginsiden på det sprog, du har valgt</td><td>Når sessionen slutter</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="storage">Lager i browseren</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Navn</th><th>Type</th><th>Formål</th><th>Udløber</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">oidc.user:…</td><td>Session storage</td><td>Dit login-token til Kupro-appen</td><td>Når du lukker fanen</td></tr>
+        <tr><td class="mono">oidc.…</td><td>Session storage</td><td>Kortvarigt tjek, der beskytter login mod forfalskning</td><td>Når login er gennemført</td></tr>
+      </tbody>
+    </table></div>
+    <p>Selve den offentlige hjemmeside gemmer intet.</p>
+
+    <h2 id="control">Det bestemmer du</h2>
+    <p>Du kan altid slette cookies og webstedsdata i din browsers indstillinger. Så bliver du logget ud og skal logge ind igen.
+      Spørgsmål: <a href="mailto:contact@kupro.dk">contact@kupro.dk</a>.</p>
+  </article>

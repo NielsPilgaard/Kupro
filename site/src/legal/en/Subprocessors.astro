@@ -1,6 +1,6 @@
 ---
-// Carried over from docs/design/public-pages/subprocessors.html.
-import { legalDate } from '../date';
+// Carried over from docs/design/public-pages/subprocessors.html. The Danish text is ../da/Subprocessors.astro: change both together.
+import { legalDateText } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#list">Sub-processors</a></li><li><a href="#other">Other vendors</a></li><li><a href="#not">Not used</a></li><li><a href="#changes">Changes</a></li></ol></aside>
@@ -8,7 +8,7 @@ import { legalDate } from '../date';
 <article>
     <span class="eyebrow">Legal</span>
     <h1>Sub-processors</h1>
-    <p class="meta">Last updated {legalDate}</p>
+    <p class="meta">Last updated {legalDateText('en')} · <a href="/da/underdatabehandlere" hreflang="da">Dansk version</a></p>
     <p>These companies process data from your workspace on our behalf. All are EU companies, processing in the EU, under a data
       processing agreement with us. The list is part of appendix B of our <a href="/dpa">data processing agreement</a>.</p>
 
@@ -16,7 +16,7 @@ import { legalDate } from '../date';
     <div class="tbl"><table>
       <thead><tr><th>Company</th><th>What they do for Kupro</th><th>Data</th><th>Where</th></tr></thead>
       <tbody>
-        <tr><td><b>OVHcloud</b><br>OVH SAS, France</td><td>Servers, database, file storage, backups</td><td>All workspace and account data</td><td>France</td></tr>
+        <tr><td><b>OVHcloud</b><br>OVH SAS, France</td><td>Servers, database, file storage, backups, our email inbox</td><td>All workspace and account data</td><td>France</td></tr>
         <tr><td><b>Scaleway</b><br>Scaleway SAS, France</td><td>Sending email</td><td>Recipient address, email content</td><td>Paris, France</td></tr>
         <tr><td><b>Scaleway</b><br>Scaleway SAS, France</td><td>Meeting agent and voice: speech-to-text, suggested changes and understanding spoken requests. Only when your workspace uses them</td><td>Seconds of audio, transcript text, issue titles</td><td>Paris, France</td></tr>
       </tbody>
@@ -31,6 +31,7 @@ import { legalDate } from '../date';
       <thead><tr><th>Company</th><th>What for</th><th>Where</th></tr></thead>
       <tbody>
         <tr><td>PingPuffin</td><td>Checks from outside that Kupro is up. Calls a public health address only; sees no personal data</td><td>Denmark</td></tr>
+        <tr><td>Healthchecks.io</td><td>Tells us if a backup stops running. Gets a short status from our backup job; sees no personal data</td><td>Latvia</td></tr>
       </tbody>
     </table></div>
 
