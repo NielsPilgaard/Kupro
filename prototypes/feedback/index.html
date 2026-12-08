@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback widget prototypes · Task 047</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font-ui)}
+main{max-width:920px;margin:0 auto;padding:32px 24px 64px;display:flex;flex-direction:column;gap:28px}
+h1{font:700 28px/1.2 var(--font-display);margin:0}h2{font-size:20px;margin:0 0 8px}p{margin:0}.mute{color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+a.card{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);color:inherit;text-decoration:none}
+a.card:hover{border-color:var(--acc)}a.card b{font-size:17px}.n{font:14px var(--font-mono);color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}th{color:var(--mute);font-weight:600}
+ul{margin:0;padding-left:20px}code{font:14px var(--font-mono);background:var(--sunk);padding:1px 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<main>
+<header><p class="n">PROTOTYPES · Task 047 · not shipped</p><h1>Feedback widget: screenshot bug reports that land as issues</h1>
+<p class="mute">Spec: <a href="../../tasks/047-feedback-widget.md">tasks/047-feedback-widget.md</a>. Every file has Device (desktop or a 360 px phone), Language (EN, DA) and Theme in its bar. The type scale is the picked 1.25×. The screenshot is a live clone of the page with inputs, text areas and <code>data-sensitive</code> parts blurred, as the masked copy would be.</p></header>
+
+<section><h2>1. The widget: where the button sits and how the form opens</h2>
+<p class="mute" style="margin-bottom:12px">All three use the same form: one text field with dictation (2-minute timer, text appended), the masked screenshot with an Attach toggle, one line on what is sent, “See exactly what is sent”, Send. Ctrl+Enter sends; Esc closes; focus returns to the button.</p>
+<div class="grid">
+<a class="card" href="01-floating-popover.html"><span class="n">01</span><b>Floating button, popover</b><span class="mute">A dark pill bottom right; the form opens above it. On a phone the button is a round icon and the form a bottom sheet. Smallest change to the host; covers a corner of content on phones.</span></a>
+<a class="card" href="02-header-sheet.html"><span class="n">02</span><b>Header button, side sheet</b><span class="mute">The host places the button in its own header (<code>trigger: 'none'</code>, as Skoleoverblikket does). A side sheet with a large preview first: people see what they send before they write. Full screen on a phone.</span></a>
+<a class="card" href="03-edge-tab-dialog.html"><span class="n">03</span><b>Edge tab, screenshot first</b><span class="mute">A tab on the right edge; a centred dialog led by the screenshot, where a click marks the spot that is wrong (the marker is not in the spec: one x, y pair in the report).</span></a>
+</div></section>
+
+<section><h2>2. Where the reports land</h2><div class="grid">
+<a class="card" href="04-report-in-kupro.html"><span class="n">04</span><b>The report as an issue</b><span class="mute">In the issue panel of 046’s pick: the description, the screenshot (Owners switch to the original), browser and screen, the action timeline with the error in red, and the page outline for agents. Switch “Seen by” to Member.</span></a>
+<a class="card" href="05-settings-keys.html"><span class="n">05</span><b>Settings → Feedback</b><span class="mute">In the Settings area of 046’s pick: keys per project and allowed sites, the embed snippet three ways, and status emails on or off.</span></a>
+</div></section>
+
+<section><h2>For the owner to pick</h2>
+<table><thead><tr><th>Question</th><th>Files</th><th>Pick</th></tr></thead><tbody>
+<tr><td>Button placement and form (the spec’s open question: floating versus header)</td><td>01 · 02 · 03</td><td class="mute">–</td></tr>
+<tr><td>The report in Kupro: is anything missing or in the way?</td><td>04</td><td class="mute">–</td></tr>
+<tr><td>Settings → Feedback: keys, snippet, emails</td><td>05</td><td class="mute">–</td></tr>
+</tbody></table>
+<p class="mute" style="margin-top:8px">A mix is fine (e.g. 02’s sheet with 01’s floating button as the default and <code>trigger: 'none'</code> for hosts with their own header button).</p></section>
+</main>
+</body>
+</html>

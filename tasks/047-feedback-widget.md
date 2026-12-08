@@ -5,7 +5,7 @@ description: >-
   actions and the browser context, then opens a single text field with dictation. The report lands as an issue in a
   Kupro workspace, and the reporter is emailed when its status changes. Kupro's beta testers use it inside Kupro;
   other apps, Skoleoverblikket first, embed the same package.
-status: 'Proposed'
+status: 'Prototypes'
 phase: 1
 depends_on: ['040']
 purpose: 'Implementation spec for task 047.'
@@ -139,6 +139,17 @@ components `data-sensitive`.
   ADR-006 entry.
 - Embed guide in `packages/feedback/README.md`.
 - Privacy page: what the widget sends, retention, that a host app makes Kupro its sub-processor.
+
+## Prototypes
+
+Open [prototypes/feedback/index.html](../prototypes/feedback/index.html). Every file has Device (desktop, 360 px
+phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked clone of the page.
+
+| Question | Files | Pick |
+|---|---|---|
+| Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | – |
+| The report as an issue (Owner and Member view) | 04 | – |
+| Settings → Feedback: keys, embed snippet, status emails | 05 | – |
 
 ## Open questions
 
