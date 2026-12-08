@@ -150,7 +150,12 @@
     "createFailed": "Opgaven kunne ikke oprettes.",
     "issueNotFound": "{{key}} findes ikke, eller du har ikke adgang.",
     "loadFailed": "Opgaverne kunne ikke indlæses.",
-    "relationFailed": "Relationen kunne ikke tilføjes. Tjek opgavenøglen."
+    "relationFailed": "Relationen kunne ikke tilføjes. Tjek opgavenøglen.",
+    "relation": {
+      "unknownKey": "Der er ingen opgave {{key}}. Tjek nøglen.",
+      "self": "En opgave kan ikke relatere til sig selv.",
+      "exists": "Den relation findes allerede."
+    }
   },
   "myIssues": {
     "open": "Åbne",
@@ -226,7 +231,6 @@
   },
   "settings": {
     "title": "Indstillinger",
-    "back": "Tilbage til arbejdet",
     "profile": "Profil",
     "language": "Sprog",
     "connectAgent": "Forbind en agent",
@@ -436,10 +440,12 @@
     "name": "Sprintets navn",
     "namePlaceholder": "Sprintets navn, fx Sprint 15",
     "plan": "Planlæg sprint",
-    "overdue_one": "{{name}} sluttede for {{count}} dag siden.",
-    "overdue_other": "{{name}} sluttede for {{count}} dage siden.",
     "reviewAndClose": "Gennemgå og afslut.",
-    "closedSprints": "Afsluttede"
+    "closedSprints": "Afsluttede",
+    "notice": {
+      "ended": "{{name}} sluttede {{date}}. Afslut den, når I er klar.",
+      "due": "{{name}} skulle efter planen starte {{date}}."
+    }
   },
   "plan": {
     "title": "Leveranceplan",

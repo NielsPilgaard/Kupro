@@ -195,4 +195,33 @@ describe('IssuePanel', () => {
     expect(await screen.findByText(i18n.t('errors.issueNotFound', { key: 'CORE-1' }))).toBeInTheDocument();
     expect(title()).not.toBeInTheDocument();
   });
+
+  it('adds relations without red and says why one failed next to the input', async () => {
+    const fetch = client.getConfig().fetch!;
+    client.setConfig({
+      fetch: async (input: RequestInfo | URL) => {
+        const request = input as Request;
+        return request.method === 'POST' && new URL(request.url).pathname.endsWith('/relations')
+          ? Response.json({ code: 'issue_not_found' }, { status: 404 })
+          : fetch(input);
+      },
+    });
+    open();
+    release(detail);
+    fireEvent.click(screen.getByRole('tab', { name: 'Relations' }));
+    await screen.findByRole('button', { name: i18n.t('issue.addRelation') });
+    expect(descriptionTab().querySelector('.text-bad')).toBeNull();
+
+    const target = screen.getByRole('textbox', { name: i18n.t('issue.relationTarget') });
+    fireEvent.change(target, { target: { value: 'core-99' } });
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.addRelation') }));
+
+    const reason = i18n.t('errors.relation.unknownKey', { key: 'CORE-99' });
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(target).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByText(i18n.t('errors.relationFailed'))).not.toBeInTheDocument();
+
+    fireEvent.change(target, { target: { value: 'CORE-9' } });
+    await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
+  });
 });
