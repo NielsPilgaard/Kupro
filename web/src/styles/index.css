@@ -38,20 +38,21 @@
   --font-ui: var(--font-ui);
   --font-mono: var(--font-mono);
 
-  --text-xs: 11px;
-  --text-xs--line-height: 16px;
-  --text-sm: 12px;
-  --text-sm--line-height: 16px;
-  --text-base: 13px;
-  --text-base--line-height: 18px;
-  --text-md: 14px;
-  --text-md--line-height: 22px;
-  --text-lg: 16px;
-  --text-lg--line-height: 22px;
-  --text-xl: 20px;
-  --text-xl--line-height: 26px;
-  --text-2xl: 28px;
-  --text-2xl--line-height: 32px;
+  /* The 1.25× scale the owner picked (task 046, prototype 01). */
+  --text-xs: 14px;
+  --text-xs--line-height: 20px;
+  --text-sm: 15px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 22px;
+  --text-md: 18px;
+  --text-md--line-height: 28px;
+  --text-lg: 20px;
+  --text-lg--line-height: 28px;
+  --text-xl: 24px;
+  --text-xl--line-height: 32px;
+  --text-2xl: 34px;
+  --text-2xl--line-height: 40px;
 
   /* Large monitors: shell and form pages step up here (tokens.css bumps --sidebar/--nav-item at the same width). */
   --breakpoint-3xl: 120rem;
@@ -73,9 +74,20 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-ui);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Icons grow with the type scale (task 046): the 14 and 16 px icons components ask for draw at 16 and 18 px. */
+  svg[width='14'][height='14'] {
+    width: 16px;
+    height: 16px;
+  }
+
+  svg[width='16'][height='16'] {
+    width: 18px;
+    height: 18px;
   }
 
   :focus-visible {
@@ -85,13 +97,14 @@
 
   kbd {
     font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 16px;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
     padding: 0 4px;
     border: 1px solid var(--line);
     border-bottom-width: 2px;
     border-radius: 4px;
     color: var(--mute);
+    white-space: nowrap;
   }
 }
 

@@ -99,9 +99,10 @@ export function Labels({ names }: { names: string[] }) {
 const avatarTones = ['bg-proj-verdigris', 'bg-proj-copper', 'bg-proj-plum', 'bg-proj-moss', 'bg-proj-fjord', 'bg-proj-slate'];
 
 /** Humans: initials in a circle. Agents: rounded square with >_ (design guide). Unassigned: dashed circle. */
-export function Avatar({ member, size = 22 }: { member: MemberRef | null | undefined; size?: number }) {
+export function Avatar({ member, size = 26 }: { member: MemberRef | null | undefined; size?: number }) {
   const { t } = useTranslation();
-  const box = { width: size, height: size };
+  // Initials scale with the circle: 40 % of its size (10 px in the default 26 px avatar), never under 9 px.
+  const box = { width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.4)) };
   if (!member) {
     return (
       <span
@@ -120,7 +121,7 @@ export function Avatar({ member, size = 22 }: { member: MemberRef | null | undef
         title={member.name}
         role="img"
         aria-label={t('issue.agent', { name: member.name })}
-        className="inline-flex shrink-0 items-center justify-center rounded-[6px] bg-ink font-mono text-[9px] text-bg"
+        className="inline-flex shrink-0 items-center justify-center rounded-[6px] bg-ink font-mono text-bg"
       >
         &gt;_
       </span>
@@ -140,7 +141,7 @@ export function Avatar({ member, size = 22 }: { member: MemberRef | null | undef
       title={member.name}
       role="img"
       aria-label={member.name}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full text-[9px] font-semibold text-on-acc ${tone}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-on-acc ${tone}`}
     >
       {initials}
     </span>

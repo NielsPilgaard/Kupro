@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ExportResponse, WorkspaceSummary } from '../../api/gen/types.gen';
 import {
@@ -16,6 +16,8 @@ import {
   revokeApiTokenMutation,
   updateMeMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
+import { AppShell, Topbar } from '../../app/AppShell';
+import { useUi } from '../../app/UiContext';
 import { Button } from '../../components/ui';
 import { VoiceSettings } from '../voice/VoiceSettings';
 import { useDate, useDateTime } from '../../lib/format';
@@ -23,19 +25,29 @@ import { useDate, useDateTime } from '../../lib/format';
 /** Profile (language), API tokens for the CLI, CI and agents, and workspace exports for owners. */
 export function SettingsPage() {
   const { t } = useTranslation();
-  const { data: workspaces } = useQuery(listWorkspacesOptions());
+  const { data: workspaces, isPending } = useQuery(listWorkspacesOptions());
+  // The shell below is the first workspace's, not necessarily the selected issue's: its shortcuts must not act on that key.
+  const { setActiveKey } = useUi();
+  useEffect(() => setActiveKey(null), [setActiveKey]);
+  if (isPending) return null;
+  // Inside the shell of the workspace the root redirect picks (task 045); a fresh account has none and gets the bare page.
+  if (workspaces?.[0])
+    return (
+      <AppShell workspace={workspaces[0].slug}>
+        <Topbar crumbs={[t('settings.title')]} />
+        <Settings workspaces={workspaces} />
+      </AppShell>
+    );
+  return <Settings workspaces={workspaces ?? []} heading={<h1 className="font-display text-xl font-bold">{t('settings.title')}</h1>} />;
+}
+
+function Settings({ workspaces, heading }: { workspaces: WorkspaceSummary[]; heading?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 overflow-auto p-6">
-      <div className="flex items-center gap-3">
-        <h1 className="font-display text-xl font-bold">{t('settings.title')}</h1>
-        {workspaces?.[0] && (
-          <Link to="/w/$workspace" params={{ workspace: workspaces[0].slug }} className="ml-auto text-acc-ink underline">
-            {t('settings.back')}
-          </Link>
-        )}
-      </div>
+      {heading}
       <Profile />
-      {workspaces && workspaces.length > 0 && (
+      {workspaces.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{t('settings.workspaces')}</h2>
           {workspaces.map((w) => (
@@ -54,7 +66,7 @@ export function SettingsPage() {
       )}
       <ConnectAgent />
       <Tokens />
-      {workspaces?.some((w) => w.role === 'owner') && (
+      {workspaces.some((w) => w.role === 'owner') && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t('settings.exports')}</h2>
           <p className="text-sm text-mute">{t('settings.exportsHint')}</p>

@@ -111,7 +111,7 @@ describe('VoiceCard', () => {
   it('nothing understood explains what to try, in Danish too', async () => {
     await i18n.changeLanguage('da');
     show(reading([], { kind: 'none', reason: 'notUnderstood', text: 'hmm' }));
-    expect(screen.getByText(/Prøv „flyt KUP-12 til næste sprint“/)).toBeInTheDocument();
+    expect(screen.getByText(/Prøv "flyt KUP-12 til næste sprint"/)).toBeInTheDocument();
   });
 
   it('tidy-up is a suggestion: the person accepts or keeps their words', () => {

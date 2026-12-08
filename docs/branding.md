@@ -113,7 +113,8 @@ Write the way a calm, senior colleague talks: plain words, short sentences, acti
 5. **Agents are colleagues, not magic.** Attribute their actions plainly: "triage-agent moved KUP-139 to In Review via MCP".
    Never "AI-powered", "magically", "smart".
 6. **Danish is written Danish, not translated English.** Short, informal *du*-form, Danish punctuation and number
-   formats (4,5 personer). Keep English loanwords devs actually use (backlog, sprint, review).
+   formats (4,5 personer), but plain quotes ("åbn KUP-12"), not „ “. Keep English loanwords
+   devs actually use (backlog, sprint, review).
 
 | Don't | Do |
 |---|---|

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Ban, ChevronDown, Copy, IterationCw, Link2, Maximize2, Minimize2, OctagonAlert, Tag, X } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -18,7 +18,6 @@ import { isAssignable, useIssue, useMembers, useUpdateIssue } from '../../api/is
 import { useUi, type PalettePage } from '../../app/UiContext';
 import { Picker, type PickerOption } from '../../components/Picker';
 import { Avatar, Button, Kbd, LabelPill, PriorityIcon, StatusRing, TypeIcon, TypeTag } from '../../components/ui';
-import { useToast } from '../../components/Toasts';
 import { useHours } from '../../lib/format';
 import { priorities, states, types } from '../../lib/issues';
 import { useShortcuts } from '../../lib/shortcuts';
@@ -43,7 +42,7 @@ function useMediaQuery(query: string) {
 }
 
 /**
- * Right-hand panel over list/board, full width on narrow screens (design guide). 560 px: chips, a planning strip and
+ * Right-hand panel over list/board, full width on narrow screens (design guide). 640 px: chips, a planning strip and
  * tabs. Wide (large screens, or widened by hand): content on the left, every property in a rail on the right.
  */
 export function IssuePanel({ workspace, issueKey, meName }: { workspace: string; issueKey: string; meName?: string }) {
@@ -66,7 +65,7 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   return (
     <aside
       aria-label={t('issue.detail', { key: issueKey })}
-      className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full ${wide ? 'w-[min(920px,62vw)]' : 'w-[min(560px,100%)]'}`}
+      className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full ${wide ? 'w-[min(1040px,66vw)]' : 'w-[min(640px,100%)]'}`}
     >
       <header className="flex h-[var(--topbar)] shrink-0 items-center gap-2 border-b border-line px-4">
         <span className="font-mono text-sm text-mute">{issueKey}</span>
@@ -333,7 +332,7 @@ function IssueBody({
           {!loading && <Relations workspace={workspace} issue={issue} />}
           {activity}
         </div>
-        <dl className="flex w-72 shrink-0 flex-col gap-3 overflow-auto border-l border-line bg-sunk/40 px-4 py-5">
+        <dl className="flex w-80 shrink-0 flex-col gap-3 overflow-auto border-l border-line bg-sunk/40 px-4 py-5">
           <RailField label={t('issue.state')}>{state}</RailField>
           <RailField label={t('issue.priority')}>{priority}</RailField>
           <RailField label={t('issue.assignee')}>{assignee}</RailField>
@@ -568,6 +567,15 @@ const relationIcon: Record<RelationKind, ReactNode> = {
   duplicatedBy: <Copy size={14} strokeWidth={1.5} aria-hidden="true" className="text-mute" />,
 };
 
+/** The same icons, all in text-mute: the add form shows no red until a relation exists (task 045). */
+const relationFormIcon: Record<RelationKind, ReactNode> = {
+  blocks: <OctagonAlert size={14} strokeWidth={1.5} aria-hidden="true" className="text-mute" />,
+  blockedBy: <Ban size={14} strokeWidth={1.5} aria-hidden="true" className="text-mute" />,
+  relates: relationIcon.relates,
+  duplicates: relationIcon.duplicates,
+  duplicatedBy: relationIcon.duplicatedBy,
+};
+
 function NumberInput({ value, label, readOnly, onCommit }: { value: number | null; label: string; readOnly: boolean; onCommit(v: number | null): void }) {
   const [text, setText] = useState(value?.toString() ?? '');
   return (
@@ -618,11 +626,18 @@ function IssueLink({ issueRef }: { issueRef: { key: string; title: string; state
 
 const relationKinds: RelationKind[] = ['blocks', 'blockedBy', 'relates', 'duplicates', 'duplicatedBy'];
 
+/** Problem codes adding a relation answers with, each with its own message under `errors.relation`. */
+const relationErrors: Record<string, string> = {
+  issue_not_found: 'errors.relation.unknownKey',
+  invalid_relation: 'errors.relation.self',
+  relation_exists: 'errors.relation.exists',
+};
+
 function Relations({ workspace, issue }: { workspace: string; issue: IssueDetail }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const toast = useToast();
-  const [kind, setKind] = useState<RelationKind>('blocks');
+  const relationErrorId = useId();
+  const [kind, setKind] = useState<RelationKind>('relates');
   const [target, setTarget] = useState('');
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: getIssueQueryKey({ path: { workspace, key: issue.key } }) });
@@ -634,8 +649,8 @@ function Relations({ workspace, issue }: { workspace: string; issue: IssueDetail
       setTarget('');
       refresh();
     },
-    onError: () => toast.error(t('errors.relationFailed')),
   });
+  const failed = add.error ? (relationErrors[(add.error as { code?: string }).code ?? ''] ?? 'errors.relationFailed') : null;
   const remove = useMutation({ ...removeIssueRelationMutation(), onSettled: refresh });
 
   return (
@@ -680,25 +695,38 @@ function Relations({ workspace, issue }: { workspace: string; issue: IssueDetail
         <Picker
           label={t('issue.relationType')}
           placeholder={t('picker.relation')}
-          options={relationKinds.map((k) => ({ value: k, label: t(`relation.${k}`), icon: relationIcon[k] }))}
+          options={relationKinds.map((k) => ({ value: k, label: t(`relation.${k}`), icon: relationFormIcon[k] }))}
           selected={[kind]}
-          onPick={(v) => setKind(v as RelationKind)}
+          onPick={(v) => {
+            add.reset();
+            setKind(v as RelationKind);
+          }}
         >
-          {relationIcon[kind]}
+          {relationFormIcon[kind]}
           {t(`relation.${kind}`)}
           <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" className="text-mute" />
         </Picker>
         <input
           value={target}
-          onChange={(e) => setTarget(e.target.value)}
+          onChange={(e) => {
+            add.reset();
+            setTarget(e.target.value);
+          }}
           placeholder={t('issue.relationTarget')}
           aria-label={t('issue.relationTarget')}
+          aria-invalid={failed ? true : undefined}
+          aria-describedby={failed ? relationErrorId : undefined}
           className="h-7 w-32 rounded-r1 bg-sunk px-2 font-mono text-sm uppercase hover:bg-sel"
         />
         <Button type="submit" className="h-7 px-2 text-sm" disabled={!target.trim()}>
           {t('issue.addRelation')}
         </Button>
       </form>
+      {failed && (
+        <p id={relationErrorId} role="alert" className="text-sm text-bad">
+          {t(failed as 'errors.relationFailed', { key: target.trim().toUpperCase() })}
+        </p>
+      )}
     </section>
   );
 }

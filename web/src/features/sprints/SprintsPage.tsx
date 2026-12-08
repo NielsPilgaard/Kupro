@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type Query } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,8 +14,9 @@ import { Topbar } from '../../app/AppShell';
 import { Button } from '../../components/ui';
 import { useToast } from '../../components/Toasts';
 import { useDate, useHours } from '../../lib/format';
+import { today } from '../../lib/time';
 import { Board } from '../issues/Board';
-import { daysBetween } from './sprintClose';
+import { sprintNotice } from './sprintNotice';
 
 const isSprintOrIssueQuery = (q: Query) => {
   const id = (q.queryKey[0] as { _id?: string } | undefined)?._id;
@@ -59,6 +61,7 @@ export function SprintsPage() {
       <main className="flex min-h-0 flex-1 flex-col overflow-auto">
         {project && (
           <>
+            {sprints && <Notice workspace={workspace} sprints={sprints} />}
             {active ? (
               <ActiveSprint workspace={workspace} sprint={active} />
             ) : (
@@ -79,8 +82,6 @@ function ActiveSprint({ workspace, sprint }: { workspace: string; sprint: Sprint
   const date = useDate();
   const navigate = useNavigate();
   const progress = sprint.effort > 0 ? Math.round((sprint.doneEffort / sprint.effort) * 100) : 0;
-  const today = new Date().toLocaleDateString('sv');
-  const overdue = daysBetween(sprint.endDate, today);
   const review = { to: '/w/$workspace/sprints/$sprintId', params: { workspace, sprintId: sprint.id } } as const;
 
   return (
@@ -101,17 +102,53 @@ function ActiveSprint({ workspace, sprint }: { workspace: string; sprint: Sprint
           {t('sprint.close')}
         </Button>
       </header>
-      {overdue > 0 && (
-        <p role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-r2 border border-line bg-panel p-3">
-          {t('sprint.overdue', { name: sprint.name, count: overdue })}
-          <Link {...review} className="font-semibold text-acc-ink underline">
-            {t('sprint.reviewAndClose')}
-          </Link>
-        </p>
-      )}
       <div className="min-h-0 flex-1"><Board workspace={workspace} filters={{ sprint: sprint.id, sort: 'rank' }} /></div>
     </section>
   );
+}
+
+/**
+ * Information, not a warning (task 045): the calendar has passed a sprint date that only a person acts on. The day is
+ * Copenhagen's, as elsewhere (ADR-021): a workspace has no time zone of its own.
+ */
+function Notice({ workspace, sprints }: { workspace: string; sprints: SprintResponse[] }) {
+  const { t } = useTranslation();
+  const date = useDate();
+  const start = useStartSprint();
+  const notice = sprintNotice(sprints, today());
+  if (!notice) return null;
+  const { kind, sprint } = notice;
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-4 text-sm text-mute">
+      <Info size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+      {kind === 'ended' ? (
+        <>
+          {t('sprint.notice.ended', { name: sprint.name, date: date(sprint.endDate) })}
+          <Link to="/w/$workspace/sprints/$sprintId" params={{ workspace, sprintId: sprint.id }} className="font-semibold text-acc-ink underline">
+            {t('sprint.reviewAndClose')}
+          </Link>
+        </>
+      ) : (
+        <>
+          {t('sprint.notice.due', { name: sprint.name, date: date(sprint.startDate) })}
+          <Button className="h-7" disabled={start.isPending} onClick={() => start.mutate({ path: { workspace, id: sprint.id } })}>
+            {t('sprint.start')}
+          </Button>
+        </>
+      )}
+    </p>
+  );
+}
+
+function useStartSprint() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    ...startSprintMutation(),
+    onSuccess: () => void qc.invalidateQueries({ predicate: isSprintOrIssueQuery }),
+    onError: () => toast.error(t('sprint.startFailed')),
+  });
 }
 
 function Closed({ workspace, sprints }: { workspace: string; sprints: SprintResponse[] }) {
@@ -145,7 +182,7 @@ function Planned({ workspace, project, sprints, canStart }: { workspace: string;
   const qc = useQueryClient();
   const toast = useToast();
   const refresh = () => void qc.invalidateQueries({ predicate: isSprintOrIssueQuery });
-  const start = useMutation({ ...startSprintMutation(), onSuccess: refresh, onError: () => toast.error(t('sprint.startFailed')) });
+  const start = useStartSprint();
   const create = useMutation({ ...createSprintMutation(), onSuccess: refresh, onError: () => toast.error(t('sprint.createFailed')) });
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');

@@ -23,8 +23,8 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | Folder | Feature | Task |
 |---|---|---|
 | [import/](import/index.html) | Import from other trackers: ten directions | [Task 023](../tasks/023-import-framework.md) |
-| [switch/](switch/index.html) | Public-site `/switch/<source>` pages: three directions | [Task 024](../tasks/024-import-jira.md) |
-| [time/](time/index.html) | Time registration: three directions | [Task 034](../tasks/034-time-registration.md) |
+| [switch/](switch/index.html) | Public-site `/switch/<source>` pages: three directions | [Task 024](../tasks/completed/024-import-jira.md) |
+| [time/](time/index.html) | Time registration: three directions | [Task 034](../tasks/completed/034-time-registration.md) |
 | [monday-columns/](monday-columns/index.html) | Import wizard: which Monday column holds what, per board: three directions | [Task 027](../tasks/027-import-github-monday-youtrack.md) |
 | [ai-connections/](ai-connections/index.html) | Workspace settings → AI: own Scaleway key, own EU endpoint, what runs where: three directions | [Task 035](../tasks/035-ai-connections.md) |
 | [voice-control/](voice-control/index.html) | Push to talk for changes, navigation and dictation: three directions | [Task 036](../tasks/036-voice-control.md) |
@@ -33,12 +33,15 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | [onboarding/](onboarding/index.html) | First-run voice question: a card, a full-screen step or a banner: three directions | [Task 037](../tasks/completed/037-onboarding.md) |
 | [ai-hours/](ai-hours/index.html) | Ask for more AI hours when they run out, and the operator's requests and usage views: three directions, and `pick.html` to compare and pick | [Task 043](../tasks/043-ai-hours-request.md) |
 | [outbox/](outbox/index.html) | Operator → Outbox: messages Kupro gave up on, to retry or delete: a table, grouped by reason, or a queue, and `pick.html` | [Task 044](../tasks/completed/044-outbox.md) |
+| [ui-review/](ui-review/index.html) | Readability and structure: type scale (1× to 1.5×), three issue panel layouts with relation search, three new-issue dialogs, three admin navigations with members pages | [Task 046](../tasks/046-ui-review-prototypes.md) |
 | [phone-nav/](phone-nav/index.html) | Getting around on a phone: a drawer, a bottom tab bar or a "Go to" sheet: three directions, and 04 (picked) joining the last two | [Task 042](../tasks/completed/042-phone-navigation.md) |
 
 ## Conventions
 
 - Sample data is realistic and the same across a feature's files, so directions compare on equal terms.
-- Each page says it is a prototype. Light theme by default, with a dark toggle.
+- Each page says it is a prototype. Light theme by default (or the system's dark setting), with a theme toggle.
+- A setting shared across a folder's files (such as the text size in `ui-review/`) is kept in `localStorage`. Firefox
+  keeps it per file when pages are opened from disk: serve the folder over HTTP (`npx serve prototypes`) to carry it over.
 - Colours and fonts come from the token block copied at the top of each file, mirroring `web/src/styles/tokens.css`.
 - When a direction is chosen, record it (and the runner-up) in the task's spec. The folder can stay as a reference or be
   deleted once the feature ships.

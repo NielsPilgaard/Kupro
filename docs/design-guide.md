@@ -14,7 +14,7 @@ purpose: 'Canonical source for UI tokens and component rules; every web UI chang
 ## TL;DR
 
 - **Kobber** tokens: verdigris accent, copper for "in progress", tinted dark-green sidebar, light and dark mode as equals.
-- **Comfortable density**: 34 px rows, 13 px base text. Hanken Grotesk for UI, Fragment Mono for keys/hours/numbers.
+- **Comfortable density**: 41 px rows, 16 px base text (the 1.25× scale, [task 046](../tasks/046-ui-review-prototypes.md)). Hanken Grotesk for UI, Fragment Mono for keys/hours/numbers.
 - **Components**: ring status icons, Epic/Feature tags (tasks untagged), outline plan cards, bar-style capacity band.
 - **Rules**: tokens only (no hex in components), state never by colour alone, every action keyboard-reachable, every string via i18n.
 - Live reference: [design/directions.html](design/directions.html) (direction *Kobber*, variants as below). Brand: [branding.md](branding.md).
@@ -75,13 +75,17 @@ Self-hosted WOFF2, `font-display: swap`, latin + latin-ext subsets only.
 
 | Step | Size / line | Use |
 |---|---|---|
-| `xs` | 11 / 16 | `kbd`, counts, plan month labels, chip text |
-| `sm` | 12 / 16 | Labels, metadata, toasts, tags |
-| `base` | 13 / 18 | **Default UI text**: list rows, nav, buttons, inputs |
-| `md` | 14 / 22 | Issue description body, comments, palette items |
-| `lg` | 16 / 22 | Section titles, dialog titles |
-| `xl` | 20 / 26 | Page title (display face) |
-| `2xl` | 28 / 32 | Empty states, onboarding (display face) |
+| `xs` | 14 / 20 | `kbd`, counts, plan month labels, chip text |
+| `sm` | 15 / 20 | Labels, metadata, toasts, tags |
+| `base` | 16 / 22 | **Default UI text**: list rows, nav, buttons, inputs |
+| `md` | 18 / 28 | Issue description body, comments, palette items |
+| `lg` | 20 / 28 | Section titles, dialog titles |
+| `xl` | 24 / 32 | Page title (display face) |
+| `2xl` | 34 / 40 | Empty states, onboarding (display face) |
+
+The owner picked this 1.25× scale over the earlier 13 px base on 2026-12-08 ([task 046](../tasks/046-ui-review-prototypes.md),
+prototype 01): text read too small. Icons follow it: components still ask for 14 and 16 px icons, and the base styles
+draw them at 16 and 18 px.
 
 Weights: 400 text, 600 emphasis and group headers, 700 page titles. Display face only at `xl`+ and in the wordmark.
 Mono for issue keys, hours, dates and numbers in columns, with `tabular-nums`.
@@ -91,9 +95,10 @@ Mono for issue keys, hours, dates and numbers in columns, with `tabular-nums`.
 - **Spacing**: 4 px base — `1`=4, `2`=8, `3`=12, `4`=16, `6`=24, `8`=32. Lay out with `gap`, not margins.
 - **Radius**: `--r1` 5 px (buttons, inputs, chips, plan cards, nav items), `--r2` 7 px (cards, popovers, palette,
   toasts), `full` for labels and avatars.
-- **Density**: comfortable — `--row` 34 px (list rows, group headers), nav items 28 px, topbar 48 px, buttons 30 px.
-  Compact (28 px rows, 12.5 px text) is a later per-user setting; build with `--row`, never hard-coded heights.
-- **Large screens**: from `3xl` (1920 px) the sidebar widens (`--sidebar` 252 px, `--nav-item` 34 px, `md` text);
+- **Density**: comfortable — `--row` 41 px (list rows, group headers), nav items 34 px, topbar 54 px, buttons 36 px.
+  Compact (34 px rows, 13 px text, the earlier scale) is a later per-user setting; build with `--row`, never
+  hard-coded heights.
+- **Large screens**: from `3xl` (1920 px) the sidebar widens (`--sidebar` 264 px, `--nav-item` 38 px, `md` text);
   centred form pages (onboarding, new project) step up from `2xl`. Lists and boards keep their density.
 - **Elevation**: borders, not shadows, for resting surfaces. Shadow only on things that float: popovers and the palette
   (`0 24px 60px -12px rgb(0 0 0 / .45)`), toasts, a card being dragged.
@@ -109,7 +114,7 @@ transitions drop to 0 ms.
 ```
 ┌──────────┬───────────────────────────────────────────────┐
 │ sidebar  │ topbar 48: crumb · view tabs · search ⌘K · New │
-│ 212 px   ├───────────────────────────────────────────────┤
+│ 240 px   ├───────────────────────────────────────────────┤
 │ --side   │ content (scrolls)                             │
 │          │                                               │
 │ agents ● │                                               │
@@ -124,10 +129,10 @@ transitions drop to 0 ms.
 - **Topbar**: breadcrumb (`Project / Issues`), segmented view tabs (List · Board · Plan), search field showing the
   `Ctrl K` hint, one primary button ("New issue", `C`). One primary button per view, max.
 - **Content** owns scrolling; the shell never scrolls. Sticky group headers in lists, sticky month header in the plan.
-- **Issue detail** opens as a right-hand panel (min 480 px) over list/board, full page on narrow screens. At 560 px:
+- **Issue detail** opens as a right-hand panel (min 480 px) over list/board, full page on narrow screens. At 640 px:
   title, a row of property chips (status, priority, assignee, labels, type), a planning strip (sprint, dates,
   estimate) and tabs (description, subtasks, relations, activity). From `3xl`, or widened from its header, it grows to
-  ~920 px: content on the left, every property in a 288 px rail on the right, no tabs.
+  ~1040 px: content on the left, every property in a 320 px rail on the right, no tabs.
 
 ## Components
 
@@ -162,10 +167,10 @@ Pill (radius full), 19 px high, 1 px `--line` border, `xs` `--mute` text, 6 px c
 
 ### Avatars
 
-- **Human**: 22 px circle, initials on a colour derived from the user id.
-- **Agent**: 22 px **rounded square** (radius 6), `--ink` fill, `>_` in mono. Tooltip shows the agent name.
+- **Human**: 26 px circle, initials on a colour derived from the user id.
+- **Agent**: 26 px **rounded square** (radius 6), `--ink` fill, `>_` in mono. Tooltip shows the agent name.
 - **Unassigned**: dashed `--line` circle.
-- **Placeholder** (an imported person without a seat, [ADR-019](adr/ADR-019-import.md)): 22 px circle, 1 px dashed
+- **Placeholder** (an imported person without a seat, [ADR-019](adr/ADR-019-import.md)): 26 px circle, 1 px dashed
   `--mute` border, initials in `--mute`, no fill. Tooltip and `aria-label`: "Name, placeholder". It always has
   initials; Unassigned never does.
 
@@ -219,12 +224,12 @@ made visible ([ADR-001](adr/ADR-001-agent-parity.md)).
 
 ### Buttons and inputs
 
-- **Primary**: `--acc` fill, `--on-acc` text, 600, 30 px, `--r1`, optional trailing `kbd`. One per view. In a view
+- **Primary**: `--acc` fill, `--on-acc` text, 600, 36 px, `--r1`, optional trailing `kbd`. One per view. In a view
   with a side rail (the import wizard's plan), the primary sits in the main column's footer; the rail's actions are
   secondary or ghost.
 - **Secondary**: `--panel` fill, 1 px `--line` border, `--ink` text. **Ghost**: no border, `--mute` text.
 - **Destructive**: `--bad` text on secondary; fill only inside the confirm dialog.
-- **Inputs**: 30 px, `--panel`, 1 px `--line`, focus = 2 px `--acc-ink` ring (offset 1 px). Focus ring is the same on
+- **Inputs**: 36 px, `--panel`, 1 px `--line`, focus = 2 px `--acc-ink` ring (offset 1 px). Focus ring is the same on
   every focusable element.
 - **kbd**: mono `xs`, 1 px `--line` border with 2 px bottom, `--r1` 4 px.
 

@@ -254,6 +254,13 @@ public sealed partial class VoiceService(
                 await budget.RecordTokensAsync(usage, route, ct, AiFeature.Voice);
             }
 
+            // A clear command the model missed still works: keyword rules are the floor, not only the fallback.
+            if (reading.Actions.Count == 0 && reading.Navigate is null
+                && await Keywords.InterpretAsync(context, ct) is { Kind: not VoiceKind.None } keywords)
+            {
+                return (keywords, ExtractorKind.Keyword, false);
+            }
+
             return (reading, reading.Usage is null ? ExtractorKind.Keyword : ExtractorKind.Model, false);
         }
         catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))

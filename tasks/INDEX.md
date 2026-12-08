@@ -33,24 +33,24 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
 | 23 | [023 Import framework, CSV and snapshot import](023-import-framework.md) | P1 | 1 | 016 (013 to close) | In progress |
-| 24 | [024 Import from Jira (Cloud and Data Center)](024-import-jira.md) | P1 | 1 | 023 | In progress |
 | 25 | [025 Import from Azure DevOps (Services and Server)](025-import-azure-devops.md) | P1 | 1 | 023 | In progress |
 | 26 | [026 Import from Linear and Trello](026-import-linear-trello.md) | P2 | 1 | 023 | In progress |
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
+| 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | Todo |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
-| 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
-| 45 | [045 Review fixes: relations, settings shell, sprint dates](045-review-fixes.md) | P2 | 1 | — | Todo |
-| 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | Todo |
+| 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Proposed |
+| 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-07. The build order above is not the same as what is buildable. **Pick up next**: 045 (agent-only),
-then 046's prototypes (the owner picks before any web code). 039 part D is built; its setup and drill need 013 live.
+Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
+understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). Then 046's build to the picks already
+recorded in its spec (issue panel 04, new issue 05, admin 10). In parallel: 047's prototypes (`prototypes/feedback/`). 039 part D is built; its setup and drill need 013 live.
 Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
@@ -59,20 +59,20 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 |---|---|---|
 | 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. Left: the owner runs it and does the few console steps it can't. No deploy before the VPS is on an EU OVHcloud contract | OVHcloud moving the VPS, then the owner working through go-live |
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
-| 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check and the demo seed against a fresh stack | The owner for the first two; an agent with Docker for the last two |
+| 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check on GitHub. The demo seed ran clean against a local stack on 2026-12-08 (after a CLI path fix) | The owner for the first two; any agent once the README is on `main` |
 | 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
-| 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). The owner's 2026-12-07 review fixes for 024 are in (import block, duplicate types, project conflicts). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes; for 024, the owner's second wizard run |
+| 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
-| 034 | ADR-021 accepted; API, CLI, MCP, the web UI (prototype 01), the Jira and YouTrack worklog import, the site lines and the legal check done | 024's close |
 | 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 045 | Specified from the owner's review on 2026-12-07 | Nothing: agent-only |
-| 046 | Specified; prototypes not made yet | Nothing for the prototypes; the owner's picks for the build |
+| 048 | Specced 2026-12-08 after the owner's "Markér KCM-1 som færdig" miss; a stopgap fix is on the working branch | Any agent: corpus, eval and reader. The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 047 | Specced 2026-12-08; no prototypes yet | Any agent: prototypes in `prototypes/feedback/`, then the owner's pick |
+| 046 | Prototypes 01–10 in `prototypes/ui-review/`; all picked (2026-12-08): 1.25× text (built), issue panel 04, new issue 05, admin 10 | Any agent: build the three remaining picks |
 
 ## Completed
 
@@ -106,6 +106,9 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [037 First-run onboarding](completed/037-onboarding.md) | 2 | Done |
 | [042 Phone navigation](completed/042-phone-navigation.md) | 2 | Done |
 | [044 Outbox](completed/044-outbox.md) | 1 | Done |
+| [024 Import from Jira (Cloud and Data Center)](completed/024-import-jira.md) | 1 | Done |
+| [034 Time registration](completed/034-time-registration.md) | 2 | Done |
+| [045 Review fixes: relations, settings shell, sprint dates](completed/045-review-fixes.md) | 1 | Done |
 
 ## Rationale
 
@@ -123,6 +126,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
   the waitlist, invites and the workspace-creation gate must exist before the first external user.
 - **043 is P1**: beta testers who run out of AI hours need a way to tell us, and their requests and usage are what
   the price is set from ([ADR-013](../docs/adr/ADR-013-seats-billing.md) "More hours on request").
+- **047 is P1**: beta testers and Skoleoverblikket's starter schools need a two-click way to report bugs with the
+  context attached, or the reports don't come. One widget serves both.
+- **048 is P1**: voice is the core product; a clear command that does nothing loses the person. Understanding is
+  measured on a Danish and English corpus, with real model runs.
 - **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 

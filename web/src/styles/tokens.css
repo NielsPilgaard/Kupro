@@ -39,11 +39,12 @@
 
   --r1: 5px;
   --r2: 7px;
-  --row: 34px;
-  --nav-item: 28px;
-  --topbar: 48px;
-  --control: 30px;
-  --sidebar: 212px;
+  /* Densities follow the 1.25× type scale (task 046). */
+  --row: 41px;
+  --nav-item: 34px;
+  --topbar: 54px;
+  --control: 36px;
+  --sidebar: 240px;
   /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
   --tabbar: 0px;
 
@@ -122,8 +123,8 @@
 /* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
 @media (min-width: 120rem) {
   :root {
-    --sidebar: 252px;
-    --nav-item: 34px;
+    --sidebar: 264px;
+    --nav-item: 38px;
   }
 }
 

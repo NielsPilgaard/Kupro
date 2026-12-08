@@ -32,8 +32,19 @@ if (-not $Kupro) {
     $Kupro = (Get-Command kupro -ErrorAction SilentlyContinue)?.Source
 }
 if (-not $Kupro) {
-    $Kupro = Join-Path $root 'src/Kupro.Cli/bin/Debug/net10.0/kupro.dll'
-    if (-not (Test-Path $Kupro)) { dotnet build (Join-Path $root 'src/Kupro.Cli') -v q | Out-Null }
+    # Ask MSBuild rather than hard-coding the target framework: a stale build for an older one would run otherwise.
+    # From the repo root, so its global.json picks the SDK rather than the caller's folder.
+    $cli = Join-Path $root 'src/Kupro.Cli'
+    Push-Location $root
+    try {
+        $Kupro = dotnet msbuild $cli -getProperty:TargetPath
+        if ($LASTEXITCODE -ne 0) { throw "Could not resolve the CLI build path: $Kupro" }
+        if (-not (Test-Path $Kupro)) {
+            dotnet build $cli -v q | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Building the CLI failed' }
+        }
+    }
+    finally { Pop-Location }
 }
 
 # Runs the CLI with --json and returns the parsed result; stops on the first failing call.

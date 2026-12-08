@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Layers, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions } from '../api/gen/@tanstack/react-query.gen';
 import { useRealtime } from '../api/realtime';
@@ -21,10 +21,14 @@ import { useNav, type NavLink } from './nav';
 import { TabBar } from './TabBar';
 import { useUi, type PalettePage } from './UiContext';
 
-/** Sidebar 212 px + topbar 48 px + scrolling content; the shell itself never scrolls (design guide). */
-export function AppShell() {
+/**
+ * Sidebar 212 px + topbar 48 px + scrolling content; the shell itself never scrolls (design guide). Pages outside
+ * `/w/$workspace` (personal settings, task 045) pass the workspace and their content.
+ */
+export function AppShell({ workspace: given, children }: { workspace?: string; children?: ReactNode } = {}) {
   const ui = useUi();
-  const { workspace } = useParams({ strict: false }) as { workspace: string };
+  const params = useParams({ strict: false }) as { workspace?: string };
+  const workspace = (given ?? params.workspace)!;
   const search = useSearch({ strict: false }) as { issue?: string; meeting?: string };
   const navigate = useNavigate();
   const { data: me } = useQuery(getMeOptions());
@@ -56,7 +60,7 @@ export function AppShell() {
         <Sidebar workspace={workspace} collapsed={ui.sidebarCollapsed} />
         {/* On a phone the tab bar is fixed at the bottom; --tabbar is its height there and 0 elsewhere. */}
         <div className="flex min-w-0 flex-1 flex-col pb-[var(--tabbar)]">
-          <Outlet />
+          {children ?? <Outlet />}
         </div>
         {search.issue && <IssuePanel workspace={workspace} issueKey={search.issue} meName={me?.displayName} />}
         {search.meeting && <MeetingPanel workspace={workspace} meetingId={search.meeting} />}

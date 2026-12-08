@@ -5,7 +5,7 @@ description: >-
   where status and fields come before activity and relations are added through autocomplete, a more visual new-issue
   dialog, and a clearer admin section in the sidebar together with a structured members page. Prototypes first
   (AGENTS rule 11); the type scale is picked before the rest.
-status: 'Todo'
+status: 'In progress'
 phase: 1
 depends_on: []
 purpose: 'Implementation spec for task 046.'
@@ -20,7 +20,7 @@ purpose: 'Implementation spec for task 046.'
 - **What**: clickable prototypes in `prototypes/ui-review/`, the owner's pick recorded here, then the web change.
 - **Where**: design-guide type tokens, `features/issues/IssuePanel.tsx`, `features/issues/CreateIssueDialog.tsx`,
   `app/nav.ts` and the shell, `features/members/MembersPage.tsx`.
-- **Not**: the small fixes in [task 045](045-review-fixes.md); new API operations beyond what search already offers.
+- **Not**: the small fixes in [task 045](completed/045-review-fixes.md); new API operations beyond what search already offers.
 
 ## Scope
 
@@ -53,12 +53,25 @@ or pickers, so the dialog can be read at a glance. Two or three variants.
 
 ## Picks
 
-To be recorded here by the owner, per section, before any `web/` code.
+To be recorded here by the owner, per section, before any `web/` code. Open
+[prototypes/ui-review/index.html](../prototypes/ui-review/index.html); every file has the text-size switch in its bar,
+and the size picked in 01 carries over to the others (they open at 1.25× until then).
+
+| Section | Files | Pick |
+|---|---|---|
+| 1. Type scale | 01: 1× (today), 1.125×, 1.25×, 1.5× | **1.25×** (owner, 2026-12-08). Built: text steps, densities, icons, avatars and panel widths |
+| 2. Issue panel | 02 fields first · 03 property rail · 04 summary and tabs (all with the relation search) | **04** summary and tabs (owner, 2026-12-08) |
+| 3. New issue | 05 chips · 06 field grid · 07 everything visible | **05** chips (owner, 2026-12-08) |
+| 4. Admin and members | 08 grouped sidebar, members in sections · 09 workspace menu, one members table · 10 one Settings area | **10** one Settings area (owner, 2026-12-08) |
+
+The scales in 01 grow rows, buttons, the sidebar and the panel with the text (1.25×: base 16 px, rows 41 px,
+sidebar 240 px, panel 640 px). The members prototypes include agents and imported people (placeholders, ADR-019),
+which the page shows today.
 
 ## Done when
 
-- [ ] Prototypes for sections 1 to 4 in `prototypes/ui-review/`, design-guide tokens only.
-- [ ] The owner's picks recorded above.
-- [ ] Design guide updated for the type scale.
+- [x] Prototypes for sections 1 to 4 in `prototypes/ui-review/`, design-guide tokens only.
+- [x] The owner's picks recorded above.
+- [x] Design guide updated for the type scale.
 - [ ] Built to the picks; EN + DA strings; Playwright run at 360 px and desktop for the changed screens.
 - [ ] `pwsh scripts/verify.ps1` passes.

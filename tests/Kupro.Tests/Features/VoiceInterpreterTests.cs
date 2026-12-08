@@ -54,6 +54,23 @@ public sealed class VoiceInterpreterTests
         action.IssueReference.ShouldBe("KUP-7");
     }
 
+    [Theory]
+    [InlineData("Markér KCM-1 som færdig.", "da", "KCM-1", "done")]
+    [InlineData("marker KUP-12 som lukket", "da", "KUP-12", "done")]
+    [InlineData("sæt KUP-12 som annulleret", "da", "KUP-12", "canceled")]
+    [InlineData("sæt KUP-12 i gang", "da", "KUP-12", "inProgress")]
+    [InlineData("mark KUP-12 as done", "en", "KUP-12", "done")]
+    [InlineData("set KUP-12 in review", "en", "KUP-12", "inReview")]
+    public async Task Mark_as_sets_the_state(string said, string language, string issue, string state)
+    {
+        var reading = await new KeywordVoiceInterpreter().InterpretAsync(Context(said, language: language), Ct);
+
+        var action = reading.Actions.ShouldHaveSingleItem();
+        action.Operation.ShouldBe(ProposalOperation.State);
+        action.IssueReference.ShouldBe(issue);
+        action.Value.ShouldBe(state);
+    }
+
     [Fact]
     public async Task This_sprint_is_not_the_issue_on_screen()
     {
