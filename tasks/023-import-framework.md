@@ -16,7 +16,7 @@ purpose: 'Implementation spec for task 023.'
 
 Decisions are in [ADR-019](../docs/adr/ADR-019-import.md). This task builds everything except the API connectors:
 the pipeline, the wizard, people and placeholders, aliases, history replay, re-runs, undo, and three sources (snapshot
-upload, CSV, Kupro export). Jira ([task 024](024-import-jira.md)) and Azure DevOps ([task 025](025-import-azure-devops.md))
+upload, CSV, Kupro export). Jira ([task 024](completed/024-import-jira.md)) and Azure DevOps ([task 025](025-import-azure-devops.md))
 then only add a connector, a markup converter and default mappings.
 
 **State**: building ahead of 013 (the owner relaxed the dependency on 2026-11-06). Nothing in the code needs

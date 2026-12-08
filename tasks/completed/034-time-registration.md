@@ -5,7 +5,7 @@ description: >-
   duty (in force since 1 July 2024) inside Kupro, and teams leaving Jira or Azure DevOps keep their worklogs. One time
   entry model, a week timesheet, an owner's export, and full parity. It starts with an ADR, because it moves time
   tracking into v1 scope.
-status: 'In progress'
+status: 'Done'
 phase: 2
 depends_on: ['003', '004']
 purpose: 'Implementation spec for task 034.'
@@ -20,10 +20,10 @@ purpose: 'Implementation spec for task 034.'
 - **One model**: a time entry is a member, a date, a duration, an issue and an optional note. A day's working time is
   the sum of that day's entries, so the records show what the time went on. No second register.
 - **Surfaces**: log time on an issue, a week timesheet for each person, and an owner's export per person and period.
-  REST, CLI and MCP in parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)).
+  REST, CLI and MCP in parity ([ADR-001](../../docs/adr/ADR-001-agent-parity.md)).
 - **Order**: ADR-021 (accepted), then prototypes, then the API, then the UI.
 - **Legal check**: done 2026-11-29 against the bill and employer guidance, accepted by the owner; what it changed is
-  in [ADR-021 IMP-006](../docs/adr/ADR-021-time-registration.md#implementation-notes).
+  in [ADR-021 IMP-006](../../docs/adr/ADR-021-time-registration.md#implementation-notes).
 
 ## Progress
 
@@ -34,7 +34,7 @@ Import below). The site has its lines: the delivery plan section, a pricing FAQ 
 switch pages; the FAQ says Kupro records daily working time as the act asks, never that it makes an employer
 compliant. The legal check is done: retention is 6 years, and the setting and My time ask for meetings and admin on an
 issue. The recorded Jira Cloud sandbox (task 024) brings its worklogs in as entries for the person who logged them.
-Left: closing with 024.
+Closed with 024 on 2026-12-08.
 
 - **Web**: My time (`/w/:workspace/time`, the week grid with `?week=`), Team time (`/team-time`, Owners, with the
   export dialog), and workspace settings (`/settings`, Owners, the time registration switch). The Log time dialog opens
@@ -43,9 +43,9 @@ Left: closing with 024.
   edited in the panel under the grid, so no note is lost.
 
 - **Model**: `time_entries` and the append-only `time_entry_changes` (who, when, via, old and new date, minutes and
-  note), per [ADR-021 Time entry](../docs/adr/ADR-021-time-registration.md#time-entry). The workspace's
+  note), per [ADR-021 Time entry](../../docs/adr/ADR-021-time-registration.md#time-entry). The workspace's
   `timeRegistration` flag (`PATCH` the workspace, `kupro workspace update --time-registration true`) follows
-  [ADR-021 Workspace setting](../docs/adr/ADR-021-time-registration.md#workspace-setting); off, writes answer
+  [ADR-021 Workspace setting](../../docs/adr/ADR-021-time-registration.md#workspace-setting); off, writes answer
   `time_registration_off`.
 - **REST**: `POST time` (`logTime`, optional `state` done or canceled closes the issue in the same transaction),
   `PATCH|DELETE time/{id}`, `GET time/mine` (a week by default, up to 93 days), `GET issues/{key}/time`, `GET
@@ -55,14 +55,14 @@ Left: closing with 024.
 - **Locking**: checked from the issue's saved state inside the write's transaction, holding a row lock on the issue
   (`FOR SHARE`, or `FOR NO KEY UPDATE` when closing), so the issue can't close between the check and the save. The
   day's cap takes a per-person-and-day advisory lock.
-- **Agents**: attribution per [ADR-021 Who sees what](../docs/adr/ADR-021-time-registration.md#who-sees-what);
+- **Agents**: attribution per [ADR-021 Who sees what](../../docs/adr/ADR-021-time-registration.md#who-sees-what);
   `TimeService.PersonAsync` resolves an agent token to its person.
 - **CLI**: `kupro time log|week|edit|delete|issue|history|list|export`; durations `1h30m`, `90m`, `1.5h`, `1:30`.
 - **MCP**: `time` (`log | edit | delete | week`), `relations` (`relate | unrelate`) replaces `relate_issues` and
   `unrelate_issues`, and `get_issue` returns `time` when the setting is on. To keep `tools/list` under 19 KB the
   `workspace` parameter lost its per-tool description (ADR-001 IMP-003). `time/changes`, `time/entries` and
   `time/export` are MCP opt-outs.
-- **Retention**: `TimeRetentionJob` applies [ADR-021 Retention and privacy](../docs/adr/ADR-021-time-registration.md#retention-and-privacy),
+- **Retention**: `TimeRetentionJob` applies [ADR-021 Retention and privacy](../../docs/adr/ADR-021-time-registration.md#retention-and-privacy),
   10 minutes after startup and then every 6 hours.
 - **Import**: snapshots carry worklogs (`SourceWorklog`, the `worklogs` part). With the setting on, the
   commit writes one entry per worklog for a mapped person or their own placeholder (`TimeService.AddImported`,
@@ -81,7 +81,7 @@ Left: closing with 024.
 ## Legal background
 
 Checked 2026-11-29 against the bill and employer guidance (the full reading is in
-[ADR-021 Context](../docs/adr/ADR-021-time-registration.md#context)):
+[ADR-021 Context](../../docs/adr/ADR-021-time-registration.md#context)):
 
 - Since 1 July 2024 § 4 b of the Working Time Act (lov om gennemførelse af dele af arbejdstidsdirektivet) requires
   employers to have a system that measures each employee's daily working time. It follows the EU Court of Justice's
@@ -95,7 +95,7 @@ Checked 2026-11-29 against the bill and employer guidance (the full reading is i
 
 ## Decisions
 
-Decided in [ADR-021](../docs/adr/ADR-021-time-registration.md) (Accepted 2026-11-23): every entry is on a work item,
+Decided in [ADR-021](../../docs/adr/ADR-021-time-registration.md) (Accepted 2026-11-23): every entry is on a work item,
 no schedules, a member sees only their own time, entries lock while the issue is Done or Canceled, included in the
 seat, and an MCP `time` tool in place of a merged `relations` tool.
 
@@ -112,7 +112,7 @@ seat, and an MCP `time` tool in place of a merged `relations` tool.
   or Canceled.
 - Close and log in one save: logging time takes an optional target state (Done or Canceled). The entry and the state
   change commit in one transaction, and the lock applies after it (ADR-021 Locking).
-- Index `(workspace_id, member_id, date)`; a week's timesheet is one query ([ADR-010](../docs/adr/ADR-010-performance-budget.md)).
+- Index `(workspace_id, member_id, date)`; a week's timesheet is one query ([ADR-010](../../docs/adr/ADR-010-performance-budget.md)).
 - Activity: logging time on an issue is not an activity feed item (it would flood the feed).
 
 ### CLI and MCP
@@ -125,7 +125,7 @@ seat, and an MCP `time` tool in place of a merged `relations` tool.
 
 ### Web
 
-Prototypes first ([AGENTS.md](../AGENTS.md) rule 11), in [prototypes/time/](../prototypes/time/index.html): 01 week grid,
+Prototypes first ([AGENTS.md](../../AGENTS.md) rule 11), in [prototypes/time/](../../prototypes/time/index.html): 01 week grid,
 02 day journal, 03 log where you work. **Picked (2026-11-23): 01 week grid**, revised on the owner's ask ("too small,
 not enough structure"): rows grouped by project with subtotals, locked issues in their own group, summary tiles
 (week, today, weekdays with no time, locked), today's column highlighted, a panel for the selected cell's notes, and
@@ -139,7 +139,7 @@ not enough structure"): rows grouped by project with subtotals, locked issues in
 - **Owner's export**: pick people and a period, download CSV.
 - **Settings**: turn it on for the workspace.
 
-EN and DA strings; the DA term is "tidsregistrering" (add it to the [branding.md](../docs/branding.md) glossary).
+EN and DA strings; the DA term is "tidsregistrering" (add it to the [branding.md](../../docs/branding.md) glossary).
 
 ### Import
 

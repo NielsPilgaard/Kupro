@@ -55,8 +55,8 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 022 | The CLA test from a second GitHub account | A second account |
 | 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 023 | Three official product marks for the import page | Licensing |
-| 024–027, 034 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |
-| 024 | Run the import wizard against the Jira Cloud sandbox (KCM and KTM) again with a new API token, to confirm the fixes from the first run (People, States, Fields); tell the agent what came across, then revoke the token | Owner's account |
+| 024 | Revoke the Jira Cloud sandbox API token used for the wizard runs (024 and 034 are Done); keep the sandbox site as a reference | Owner's account |
+| 025–027 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 046 | Pick from the prototypes in `prototypes/ui-review/index.html`, text size (01) first, then the issue panel, new issue and admin navigation; record the picks in [task 046](046-ui-review-prototypes.md#picks) or tell the agent | The owner's design call |
@@ -65,7 +65,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 
 ### Import sandboxes
 
-For the recorded fixtures and live runs of tasks 024–027 and 034. You make the account and the token; the agent seeds
+For the recorded fixtures and live runs of tasks 025–027. You make the account and the token; the agent seeds
 the data (each task's Sandbox paragraph, `scripts/import-sandboxes/`) through the API, records the fixtures and does the
 live run. Do one source at a time: put the token in `notes/<source>-sandbox.env` (gitignored) and tell the agent. Never
 paste a token in chat or in this file. Write access is only for seeding; the import itself only reads. Revoke the token

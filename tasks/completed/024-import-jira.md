@@ -3,7 +3,7 @@ title: 'Task 024: Import from Jira (Cloud and Data Center)'
 description: >-
   Jira connector for the import framework: Cloud (REST v3, ADF) and Data Center/Server (REST v2, wiki markup), with
   default type, state, priority and field mappings, sprints, versions, links, comments, attachments and changelog.
-status: 'In progress'
+status: 'Done'
 phase: 1
 depends_on: [023]
 purpose: 'Implementation spec for task 024.'
@@ -13,8 +13,8 @@ purpose: 'Implementation spec for task 024.'
 
 ## TL;DR
 
-Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline, wizard and re-runs are
-[task 023](023-import-framework.md). This task adds `JiraConnector` (Cloud and Data Center share one connector with
+Decisions are in [ADR-019](../../docs/adr/ADR-019-import.md); the pipeline, wizard and re-runs are
+[task 023](../023-import-framework.md). This task adds `JiraConnector` (Cloud and Data Center share one connector with
 two API dialects), two markup converters, and Jira's default mappings. Jira is the biggest switcher pool, and Data
 Center ends on 28 March 2029.
 
@@ -56,7 +56,7 @@ The connector is in: `Kupro.Import/Jira` (`JiraConnector`, client, reading), reg
   report and by `kupro import report`. It applies to every source, not only Jira.
 
 - The site page is in: `/switch/jira` and `/da/skift/jira`, linked from the footer. It is a page type shared by every
-  `/switch/<source>` page (024–027), picked from three prototypes in [prototypes/switch/](../prototypes/switch/index.html):
+  `/switch/<source>` page (024–027), picked from three prototypes in [prototypes/switch/](../../prototypes/switch/index.html):
   **01 Checklist** (owner, 2026-11-17; head, Data Center deadline banner, "what comes across" and "what changes"
   boxes, three numbered steps, the `--local` line). `site/src/components/Switch.astro` serves every source; a source
   adds its copy under `switch.sources` in `site/src/i18n/{en,da}.ts`, a page id in `site/src/i18n/index.ts`, its id
@@ -77,7 +77,7 @@ No Data Center recording (owner, 2026-12-07: an evaluation licence is too much w
 The owner's wizard run against the Cloud sandbox (2026-12-07) found an empty People step (Describe listed no users; it
 now lists the projects' assignable users, and the recorded test proposes from Describe as the wizard does), each
 team-managed project's statuses listed without their project, and a Fields step full of site-wide fields with no choice
-to make; all fixed. Not done: a second wizard run to confirm, before the close.
+to make; all fixed. The owner's second wizard run (2026-12-08) confirmed the fixes.
 
 **Sandbox**: a free Jira Cloud site with one company-managed and one team-managed project (an agent can seed them with
 an API token).
@@ -102,7 +102,7 @@ an API token).
 - Hierarchy: `parent` (Cloud, and sub-tasks everywhere); `Epic Link` custom field on DC and old Cloud data.
 - Changelog: Cloud `/rest/api/3/issue/{id}/changelog` (paged); DC `expand=changelog`. Change ID = history ID + item index.
 - Comments (paged), attachments (content URL with the same auth), issue links, worklogs (time entries or the details
-  block, as [ADR-021](../docs/adr/ADR-021-time-registration.md) Import says).
+  block, as [ADR-021](../../docs/adr/ADR-021-time-registration.md) Import says).
 - Sprints: the sprint field (by schema `com.pyxis.greenhopper.jira:gh-sprint`) plus Agile API
   `/rest/agile/1.0/sprint/{id}` for dates and state.
 - Versions: `/project/{id}/versions`; a version with `releaseDate` → milestone option.
@@ -123,7 +123,7 @@ an API token).
 
 - **Types**: Epic → Epic; Story, Task, Improvement, New Feature → Task; Bug → Task + `bug`; Sub-task → Task (fit
   promotes its parent to Feature). Initiative (Premium, a level above Epic) makes four levels, so the team picks
-  `fold` ([ADR-019](../docs/adr/ADR-019-import.md) Shape): `top` (preselected) keeps Epics as Epics, and each
+  `fold` ([ADR-019](../../docs/adr/ADR-019-import.md) Shape): `top` (preselected) keeps Epics as Epics, and each
   Initiative comes across as a childless Epic related to its epics, which get a label with its name; `bottom` makes
   Initiatives Epics and Epics Features. Jira Service Management request types are listed but unticked.
 - **States**: category `new` → Todo (name contains "backlog" → Backlog), `indeterminate` → In Progress (name contains
@@ -148,7 +148,7 @@ an API token).
 
 ### Site
 
-- `kupro.dk/switch/jira` (EN/DA, [task 019](completed/019-public-site.md) structure): what comes across, what changes (the
+- `kupro.dk/switch/jira` (EN/DA, [task 019](019-public-site.md) structure): what comes across, what changes (the
   fixed workflow, no custom fields), the Data Center deadline, a three-step how-to.
 
 ## Acceptance criteria
@@ -163,11 +163,11 @@ an API token).
 - [x] Delta re-run picks up an edit made in Jira after the first run, including one inside the overlap window, without
       duplicating anything.
 - [x] A 429 with `Retry-After` pauses and resumes the run.
-- [ ] One live run against the Cloud sandbox before marking Done, noted in the PR.
+- [x] One live run against the Cloud sandbox before marking Done: the owner's wizard runs on 2026-12-07 and 2026-12-08.
 
 ## Out of scope
 
 - Jira Service Management queues, SLAs and customer portals.
 - Jira Align, Confluence pages linked from issues (kept as links).
-- Worklogs as entries: they come with task 034 ([ADR-021](../docs/adr/ADR-021-time-registration.md)).
+- Worklogs as entries: they come with task 034 ([ADR-021](../../docs/adr/ADR-021-time-registration.md)).
 - Atlassian OAuth 2.0 (3LO) "Connect" button.

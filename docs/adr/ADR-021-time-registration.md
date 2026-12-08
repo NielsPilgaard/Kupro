@@ -269,7 +269,7 @@ has only a completed-work total per item, which stays in the details block.
 
 ## References
 
-- **REF-001**: [Task 034](../../tasks/034-time-registration.md)
+- **REF-001**: [Task 034](../../tasks/completed/034-time-registration.md)
 - **REF-002**: Lov om gennemførelse af dele af arbejdstidsdirektivet § 4 b, added by [bill L 68 (2023-24)](https://retsinformation.dk/eli/ft/202312L00068/dan/pdf),
   in force since 1 July 2024
 - **REF-003**: EU Court of Justice, judgment C-55/18 (CCOO), 14 May 2019
