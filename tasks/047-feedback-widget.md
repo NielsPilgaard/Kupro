@@ -5,7 +5,7 @@ description: >-
   actions and the browser context, then opens a single text field with dictation. The report lands as an issue in a
   Kupro workspace, and the reporter is emailed when its status changes. Kupro's beta testers use it inside Kupro;
   other apps, Skoleoverblikket first, embed the same package.
-status: 'Prototypes'
+status: 'Todo'
 phase: 1
 depends_on: ['040']
 purpose: 'Implementation spec for task 047.'
@@ -57,8 +57,13 @@ const feedback = createFeedback({
   context: () => ({ appVersion, role, plan }), // free-form, host-specific
   routePattern: () => '/:slug/klasser/:id',    // so IDs never reach the report
   trigger: 'floating' | 'none',                // 'none': host calls feedback.open() from its own button
+  position: 'bottom-right' | 'bottom-left',    // floating only
 });
 ```
+
+- **Appearance from Settings**: in direct mode the widget reads its key's appearance (trigger, position, label,
+  accent; §4) from a small cacheable `GET /feedback/config`, so an Owner changes it without redeploying the host.
+  Options passed to `createFeedback` win. In relay mode the host passes them.
 
 - **Action log**: a ring buffer of 100 entries started at `createFeedback`. Route patterns (never IDs or query
   values), clicks (`data-testid`, else aria-label, else role + visible text), `fetch`/XHR (method, path with IDs
@@ -72,7 +77,8 @@ const feedback = createFeedback({
   layout bugs.
 - **Context**: user agent parsed to OS + browser + versions, viewport, device pixel ratio, colour scheme, locale,
   time zone, URL (route pattern), app version, the host's `context()`.
-- **Panel**: one text field ("What did you do, and what did you expect to happen?"), mic button (≤ 2 min, visible
+- **Panel** (owner's pick: 01's floating button, the form in a modal): a centred modal dialog with a scrim and focus
+  trap on desktop, a bottom sheet on a phone. One text field ("What did you do, and what did you expect to happen?"), mic button (≤ 2 min, visible
   timer, text appended), masked screenshot preview with an "Attach screenshot" toggle (on), one line saying what is
   sent, Send → thank-you toast. Keyboard and screen-reader usable; testids on every control.
 - **Size**: the core bundle stays under 15 kB gzip; the screenshot library loads on click.
@@ -120,8 +126,10 @@ duplicate follows its original.
 
 ### 4. Settings, CLI and MCP
 
-Workspace settings → Feedback: create and revoke keys (project, allowed origins, label), see the embed snippet,
-switch status emails on or off. Parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro feedback keys
+Workspace settings → Feedback: create and revoke keys (project, allowed origins, label), set each key's appearance
+(floating button on or off, bottom right or left, button text, accent colour), see the embed snippet, switch status
+emails on or off. The appearance section is new since prototype 05: a small addition to that screen, built from 05's
+patterns. Parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro feedback keys
 list|create|revoke` and matching MCP tools. The reports themselves are issues, so the existing issue commands and
 tools read them; `OwnerOnly` attachments are hidden from non-Owners on every surface. The browser intake endpoints
 are an explicit opt-out from CLI/MCP: agents file issues directly.
@@ -147,17 +155,17 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 
 | Question | Files | Pick |
 |---|---|---|
-| Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | – |
-| The report as an issue (Owner and Member view) | 04 | – |
-| Settings → Feedback: keys, embed snippet, status emails | 05 | – |
+| Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | 01's floating button, the form as a modal instead of a popover (owner, 2026-12-08). Placement configurable per key (§4) |
+| The report as an issue (Owner and Member view) | 04 | Confirmed, with 05 (they are complementary, not alternatives) |
+| Settings → Feedback: keys, embed snippet, status emails | 05 | Confirmed, plus per-key appearance (§4) |
 
 ## Open questions
 
 - Package name and npm scope: is `@kupro` free?
 - Does Skoleoverblikket's data go to hosted Kupro (needs a DPA between the two and a sub-processor listing on
   Skoleoverblikket's side) or to a self-hosted Kupro? Hosted is assumed.
-- Floating button default: bottom-right covers content on phones. Skoleoverblikket puts it in the header; the
-  prototypes should test both.
+- Floating button default: bottom right; an Owner moves it left or switches it off (host uses its own button) per
+  key. Skoleoverblikket uses `trigger: 'none'` from its header.
 
 ## Testing
 

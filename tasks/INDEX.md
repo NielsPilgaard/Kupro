@@ -41,15 +41,15 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | Todo |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
-| 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Prototypes: owner's pick |
+| 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Todo |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
-understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). In parallel, once the
-owner has picked on 047's prototypes (`prototypes/feedback/`): 047's build. 039 part D is built; its setup and drill need 013 live.
+understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). In parallel: 047's build
+(picks recorded in the task). 039 part D is built; its setup and drill need 013 live.
 Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
@@ -70,7 +70,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
 | 048 | Specced 2026-12-08 after the owner's "Markér KCM-1 som færdig" miss; a stopgap fix is on the working branch | Any agent: corpus, eval and reader. The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
-| 047 | Specced 2026-12-08; prototypes 01–05 in `prototypes/feedback/` | The owner's pick (widget 01–03; confirm 04 and 05), recorded in the task |
 
 ## Completed
 

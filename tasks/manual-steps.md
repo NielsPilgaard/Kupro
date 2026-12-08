@@ -48,7 +48,6 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 
 | Task | Step | Why it's manual |
 |---|---|---|
-| 047 | Pick from the prototypes in `prototypes/feedback/index.html`: the button and form (01–03), and confirm the report view (04) and Settings → Feedback (05); record the picks in [task 047](047-feedback-widget.md#prototypes) or tell the agent | The owner's design call |
 | 015 | Record 10 short standups (5 Danish, 5 English) with issue keys and people's names, with everyone's permission; give an agent the files | Recordings |
 | 015 | Try the meeting agent in one in-person meeting and one Teams call (**Add call audio** in Chrome or Edge, headphones on); note what it missed | Real meetings |
 | 020 | The public CLI download bucket, a first release (tag `cli-v0.1.0`), the production realm | Needs 013 live |
