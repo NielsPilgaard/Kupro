@@ -59,6 +59,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 024 | Run the import wizard against the Jira Cloud sandbox (KCM and KTM) again with a new API token, to confirm the fixes from the first run (People, States, Fields); tell the agent what came across, then revoke the token | Owner's account |
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
+| 046 | Pick from the prototypes in `prototypes/ui-review/index.html`, text size (01) first, then the issue panel, new issue and admin navigation; record the picks in [task 046](046-ui-review-prototypes.md#picks) or tell the agent | The owner's design call |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
