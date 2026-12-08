@@ -52,7 +52,9 @@ export function TabBar({ workspace }: { workspace: string }) {
   // Places visited in this workspace, newest first, for More's Recent. Kept for the session in memory, as the app keeps
   // no state in the browser's storage.
   const [trail, setTrail] = useState<{ at: string; places: string[] }>(() => ({ at: pathname, places: [] }));
-  const here = placeOf(pathname.slice(`/w/${workspace}`.length));
+  // Personal settings (task 045) is the one page in the shell outside the workspace's paths.
+  const rest = pathname.startsWith(`/w/${workspace}`) ? pathname.slice(`/w/${workspace}`.length) : null;
+  const here = rest === null ? (pathname === '/settings' ? 'settings' : null) : placeOf(rest);
   if (trail.at !== pathname) setTrail({ at: pathname, places: here ? [here, ...trail.places.filter((p) => p !== here)].slice(0, 6) : trail.places });
   // The sheet belongs to the page it was opened on: moving anywhere closes it.
   const [open, setOpen] = useState<{ sheet: Sheet; at: string } | null>(null);
@@ -64,7 +66,7 @@ export function TabBar({ workspace }: { workspace: string }) {
   const opener = useRef<Record<Sheet, HTMLButtonElement | null>>({ projects: null, more: null });
   const [query, setQuery] = useState('');
   const results = useRef<HTMLDivElement>(null);
-  const current = tabOf(pathname.slice(`/w/${workspace}`.length));
+  const current = rest === null ? 'more' : tabOf(rest);
 
   const close = (focusOpener = true) => {
     if (sheet && focusOpener) opener.current[sheet]?.focus();
