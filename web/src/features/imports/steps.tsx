@@ -61,7 +61,7 @@ function Examples({ samples }: { samples?: { key: string | null; title: string; 
   return <span className="text-sm text-mute"> {t('importWizard.examples', { list: samples.map((s) => s.key ?? s.title).join(', ') })}</span>;
 }
 
-export function ProjectsStep({ mapping, update, description, projects }: StepProps) {
+export function ProjectsStep({ mapping, update, description, projects, plan }: StepProps) {
   const { t } = useTranslation();
   const scope = mapping.scope?.projects ?? [];
   const all = description.projects ?? [];
@@ -82,10 +82,20 @@ export function ProjectsStep({ mapping, update, description, projects }: StepPro
   const setTarget = (id: string, value: { key: string; name: string; existing?: boolean }) =>
     update((m) => ({ ...m, projects: { ...m.projects, [id]: value } }));
   const boards = description.boards ?? [];
+  const taken = plan?.projectKeysTaken ?? [];
+  const missing = plan?.projectsMissing ?? [];
+  // The footer says it too, but a conflict belongs next to the row that has it.
+  const conflictOf = (key: string, existing?: boolean) => (existing ? missing.includes(key) : taken.includes(key));
 
   return (
     <>
       <StepHead title={t('importWizard.projectsTitle')} lede={t('importWizard.projectsLede')} />
+      {(taken.length > 0 || missing.length > 0) && (
+        <div className="flex flex-col gap-1 rounded-r2 border border-warn bg-warn/14 px-3 py-2.5" role="alert">
+          {taken.length > 0 && <WarnLine>{t('importWizard.blocked.projectKeys', { keys: taken.join(', ') })}</WarnLine>}
+          {missing.length > 0 && <WarnLine>{t('importWizard.blocked.projectsMissing', { keys: missing.join(', ') })}</WarnLine>}
+        </div>
+      )}
       <TableCard>
         <thead>
           <tr>
@@ -103,8 +113,9 @@ export function ProjectsStep({ mapping, update, description, projects }: StepPro
             const tgt = target(p.id);
             const on = inScope(p.id);
             const onlyOne = on && all.filter((x) => inScope(x.id)).length === 1;
+            const conflict = on && conflictOf(tgt.key, tgt.existing);
             return (
-              <tr key={p.id}>
+              <tr key={p.id} className={conflict ? 'bg-warn/14' : undefined}>
                 <td className="w-8">
                   <input
                     type="checkbox"
@@ -118,9 +129,10 @@ export function ProjectsStep({ mapping, update, description, projects }: StepPro
                 <td className="text-mute">{p.process ?? ''}</td>
                 <td>
                   <select
-                    className={control}
+                    className={`${control} ${conflict && tgt.existing ? 'border-warn!' : ''}`}
                     value={tgt.existing ? tgt.key : ''}
                     disabled={!on}
+                    aria-invalid={conflict && tgt.existing ? true : undefined}
                     aria-label={t('importWizard.intoFor', { name: p.name })}
                     onChange={(e) => {
                       const existing = projects.find((x) => x.key === e.target.value);
@@ -137,8 +149,9 @@ export function ProjectsStep({ mapping, update, description, projects }: StepPro
                 </td>
                 <td>
                   <input
-                    className={`${control} w-24 font-mono`}
+                    className={`${control} w-24 font-mono ${conflict && !tgt.existing ? 'border-warn!' : ''}`}
                     value={tgt.key}
+                    aria-invalid={conflict && !tgt.existing ? true : undefined}
                     disabled={!on || !!tgt.existing}
                     maxLength={10}
                     aria-label={t('importWizard.keyFor', { name: p.name })}

@@ -446,13 +446,16 @@ function Footer(props: {
   let label: string;
   let message: ReactNode;
   let disabled = props.busy;
+  let warning: boolean;
   if (step === 'source' && blocker) {
     label = t(props.fileSource ? 'importWizard.uploadContinue' : 'importWizard.connectContinue');
     disabled ||= !props.connected;
+    warning = !props.connected;
     message = props.connected ? <NextLine step={nextStep} /> : <WarnLine>{t('importWizard.blocked.source')}</WarnLine>;
   } else if (last) {
     label = props.hadCommit ? t('importWizard.runAgain') : t('importWizard.importN', { count: plan?.create.count ?? 0, n: number.format(plan?.create.count ?? 0) });
     disabled ||= open.length > 0 || !props.planCurrent;
+    warning = open.length > 0 || !!props.planError;
     message = open.length ? (
       <WarnLine>
         {t('importWizard.decisionsLeft', { count: open.length })}{' '}
@@ -475,11 +478,14 @@ function Footer(props: {
   } else {
     label = t('importWizard.continueTo', { label: t(`importWizard.steps.${nextStep ?? step}`) });
     disabled ||= !!blocker;
+    warning = !!blocker;
     message = blocker ? <WarnLine>{blockerText(t, blocker, plan)}</WarnLine> : <NextLine step={nextStep} />;
   }
 
   return (
-    <div className="relative flex shrink-0 items-center gap-3 border-t border-line bg-panel px-5 py-3 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[2]">
+    <div
+      className={`relative flex shrink-0 items-center gap-3 border-t px-5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[2] ${warning ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : 'border-line bg-panel py-3'}`}
+    >
       <div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5">
         <i className="block h-full bg-acc transition-[width] duration-[var(--dur-2)]" style={{ width: `${(index / steps.length) * 100}%` }} />
       </div>
@@ -488,7 +494,7 @@ function Footer(props: {
       </Button>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-xs text-mute">{t('importWizard.stepOf', { n: index + 1, total: steps.length, label: t(`importWizard.steps.${step}`) })}</span>
-        <span className="min-w-0 text-sm">{message}</span>
+        <span className={`min-w-0 ${warning ? 'text-md font-semibold' : 'text-sm'}`}>{message}</span>
       </div>
       <span className="text-xs text-mute max-[900px]:hidden">
         <Kbd>Ctrl</Kbd> <Kbd>Enter</Kbd>
