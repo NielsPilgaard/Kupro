@@ -10797,7 +10797,7 @@
             "format": "int32"
           },
           "longDays": {
-            "description": "Days on which one person's new entries add up to more than 24 hours. They are kept as the source recorded them;\na sample's title is the person and the day.",
+            "description": "Days on which one person's new entries add up to more than 24 hours. They are kept as the source recorded them;\r\na sample's title is the person and the day.",
             "$ref": "#/components/schemas/PlanCount"
           },
           "effortHours": {
