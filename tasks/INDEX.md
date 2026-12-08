@@ -42,7 +42,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
-| 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | Todo |
+| 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
@@ -70,7 +70,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 046 | Specified; prototypes not made yet | Nothing for the prototypes; the owner's picks for the build |
+| 046 | Prototypes 01–10 in `prototypes/ui-review/` (2026-12-08) | The owner's picks, type scale first; then agent-only |
 
 ## Completed
 
