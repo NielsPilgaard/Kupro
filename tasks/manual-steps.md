@@ -60,7 +60,6 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
-| 039 | Auto-merge on: the kit's `github`, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true -F allow_update_branch=true` | Repository setting |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
 ### Import sandboxes

@@ -25,7 +25,8 @@ import { useShortcuts } from '../../lib/shortcuts';
 import { useCloseWithTime, useTimeRegistration } from '../../api/time';
 import { IssueTimeBox } from '../time/IssueTimeBox';
 import { ActivityFeed } from './ActivityFeed';
-import { RichMarkdown } from './RichMarkdown';
+import { joinImportBlock, splitImportBlock } from './importBlock';
+import { ImportBlockView, RichMarkdown } from './RichMarkdown';
 
 /** Same as Tailwind's 3xl breakpoint: from here the panel has room for two columns. */
 const largeScreen = '(min-width: 120rem)';
@@ -132,7 +133,8 @@ function IssueBody({
     setTitle(issue.title);
   }
   // Held here, not in Description: crossing the wide breakpoint remounts Description, and a draft must survive that.
-  const remoteDescription = issue.description ?? '';
+  // The draft is the body only: an import's block is read-only and goes back on at save.
+  const remoteDescription = splitImportBlock(issue.description ?? '').body;
   const [description, setDescription] = useState(remoteDescription);
   // A remote change replaces an untouched draft, so a blur without edits cannot save the old text over it.
   const [draftBase, setDraftBase] = useState(remoteDescription);
@@ -434,6 +436,7 @@ function Description({
 }) {
   const { t } = useTranslation();
   const upload = useMarkdownUpload(workspace, issue.key, setDescription);
+  const { body, block } = splitImportBlock(issue.description ?? '');
   return (
     <section className="flex flex-col gap-2" aria-label={t('issue.description')}>
       {editing ? (
@@ -444,7 +447,8 @@ function Description({
           onChange={(e) => setDescription(e.target.value)}
           onBlur={() => {
             setEditing(false);
-            if (description !== (issue.description ?? '')) save(description ? { description } : { clear: ['description'] });
+            const full = joinImportBlock(description, block?.raw);
+            if (full !== (issue.description ?? '')) save(full ? { description: full } : { clear: ['description'] });
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
@@ -457,7 +461,7 @@ function Description({
           {...upload}
           className="min-h-60 rounded-r1 border border-line bg-panel p-2 font-mono text-md"
         />
-      ) : issue.description ? (
+      ) : body.trim() ? (
         <div className="group relative" onDoubleClick={() => setEditing(true)}>
           <Button
             variant="ghost"
@@ -466,13 +470,14 @@ function Description({
           >
             {t('common.edit')} <Kbd>E</Kbd>
           </Button>
-          <RichMarkdown workspace={workspace}>{issue.description}</RichMarkdown>
+          <RichMarkdown workspace={workspace}>{body}</RichMarkdown>
         </div>
       ) : (
         <button type="button" onClick={() => setEditing(true)} className="rounded-r1 border border-dashed border-line p-3 text-left text-mute">
           {t('issue.descriptionPlaceholder')}
         </button>
       )}
+      {block && <ImportBlockView workspace={workspace} block={block} />}
     </section>
   );
 }

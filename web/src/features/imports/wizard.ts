@@ -190,3 +190,19 @@ export function formatBytes(bytes: number, locale: string) {
   }
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: unit ? 1 : 0 }).format(value)} ${units[unit]}`;
 }
+
+/**
+ * Types with the same name in several projects (Jira's team-managed projects each have their own "Task") show as one row;
+ * a choice applies to every id in the row.
+ */
+export function groupTypesByName<T extends { id: string; name: string; project?: string | null }>(types: T[]): { name: string; ids: string[]; projects: string[] }[] {
+  const rows = new Map<string, { name: string; ids: string[]; projects: string[] }>();
+  for (const type of types) {
+    const key = type.name.trim().toLowerCase();
+    const row = rows.get(key) ?? { name: type.name, ids: [], projects: [] };
+    row.ids.push(type.id);
+    if (type.project && !row.projects.includes(type.project)) row.projects.push(type.project);
+    rows.set(key, row);
+  }
+  return [...rows.values()];
+}

@@ -6,6 +6,7 @@ import {
   delta,
   effortNeeded,
   formatBytes,
+  groupTypesByName,
   matchOf,
   mergeProposal,
   openDecisions,
@@ -177,5 +178,21 @@ describe('board columns', () => {
     expect(['(none)', 'Critical', 'New'].filter(picked.status)).toEqual(['(none)', 'New']);
     expect(['severity:select', 'workflow:select'].filter(picked.field)).toEqual(['severity:select']);
     expect(pickedColumns(description, answered(''), 'b')).toEqual({ estimate: 'hours' });
+  });
+});
+
+describe('groupTypesByName', () => {
+  it('shows a type that several projects share as one row', () => {
+    const rows = groupTypesByName([
+      { id: '1', name: 'Task', project: 'A' },
+      { id: '2', name: 'Bug', project: 'A' },
+      { id: '3', name: 'task', project: 'B' },
+      { id: '4', name: 'Epic', project: null },
+    ]);
+    expect(rows).toEqual([
+      { name: 'Task', ids: ['1', '3'], projects: ['A', 'B'] },
+      { name: 'Bug', ids: ['2'], projects: ['A'] },
+      { name: 'Epic', ids: ['4'], projects: [] },
+    ]);
   });
 });
