@@ -175,7 +175,7 @@
     "title": "Kommandopalet",
     "empty": "Ingen resultater.",
     "agentFor": "for {{name}}",
-    "newLabel": "Tilføj ny label „{{name}}“",
+    "newLabel": "Tilføj ny label \"{{name}}\"",
     "changeState": "Skift status på {{key}}…",
     "assign": "Tildel {{key}}…",
     "priority": "Sæt prioritet på {{key}}…",
@@ -624,7 +624,7 @@
     "callHelp": "Er du i et Teams-, Meet- eller Zoom-opkald? Del opkaldets browserfane (eller hele skærmen, hvis det er en desktop-app), og slå lyddeling til. Brug høretelefoner, så mikrofonen ikke også opfanger opkaldet.",
     "callNoAudio": "Der blev ikke delt nogen lyd. Del igen, og slå lyddeling til.",
     "typeLabel": "Det, der blev sagt",
-    "typePlaceholder": "Eller skriv det, der blev sagt, fx „flyt KUP-12 til næste sprint“",
+    "typePlaceholder": "Eller skriv det, der blev sagt, fx \"flyt KUP-12 til næste sprint\"",
     "send": "Send",
     "approveAll": "Godkend alle",
     "unsure": "usikker",
@@ -1335,9 +1335,9 @@
     },
     "none": {
       "nothingHeard": "Jeg hørte ikke noget. Hold knappen nede, mens du taler.",
-      "notUnderstood": "Jeg fangede hverken en ændring eller et sted, du ville hen. Prøv „flyt KUP-12 til næste sprint“ eller „åbn KUP-12“.",
+      "notUnderstood": "Jeg fangede hverken en ændring eller et sted, du ville hen. Prøv \"flyt KUP-12 til næste sprint\" eller \"åbn KUP-12\".",
       "notFound": "Jeg kunne ikke finde opgaven, personen eller sprintet i dette arbejdsområde.",
-      "projectNeeded": "Sig, hvilket projekt, fx „tavlen for Kupro“."
+      "projectNeeded": "Sig, hvilket projekt, fx \"tavlen for Kupro\"."
     },
     "keyword": "Månedens AI-timer er brugt op, så kun tydelige kommandoer virker.",
     "blocked": {
