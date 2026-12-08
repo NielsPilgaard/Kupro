@@ -42,13 +42,16 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
+| 45 | [045 Review fixes: relations, settings shell, sprint dates](045-review-fixes.md) | P2 | 1 | — | Todo |
+| 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | Todo |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-04. The build order above is not the same as what is buildable. **Pick up next**: nothing is
-agent-only. 039 part D is built; its setup and drill need 013 live. Every other open row waits on a person.
+Checked 2026-12-07. The build order above is not the same as what is buildable. **Pick up next**: 045 (agent-only),
+then 046's prototypes (the owner picks before any web code). 039 part D is built; its setup and drill need 013 live.
+Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -59,15 +62,17 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check and the demo seed against a fresh stack | The owner for the first two; an agent with Docker for the last two |
 | 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
-| 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes; for 024, the owner's second wizard run |
+| 024, 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). The owner's 2026-12-07 review fixes for 024 are in (import block, duplicate types, project conflicts). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes; for 024, the owner's second wizard run |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 034 | ADR-021 accepted; API, CLI, MCP, the web UI (prototype 01), the Jira and YouTrack worklog import, the site lines and the legal check done | 024's close |
-| 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | Auto-merge on (the go-live kit's `github`, or one `gh api` call); 013 live for the secrets and the drill |
+| 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
+| 045 | Specified from the owner's review on 2026-12-07 | Nothing: agent-only |
+| 046 | Specified; prototypes not made yet | Nothing for the prototypes; the owner's picks for the build |
 
 ## Completed
 
