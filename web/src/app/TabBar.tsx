@@ -28,6 +28,10 @@ function placeOf(rest: string): string | null {
   if (project) return `p:${project[1]}`;
   if (rest === '/settings') return 'workspaceSettings';
   const pages: [string, string][] = [
+    ['/settings/profile', 'profile'],
+    ['/settings/agents', 'agents'],
+    ['/settings/voice', 'voice'],
+    ['/settings/exports', 'exports'],
     ['/my-issues', 'myIssues'],
     ['/plan', 'plan'],
     ['/sprints', 'sprints'],
@@ -52,9 +56,11 @@ export function TabBar({ workspace }: { workspace: string }) {
   // Places visited in this workspace, newest first, for More's Recent. Kept for the session in memory, as the app keeps
   // no state in the browser's storage.
   const [trail, setTrail] = useState<{ at: string; places: string[] }>(() => ({ at: pathname, places: [] }));
-  // Personal settings (task 045) is the one page in the shell outside the workspace's paths.
   const rest = pathname.startsWith(`/w/${workspace}`) ? pathname.slice(`/w/${workspace}`.length) : null;
-  const here = rest === null ? (pathname === '/settings' ? 'settings' : null) : placeOf(rest);
+  const here = rest === null ? null : placeOf(rest);
+  // Settings opens on your profile here: the workspace's pages are listed in the sheet already.
+  const settings: NavLink = { ...nav.settings, link: nav.profile.link };
+  const places = [...nav.pages, ...nav.admin, ...nav.you, ...(nav.operator ? [nav.operator] : [])];
   if (trail.at !== pathname) setTrail({ at: pathname, places: here ? [here, ...trail.places.filter((p) => p !== here)].slice(0, 6) : trail.places });
   // The sheet belongs to the page it was opened on: moving anywhere closes it.
   const [open, setOpen] = useState<{ sheet: Sheet; at: string } | null>(null);
@@ -138,14 +144,15 @@ export function TabBar({ workspace }: { workspace: string }) {
             </>
           ) : query.trim() ? (
             <div ref={results}>
-              <MoreResults workspace={workspace} query={query} places={[...nav.pages, ...nav.admin, nav.settings]} projects={nav.projects} onDone={() => close(false)} />
+              <MoreResults workspace={workspace} query={query} places={places} projects={nav.projects} onDone={() => close(false)} />
             </div>
           ) : (
             <>
-              <Recent places={trail.places.filter((p) => p !== here).slice(0, 3)} nav={nav} workspace={workspace} />
+              <Recent places={trail.places.filter((p) => p !== here).slice(0, 3)} links={places} nav={nav} workspace={workspace} />
               {nav.pages.filter((p) => !['myIssues', 'plan', 'sprints'].includes(p.key)).map(sheetLink)}
               <Group label={nav.current?.name ?? workspace} />
               {nav.admin.map(sheetLink)}
+              {nav.operator && sheetLink(nav.operator)}
               {nav.otherWorkspaces.map((w) => (
                 <Link key={w.id} to="/w/$workspace" params={{ workspace: w.slug }} className={item}>
                   <Layers size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -153,7 +160,7 @@ export function TabBar({ workspace }: { workspace: string }) {
                 </Link>
               ))}
               <Group />
-              {sheetLink(nav.settings)}
+              {sheetLink(settings)}
               <button type="button" className={item} onClick={() => void signOut()}>
                 <LogOut size={18} strokeWidth={1.5} aria-hidden="true" />
                 {t('auth.signOut')}
@@ -238,7 +245,7 @@ function NavSheet({ title, onClose, footer, children }: { title: string; onClose
 }
 
 /** Recently visited places as chips, the newest first: the way back to where you just were. */
-function Recent({ places, nav, workspace }: { places: string[]; nav: ReturnType<typeof useNav>; workspace: string }) {
+function Recent({ places, links, nav, workspace }: { places: string[]; links: NavLink[]; nav: ReturnType<typeof useNav>; workspace: string }) {
   const { t } = useTranslation();
   const chips = places
     .map((place) => {
@@ -251,7 +258,7 @@ function Recent({ places, nav, workspace }: { places: string[]; nav: ReturnType<
           </Link>
         );
       }
-      const page = [...nav.pages, ...nav.admin].find((x) => x.key === place);
+      const page = links.find((x) => x.key === place);
       return (
         page && (
           <Link key={place} {...page.link} className={chip}>

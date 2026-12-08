@@ -11,7 +11,7 @@ import {
   removeAiConnectionMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
 import type { AiConnectionResponse, AiRouteResponse, AiStatusResponse, MeetingUsageResponse } from '../../api/gen/types.gen';
-import { Topbar } from '../../app/AppShell';
+import { SettingsArea } from '../settings/SettingsArea';
 import { useToast } from '../../components/Toasts';
 import { Button } from '../../components/ui';
 import { useDate, useDateTime, useHours } from '../../lib/format';
@@ -47,8 +47,7 @@ export function AiSettingsPage() {
   const rejected = data?.connections.filter((c) => c.status === 'rejected' && routed(c)) ?? [];
 
   return (
-    <>
-      <Topbar crumbs={[t('settings.title'), t('ai.title')]} />
+    <SettingsArea title={t('ai.title')}>
       <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 overflow-auto p-4 sm:p-6">
         <p className="text-mute">{t('ai.lede')}</p>
         {info?.role === 'guest' && <p>{t('ai.guest')}</p>}
@@ -89,7 +88,7 @@ export function AiSettingsPage() {
         )}
       </main>
       {wizard && data && <AiWizard workspace={workspace} mode={wizard} routes={data.routes} onClose={() => setWizard(null)} />}
-    </>
+    </SettingsArea>
   );
 }
 

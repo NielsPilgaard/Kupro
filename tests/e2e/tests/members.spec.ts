@@ -1,10 +1,17 @@
 import { expect, test } from './fixtures';
+import type { Page } from '@playwright/test';
 import { signInToProject } from './helpers';
+
+// Members lives in the Settings area: one Settings link in the sidebar, then its own menu (task 046).
+async function openMembers(page: Page) {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('navigation', { name: 'Settings menu' }).getByRole('link', { name: 'Members' }).click();
+}
 
 // Task 018: a guest with billing access is free, so the seat count doesn't move.
 test('owner invites a guest with billing access and the seat count stays the same', { tag: ['@flow:invite', '@flow:guest', '@flow:billing-access'] }, async ({ page }) => {
   await signInToProject(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click();
+  await openMembers(page);
   const seats = page.getByTestId('member-counts').locator('span').first();
   await expect(seats).toContainText('seat');
   const before = await seats.textContent();
@@ -12,7 +19,7 @@ test('owner invites a guest with billing access and the seat count stays the sam
   const email = `guest-${Date.now()}@e2e.kupro`;
   const form = page.locator('form').filter({ hasText: 'Invite someone' });
   await form.getByLabel('Email').fill(email);
-  await form.getByRole('radio', { name: /Guest/ }).check();
+  await form.getByLabel('Role').selectOption('guest');
   await form.getByRole('checkbox', { name: /Billing access/ }).check();
   await form.getByRole('button', { name: 'Send invite' }).click();
 
@@ -29,12 +36,12 @@ test('owner invites a guest with billing access and the seat count stays the sam
 
 test('owner changes an invite’s role', { tag: ['@flow:role-change'] }, async ({ page }) => {
   await signInToProject(page);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Members' }).click();
+  await openMembers(page);
 
   const email = `member-${Date.now()}@e2e.kupro`;
   const form = page.locator('form').filter({ hasText: 'Invite someone' });
   await form.getByLabel('Email').fill(email);
-  await form.getByRole('radio', { name: /Member/ }).check();
+  await form.getByLabel('Role').selectOption('member');
   await form.getByRole('button', { name: 'Send invite' }).click();
 
   const invite = page.getByTestId('member-row').filter({ hasText: email });

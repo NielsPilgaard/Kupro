@@ -14,7 +14,7 @@ purpose: 'Canonical source for UI tokens and component rules; every web UI chang
 ## TL;DR
 
 - **Kobber** tokens: verdigris accent, copper for "in progress", tinted dark-green sidebar, light and dark mode as equals.
-- **Comfortable density**: 41 px rows, 16 px base text (the 1.25× scale, [task 046](../tasks/046-ui-review-prototypes.md)). Hanken Grotesk for UI, Fragment Mono for keys/hours/numbers.
+- **Comfortable density**: 41 px rows, 16 px base text (the 1.25× scale, [task 046](../tasks/completed/046-ui-review-prototypes.md)). Hanken Grotesk for UI, Fragment Mono for keys/hours/numbers.
 - **Components**: ring status icons, Epic/Feature tags (tasks untagged), outline plan cards, bar-style capacity band.
 - **Rules**: tokens only (no hex in components), state never by colour alone, every action keyboard-reachable, every string via i18n.
 - Live reference: [design/directions.html](design/directions.html) (direction *Kobber*, variants as below). Brand: [branding.md](branding.md).
@@ -83,7 +83,7 @@ Self-hosted WOFF2, `font-display: swap`, latin + latin-ext subsets only.
 | `xl` | 24 / 32 | Page title (display face) |
 | `2xl` | 34 / 40 | Empty states, onboarding (display face) |
 
-The owner picked this 1.25× scale over the earlier 13 px base on 2026-12-08 ([task 046](../tasks/046-ui-review-prototypes.md),
+The owner picked this 1.25× scale over the earlier 13 px base on 2026-12-08 ([task 046](../tasks/completed/046-ui-review-prototypes.md),
 prototype 01): text read too small. Icons follow it: components still ask for 14 and 16 px icons, and the base styles
 draw them at 16 and 18 px.
 
@@ -122,17 +122,24 @@ transitions drop to 0 ms.
 ```
 
 - **Sidebar** (tinted `--side` in both modes): workspace + mark at top; Inbox, My issues, Delivery plan, Sprints;
-  Projects list with a 10 px project colour square; "N agents working" status at the bottom. Collapses to a 52 px icon
+  Projects list with a 10 px project colour square; at the bottom other workspaces, one **Settings** entry and Sign out.
+  Collapses to a 52 px icon
   rail (`[`). Under 640 px it is hidden and a bottom tab bar takes its place: My issues, Projects, Plan, Sprints,
   More; Projects and More open sheets above it, More with recent places first and search at the bottom
   ([task 042](../tasks/completed/042-phone-navigation.md)).
 - **Topbar**: breadcrumb (`Project / Issues`), segmented view tabs (List · Board · Plan), search field showing the
   `Ctrl K` hint, one primary button ("New issue", `C`). One primary button per view, max.
 - **Content** owns scrolling; the shell never scrolls. Sticky group headers in lists, sticky month header in the plan.
-- **Issue detail** opens as a right-hand panel (min 480 px) over list/board, full page on narrow screens. At 640 px:
-  title, a row of property chips (status, priority, assignee, labels, type), a planning strip (sprint, dates,
-  estimate) and tabs (description, subtasks, relations, activity). From `3xl`, or widened from its header, it grows to
-  ~1040 px: content on the left, every property in a 320 px rail on the right, no tabs.
+- **Issue detail** opens as a right-hand panel (min 480 px) over list/board, full page on narrow screens: title, four
+  tiles (status, assignee, priority, due; two per row below 512 px of panel), a planning line of `--sunk` fields
+  (sprint, estimate, start, type, labels, time) and sticky tabs (details, subtasks, relations, activity) that open on
+  details. Relations are added from a search box: hits show status ring, key, type and title. From `3xl`, or widened
+  from its header, the same layout grows to ~1040 px ([task 046](../tasks/completed/046-ui-review-prototypes.md), pick 04).
+- **New issue** (`C`): a project chip in the header, title, description, then one row of property chips with the
+  board's icons and colours; unset chips are dashed and `--mute`. "Create more" in the footer keeps the properties.
+- **Settings** is one area with its own menu (220 px column; a scrolling strip under 768 px): the workspace's pages
+  first (General, Members, AI, Import, as the role allows), then the person's (Profile, API tokens and agents, Voice,
+  Exports). Members are tables in sections: people, invites, guests, agents, imported people.
 
 ## Components
 

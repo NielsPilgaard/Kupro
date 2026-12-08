@@ -49,7 +49,12 @@
     "more": "Mere",
     "recent": "Seneste",
     "searchPlaceholder": "Søg i opgaver, projekter og sider",
-    "noMatches": "Intet passer."
+    "noMatches": "Intet passer.",
+    "general": "Generelt",
+    "profile": "Profil",
+    "agents": "API-tokens og agenter",
+    "voice": "Tale",
+    "exports": "Eksport"
   },
   "views": {
     "label": "Visning",
@@ -100,8 +105,6 @@
     "detail": "Opgave {{key}}",
     "unassigned": "Ingen ansvarlig",
     "agent": "Agent {{name}}",
-    "me": "Mig",
-    "changeState": "Skift status",
     "title": "Titel",
     "titlePlaceholder": "Opgavens titel",
     "state": "Status",
@@ -125,10 +128,8 @@
     "removeRelation": "Fjern relation til {{key}}",
     "relationType": "Relation",
     "relationTarget": "Opgavenøgle",
-    "addRelation": "Tilføj",
     "createdBy": "Oprettet af {{name}}",
     "project": "Projekt",
-    "labelsPlaceholder": "Labels, kommasepareret",
     "needProject": "Opret et projekt først.",
     "emptyProject": "Ingen opgaver endnu. Tryk C for at oprette en.",
     "emptyMine": "Du har ingen opgaver, {{name}}.",
@@ -142,7 +143,20 @@
     "narrow": "Gør panelet smallere",
     "noSprint": "Intet sprint",
     "splitFrom": "Delt fra",
-    "continuedIn": "Fortsat i"
+    "continuedIn": "Fortsat i",
+    "details": "Detaljer",
+    "due": "Frist",
+    "start": "Start",
+    "hoursUnit": "t",
+    "estimate": "Estimat",
+    "properties": "Egenskaber",
+    "createMore": "Opret flere",
+    "noRelations": "Ingen relationer endnu.",
+    "relationSearch": "Find en opgave via nøgle eller titel",
+    "relationHint": "Skriv en nøgle eller ord fra titlen. ↑↓ for at flytte, Enter for at tilføje.",
+    "relationNone": "Ingen opgave matcher “{{text}}”. Enter prøver det som nøgle.",
+    "noDueDate": "Ingen frist",
+    "noStart": "ikke sat"
   },
   "errors": {
     "updateFailed": "{{key}} kunne ikke gemmes. Ændringen er rullet tilbage.",
@@ -169,7 +183,8 @@
     "choose": "vælg",
     "type": "Skift type…",
     "sprint": "Flyt til sprint…",
-    "relation": "Relationstype…"
+    "relation": "Relationstype…",
+    "project": "Vælg projekt…"
   },
   "palette": {
     "title": "Kommandopalet",
@@ -252,9 +267,8 @@
     "exportBuilding": "Forbereder…",
     "exportFailed": "Eksporten mislykkedes. Prøv igen.",
     "exportDownload": "Hent ({{size}})",
-    "workspaces": "Arbejdsområder",
-    "membersOf": "Medlemmer i {{name}}",
-    "aiOf": "AI i {{name}}"
+    "you": "Dig",
+    "menu": "Indstillingsmenu"
   },
   "ai": {
     "title": "AI",
@@ -674,7 +688,6 @@
     "noSeat": "Bruger ingen plads.",
     "billing": "Adgang til fakturering",
     "billingHint": "Kan se forbrug og pris og styre abonnementet. Kan kombineres med enhver rolle og bruger ingen plads.",
-    "billingAlways": "Fakturering (ejer)",
     "sendInvite": "Send invitation",
     "joined": "med siden {{date}}",
     "roleOf": "Rolle for {{name}}",
@@ -696,7 +709,22 @@
     },
     "agentCount_one": "{{count}} agent",
     "agentCount_other": "{{count}} agenter",
-    "agentsOfLimit": "Agenter: {{count}} af {{limit}}"
+    "agentsOfLimit": "Agenter: {{count}} af {{limit}}",
+    "ofLimit": "{{count}} af {{limit}}",
+    "guestsTitle": "Gæster",
+    "emailPlaceholder": "navn@firma.dk",
+    "col": {
+      "name": "Navn",
+      "agent": "Agent",
+      "actsFor": "Handler for",
+      "seat": "Plads",
+      "joined": "Med siden",
+      "actions": "Handlinger"
+    },
+    "seat": "Plads",
+    "free": "Gratis",
+    "billingYes": "Ja",
+    "billingOwner": "Altid (ejer)"
   },
   "sprintClose": {
     "loadFailed": "Sprintet kunne ikke hentes.",
@@ -1498,8 +1526,7 @@
       "allWork": "Registrér al arbejdstid, også møder og administration. Opret en opgave til dem, så hver dags total passer.",
       "turnedOn": "Tidsregistrering er slået til for {{name}}.",
       "turnedOff": "Tidsregistrering er slået fra. Registreringerne gemmes."
-    },
-    "aiOpen": "Åbn AI-indstillinger"
+    }
   },
   "beta": {
     "title": "Kupro er i lukket beta",

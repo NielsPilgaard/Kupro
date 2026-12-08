@@ -34,7 +34,7 @@ test('voice on a 360 px phone: thumb button, bottom sheet, apply, undo, open, di
   try {
     // The person picks the thumb button in profile settings, on the phone. The radio shows the saved setting, so it
     // flips once the save returns.
-    await page.goto('/settings');
+    await page.goto(`/w/${workspace}/settings/voice`);
     const thumb = page.getByRole('radio', { name: 'Large round button within thumb reach' });
     await thumb.tap();
     await expect(thumb).toBeChecked();

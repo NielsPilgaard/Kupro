@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Outlet, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Link, Outlet, useNavigate, useParams, useRouterState, useSearch } from '@tanstack/react-router';
 import { Layers, LogOut, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ import { FirstRun } from '../features/onboarding/FirstRun';
 import { useTimeRegistration } from '../api/time';
 import { useShortcuts } from '../lib/shortcuts';
 import { projectColorClass } from '../lib/issues';
-import { useNav, type NavLink } from './nav';
+import { inSettings, useNav, type NavLink } from './nav';
 import { TabBar } from './TabBar';
 import { useUi, type PalettePage } from './UiContext';
 
@@ -79,6 +79,8 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
   const { t } = useTranslation();
   const ui = useUi();
   const nav = useNav(workspace);
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const settingsLit = pathname.startsWith(`/w/${workspace}/`) && inSettings(pathname.slice(`/w/${workspace}`.length));
   const item =
     'flex h-[var(--nav-item)] items-center gap-2 rounded-r1 px-2 text-side-ink hover:bg-side-sel 3xl:gap-2.5 3xl:text-md 3xl:[&>svg]:size-[18px]';
   const active = { className: 'bg-side-sel font-semibold' };
@@ -166,8 +168,17 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
               <span className="truncate">{w.name}</span>
             </Link>
           ))}
-        {nav.admin.map(link)}
-        {link(nav.settings)}
+        {nav.operator && link(nav.operator)}
+        {/* One way into Settings; its own menu holds the workspace's pages and yours (task 046, prototype 10). */}
+        <Link
+          {...nav.settings.link}
+          className={`${item} ${settingsLit ? 'bg-side-sel font-semibold' : ''}`}
+          aria-current={settingsLit ? 'page' : undefined}
+          aria-label={nav.settings.label}
+        >
+          <nav.settings.icon size={16} strokeWidth={1.5} aria-hidden="true" />
+          {!collapsed && nav.settings.label}
+        </Link>
         <button type="button" onClick={() => void signOut()} className={item}>
           <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
           {!collapsed && t('auth.signOut')}

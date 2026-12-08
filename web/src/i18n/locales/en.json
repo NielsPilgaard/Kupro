@@ -49,7 +49,12 @@
     "more": "More",
     "recent": "Recent",
     "searchPlaceholder": "Search issues, projects and pages",
-    "noMatches": "Nothing matches."
+    "noMatches": "Nothing matches.",
+    "general": "General",
+    "profile": "Profile",
+    "agents": "API tokens and agents",
+    "voice": "Voice",
+    "exports": "Exports"
   },
   "views": {
     "label": "View",
@@ -100,8 +105,6 @@
     "detail": "Issue {{key}}",
     "unassigned": "Unassigned",
     "agent": "Agent {{name}}",
-    "me": "Me",
-    "changeState": "Change state",
     "title": "Title",
     "titlePlaceholder": "Issue title",
     "state": "State",
@@ -125,10 +128,8 @@
     "removeRelation": "Remove relation to {{key}}",
     "relationType": "Relation",
     "relationTarget": "Issue key",
-    "addRelation": "Add",
     "createdBy": "Created by {{name}}",
     "project": "Project",
-    "labelsPlaceholder": "Labels, comma separated",
     "needProject": "Create a project first.",
     "emptyProject": "No issues yet. Press C to create one.",
     "emptyMine": "Nothing assigned to you, {{name}}.",
@@ -142,7 +143,20 @@
     "narrow": "Narrow panel",
     "noSprint": "No sprint",
     "splitFrom": "Split from",
-    "continuedIn": "Continued in"
+    "continuedIn": "Continued in",
+    "details": "Details",
+    "due": "Due",
+    "start": "Start",
+    "hoursUnit": "h",
+    "estimate": "Estimate",
+    "properties": "Properties",
+    "createMore": "Create more",
+    "noRelations": "No relations yet.",
+    "relationSearch": "Find an issue by key or title",
+    "relationHint": "Type a key or words from the title. ↑↓ to move, Enter to add.",
+    "relationNone": "No issue matches “{{text}}”. Enter tries it as a key.",
+    "noDueDate": "No due date",
+    "noStart": "not set"
   },
   "errors": {
     "updateFailed": "Couldn't save {{key}}. Your change was undone.",
@@ -169,7 +183,8 @@
     "choose": "select",
     "type": "Change type…",
     "sprint": "Move to sprint…",
-    "relation": "Relation type…"
+    "relation": "Relation type…",
+    "project": "Choose a project…"
   },
   "palette": {
     "title": "Command palette",
@@ -252,9 +267,8 @@
     "exportBuilding": "Building…",
     "exportFailed": "The export failed. Try again.",
     "exportDownload": "Download ({{size}})",
-    "workspaces": "Workspaces",
-    "membersOf": "Members of {{name}}",
-    "aiOf": "AI in {{name}}"
+    "you": "You",
+    "menu": "Settings menu"
   },
   "ai": {
     "title": "AI",
@@ -674,7 +688,6 @@
     "noSeat": "No seat.",
     "billing": "Billing access",
     "billingHint": "Can see usage and cost and manage the subscription. Combines with any role and takes no seat.",
-    "billingAlways": "Billing (owner)",
     "sendInvite": "Send invite",
     "joined": "joined {{date}}",
     "roleOf": "Role of {{name}}",
@@ -696,7 +709,22 @@
     },
     "agentCount_one": "{{count}} agent",
     "agentCount_other": "{{count}} agents",
-    "agentsOfLimit": "Agents: {{count}} of {{limit}}"
+    "agentsOfLimit": "Agents: {{count}} of {{limit}}",
+    "ofLimit": "{{count}} of {{limit}}",
+    "guestsTitle": "Guests",
+    "emailPlaceholder": "name@company.com",
+    "col": {
+      "name": "Name",
+      "agent": "Agent",
+      "actsFor": "Acts for",
+      "seat": "Seat",
+      "joined": "Joined",
+      "actions": "Actions"
+    },
+    "seat": "Seat",
+    "free": "Free",
+    "billingYes": "Yes",
+    "billingOwner": "Always (owner)"
   },
   "sprintClose": {
     "loadFailed": "Couldn't load the sprint.",
@@ -1498,8 +1526,7 @@
       "allWork": "Log all working time, meetings and admin too. Make an issue for them, so each day’s total is right.",
       "turnedOn": "Time registration is on for {{name}}.",
       "turnedOff": "Time registration is off. Records are kept."
-    },
-    "aiOpen": "Open AI settings"
+    }
   },
   "beta": {
     "title": "Kupro is in private beta",

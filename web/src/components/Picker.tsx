@@ -210,7 +210,7 @@ export function Picker({
 }
 
 /** The typed text in the label, bold in the accent (design: combobox match). */
-function Highlight({ text, query }: { text: string; query: string }) {
+export function Highlight({ text, query }: { text: string; query: string }) {
   const at = query ? text.toLowerCase().indexOf(query) : -1;
   if (at < 0) return text;
   return (

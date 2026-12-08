@@ -25,6 +25,7 @@ import {
 } from '../../api/gen/@tanstack/react-query.gen';
 import type { ImportResponse, ImportRunResponse, ImportUndoCheck } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
+import { SettingsArea } from '../settings/SettingsArea';
 import { Button } from '../../components/ui';
 import { useToast } from '../../components/Toasts';
 import { useDate, useDateTime, useRelativeTime } from '../../lib/format';
@@ -48,14 +49,11 @@ export function ImportsPage() {
   });
 
   return (
-    <>
-      <Topbar
-        crumbs={[t('imports.title')]}
-        actions={
-          <Button onClick={() => void navigate({ to: '/w/$workspace/imports/new', params: { workspace } })}>{t('imports.new')}</Button>
-        }
-      />
-      <main className="flex w-full max-w-5xl flex-col gap-4 overflow-auto p-6">
+    <SettingsArea
+      title={t('imports.title')}
+      actions={<Button onClick={() => void navigate({ to: '/w/$workspace/imports/new', params: { workspace } })}>{t('imports.new')}</Button>}
+    >
+      <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 overflow-auto p-6 max-sm:p-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-xl font-bold">{t('imports.title')}</h1>
           <p className="text-mute">{t('imports.intro')}</p>
@@ -76,7 +74,7 @@ export function ImportsPage() {
           </ul>
         )}
       </main>
-    </>
+    </SettingsArea>
   );
 }
 

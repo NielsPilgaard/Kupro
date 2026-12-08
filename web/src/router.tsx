@@ -12,7 +12,7 @@ import { MembersPage } from './features/members/MembersPage';
 import { OperatorPage } from './features/operator/OperatorPage';
 import { operatorViews, type OperatorView } from './features/operator/views';
 import { BetaInvitePage } from './features/beta/BetaInvitePage';
-import { SettingsPage } from './features/settings/SettingsPage';
+import { AgentsPage, ExportsPage, ProfilePage, SettingsPage, VoicePage } from './features/settings/SettingsPage';
 import { WorkspaceSettingsPage } from './features/settings/WorkspaceSettingsPage';
 import { MyTimePage, type TimeSearch } from './features/time/MyTimePage';
 import { isCalendarDay } from './lib/time';
@@ -87,6 +87,10 @@ const workspaceIndexRoute = createRoute({ getParentRoute: () => workspaceRoute, 
 const newProjectRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/new-project', component: NewProjectPage });
 const membersRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/members', component: MembersPage });
 const aiSettingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/ai', component: AiSettingsPage });
+const profileRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/profile', component: ProfilePage });
+const agentsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/agents', component: AgentsPage });
+const voiceRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/voice', component: VoicePage });
+const exportsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/exports', component: ExportsPage });
 const importsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/imports', component: ImportsPage });
 const wizardSearch = (search: Record<string, unknown>): WizardSearch => ({
   ...(typeof search.step === 'string' ? { step: search.step as StepId } : {}),
@@ -177,6 +181,10 @@ const routeTree = rootRoute.addChildren([
       newProjectRoute,
       membersRoute,
       aiSettingsRoute,
+      profileRoute,
+      agentsRoute,
+      voiceRoute,
+      exportsRoute,
       importsRoute,
       newImportRoute,
       importSetupRoute,
