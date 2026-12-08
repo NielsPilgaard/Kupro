@@ -38,16 +38,19 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
+| 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | Todo |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
+| 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Proposed |
 | 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: the owner's
-picks on 046's prototypes (`prototypes/ui-review/`), then 046's build. 039 part D is built; its setup and drill need 013 live.
+Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
+understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). Then 046's build of the remaining
+picks (issue panel 04, new issue 05, admin 10). In parallel: 047's prototypes (`prototypes/feedback/`). 039 part D is built; its setup and drill need 013 live.
 Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
@@ -67,6 +70,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
+| 048 | Specced 2026-12-08 after the owner's "Markér KCM-1 som færdig" miss; a stopgap fix is on the working branch | Any agent: corpus, eval and reader. The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 047 | Specced 2026-12-08; no prototypes yet | Any agent: prototypes in `prototypes/feedback/`, then the owner's pick |
 | 046 | Prototypes 01–10 in `prototypes/ui-review/`; all picked (2026-12-08): 1.25× text (built), issue panel 04, new issue 05, admin 10 | Any agent: build the three remaining picks |
 
 ## Completed
@@ -121,6 +126,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
   the waitlist, invites and the workspace-creation gate must exist before the first external user.
 - **043 is P1**: beta testers who run out of AI hours need a way to tell us, and their requests and usage are what
   the price is set from ([ADR-013](../docs/adr/ADR-013-seats-billing.md) "More hours on request").
+- **047 is P1**: beta testers and Skoleoverblikket's starter schools need a two-click way to report bugs with the
+  context attached, or the reports don't come. One widget serves both.
+- **048 is P1**: voice is the core product; a clear command that does nothing loses the person. Understanding is
+  measured on a Danish and English corpus, with real model runs.
 - **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 
