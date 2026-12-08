@@ -21,7 +21,7 @@ import { useHours } from '../../lib/format';
 import { states } from '../../lib/issues';
 import { Chip, OkLine, SourceMark, TableCard, WarnLine } from './parts';
 import { control, useSourceName } from './sources';
-import { columnFilter, columnRoles, formatBytes, matchOf, openQuestions, peopleCounts, pickedColumns, type ColumnRole, type Decisions, type StepId } from './wizard';
+import { columnFilter, columnRoles, formatBytes, groupTypesByName, matchOf, openQuestions, peopleCounts, pickedColumns, type ColumnRole, type Decisions, type StepId } from './wizard';
 
 export interface StepProps {
   mapping: ImportMapping;
@@ -458,15 +458,21 @@ const projectName = (description: SourceDescription, project?: string | null) =>
 export function TypesStep({ mapping, update, description }: StepProps) {
   const { t } = useTranslation();
   const skipped = mapping.scope?.skipTypes ?? [];
-  const set = (id: string, value: IssueType | 'skip') =>
+  const set = (ids: string[], value: IssueType | 'skip') =>
     update((m) => {
-      const skip = (m.scope?.skipTypes ?? []).filter((x) => x !== id);
-      if (value === 'skip') return { ...m, scope: { ...m.scope, skipTypes: [...skip, id] } };
-      const current = m.types?.[id];
-      return { ...m, scope: { ...m.scope, skipTypes: skip }, types: { ...m.types, [id]: { ...current, type: value } } };
+      const skip = (m.scope?.skipTypes ?? []).filter((x) => !ids.includes(x));
+      if (value === 'skip') return { ...m, scope: { ...m.scope, skipTypes: [...skip, ...ids] } };
+      const types = { ...m.types };
+      for (const id of ids) types[id] = { ...types[id], type: value };
+      return { ...m, scope: { ...m.scope, skipTypes: skip }, types };
     });
-  const setLabel = (id: string, label: string) =>
-    update((m) => ({ ...m, types: { ...m.types, [id]: { type: m.types?.[id]?.type ?? 'task', ...m.types?.[id], label: label.trim() || null } } }));
+  const setLabel = (ids: string[], label: string) =>
+    update((m) => {
+      const types = { ...m.types };
+      for (const id of ids) types[id] = { type: types[id]?.type ?? 'task', ...types[id], label: label.trim() || null };
+      return { ...m, types };
+    });
+  const rows = groupTypesByName((description.itemTypes ?? []).filter((type) => projectInScope(mapping, type.project)));
 
   return (
     <>
@@ -481,20 +487,21 @@ export function TypesStep({ mapping, update, description }: StepProps) {
           </tr>
         </thead>
         <tbody>
-          {(description.itemTypes ?? []).filter((type) => projectInScope(mapping, type.project)).map((type) => {
-            const target = mapping.types?.[type.id];
-            const value = skipped.includes(type.id) ? 'skip' : (target?.type ?? 'task');
+          {rows.map((type) => {
+            const [first] = type.ids as [string];
+            const target = mapping.types?.[first];
+            const value = skipped.includes(first) ? 'skip' : (target?.type ?? 'task');
             return (
-              <tr key={type.id}>
+              <tr key={first}>
                 <td>{type.name}</td>
-                <td className="text-mute">{projectName(description, type.project)}</td>
+                <td className="text-mute">{type.projects.map((p) => projectName(description, p)).join(', ')}</td>
                 <td>
                   <span className="flex items-center gap-2">
                     <select
                       className={control}
                       value={value}
                       aria-label={t('importWizard.typeFor', { name: type.name })}
-                      onChange={(e) => set(type.id, e.target.value as IssueType | 'skip')}
+                      onChange={(e) => set(type.ids, e.target.value as IssueType | 'skip')}
                     >
                       {kuproTypes.map((k) => (
                         <option key={k} value={k}>
@@ -512,7 +519,7 @@ export function TypesStep({ mapping, update, description }: StepProps) {
                     defaultValue={target?.label ?? ''}
                     disabled={value === 'skip'}
                     aria-label={t('importWizard.labelFor', { name: type.name })}
-                    onBlur={(e) => e.target.value.trim() !== (target?.label ?? '') && setLabel(type.id, e.target.value)}
+                    onBlur={(e) => e.target.value.trim() !== (target?.label ?? '') && setLabel(type.ids, e.target.value)}
                   />
                 </td>
               </tr>
