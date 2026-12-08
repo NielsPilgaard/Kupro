@@ -217,7 +217,9 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients) : IVoiceI
         - "navigate": open a place. view: issue (with its key), myIssues, list or board (with a project key or name, and
           optionally a person's name as assignee), sprints (optionally sprint: next or current), plan.
         - "none": anything else, such as a question or chat.
-        Fill unused fields with "" and use view "none" unless kind is navigate. Never invent keys, names or URLs.
+        Fill unused fields with "" and use view "none" unless kind is navigate. Never invent keys, names or URLs, but use
+        an issue key the person says even when it is not listed: the issues list is only a hint, and the key is checked
+        afterwards. Commands are often Danish: "markér KUP-3 som færdig", "sæt KUP-3 i gang", "luk KUP-3".
         """;
 
     private const string TidyPrompt = """
