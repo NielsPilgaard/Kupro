@@ -59,7 +59,7 @@ and the size picked in 01 carries over to the others (they open at 1.25× until 
 
 | Section | Files | Pick |
 |---|---|---|
-| 1. Type scale | 01: 1× (today), 1.125×, 1.25×, 1.5× | — |
+| 1. Type scale | 01: 1× (today), 1.125×, 1.25×, 1.5× | **1.25×** (owner, 2026-12-08). Built: text steps, densities, icons, avatars and panel widths |
 | 2. Issue panel | 02 fields first · 03 property rail · 04 summary and tabs (all with the relation search) | — |
 | 3. New issue | 05 chips · 06 field grid · 07 everything visible | — |
 | 4. Admin and members | 08 grouped sidebar, members in sections · 09 workspace menu, one members table · 10 one Settings area | — |
@@ -72,6 +72,6 @@ which the page shows today.
 
 - [x] Prototypes for sections 1 to 4 in `prototypes/ui-review/`, design-guide tokens only.
 - [ ] The owner's picks recorded above.
-- [ ] Design guide updated for the type scale.
+- [x] Design guide updated for the type scale.
 - [ ] Built to the picks; EN + DA strings; Playwright run at 360 px and desktop for the changed screens.
 - [ ] `pwsh scripts/verify.ps1` passes.

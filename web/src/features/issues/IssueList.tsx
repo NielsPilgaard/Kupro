@@ -152,7 +152,7 @@ function IssueRow({
       role="listitem"
       onClick={onOpen}
       data-key={issue.key}
-      className={`grid h-[var(--row)] w-full grid-cols-[14px_auto_minmax(0,1fr)_auto_52px_22px] items-center gap-3 border-b border-line/60 px-4 text-left hover:bg-sel/50 ${active ? 'bg-sel shadow-[inset_2px_0_0_var(--acc-ink)]' : ''}`}
+      className={`grid h-[var(--row)] w-full grid-cols-[16px_auto_minmax(0,1fr)_auto_64px_26px] items-center gap-3 border-b border-line/60 px-4 text-left max-sm:grid-cols-[16px_auto_minmax(0,1fr)_26px] max-sm:gap-2 max-sm:px-3 hover:bg-sel/50 ${active ? 'bg-sel shadow-[inset_2px_0_0_var(--acc-ink)]' : ''}`}
     >
       <StatusRing state={issue.state} />
       <span className="min-w-[calc(var(--key-ch)*1ch)] shrink-0 whitespace-nowrap font-mono text-sm text-mute">{issue.key}</span>
@@ -163,11 +163,11 @@ function IssueRow({
           {issue.title}
         </span>
       </span>
-      {/* A cell even without labels, so effort and avatar keep their columns. */}
-      <span>
+      {/* A cell even without labels, so effort and avatar keep their columns. On a phone both give the title room. */}
+      <span className="max-sm:hidden">
         <Labels names={issue.labels} />
       </span>
-      <span className="text-right font-mono text-sm text-mute tabular-nums">{issue.effort ? hours(issue.effort) : ''}</span>
+      <span className="text-right font-mono text-sm text-mute tabular-nums max-sm:hidden">{issue.effort ? hours(issue.effort) : ''}</span>
       <Avatar member={issue.assignee} />
     </button>
   );

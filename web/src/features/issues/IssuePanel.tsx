@@ -42,7 +42,7 @@ function useMediaQuery(query: string) {
 }
 
 /**
- * Right-hand panel over list/board, full width on narrow screens (design guide). 560 px: chips, a planning strip and
+ * Right-hand panel over list/board, full width on narrow screens (design guide). 640 px: chips, a planning strip and
  * tabs. Wide (large screens, or widened by hand): content on the left, every property in a rail on the right.
  */
 export function IssuePanel({ workspace, issueKey, meName }: { workspace: string; issueKey: string; meName?: string }) {
@@ -65,7 +65,7 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   return (
     <aside
       aria-label={t('issue.detail', { key: issueKey })}
-      className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full ${wide ? 'w-[min(920px,62vw)]' : 'w-[min(560px,100%)]'}`}
+      className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full ${wide ? 'w-[min(1040px,66vw)]' : 'w-[min(640px,100%)]'}`}
     >
       <header className="flex h-[var(--topbar)] shrink-0 items-center gap-2 border-b border-line px-4">
         <span className="font-mono text-sm text-mute">{issueKey}</span>
@@ -332,7 +332,7 @@ function IssueBody({
           {!loading && <Relations workspace={workspace} issue={issue} />}
           {activity}
         </div>
-        <dl className="flex w-72 shrink-0 flex-col gap-3 overflow-auto border-l border-line bg-sunk/40 px-4 py-5">
+        <dl className="flex w-80 shrink-0 flex-col gap-3 overflow-auto border-l border-line bg-sunk/40 px-4 py-5">
           <RailField label={t('issue.state')}>{state}</RailField>
           <RailField label={t('issue.priority')}>{priority}</RailField>
           <RailField label={t('issue.assignee')}>{assignee}</RailField>

@@ -346,7 +346,7 @@ export function TopBarMic() {
       {...handlers}
       aria-label={label}
       title={label}
-      className={`inline-flex h-[var(--control)] touch-none items-center gap-2 rounded-full border px-2.5 select-none ${!live ? 'sm:pr-1.5' : ''} ${
+      className={`inline-flex h-[var(--control)] touch-none items-center gap-2 rounded-full border px-2.5 select-none ${!live ? '2xl:pr-1.5' : ''} ${
         live ? 'border-acc bg-acc text-on-acc' : 'border-line bg-panel text-ink hover:border-acc'
       }`}
     >
@@ -356,7 +356,8 @@ export function TopBarMic() {
         <Mic size={16} strokeWidth={1.5} aria-hidden="true" />
       )}
       {!live && (
-        <span className="max-sm:hidden">
+        // Only on wide screens: at the 1.25× scale (task 046) the hint crowds the top bar beside an open issue panel.
+        <span className="max-2xl:hidden">
           <kbd>Ctrl Space</kbd>
         </span>
       )}
