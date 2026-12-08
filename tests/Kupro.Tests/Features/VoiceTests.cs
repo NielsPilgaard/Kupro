@@ -111,6 +111,21 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task A_clear_command_the_model_misses_is_still_read_by_the_keyword_rules()
+    {
+        var w = await WorkspaceAsync();
+        _interpreter.Misses = true;
+
+        var reading = await InterpretAsync(w, new VoiceInterpretRequest("Markér KUP-1 som færdig.", Language: "da"));
+
+        reading.Kind.ShouldBe(VoiceKind.Operations);
+        reading.Extractor.ShouldBe(ExtractorKind.Keyword);
+        var op = reading.Operations.ShouldHaveSingleItem();
+        op.Issue!.Key.ShouldBe("KUP-1");
+        op.Update!.State.ShouldBe(IssueState.Done);
+    }
+
+    [Fact]
     public async Task Changes_that_must_wait_say_why()
     {
         var w = await WorkspaceAsync();
@@ -470,13 +485,18 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
 
         public string Tidied { get; set; } = "";
 
+        /// <summary>The model reads nothing, as a real one sometimes does with a clear command.</summary>
+        public bool Misses { get; set; }
+
         public List<string> Keys => [.. _calls.Select(c => c.Key)];
         public List<string> Languages => [.. _calls.Select(c => c.Language)];
 
         public async Task<VoiceReading> InterpretAsync(VoiceContext context, ModelRoute route, CancellationToken ct)
         {
             Record(route, context.Language);
-            return (await Keywords.InterpretAsync(context, ct)) with { Usage = new ModelUsage(800, 0, 60) };
+            return Misses
+                ? new VoiceReading(VoiceKind.None, [], null, new ModelUsage(800, 0, 60))
+                : (await Keywords.InterpretAsync(context, ct)) with { Usage = new ModelUsage(800, 0, 60) };
         }
 
         public Task<TidyResult> TidyAsync(string text, string language, ModelRoute route, CancellationToken ct)
