@@ -101,8 +101,8 @@ const avatarTones = ['bg-proj-verdigris', 'bg-proj-copper', 'bg-proj-plum', 'bg-
 /** Humans: initials in a circle. Agents: rounded square with >_ (design guide). Unassigned: dashed circle. */
 export function Avatar({ member, size = 26 }: { member: MemberRef | null | undefined; size?: number }) {
   const { t } = useTranslation();
-  // Initials scale with the circle: 40 % of its size (10 px in the default 26 px avatar).
-  const box = { width: size, height: size, fontSize: Math.round(size * 0.4) };
+  // Initials scale with the circle: 40 % of its size (10 px in the default 26 px avatar), never under 9 px.
+  const box = { width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.4)) };
   if (!member) {
     return (
       <span

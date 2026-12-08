@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ExportResponse, WorkspaceSummary } from '../../api/gen/types.gen';
 import {
@@ -17,6 +17,7 @@ import {
   updateMeMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
 import { AppShell, Topbar } from '../../app/AppShell';
+import { useUi } from '../../app/UiContext';
 import { Button } from '../../components/ui';
 import { VoiceSettings } from '../voice/VoiceSettings';
 import { useDate, useDateTime } from '../../lib/format';
@@ -25,6 +26,9 @@ import { useDate, useDateTime } from '../../lib/format';
 export function SettingsPage() {
   const { t } = useTranslation();
   const { data: workspaces, isPending } = useQuery(listWorkspacesOptions());
+  // The shell below is the first workspace's, not necessarily the selected issue's: its shortcuts must not act on that key.
+  const { setActiveKey } = useUi();
+  useEffect(() => setActiveKey(null), [setActiveKey]);
   if (isPending) return null;
   // Inside the shell of the workspace the root redirect picks (task 045); a fresh account has none and gets the bare page.
   if (workspaces?.[0])

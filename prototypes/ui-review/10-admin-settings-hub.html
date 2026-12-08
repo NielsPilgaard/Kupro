@@ -141,6 +141,8 @@
 :root[data-scale="112"]{--xs:12px;--sm:14px;--base:15px;--md:16px;--lg:18px;--xl:22px;--x2:32px;--row:37px;--nav-item:31px;--control:33px;--topbar:50px;--sidebar:226px;--panel-w:600px;--ic:15px;--av:24px}
 :root[data-scale="125"]{--xs:14px;--sm:15px;--base:16px;--md:18px;--lg:20px;--xl:24px;--x2:34px;--row:41px;--nav-item:34px;--control:36px;--topbar:54px;--sidebar:240px;--panel-w:640px;--ic:16px;--av:26px}
 :root[data-scale="150"]{--xs:16px;--sm:18px;--base:20px;--md:21px;--lg:24px;--xl:30px;--x2:42px;--row:48px;--nav-item:40px;--control:42px;--topbar:60px;--sidebar:268px;--panel-w:720px;--ic:19px;--av:30px}
+/* Large monitors at the picked 1.25×: the app's 3xl values (tokens.css). After the scale rules, so it wins. */
+@media (min-width:120rem){:root[data-scale="125"]{--sidebar:264px;--nav-item:38px}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:400 var(--base)/1.4 var(--font-ui);display:flex;flex-direction:column}
@@ -269,8 +271,10 @@ select.inl{height:calc(var(--control) - 4px);border:1px solid var(--line);border
 .pill.acc{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .pill.warn{color:var(--ink);background:color-mix(in srgb,var(--warn) 18%,transparent)}
 .note{font-size:var(--sm);color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r2);padding:10px 12px}
+.setwrap{display:flex}.setnav{width:calc(var(--sidebar) - 12px);flex:none;border-right:1px solid var(--line);padding:16px 8px;display:flex;flex-direction:column;gap:16px}
+@media (max-width:640px){.setwrap{flex-direction:column}.setnav{width:auto;border-right:0;border-bottom:1px solid var(--line)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-width:640px){.side{display:none}.panel{position:fixed;inset:0;width:auto;z-index:20}}
+@media (max-width:640px){.side{display:none}.panel{position:absolute;inset:0;width:auto;z-index:20}}
 
 .page{max-width:1080px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-direction:column;gap:28px}
 .page h2{font-size:var(--lg);margin:0 0 4px;display:flex;align-items:center;gap:8px}.page h2 .n{font-weight:400;color:var(--mute);font-size:var(--base)}
@@ -376,7 +380,7 @@ function pick(anchor,options,onPick,current){closePop();const p=document.createE
  setTimeout(()=>document.addEventListener('mousedown',outside),0);p.querySelector('button')?.focus();
  function outside(e){if(!p.contains(e.target))closePop()}window._pop={p,outside}}
 function closePop(){if(window._pop){window._pop.p.remove();document.removeEventListener('mousedown',window._pop.outside);window._pop=null}}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window._pop){closePop();e.stopImmediatePropagation()}});
 const stateOpts=()=>Object.keys(STATES).map(s=>({value:s,label:STATES[s][0],icon:ring(s)}));
 const prioOpts=()=>Object.keys(PRIOS).map(p=>({value:p,label:PRIOS[p],icon:prio(p)}));
 const whoOpts=()=>[{value:null,label:'Unassigned',icon:av(null)},...Object.keys(PEOPLE).map(id=>({value:id,label:PEOPLE[id].name,icon:av(id)}))];
@@ -459,10 +463,10 @@ function draw(){const name=SECTIONS.flatMap(s=>s[1]).find(x=>x[0]===at)[1];
   <section><h2>Guests <span class="n">2 of 10</span></h2><div class="box">${guestsTable()}</div></section>
   <section><h2>Agents <span class="n">2 of 5</span></h2><div class="box">${agentsTable()}</div></section>
   <section><h2>Imported people <span class="n">2</span></h2><div class="box">${placeholdersTable()}</div></section>`:`<div class="note">${name}: today's page, moved into this area unchanged.</div>`;
- $('#app').innerHTML=sidebar('',bottom)+`<div class="col">${topbar(['Settings',name])}<div class="content" style="display:flex">
-  <nav aria-label="Settings" style="width:calc(var(--sidebar) - 12px);flex:none;border-right:1px solid var(--line);padding:16px 8px;display:flex;flex-direction:column;gap:16px">${SECTIONS.map(([h,items])=>`<div style="display:flex;flex-direction:column;gap:2px"><div class="xs mute b" style="padding:0 8px 4px;text-transform:uppercase;letter-spacing:.05em">${h}</div>${items.map(([k,n,i])=>`<a href="#" data-at="${k}" style="display:flex;align-items:center;gap:8px;height:var(--nav-item);padding:0 8px;border-radius:var(--r1);color:var(--ink);text-decoration:none;${k===at?'background:var(--sel);font-weight:600':''}">${ico(i)}${n}</a>`).join('')}</div>`).join('')}</nav>
+ $('#app').innerHTML=sidebar('',bottom)+`<div class="col">${topbar(['Settings',name])}<div class="content setwrap">
+  <nav aria-label="Settings" class="setnav">${SECTIONS.map(([h,items])=>`<div style="display:flex;flex-direction:column;gap:2px"><div class="xs mute b" style="padding:0 8px 4px;text-transform:uppercase;letter-spacing:.05em">${h}</div>${items.map(([k,n,i])=>`<a href="#" data-at="${k}"${k===at?' aria-current="page"':''} style="display:flex;align-items:center;gap:8px;height:var(--nav-item);padding:0 8px;border-radius:var(--r1);color:var(--ink);text-decoration:none;${k===at?'background:var(--sel);font-weight:600':''}">${ico(i)}${n}</a>`).join('')}</div>`).join('')}</nav>
   <div style="flex:1;min-width:0"><div class="page"><div class="note">Sidebar: one <b>Settings</b> link at the bottom opens a settings area with its own menu: the workspace's pages first (owners and members see what their role allows), then yours. The sidebar stays about work. Members uses the sections of 08; click the menu to move around.</div>${body}</div></div></div></div>`;
- $$('[data-at]').forEach(a=>a.onclick=e=>{e.preventDefault();at=a.dataset.at;draw()})}
+ $$('[data-at]').forEach(a=>a.onclick=e=>{e.preventDefault();at=a.dataset.at;draw();$(`[data-at="${at}"]`).focus()})}
 draw();
 
 </script>

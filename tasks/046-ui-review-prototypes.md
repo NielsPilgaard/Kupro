@@ -71,7 +71,7 @@ which the page shows today.
 ## Done when
 
 - [x] Prototypes for sections 1 to 4 in `prototypes/ui-review/`, design-guide tokens only.
-- [ ] The owner's picks recorded above.
+- [x] The owner's picks recorded above.
 - [x] Design guide updated for the type scale.
 - [ ] Built to the picks; EN + DA strings; Playwright run at 360 px and desktop for the changed screens.
 - [ ] `pwsh scripts/verify.ps1` passes.

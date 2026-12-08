@@ -141,6 +141,8 @@
 :root[data-scale="112"]{--xs:12px;--sm:14px;--base:15px;--md:16px;--lg:18px;--xl:22px;--x2:32px;--row:37px;--nav-item:31px;--control:33px;--topbar:50px;--sidebar:226px;--panel-w:600px;--ic:15px;--av:24px}
 :root[data-scale="125"]{--xs:14px;--sm:15px;--base:16px;--md:18px;--lg:20px;--xl:24px;--x2:34px;--row:41px;--nav-item:34px;--control:36px;--topbar:54px;--sidebar:240px;--panel-w:640px;--ic:16px;--av:26px}
 :root[data-scale="150"]{--xs:16px;--sm:18px;--base:20px;--md:21px;--lg:24px;--xl:30px;--x2:42px;--row:48px;--nav-item:40px;--control:42px;--topbar:60px;--sidebar:268px;--panel-w:720px;--ic:19px;--av:30px}
+/* Large monitors at the picked 1.25×: the app's 3xl values (tokens.css). After the scale rules, so it wins. */
+@media (min-width:120rem){:root[data-scale="125"]{--sidebar:264px;--nav-item:38px}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:400 var(--base)/1.4 var(--font-ui);display:flex;flex-direction:column}
@@ -270,7 +272,7 @@ select.inl{height:calc(var(--control) - 4px);border:1px solid var(--line);border
 .pill.warn{color:var(--ink);background:color-mix(in srgb,var(--warn) 18%,transparent)}
 .note{font-size:var(--sm);color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r2);padding:10px 12px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-width:640px){.side{display:none}.panel{position:fixed;inset:0;width:auto;z-index:20}}
+@media (max-width:640px){.side{display:none}.panel{position:absolute;inset:0;width:auto;z-index:20}}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}</style>
 </head>
@@ -369,7 +371,7 @@ function pick(anchor,options,onPick,current){closePop();const p=document.createE
  setTimeout(()=>document.addEventListener('mousedown',outside),0);p.querySelector('button')?.focus();
  function outside(e){if(!p.contains(e.target))closePop()}window._pop={p,outside}}
 function closePop(){if(window._pop){window._pop.p.remove();document.removeEventListener('mousedown',window._pop.outside);window._pop=null}}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window._pop){closePop();e.stopImmediatePropagation()}});
 const stateOpts=()=>Object.keys(STATES).map(s=>({value:s,label:STATES[s][0],icon:ring(s)}));
 const prioOpts=()=>Object.keys(PRIOS).map(p=>({value:p,label:PRIOS[p],icon:prio(p)}));
 const whoOpts=()=>[{value:null,label:'Unassigned',icon:av(null)},...Object.keys(PEOPLE).map(id=>({value:id,label:PEOPLE[id].name,icon:av(id)}))];
@@ -425,19 +427,23 @@ function field(kind,issue,onChange){const b=document.createElement('button');b.t
 protoBar('05 New issue: chips');
 $('#app').innerHTML=sidebar('CORE')+`<div class="col">${topbar(['Kobber core','Issues'])}<div class="note" style="margin:12px 16px">Chips: one row of chips under the description, each showing the value with the same icon and colour as on the board (status ring, priority bars, avatar, type tag). Unset ones are dashed and quiet. A chip opens a short picker. Closest to today; the change is that values show their icons. Press <kbd>C</kbd> or New issue to open it again.</div><div class="content">${listRows()}</div></div>`;
 const draft={project:'CORE',type:'task',state:'todo',prio:'none',who:null,labels:[],sprint:null,effort:null};
-function props(root){root.className='chips';const C=[['state',()=>({icon:ring(draft.state),label:STATES[draft.state][0]}),stateOpts],['prio',()=>({icon:prio(draft.prio),label:draft.prio==='none'?'Priority':PRIOS[draft.prio],empty:draft.prio==='none'}),prioOpts],['who',()=>({icon:av(draft.who),label:draft.who?PEOPLE[draft.who].name:'Assignee',empty:!draft.who}),whoOpts],['type',()=>({icon:draft.type==='task'?ico('card'):tag(draft.type),label:draft.type==='task'?'Task':''}),typeOpts],['sprint',()=>({icon:ico('sprint'),label:draft.sprint||'Sprint',empty:!draft.sprint}),sprintOpts],['labels',()=>({icon:ico('tag'),label:'Labels',empty:true}),()=>['bug','perf','ai','import'].map(l=>({value:l,label:l,icon:lbl(l)}))],['effort',()=>({icon:ico('hours'),label:'Estimate',empty:true}),()=>[1,2,3,5,8,13].map(h=>({value:h,label:h+' h',icon:ico('hours')}))]];
+function props(root){root.className='chips';const C=[['state',()=>({icon:ring(draft.state),label:STATES[draft.state][0]}),stateOpts],['prio',()=>({icon:prio(draft.prio),label:draft.prio==='none'?'Priority':PRIOS[draft.prio],empty:draft.prio==='none'}),prioOpts],['who',()=>({icon:av(draft.who),label:draft.who?PEOPLE[draft.who].name:'Assignee',empty:!draft.who}),whoOpts],['type',()=>({icon:draft.type==='task'?ico('card'):tag(draft.type),label:draft.type==='task'?'Task':''}),typeOpts],['sprint',()=>({icon:ico('sprint'),label:draft.sprint||'Sprint',empty:!draft.sprint}),sprintOpts],['labels',()=>({icon:ico('tag'),label:'Labels',empty:true}),()=>['bug','perf','ai','import'].map(l=>({value:l,label:l,icon:lbl(l)}))],['effort',()=>({icon:ico('hours'),label:draft.effort?draft.effort+' h':'Estimate',empty:!draft.effort}),()=>[1,2,3,5,8,13].map(h=>({value:h,label:h+' h',icon:ico('hours')}))]];
  const draw=()=>{root.innerHTML='';C.forEach(([k,v,o])=>{const x=v(),b=document.createElement('button');b.type='button';b.className='chip'+(x.empty?' empty':'');b.innerHTML=x.icon+(x.label?`<span>${esc(x.label)}</span>`:'');
   b.onclick=()=>pick(b,o(),opt=>{if(k==='labels'){draft.labels.push(opt.value)}else draft[k]=opt.value;draw()},draft[k]);root.append(b)});
   if(draft.labels.length){const l=document.createElement('span');l.style.cssText='display:flex;gap:4px;align-items:center';l.innerHTML=draft.labels.map(lbl).join('');root.append(l)}};draw()}
-function openCreate(){closePop();const s=document.createElement('div');s.className='scrim';s.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="New issue">
+function openCreate(){closePop();const opener=document.activeElement,s=document.createElement('div');s.className='scrim';s.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="New issue">
  <header><button class="chip" type="button" id="proj"></button><span class="mute">›</span><span class="b">New issue</span><button class="btn ghost" type="button" style="margin-left:auto" id="close" aria-label="Close">${ico('x')}</button></header>
  <div class="body"><input class="title" placeholder="Issue title" aria-label="Title" autofocus><textarea placeholder="Add a description… (Markdown)" aria-label="Description"></textarea><div id="props"></div></div>
  <footer><label class="sm mute" style="display:flex;gap:6px;align-items:center"><input type="checkbox"> Create more</label><span style="margin-left:auto"></span><button class="btn" type="button" id="cancel">Cancel</button><button class="btn pri" type="button" id="ok">Create issue <kbd>Ctrl ↵</kbd></button></footer></div>`;
- document.body.append(s);const close=()=>{closePop();s.remove()};$('#close',s).onclick=close;$('#cancel',s).onclick=close;$('#ok',s).onclick=close;s.onmousedown=e=>{if(e.target===s)close()};
+ document.body.append(s);const bg=[...document.body.children].filter(x=>x!==s);bg.forEach(x=>x.inert=true);
+ const close=()=>{closePop();s.remove();bg.forEach(x=>x.inert=false);window._closeCreate=null;opener?.focus?.()};window._closeCreate=close;
+ // Tab stays in the dialog (a picker, when open, is outside it and handles its own keys).
+ s.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=$$('button,input,textarea',$('.dlg',s)),a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});$('#close',s).onclick=close;$('#cancel',s).onclick=close;$('#ok',s).onclick=close;s.onmousedown=e=>{if(e.target===s)close()};
  const pj=$('#proj',s),dp=()=>{const p=PROJECTS.find(x=>x.key===draft.project);pj.innerHTML=`<span class="sq" style="width:10px;height:10px;border-radius:2px;background:${p.color}"></span>${p.name}`};dp();
  pj.onclick=()=>pick(pj,PROJECTS.map(p=>({value:p.key,label:p.name,icon:`<span style="width:10px;height:10px;border-radius:2px;background:${p.color}"></span>`})),o=>{draft.project=o.value;dp()},draft.project);
  props($('#props',s));$('input.title',s).focus()}
-document.addEventListener('keydown',e=>{if(e.key==='c'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('.scrim')){e.preventDefault();openCreate()}if(e.key==='Escape'&&$('.scrim')&&!window._pop)$('.scrim').remove()});
+document.addEventListener('keydown',e=>{if(e.key==='c'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('.scrim')){e.preventDefault();openCreate()}if(e.key==='Escape'&&window._closeCreate)window._closeCreate()});
 openCreate();
 
 </script>

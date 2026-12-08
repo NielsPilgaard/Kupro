@@ -49,8 +49,8 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 ## What an agent can pick up
 
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
-understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). Then 046's build of the remaining
-picks (issue panel 04, new issue 05, admin 10). In parallel: 047's prototypes (`prototypes/feedback/`). 039 part D is built; its setup and drill need 013 live.
+understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). Then 046's build to the picks already
+recorded in its spec (issue panel 04, new issue 05, admin 10). In parallel: 047's prototypes (`prototypes/feedback/`). 039 part D is built; its setup and drill need 013 live.
 Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".

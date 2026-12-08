@@ -39,7 +39,9 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 ## Conventions
 
 - Sample data is realistic and the same across a feature's files, so directions compare on equal terms.
-- Each page says it is a prototype. Light theme by default, with a dark toggle.
+- Each page says it is a prototype. Light theme by default (or the system's dark setting), with a theme toggle.
+- A setting shared across a folder's files (such as the text size in `ui-review/`) is kept in `localStorage`. Firefox
+  keeps it per file when pages are opened from disk: serve the folder over HTTP (`npx serve prototypes`) to carry it over.
 - Colours and fonts come from the token block copied at the top of each file, mirroring `web/src/styles/tokens.css`.
 - When a direction is chosen, record it (and the runner-up) in the task's spec. The folder can stay as a reference or be
   deleted once the feature ships.
