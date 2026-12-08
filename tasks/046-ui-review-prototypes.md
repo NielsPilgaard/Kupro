@@ -20,7 +20,7 @@ purpose: 'Implementation spec for task 046.'
 - **What**: clickable prototypes in `prototypes/ui-review/`, the owner's pick recorded here, then the web change.
 - **Where**: design-guide type tokens, `features/issues/IssuePanel.tsx`, `features/issues/CreateIssueDialog.tsx`,
   `app/nav.ts` and the shell, `features/members/MembersPage.tsx`.
-- **Not**: the small fixes in [task 045](045-review-fixes.md); new API operations beyond what search already offers.
+- **Not**: the small fixes in [task 045](completed/045-review-fixes.md); new API operations beyond what search already offers.
 
 ## Scope
 

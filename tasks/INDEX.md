@@ -42,15 +42,14 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 34 | [034 Time registration](034-time-registration.md) | P2 | 2 | 003, 004 | In progress |
-| 45 | [045 Review fixes: relations, settings shell, sprint dates](045-review-fixes.md) | P2 | 1 | — | Todo |
 | 46 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](046-ui-review-prototypes.md) | P2 | 1 | — | Todo |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-07. The build order above is not the same as what is buildable. **Pick up next**: 045 (agent-only),
-then 046's prototypes (the owner picks before any web code). 039 part D is built; its setup and drill need 013 live.
+Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: the owner's
+picks on 046's prototypes (`prototypes/ui-review/`), then 046's build. 039 part D is built; its setup and drill need 013 live.
 Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
@@ -71,7 +70,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 045 | Specified from the owner's review on 2026-12-07 | Nothing: agent-only |
 | 046 | Specified; prototypes not made yet | Nothing for the prototypes; the owner's picks for the build |
 
 ## Completed
@@ -106,6 +104,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [037 First-run onboarding](completed/037-onboarding.md) | 2 | Done |
 | [042 Phone navigation](completed/042-phone-navigation.md) | 2 | Done |
 | [044 Outbox](completed/044-outbox.md) | 1 | Done |
+| [045 Review fixes: relations, settings shell, sprint dates](completed/045-review-fixes.md) | 1 | Done |
 
 ## Rationale
 

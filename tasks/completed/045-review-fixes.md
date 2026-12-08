@@ -5,7 +5,7 @@ description: >-
   every issue, a failed relation explains itself next to the input instead of in a toast that stays, personal
   settings keep the sidebar, and the sprints page says, as plain information, when today's date belongs to another
   sprint than the active one. No prototype: small changes to existing screens.
-status: 'Todo'
+status: 'Done'
 phase: 1
 depends_on: []
 purpose: 'Implementation spec for task 045.'
@@ -20,7 +20,7 @@ purpose: 'Implementation spec for task 045.'
   sprint's dates and the calendar disagree.
 - **Where**: web only: `features/issues/IssuePanel.tsx`, `router.tsx` and the app shell, `features/sprints/`.
 - **Not**: auto-starting sprints (the owner keeps manual start, 2026-12-07); the issue panel's layout and the
-  relation autocomplete ([task 046](046-ui-review-prototypes.md)).
+  relation autocomplete ([task 046](../046-ui-review-prototypes.md)).
 
 ## Scope
 
@@ -63,9 +63,17 @@ neutral tone (`text-mute`, info icon; no red, no amber):
 
 ## Done when
 
-- [ ] An issue with no relations shows no red in its panel.
-- [ ] Adding a relation to an unknown key shows the reason under the input and no toast; EN + DA strings.
-- [ ] `/settings` shows the sidebar; a fresh account without a workspace still reaches it.
-- [ ] The sprint info line shows for an overdue active sprint and for a planned sprint past its start, in neutral
+- [x] An issue with no relations shows no red in its panel.
+- [x] Adding a relation to an unknown key shows the reason under the input and no toast; EN + DA strings.
+- [x] `/settings` shows the sidebar; a fresh account without a workspace still reaches it.
+- [x] The sprint info line shows for an overdue active sprint and for a planned sprint past its start, in neutral
       tone; Vitest covers the date rule.
-- [ ] `pwsh scripts/verify.ps1` passes.
+- [x] `pwsh scripts/verify.ps1` passes.
+
+## Built (2026-12-08)
+
+- **Workspace for `/settings`**: the first in the workspace list, as the root redirect picks it; the app keeps no
+  "last visited" state in the browser. The old "Back to work" link is gone: the sidebar replaces it.
+- **Time zone**: a workspace has no time zone of its own, so the sprint rule uses Copenhagen's day, as the time
+  registration does ([ADR-021](../../docs/adr/ADR-021-time-registration.md)). The info line replaces the earlier bordered
+  "ended N days ago" notice on the active sprint.
