@@ -32,8 +32,10 @@ if (-not $Kupro) {
     $Kupro = (Get-Command kupro -ErrorAction SilentlyContinue)?.Source
 }
 if (-not $Kupro) {
-    $Kupro = Join-Path $root 'src/Kupro.Cli/bin/Debug/net10.0/kupro.dll'
-    if (-not (Test-Path $Kupro)) { dotnet build (Join-Path $root 'src/Kupro.Cli') -v q | Out-Null }
+    # Ask MSBuild rather than hard-coding the target framework: a stale build for an older one would run otherwise.
+    $cli = Join-Path $root 'src/Kupro.Cli'
+    $Kupro = dotnet msbuild $cli -getProperty:TargetPath
+    if (-not (Test-Path $Kupro)) { dotnet build $cli -v q | Out-Null }
 }
 
 # Runs the CLI with --json and returns the parsed result; stops on the first failing call.
