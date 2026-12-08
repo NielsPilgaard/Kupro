@@ -118,6 +118,7 @@
     "parent": "Parent",
     "description": "Description",
     "descriptionPlaceholder": "Add a description (Markdown)…",
+    "importedFrom": "Imported from {{source}}",
     "children_one": "{{count}} sub-issue",
     "children_other": "{{count}} sub-issues",
     "relations": "Relations",

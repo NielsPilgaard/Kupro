@@ -1,8 +1,9 @@
 import { Paperclip } from 'lucide-react';
-import Markdown, { defaultUrlTransform } from 'react-markdown';
+import Markdown, { type Components, defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ATTACHMENT_SCHEME, useAttachment } from '../../api/attachments';
-import { splitImportBlock } from './importBlock';
+import { useTranslation } from 'react-i18next';
+import { splitImportBlock, type ImportBlock } from './importBlock';
 
 /** Markdown for descriptions and comments; `attachment:ID` images and links resolve through the API (members only). */
 export function RichMarkdown({ workspace, children }: { workspace: string; children: string }) {
@@ -10,17 +11,35 @@ export function RichMarkdown({ workspace, children }: { workspace: string; child
   return (
     <>
       <MarkdownBody workspace={workspace}>{body}</MarkdownBody>
-      {block && (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-mute hover:text-ink">{block.summary}</summary>
-          <MarkdownBody workspace={workspace}>{block.content}</MarkdownBody>
-        </details>
-      )}
+      {block && <ImportBlockView workspace={workspace} block={block} />}
     </>
   );
 }
 
-function MarkdownBody({ workspace, children }: { workspace: string; children: string }) {
+// The block's "Field | Value" table reads as a key-value list: no English header row, muted keys.
+const keyValue: Components = {
+  thead: () => null,
+  table: ({ children }) => <table className="my-1 w-full border-collapse text-sm">{children}</table>,
+  tr: ({ children }) => <tr className="border-t border-line first:border-t-0">{children}</tr>,
+  td: ({ children }) => <td className="py-1 pr-4 align-top first:w-1/3 first:text-mute">{children}</td>,
+};
+
+/** An import's collapsed block (ADR-019): read-only, outside the editable description. */
+export function ImportBlockView({ workspace, block }: { workspace: string; block: ImportBlock }) {
+  const { t } = useTranslation();
+  return (
+    <details className="mt-3 text-sm">
+      <summary className="cursor-pointer text-mute select-none hover:text-ink">
+        {block.source ? t('issue.importedFrom', { source: block.source }) : block.summary}
+      </summary>
+      <MarkdownBody workspace={workspace} components={keyValue}>
+        {block.content}
+      </MarkdownBody>
+    </details>
+  );
+}
+
+function MarkdownBody({ workspace, children, components }: { workspace: string; children: string; components?: Components }) {
   return (
     <div className="prose-kupro text-md">
       <Markdown
@@ -43,6 +62,7 @@ function MarkdownBody({ workspace, children }: { workspace: string; children: st
                 {label}
               </a>
             ),
+          ...components,
         }}
       >
         {children}

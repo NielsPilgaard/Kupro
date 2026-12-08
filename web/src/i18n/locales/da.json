@@ -118,6 +118,7 @@
     "parent": "Overordnet",
     "description": "Beskrivelse",
     "descriptionPlaceholder": "Tilføj en beskrivelse (Markdown)…",
+    "importedFrom": "Importeret fra {{source}}",
     "children_one": "{{count}} underopgave",
     "children_other": "{{count}} underopgaver",
     "relations": "Relationer",
