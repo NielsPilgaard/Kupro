@@ -67,7 +67,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 046 | Prototypes 01–10 in `prototypes/ui-review/`; the owner picked 1.25× text and it is built (2026-12-08) | The owner's picks for the issue panel, new issue and admin navigation |
+| 046 | Prototypes 01–10 in `prototypes/ui-review/`; all picked (2026-12-08): 1.25× text (built), issue panel 04, new issue 05, admin 10 | Any agent: build the three remaining picks |
 
 ## Completed
 

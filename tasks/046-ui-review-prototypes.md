@@ -60,9 +60,9 @@ and the size picked in 01 carries over to the others (they open at 1.25× until 
 | Section | Files | Pick |
 |---|---|---|
 | 1. Type scale | 01: 1× (today), 1.125×, 1.25×, 1.5× | **1.25×** (owner, 2026-12-08). Built: text steps, densities, icons, avatars and panel widths |
-| 2. Issue panel | 02 fields first · 03 property rail · 04 summary and tabs (all with the relation search) | — |
-| 3. New issue | 05 chips · 06 field grid · 07 everything visible | — |
-| 4. Admin and members | 08 grouped sidebar, members in sections · 09 workspace menu, one members table · 10 one Settings area | — |
+| 2. Issue panel | 02 fields first · 03 property rail · 04 summary and tabs (all with the relation search) | **04** summary and tabs (owner, 2026-12-08) |
+| 3. New issue | 05 chips · 06 field grid · 07 everything visible | **05** chips (owner, 2026-12-08) |
+| 4. Admin and members | 08 grouped sidebar, members in sections · 09 workspace menu, one members table · 10 one Settings area | **10** one Settings area (owner, 2026-12-08) |
 
 The scales in 01 grow rows, buttons, the sidebar and the panel with the text (1.25×: base 16 px, rows 41 px,
 sidebar 240 px, panel 640 px). The members prototypes include agents and imported people (placeholders, ADR-019),

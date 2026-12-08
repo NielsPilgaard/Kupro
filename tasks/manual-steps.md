@@ -55,11 +55,9 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 022 | The CLA test from a second GitHub account | A second account |
 | 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 023 | Three official product marks for the import page | Licensing |
-| 024 | Revoke the Jira Cloud sandbox API token used for the wizard runs (024 and 034 are Done); keep the sandbox site as a reference | Owner's account |
 | 025–027 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
-| 046 | Pick from the prototypes in `prototypes/ui-review/index.html`, text size (01) first, then the issue panel, new issue and admin navigation; record the picks in [task 046](046-ui-review-prototypes.md#picks) or tell the agent | The owner's design call |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
