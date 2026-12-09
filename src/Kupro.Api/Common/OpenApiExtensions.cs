@@ -71,6 +71,19 @@ public static class OpenApiExtensions
                 + "(kp_pat_..., kp_agent_...) as a Bearer token. Errors are Problem Details with a stable `code`.";
 
             document.Components ??= new OpenApiComponents();
+            // A property that is a $ref gets its description after the schema transformer has run, so CRLF from a
+            // Windows build would flip the committed spec. Only CRLF ones are set: the getter falls back to the target's.
+            foreach (var schema in document.Components.Schemas?.Values ?? [])
+            {
+                foreach (var property in schema.Properties?.Values ?? [])
+                {
+                    if (property is OpenApiSchemaReference reference && reference.Description?.Contains('\r') == true)
+                    {
+                        reference.Description = Lf(reference.Description);
+                    }
+                }
+            }
+
             document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
             document.Components.SecuritySchemes["bearer"] = new OpenApiSecurityScheme
             {
