@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feedback widget prototype · 04 The report as an issue in Kupro</title>
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+
+/* Picked type scale (task 046: 1.25×). */
+:root{--xs:14px;--sm:15px;--base:16px;--md:18px;--lg:20px;--xl:24px;--row:41px;--nav-item:34px;--control:36px;--topbar:54px;--sidebar:240px;--panel-w:640px;--ic:16px;--av:26px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 var(--base)/1.4 var(--font-ui);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.sm{font-size:var(--sm)}.xs{font-size:var(--xs)}.b{font-weight:600}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.proto{background:var(--side);color:var(--side-ink);font:12px/1.4 var(--font-mono);padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none;position:relative;z-index:100}
+.proto .t{flex:1;min-width:200px}.proto a{color:inherit}
+.proto button{background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--r1);padding:2px 8px;font:inherit}
+.proto button[aria-pressed=true]{background:var(--side-ink);color:var(--side)}
+.note{font-size:var(--sm);color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r2);padding:10px 12px;margin:12px 16px}
+/* The stage holds the host app. Its transform makes it the containing block for fixed children, so the phone frame
+   keeps the widget inside it. */
+.stage{flex:1;min-height:0;position:relative;transform:translateZ(0);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+:root[data-device=phone] body{background:var(--sunk)}
+:root[data-device=phone] .stage{flex:none;width:360px;height:740px;margin:16px auto;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-float)}
+:root[data-device=phone] .wide-only{display:none!important}
+.ico{width:var(--ic);height:var(--ic);flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.btn:hover{background:var(--sel)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}.btn.pri:hover{filter:brightness(1.1)}
+.btn.ghost{border-color:transparent;background:none;color:var(--mute)}.btn.ghost:hover{background:var(--sel);color:var(--ink)}
+.btn:focus-visible,.fbx :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+kbd{font:var(--xs) var(--font-mono);border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--mute)}
+.key{font-family:var(--font-mono);color:var(--mute);font-size:var(--sm);white-space:nowrap}
+.av{width:var(--av);height:var(--av);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:calc(var(--av) * .4);font-weight:600;color:var(--on-acc);flex:none}
+.lbl{display:inline-flex;align-items:center;gap:5px;height:calc(var(--xs) + 8px);padding:0 8px;border:1px solid var(--line);border-radius:999px;font-size:var(--xs);color:var(--mute);white-space:nowrap}
+.lbl i{width:6px;height:6px;border-radius:50%;background:var(--mute)}.lbl.fb i{background:var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:calc(var(--sm) + 8px);padding:0 8px;border-radius:999px;font-size:var(--sm);white-space:nowrap}
+.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.pill.mute{color:var(--mute);background:var(--sunk)}
+.pill.acc{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.pill.warn{color:var(--ink);background:color-mix(in srgb,var(--warn) 18%,transparent)}
+
+/* --- Host app: Kupro's list, as a page to report on ------------------------------------------------------------ */
+.host{flex:1;min-height:0;display:flex}
+.hside{width:var(--sidebar);flex:none;background:var(--side);color:var(--side-ink);padding:8px;display:flex;flex-direction:column;gap:2px}
+.hside a{display:flex;align-items:center;gap:8px;height:var(--nav-item);padding:0 8px;border-radius:var(--r1);color:inherit;text-decoration:none}
+.hside a.on{background:var(--side-sel);font-weight:600}
+.hside .ws{font-weight:600;height:36px;display:flex;align-items:center;padding:0 8px;margin-bottom:8px}
+:root[data-device=phone] .hside{display:none}
+.hcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.htop{height:var(--topbar);flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line)}
+.htop h1{font-size:var(--base);margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow{display:flex;align-items:center;gap:10px;height:var(--row);padding:0 16px;border-bottom:1px solid var(--line)}
+.hrow .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghd{display:flex;align-items:center;gap:8px;height:var(--row);padding:0 16px;background:var(--sunk);font-weight:600}
+.ring{width:var(--ic);height:var(--ic);flex:none}
+
+/* --- The widget ------------------------------------------------------------------------------------------------ */
+.fbx{font:400 var(--base)/1.4 var(--font-ui);color:var(--ink)}
+.fab{position:fixed;right:16px;bottom:16px;z-index:40;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 14px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 6px 20px -6px rgb(0 0 0/.5)}
+.fab:hover{filter:brightness(1.15)}
+.fab.round{width:48px;height:48px;padding:0;justify-content:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow-float);display:flex;flex-direction:column;min-height:0}
+.card>header{display:flex;align-items:center;gap:8px;padding:12px 14px 0}
+.card>header h2{font-size:var(--md);margin:0;flex:1}
+.card .body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.card footer{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.ask{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r1);background:var(--panel)}
+.ask:focus-within{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+.ask textarea{border:0;background:none;resize:none;min-height:5.5em;padding:10px 12px 4px;outline:none;line-height:1.45}
+.ask .bar{display:flex;align-items:center;gap:8px;padding:4px 6px 6px 10px}
+.mic{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.mic:hover{background:var(--sel)}
+.mic.rec{background:color-mix(in srgb,var(--bad) 12%,var(--panel));border-color:var(--bad);color:var(--bad)}
+.mic.rec .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.shotwrap{display:flex;gap:10px;align-items:flex-start}
+.thumb{position:relative;flex:none;width:132px;height:86px;border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;background:var(--bg)}
+.thumb.big{width:100%;height:auto;aspect-ratio:16/10;max-height:min(42vh,360px)}
+:root[data-device=phone] .thumb.big{max-height:180px}
+.thumb.off .shot{opacity:.25;filter:grayscale(1)}
+.thumb button.zoom{position:absolute;inset:0;border:0;background:none}
+.shot{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.shot.masked input,.shot.masked textarea,.shot.masked [data-sensitive]{filter:blur(5px)}
+.shot.masked img[data-sensitive],.shot.masked .photo[data-sensitive]{filter:none;background:var(--mute)!important}
+.switch{position:relative;width:38px;height:22px;flex:none;border:0;border-radius:999px;background:var(--line);padding:0}
+.switch[aria-checked=true]{background:var(--acc)}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--panel);transition:left var(--dur-1)}
+.switch[aria-checked=true]::after{left:19px}
+.sent{font-size:var(--sm);color:var(--mute);margin:0}
+.sent button{border:0;background:none;padding:0;color:var(--acc-ink);text-decoration:underline;font-size:inherit}
+details.what{font-size:var(--sm);border:1px solid var(--line);border-radius:var(--r1);background:var(--bg)}
+details.what summary{cursor:pointer;padding:6px 10px;color:var(--acc-ink)}
+details.what .in{padding:0 10px 10px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+details.what pre{margin:0;font:var(--xs)/1.45 var(--font-mono);white-space:pre-wrap;color:var(--mute)}
+.err{color:var(--bad);font-size:var(--sm);margin:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--r2);box-shadow:var(--shadow-float);display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
+.flash{position:fixed;inset:0;z-index:55;background:var(--panel);opacity:0;pointer-events:none;animation:flash 260ms var(--ease)}
+@keyframes flash{30%{opacity:.6}}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:45}
+
+.seg{display:inline-flex;background:var(--sunk);border-radius:var(--r1);padding:2px}.seg button{border:0;background:none;padding:0 10px;height:28px;border-radius:4px;color:var(--mute);display:flex;gap:6px;align-items:center;font-size:var(--sm)}
+.seg [aria-pressed=true],.seg [aria-selected=true]{background:var(--panel);color:var(--ink);font-weight:600}
+.panel{width:min(var(--panel-w),100%);flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:auto}
+:root[data-device=phone] .panel{width:100%;border:0}
+:root[data-device=phone] .list{display:none}
+.panel>header{display:flex;align-items:center;gap:8px;height:var(--topbar);padding:0 16px;border-bottom:1px solid var(--line);flex:none}
+.pbody{padding:16px;display:flex;flex-direction:column;gap:12px}
+.ptitle{font:700 var(--xl)/1.25 var(--font-display);margin:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}:root[data-device=phone] .tiles{grid-template-columns:repeat(2,1fr)}
+.tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:var(--r2);padding:8px 10px;background:var(--bg);min-width:0}
+.tile>span{font-size:var(--xs);color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:600}.tile b{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.plan{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fld{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:var(--r1);background:var(--sunk);font-size:var(--sm)}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);padding:0 16px;position:sticky;top:0;background:var(--panel)}
+.tabs button{border:0;background:none;height:40px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+.sec{display:flex;flex-direction:column;gap:8px}.sec h3{font-size:var(--sm);color:var(--mute);margin:0;display:flex;align-items:center;gap:8px}
+.desc{font-size:var(--md);line-height:1.55;margin:0}
+.ctx{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;font-size:var(--sm);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;background:var(--bg)}.ctx dt{color:var(--mute)}.ctx dd{margin:0}
+.tl{list-style:none;margin:0;padding:0;font-size:var(--sm);display:flex;flex-direction:column}
+.tl li{display:grid;grid-template-columns:72px 18px 1fr;gap:8px;align-items:center;min-height:30px;border-left:2px solid var(--line);margin-left:6px;padding-left:10px}
+.tl li.bad{color:var(--bad)}.tl time{color:var(--mute);font-family:var(--font-mono);font-size:var(--xs)}
+.list{flex:1;min-width:0;overflow:auto}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC={x:'<path d="M4 4l8 8M12 4l-8 8"/>',mic:'<rect x="6" y="1.5" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5v2"/>',
+ bubble:'<path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"/><path d="M5.5 6.5h5M5.5 8.5h3"/>',check:'<path d="M3 8.5 6.5 12 13 4.5"/>',camera:'<path d="M2 5h3l1.2-1.8h3.6L11 5h3v8H2z"/><circle cx="8" cy="9" r="2.4"/>',
+ lock:'<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',eye:'<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+ click:'<path d="M6 2v2M2.5 3.5 4 5M2 7h2M7 7l6.5 2.5-3 1-1 3z"/>',route:'<path d="M3 13V8a3 3 0 0 1 3-3h7M10 2l3 3-3 3"/>',net:'<path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/><circle cx="8" cy="8" r="6"/>',
+ bug:'<rect x="4.5" y="5" width="7" height="8.5" rx="3.5"/><path d="M8 5V3M5.5 3.5 6.5 5M10.5 3.5 9.5 5M2 9h2.5M11.5 9H14M2.5 12.5l2-1M13.5 12.5l-2-1"/>',
+ key:'<circle cx="5" cy="11" r="3"/><path d="M7.2 8.8 14 2M11.5 4.5l2 2"/>',copy:'<rect x="5" y="5" width="9" height="9" rx="1"/><path d="M11 5V2H2v9h3"/>',plus:'<path d="M8 3v10M3 8h10"/>',
+ settings:'<circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
+ mail:'<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="m2.5 4.5 5.5 4 5.5-4"/>',dots:'<circle cx="3.5" cy="8" r=".8"/><circle cx="8" cy="8" r=".8"/><circle cx="12.5" cy="8" r=".8"/>',
+ monitor:'<rect x="1.5" y="2.5" width="13" height="9" rx="1"/><path d="M5.5 14h5M8 11.5V14"/>',chev:'<path d="M4 6l4 4 4-4"/>',inbox:'<path d="M2 9h3l1 2h4l1-2h3M2 9l2-6h8l2 6v4H2z"/>',
+ members:'<circle cx="6" cy="6" r="2.5"/><path d="M1.5 13.5c.5-2.5 2.3-3.5 4.5-3.5s4 1 4.5 3.5"/>',user:'<circle cx="8" cy="6" r="3"/><path d="M2.5 14c.7-2.8 2.9-4 5.5-4s4.8 1.2 5.5 4"/>',
+ ai:'<path d="M2 8h1.5M4.5 5v6M7 3v10M9.5 5.5v5M12 7v2"/>',imports:'<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/>',sliders:'<path d="M2 4h7M12 4h2M2 12h2M7 12h7M9 2v4M4 10v4"/>',
+ down:'<path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M2.5 14h11"/>'};
+const ico=(n,cls='ico')=>`<svg viewBox="0 0 16 16" class="${cls}" aria-hidden="true">${IC[n]}</svg>`;
+const RING={todo:['var(--ink)',0],inProgress:['var(--prog)',.5],inReview:['var(--rev)',.75],done:['var(--ok)',1],backlog:['var(--mute)',0]};
+function ring(s,label){const [c,f]=RING[s];const a=`viewBox="0 0 14 14" class="ring" role="img" aria-label="${label||s}"`;
+ if(s==='done')return `<svg ${a}><circle cx="7" cy="7" r="6.3" fill="${c}"/><path d="M4.3 7.2l1.9 1.9 3.6-3.8" fill="none" stroke="var(--panel)" stroke-width="1.6"/></svg>`;
+ if(s==='backlog')return `<svg ${a}><circle cx="7" cy="7" r="5.5" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="2 2"/></svg>`;
+ let w='';if(f){const g=f*2*Math.PI,x=7+3.5*Math.sin(g),y=7-3.5*Math.cos(g);w=`<path d="M7 7V3.5A3.5 3.5 0 ${f>.5?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z" fill="${c}"/>`}
+ return `<svg ${a}><circle cx="7" cy="7" r="5.5" fill="none" stroke="${c}" stroke-width="1.6"/>${w}</svg>`}
+
+/* EN and DA built in; a host overrides any string (ADR-011). */
+const S={en:{trigger:'Feedback',title:'Report a problem or an idea',ask:'What did you do, and what did you expect to happen?',dictate:'Dictate',
+ rec:'Listening… {t} of 2:00',stop:'Stop',transcribing:'Writing it down…',attach:'Attach screenshot',masked:'Text in fields and personal details is blurred.',
+ sent:'Sent with it: the screenshot, your last clicks and page changes (never what you typed), your browser and screen size.',see:'See exactly what is sent',
+ send:'Send',cancel:'Cancel',sending:'Sending…',thanks:'Thanks, we got it. We’ll email you when it’s fixed.',thanksAnon:'Thanks, we got it.',capturing:'Taking a screenshot…',
+ empty:'Write or dictate a few words first.',close:'Close',zoom:'Show the screenshot larger',noshot:'No screenshot will be sent.',
+ dictated:'I dragged CORE-151 to In Review and it landed in Done instead, one column too far. I expected it to stay where I dropped it.',
+ emailNote:'Updates go to {email}.',actions:'Last actions',context:'Browser and screen',outline:'Page outline'},
+ da:{trigger:'Feedback',title:'Fortæl os om en fejl eller en idé',ask:'Hvad gjorde du, og hvad forventede du der skulle ske?',dictate:'Indtal',
+ rec:'Lytter… {t} af 2:00',stop:'Stop',transcribing:'Skriver det ned…',attach:'Vedhæft skærmbillede',masked:'Tekst i felter og personoplysninger er sløret.',
+ sent:'Sendes med: skærmbilledet, dine seneste klik og sideskift (aldrig det du har skrevet), din browser og skærmstørrelse.',see:'Se præcis hvad der sendes',
+ send:'Send',cancel:'Annuller',sending:'Sender…',thanks:'Tak, vi har fået den. Vi skriver til dig, når den er løst.',thanksAnon:'Tak, vi har fået den.',capturing:'Tager et skærmbillede…',
+ empty:'Skriv eller indtal et par ord først.',close:'Luk',zoom:'Vis skærmbilledet større',noshot:'Der sendes intet skærmbillede.',
+ dictated:'Jeg trak CORE-151 over i Til review, og den landede i Færdig i stedet, en kolonne for langt. Jeg forventede, at den blev, hvor jeg slap den.',
+ emailNote:'Opdateringer sendes til {email}.',actions:'Seneste handlinger',context:'Browser og skærm',outline:'Sidens opbygning'}};
+let LANG='en';const T=(k,v={})=>(S[LANG][k]??S.en[k]).replace(/\{(\w+)\}/g,(_,n)=>v[n]??'');
+
+/* Prototype bar: device frame, language, theme. Changing them redraws through `onChange`. */
+function protoBar(title,onChange,opts={}){const bar=document.createElement('div');bar.className='proto';
+ bar.innerHTML=`<span class="t">PROTOTYPE · Task 047 · ${esc(title)} · <a href="index.html">all</a></span>`+
+  (opts.noDevice?'':'<span>Device</span><button type="button" data-dev="desktop">Desktop</button><button type="button" data-dev="phone">Phone 360</button>')+
+  (opts.noLang?'':'<span>Language</span><button type="button" data-lang="en">EN</button><button type="button" data-lang="da">DA</button>')+(opts.extra||'')+'<button type="button" id="theme">Theme</button>';
+ document.body.prepend(bar);
+ const sync=()=>{$$('[data-dev]',bar).forEach(b=>b.setAttribute('aria-pressed',(document.documentElement.dataset.device||'desktop')===b.dataset.dev));$$('[data-lang]',bar).forEach(b=>b.setAttribute('aria-pressed',LANG===b.dataset.lang))};
+ $$('[data-dev]',bar).forEach(b=>b.onclick=()=>{document.documentElement.dataset.device=b.dataset.dev;sync();onChange&&onChange()});
+ $$('[data-lang]',bar).forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;document.documentElement.lang=LANG;sync();onChange&&onChange()});
+ $('#theme',bar).onclick=()=>{const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'};
+ if(opts.lang)LANG=opts.lang;sync();return bar}
+const phone=()=>document.documentElement.dataset.device==='phone';
+
+/* Kupro's own list as the host page. The comment field and the people's names are personal data: data-sensitive. */
+const ROWS=[['inProgress','CORE-142','Render the delivery plan at 120 Hz on large boards','MH'],['inReview','CORE-139','Sprint close review keeps the split hours','JK'],
+ ['todo','CORE-151','Board drag drops the card one column too far on a 4K screen','SL'],['todo','CORE-155','Keyboard shortcut to copy an issue link',''],['done','CORE-133','Import Jira worklogs as time entries','AB']];
+function kuproHost(trigger=''){return `<div class="host"><nav class="hside" aria-label="Workspace"><div class="ws">Havnelab</div>
+ ${['My issues','Delivery plan','Sprints','Kobber core','Website','Settings'].map((n,i)=>`<a href="#" class="${i===3?'on':''}">${n}</a>`).join('')}</nav>
+ <div class="hcol"><header class="htop"><h1>Kobber core / Issues</h1><span style="margin-left:auto"></span>${trigger}<button class="btn pri" type="button">${ico('plus')}<span class="wide-only">New issue</span></button></header>
+ <div style="flex:1;overflow:auto"><div class="ghd">${ring('inProgress')}In Progress</div>${ROWS.map(([s,k,t,w])=>`<div class="hrow">${ring(s)}<span class="key">${k}</span><span class="title">${t}</span>${w?`<span class="av" data-sensitive style="background:var(--proj-fjord)" title="person">${w}</span>`:''}</div>`).join('')}
+ <div style="padding:16px;display:flex;flex-direction:column;gap:6px;max-width:520px"><label class="sm mute" for="cmt">Comment on CORE-151</label><textarea id="cmt" rows="2" style="border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:8px">Ask Sofie Lund (sofie@havnelab.dk) about the 4K monitor</textarea></div></div></div></div>`}
+
+/* A DOM screenshot stand-in: the stage cloned and scaled. Masked: inputs, textareas and [data-sensitive] blurred. */
+function snapshot(stage,box,masked=true){const r=stage.getBoundingClientRect();const c=stage.cloneNode(true);c.removeAttribute('id');
+ $$('.fbx,.toast,.flash,.scrim,.proto',c).forEach(e=>e.remove());$$('[id]',c).forEach(e=>e.removeAttribute('id'));
+ c.classList.add('shot');if(masked)c.classList.add('masked');c.style.left='0';c.style.top='0';c.style.margin='0';c.style.width=r.width+'px';c.style.height=r.height+'px';c.style.transform=`scale(${box.clientWidth/r.width})`;c.setAttribute('aria-hidden','true');
+ box.prepend(c);if(box.classList.contains('big'))box.style.aspectRatio=`${r.width}/${r.height}`;return c}
+function toast(stage,msg){const t=document.createElement('div');t.className='toast fbx';t.setAttribute('role','status');t.innerHTML=ico('check')+`<span>${esc(msg)}</span>`;stage.append(t);setTimeout(()=>t.remove(),3800)}
+function flash(stage){const f=document.createElement('div');f.className='flash';stage.append(f);setTimeout(()=>f.remove(),300)}
+
+/* What the widget would send, shown on request: the action log (route patterns, never values) and the context. */
+const LOG=[['route','GET /:ws/p/:project?view=board','12:41:02'],['click','button "Board" (view-board)','12:41:03'],['net','GET /api/v1/workspaces/:ws/issues 200 · 84 ms','12:41:03'],
+ ['click','card CORE-151 (issue-card) drag start','12:41:09'],['click','column "In Review" drop','12:41:10'],['net','PATCH /api/v1/workspaces/:ws/issues/:key 200 · 61 ms','12:41:10'],
+ ['bug','console.error: Drop target index -1 (Board.tsx:164)','12:41:10'],['click','button "Feedback" (feedback-open)','12:41:22']];
+const CTX='Windows 11 · Chrome 141 · 2560 × 1440 at 1.5× · dark · da-DK · Europe/Copenhagen\nPage: /:ws/p/:project?view=board · App 2026.12.8';
+function whatIsSent(){return `<details class="what"><summary>${T('see')}</summary><div class="in"><b class="xs">${T('actions')} (${LOG.length} of 100)</b>
+ <pre>${LOG.map(([k,t,d])=>`${d}  ${t}`).join('\n')}</pre><b class="xs">${T('context')}</b><pre>${esc(CTX)}</pre><b class="xs">${T('outline')}</b><pre>header · nav "Workspace" (6 links) · list: 5 rows, 4 columns · textarea "Comment" [masked]</pre></div></details>`}
+
+/* The form every variant shares; `shotBox` is where the preview goes. Returns the root and a focus helper. */
+function form({onSend,onCancel,bigShot=false,stage,email}){const root=document.createElement('div');root.className='body';let attach=true;
+ root.innerHTML=`<div class="ask"><textarea aria-label="${esc(T('ask'))}" placeholder="${esc(T('ask'))}" data-testid="feedback-text"></textarea>
+  <div class="bar"><button type="button" class="mic" data-testid="feedback-mic">${ico('mic')}<span>${T('dictate')}</span></button><span class="sm mute" aria-live="polite" data-status></span></div></div>
+  <p class="err" data-err hidden role="alert">${T('empty')}</p>
+  <div class="shotwrap" style="${bigShot?'flex-direction:column;align-items:stretch':''}"><div class="thumb ${bigShot?'big':''}" data-box><button class="zoom" type="button" aria-label="${esc(T('zoom'))}"></button></div>
+   <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label style="display:flex;align-items:center;gap:8px"><button type="button" role="switch" aria-checked="true" class="switch" data-testid="feedback-attach"></button>${T('attach')}</label>
+   <span class="sm mute" data-shotnote>${T('masked')}</span></div></div>
+  <p class="sent">${T('sent')}${email?' '+T('emailNote',{email}):''}</p>${whatIsSent()}`;
+ const box=$('[data-box]',root),sw=$('.switch',root),note=$('[data-shotnote]',root),ta=$('textarea',root),err=$('[data-err]',root);
+ requestAnimationFrame(()=>snapshot(stage,box,true));
+ sw.onclick=()=>{attach=!attach;sw.setAttribute('aria-checked',attach);box.classList.toggle('off',!attach);note.textContent=attach?T('masked'):T('noshot')};
+ $('.zoom',root).onclick=()=>{const w=window.open('','_blank','width=900,height=600');if(!w)return;w.document.write('<title>Screenshot</title>');const d=w.document.body;d.style.margin=0;d.innerHTML=document.head.innerHTML.match(/<style>[\s\S]*<\/style>/)[0];const b=w.document.createElement('div');b.className='thumb big';b.style.cssText='width:100%;border:0';d.append(b);snapshot(stage,b,true)};
+ // Dictation: up to 2 minutes with a visible timer; the text is appended, the audio is never kept.
+ const mic=$('.mic',root),status=$('[data-status]',root);let timer=null,sec=0;
+ mic.onclick=()=>{if(timer){clearInterval(timer);timer=null;mic.className='mic';mic.innerHTML=ico('mic')+`<span>${T('dictate')}</span>`;status.textContent=T('transcribing');
+   setTimeout(()=>{ta.value=(ta.value?ta.value.trimEnd()+' ':'')+T('dictated');status.textContent='';err.hidden=true;ta.focus()},900);return}
+  sec=0;mic.className='mic rec';const draw=()=>{mic.innerHTML=`<span class="dot"></span><span>${T('stop')}</span>`;status.textContent=T('rec',{t:`0:${String(sec).padStart(2,'0')}`})};draw();
+  timer=setInterval(()=>{sec++;draw();if(sec>=120)mic.click()},1000)};
+ const send=()=>{if(!ta.value.trim()){err.hidden=false;ta.focus();return}onSend(attach)};
+ ta.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}};
+ return {root,send,focus:()=>ta.focus(),stop:()=>timer&&clearInterval(timer)}}
+function footer(card,f,onCancel){const ft=document.createElement('footer');ft.innerHTML=`<span class="xs mute" style="margin-right:auto">Kupro</span><button type="button" class="btn ghost" data-cancel>${T('cancel')}</button><button type="button" class="btn pri" data-testid="feedback-send">${T('send')} <kbd style="border-color:color-mix(in srgb,var(--on-acc) 40%,transparent);color:inherit" class="wide-only">Ctrl ↵</kbd></button>`;
+ card.append(ft);$('[data-cancel]',ft).onclick=onCancel;$('[data-testid=feedback-send]',ft).onclick=()=>f.send();return ft}
+function sending(ft,done){const b=$('[data-testid=feedback-send]',ft);b.disabled=true;b.textContent=T('sending');setTimeout(done,700)}
+
+/* 04: the report in Kupro. An issue like any other, with the feedback label; Owners can switch to the original
+   screenshot and text, Members and every agent surface see the masked and redacted copies only. */
+const stage=$('#stage');let role='owner',shot='masked',tab='details';
+const RAW='I dragged CORE-151 to In Review and it landed in Done instead, one column too far. I expected it to stay where I dropped it. Sofie (sofie@havnelab.dk, 22 33 44 55) sees it too on her 4K screen.';
+const RED='I dragged CORE-151 to In Review and it landed in Done instead, one column too far. I expected it to stay where I dropped it. Sofie ([email], [phone]) sees it too on her 4K screen.';
+function hostStage(){const d=document.createElement('div');d.className='stage';d.inert=true;d.setAttribute('aria-hidden','true');d.style.cssText='position:absolute;left:-9999px;width:1280px;height:800px';d.innerHTML=kuproHost();document.body.append(d);return d}
+const src=hostStage();
+function draw(){const owner=role==='owner';if(!owner)shot='masked';
+ stage.innerHTML=`<div class="host"><div class="list"><div class="ghd">${ring('todo')}Todo <span class="mute" style="font-weight:400">3</span></div>
+  ${[['CORE-162','I dragged CORE-151 to In Review and it landed in Done instead',1],['CORE-160','The plan view is blank after I change the sprint',0],['CORE-158','Can we get a darker theme for the board?',0]].map(([k,t,on])=>`<div class="hrow" style="${on?'background:var(--sel)':''}">${ring('todo')}<span class="key">${k}</span><span class="title">${t}</span><span class="lbl fb"><i></i>feedback</span></div>`).join('')}</div>
+ <aside class="panel" aria-label="CORE-162"><header>${ring('todo')}<span class="key">CORE-162</span><span class="sm mute">Kobber core</span><span style="margin-left:auto"></span><button class="btn ghost" style="padding:0 8px" aria-label="Close">${ico('x')}</button></header>
+ <div class="pbody"><h2 class="ptitle">I dragged CORE-151 to In Review and it landed in Done instead</h2>
+  <div class="tiles"><div class="tile"><span>Status</span><b>${ring('todo')}Todo</b></div><div class="tile"><span>Assignee</span><b class="mute" style="font-weight:400">Unassigned</b></div><div class="tile"><span>Priority</span><b class="mute" style="font-weight:400">No priority</b></div><div class="tile"><span>Due</span><b class="mute" style="font-weight:400">No due date</b></div></div>
+  <div class="plan"><span class="lbl fb"><i></i>feedback</span><span class="fld">${ico('user')}Mette Holm · via the feedback button</span><span class="pill ok">${ico('mail')}Gets status emails</span></div></div>
+ <div class="tabs" role="tablist">${[['details','Details'],['subtasks','Subtasks'],['relations','Relations'],['activity','Activity']].map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div>
+ <div class="pbody" style="gap:20px">${tab==='details'?`
+  <p class="desc">${esc(owner&&shot==='raw'?RAW:RED)}</p>
+  <section class="sec"><h3>${ico('camera')}Screenshot<span style="margin-left:auto"></span>${owner?`<span class="seg" role="group" aria-label="Screenshot"><button type="button" data-s="masked" aria-pressed="${shot==='masked'}">Masked</button><button type="button" data-s="raw" aria-pressed="${shot==='raw'}">${ico('lock')}Original</button></span>`:''}</h3>
+   <div class="thumb big" id="shot" style="max-width:100%"></div>
+   <p class="sm mute" style="margin:0">${owner?(shot==='raw'?'Original: Owners only, on every surface. It and the original text are deleted on 8 Mar 2027, or 30 days after the issue is closed.':'Masked copy: what Members, the CLI and MCP see. Kept with the issue.'):'Text in fields and personal details are blurred. The original is visible to Owners only.'}</p></section>
+  <section class="sec"><h3>${ico('monitor')}Browser and screen</h3><dl class="ctx"><dt>System</dt><dd>Windows 11 · Chrome 141</dd><dt>Screen</dt><dd>2560 × 1440 at 1.5× · dark</dd><dt>Language</dt><dd>da-DK · Europe/Copenhagen</dd><dt>Page</dt><dd class="mono">/:ws/p/:project?view=board</dd><dt>App</dt><dd>2026.12.8</dd><dt>Reporter</dt><dd>Mette Holm${owner?' · mette@havnelab.dk':''}</dd></dl></section>
+  <section class="sec"><h3>${ico('click')}What happened before <span class="mute" style="font-weight:400">last 8 of 100</span></h3><ol class="tl">${LOG.map(([k,t,d])=>`<li class="${k==='bug'?'bad':''}"><time>${d}</time>${ico(k)}<span>${esc(t)}</span></li>`).join('')}</ol><button class="btn ghost" style="align-self:flex-start">Show all 100</button></section>
+  <details class="what"><summary>Page outline (for agents reading the issue)</summary><div class="in"><pre>header · nav "Workspace" (6 links) · main: list, 5 rows · board columns: Backlog, Todo, In Progress, In Review, Done · textarea "Comment" [masked] · width 1707, no overflow</pre></div></details>`
+  :tab==='activity'?`<div class="sm" style="display:flex;flex-direction:column;gap:10px"><div>Mette Holm reported this with the feedback button <span class="mute">· 12:41</span></div><div>Kupro emailed Mette: received <span class="mute">· 12:41</span></div></div>`:`<p class="mute">Nothing yet.</p>`}</div></aside></div>`;
+ const box=$('#shot',stage);if(box)requestAnimationFrame(()=>snapshot(src,box,shot!=='raw'));
+ $$('[data-s]',stage).forEach(b=>b.onclick=()=>{shot=b.dataset.s;draw();$(`[data-s="${shot}"]`,stage)?.focus()});$$('[data-t]',stage).forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw();$(`[data-t="${tab}"]`,stage)?.focus()})}
+protoBar('04 The report as an issue in Kupro',draw,{noLang:true,extra:'<span>Seen by</span><button type="button" data-role="owner" aria-pressed="true">Owner</button><button type="button" data-role="member">Member</button>'});
+$$('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;$$('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+draw();
+</script>
+</body>
+</html>

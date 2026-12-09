@@ -4,8 +4,8 @@ import { bearerOf, projectName, signInToProject } from './helpers';
 
 // Task 016: an Owner exports the workspace; the ZIP builds and offers a download.
 test('export the workspace', { tag: ['@flow:workspace-export'] }, async ({ page }) => {
-  await signInToProject(page);
-  await page.goto('/settings');
+  const { workspace } = await signInToProject(page);
+  await page.goto(`/w/${workspace}/settings/exports`);
   await page.getByRole('button', { name: 'Export workspace' }).first().click();
   await expect(page.getByRole('link', { name: /^Download \(/ }).first()).toBeVisible({ timeout: 30_000 });
 });

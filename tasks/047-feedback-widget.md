@@ -5,7 +5,7 @@ description: >-
   actions and the browser context, then opens a single text field with dictation. The report lands as an issue in a
   Kupro workspace, and the reporter is emailed when its status changes. Kupro's beta testers use it inside Kupro;
   other apps, Skoleoverblikket first, embed the same package.
-status: 'Proposed'
+status: 'Todo'
 phase: 1
 depends_on: ['040']
 purpose: 'Implementation spec for task 047.'
@@ -57,8 +57,13 @@ const feedback = createFeedback({
   context: () => ({ appVersion, role, plan }), // free-form, host-specific
   routePattern: () => '/:slug/klasser/:id',    // so IDs never reach the report
   trigger: 'floating' | 'none',                // 'none': host calls feedback.open() from its own button
+  position: 'bottom-right' | 'bottom-left',    // floating only
 });
 ```
+
+- **Appearance from Settings**: in direct mode the widget reads its key's appearance (trigger, position, label,
+  accent; §4) from a small cacheable `GET /feedback/config`, so an Owner changes it without redeploying the host.
+  Options passed to `createFeedback` win. In relay mode the host passes them.
 
 - **Action log**: a ring buffer of 100 entries started at `createFeedback`. Route patterns (never IDs or query
   values), clicks (`data-testid`, else aria-label, else role + visible text), `fetch`/XHR (method, path with IDs
@@ -72,9 +77,12 @@ const feedback = createFeedback({
   layout bugs.
 - **Context**: user agent parsed to OS + browser + versions, viewport, device pixel ratio, colour scheme, locale,
   time zone, URL (route pattern), app version, the host's `context()`.
-- **Panel**: one text field ("What did you do, and what did you expect to happen?"), mic button (≤ 2 min, visible
-  timer, text appended), masked screenshot preview with an "Attach screenshot" toggle (on), one line saying what is
-  sent, Send → thank-you toast. Keyboard and screen-reader usable; testids on every control.
+- **Panel** (owner's pick: 01's floating button opening 03's dialog): a centred modal dialog with a scrim and focus
+  trap, full screen on a phone. It leads with the masked screenshot, large, with an "Attach screenshot" toggle (on).
+  One click on the screenshot marks the spot that goes wrong (optional; a second click moves it). With the keyboard,
+  the focused screenshot takes Enter to place the mark in the centre and the arrow keys to move it. Below it: one text
+  field ("What did you do, and what did you expect to happen?"), mic button (≤ 2 min, visible timer, text appended),
+  one line saying what is sent, Send → thank-you toast. Keyboard and screen-reader usable; testids on every control.
 - **Size**: the core bundle stays under 15 kB gzip; the screenshot library loads on click.
 - **Distribution**: published to npm, and served as a script-tag build from Kupro's own domain (no third-party CDN,
   [ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md)).
@@ -95,7 +103,8 @@ Endpoints (shapes final in the build; follow `Attachments/` for presign + confir
 - `POST /feedback/uploads` → a draft id and presigned PUTs for the raw and masked screenshot. The server derives the
   object keys; the client never supplies a key, workspace or issue id. Confirm tokens are signed, short-lived and
   bound to (key or token, draft id, object key).
-- `POST /feedback` → description, optional `descriptionRedacted`, outline, action log, context, reporter, draft id,
+- `POST /feedback` → description, optional `descriptionRedacted`, optional mark (x and y as fractions 0–1 of the
+  screenshot, drawn on both copies when the issue shows them, as in 04), outline, action log, context, reporter, draft id,
   confirm tokens. Creates the issue in the key's project with the `feedback` label, title from the first line of the
   description, and a body that renders context, the action log as a timeline and the outline collapsed. The masked
   screenshot is an ordinary attachment; the raw screenshot is an attachment with `OwnerOnly` visibility (new flag).
@@ -120,9 +129,11 @@ duplicate follows its original.
 
 ### 4. Settings, CLI and MCP
 
-Workspace settings → Feedback: create and revoke keys (project, allowed origins, label), see the embed snippet,
-switch status emails on or off. Parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro feedback keys
-list|create|revoke` and matching MCP tools. The reports themselves are issues, so the existing issue commands and
+Workspace settings → Feedback: create and revoke keys (project, allowed origins, label), set each key's appearance
+(floating button on or off, bottom right or left, button text, accent colour), see the embed snippet, switch status
+emails on or off. The appearance section is new since prototype 05: a small addition to that screen, built from 05's
+patterns. Parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro feedback keys
+list|create|update|revoke` (update: origins, label, appearance) and matching MCP tools. The reports themselves are issues, so the existing issue commands and
 tools read them; `OwnerOnly` attachments are hidden from non-Owners on every surface. The browser intake endpoints
 are an explicit opt-out from CLI/MCP: agents file issues directly.
 
@@ -140,23 +151,35 @@ components `data-sensitive`.
 - Embed guide in `packages/feedback/README.md`.
 - Privacy page: what the widget sends, retention, that a host app makes Kupro its sub-processor.
 
+## Prototypes
+
+Open [prototypes/feedback/index.html](../prototypes/feedback/index.html). Every file has Device (desktop, 360 px
+phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked clone of the page.
+
+| Question | Files | Pick |
+|---|---|---|
+| Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | 01's floating button opening 03's dialog: screenshot first, click to mark the spot (owner, 2026-12-08). Placement configurable per key (§4) |
+| The report as an issue (Owner and Member view) | 04 | Confirmed, with 05 (they are complementary, not alternatives) |
+| Settings → Feedback: keys, embed snippet, status emails | 05 | Confirmed, plus per-key appearance (§4) |
+
 ## Open questions
 
 - Package name and npm scope: is `@kupro` free?
 - Does Skoleoverblikket's data go to hosted Kupro (needs a DPA between the two and a sub-processor listing on
   Skoleoverblikket's side) or to a self-hosted Kupro? Hosted is assumed.
-- Floating button default: bottom-right covers content on phones. Skoleoverblikket puts it in the header; the
-  prototypes should test both.
+- Floating button default: bottom right; an Owner moves it left or switches it off (host uses its own button) per
+  key. Skoleoverblikket uses `trigger: 'none'` from its header.
 
 ## Testing
 
 - Widget unit tests (Vitest + jsdom): the action log never records input values or anything in `[data-sensitive]`;
-  route patterns replace IDs; masked render blurs inputs; ring buffer caps at 100.
+  route patterns replace IDs; masked render blurs inputs; ring buffer caps at 100; the mark is placed by click and by
+  keyboard and sent as fractions.
 - API integration (`FeedbackTests.cs`): direct report creates an issue with the `feedback` label in the key's project;
   wrong origin → 403; revoked key → 401; a confirm token from key A is rejected under key B; a non-Owner cannot list
   or fetch the raw screenshot over REST, and MCP and CLI see only the masked one; redaction strips an email and a
   CPR; relay `descriptionRedacted` is kept as sent; retention deletes raw objects and the raw description after the
   deadline and orphans after 24 hours; rate limit → 429; a status change queues the reporter email; an unconfirmed
   direct reporter gets none.
-- E2E (Playwright): a beta user clicks the feedback button in Kupro, types, sends; the issue appears in the operator
+- E2E (Playwright): a beta user clicks the feedback button in Kupro, marks a spot, types, sends; the issue appears in the operator
   workspace with both screenshots for the Owner and only the masked one for a Member.

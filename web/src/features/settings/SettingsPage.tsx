@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Navigate, useParams } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ExportResponse, WorkspaceSummary } from '../../api/gen/types.gen';
 import {
@@ -16,68 +16,88 @@ import {
   revokeApiTokenMutation,
   updateMeMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
-import { AppShell, Topbar } from '../../app/AppShell';
-import { useUi } from '../../app/UiContext';
 import { Button } from '../../components/ui';
 import { VoiceSettings } from '../voice/VoiceSettings';
 import { useDate, useDateTime } from '../../lib/format';
+import { SettingsArea } from './SettingsArea';
 
-/** Profile (language), API tokens for the CLI, CI and agents, and workspace exports for owners. */
+/**
+ * `/settings`: the way in from outside a workspace. With a workspace it opens Profile in that workspace's Settings
+ * area (task 046); a fresh account without one gets profile and tokens on a bare page.
+ */
 export function SettingsPage() {
   const { t } = useTranslation();
   const { data: workspaces, isPending } = useQuery(listWorkspacesOptions());
-  // The shell below is the first workspace's, not necessarily the selected issue's: its shortcuts must not act on that key.
-  const { setActiveKey } = useUi();
-  useEffect(() => setActiveKey(null), [setActiveKey]);
   if (isPending) return null;
-  // Inside the shell of the workspace the root redirect picks (task 045); a fresh account has none and gets the bare page.
-  if (workspaces?.[0])
-    return (
-      <AppShell workspace={workspaces[0].slug}>
-        <Topbar crumbs={[t('settings.title')]} />
-        <Settings workspaces={workspaces} />
-      </AppShell>
-    );
-  return <Settings workspaces={workspaces ?? []} heading={<h1 className="font-display text-xl font-bold">{t('settings.title')}</h1>} />;
-}
-
-function Settings({ workspaces, heading }: { workspaces: WorkspaceSummary[]; heading?: ReactNode }) {
-  const { t } = useTranslation();
+  if (workspaces?.[0]) return <Navigate to="/w/$workspace/settings/profile" params={{ workspace: workspaces[0].slug }} replace />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 overflow-auto p-6">
-      {heading}
+      <h1 className="font-display text-xl font-bold">{t('settings.title')}</h1>
       <Profile />
-      {workspaces.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('settings.workspaces')}</h2>
-          {workspaces.map((w) => (
-            <span key={w.slug} className="flex flex-wrap gap-x-4">
-              <Link to="/w/$workspace/members" params={{ workspace: w.slug }} className="text-acc-ink underline">
-                {t('settings.membersOf', { name: w.name })}
-              </Link>
-              {w.role !== 'guest' && (
-                <Link to="/w/$workspace/settings/ai" params={{ workspace: w.slug }} className="text-acc-ink underline">
-                  {t('settings.aiOf', { name: w.name })}
-                </Link>
-              )}
-            </span>
-          ))}
-        </section>
-      )}
       <ConnectAgent />
       <Tokens />
-      {workspaces.some((w) => w.role === 'owner') && (
+    </main>
+  );
+}
+
+const page = 'mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-8 overflow-auto p-6 max-sm:p-4';
+
+/** Settings → Profile: name, email and language. */
+export function ProfilePage() {
+  const { t } = useTranslation();
+  return (
+    <SettingsArea title={t('settings.profile')}>
+      <main className={page}>
+        <Profile />
+      </main>
+    </SettingsArea>
+  );
+}
+
+/** Settings → API tokens and agents: connect an agent, and the tokens the CLI, CI and agents use. */
+export function AgentsPage() {
+  const { t } = useTranslation();
+  return (
+    <SettingsArea title={t('nav.agents')}>
+      <main className={page}>
+        <ConnectAgent />
+        <Tokens />
+      </main>
+    </SettingsArea>
+  );
+}
+
+/** Settings → Voice: the talk button and when sure changes apply (task 036). */
+export function VoicePage() {
+  const { t } = useTranslation();
+  const { data: me } = useQuery(getMeOptions());
+  return (
+    <SettingsArea title={t('nav.voice')}>
+      <main className={page}>{me && <VoiceSettings me={me} />}</main>
+    </SettingsArea>
+  );
+}
+
+/** Settings → Exports: every workspace the person owns (task 016). */
+export function ExportsPage() {
+  const { t } = useTranslation();
+  const { data: workspaces } = useQuery(listWorkspacesOptions());
+  const { workspace } = useParams({ strict: false }) as { workspace: string };
+  const owned = workspaces?.filter((w) => w.role === 'owner') ?? [];
+  // Only owners export; the menu hides the page from others, so an old link goes to the profile.
+  if (workspaces && owned.length === 0) return <Navigate to="/w/$workspace/settings/profile" params={{ workspace }} replace />;
+  return (
+    <SettingsArea title={t('nav.exports')}>
+      <main className={page}>
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t('settings.exports')}</h2>
           <p className="text-sm text-mute">{t('settings.exportsHint')}</p>
-          {workspaces
-            .filter((w) => w.role === 'owner')
-            .map((w) => (
-              <WorkspaceExports key={w.slug} workspace={w} />
-            ))}
+          {owned.map((w) => (
+            <WorkspaceExports key={w.slug} workspace={w} />
+          ))}
         </section>
-      )}
-    </main>
+      </main>
+    </SettingsArea>
   );
 }
 
@@ -110,7 +130,6 @@ function Profile() {
           <option value="da">Dansk</option>
         </select>
       </label>
-      <VoiceSettings me={me} />
     </section>
   );
 }
@@ -159,7 +178,10 @@ function Tokens() {
       refresh();
     },
   });
-  const revoke = useMutation({ ...revokeApiTokenMutation(), onSettled: refresh });
+  const revoke = useMutation({
+    ...revokeApiTokenMutation(),
+    onSettled: refresh,
+  });
 
   return (
     <section className="flex flex-col gap-3">

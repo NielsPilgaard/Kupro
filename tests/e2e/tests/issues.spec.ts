@@ -24,8 +24,11 @@ test('edit fields, relate, comment and read the activity', { tag: ['@flow:issue-
 
   // Relation: blocks the other issue.
   await panel.getByRole('tab', { name: /Relations/ }).click();
-  await panel.getByLabel('Issue key').fill(target);
-  await panel.getByRole('button', { name: 'Add', exact: true }).click();
+  // Found by key with the search box, then picked from the hits (task 046).
+  const find = panel.getByRole('combobox', { name: 'Issue key' });
+  await find.fill(target);
+  await expect(panel.getByRole('option', { name: new RegExp(target) })).toBeVisible();
+  await find.press('Enter');
   await expect(panel.getByRole('button', { name: new RegExp(`E2E target ${run}$`) })).toBeVisible();
 
   // Comment, then the activity shows it with the edits.

@@ -20,7 +20,7 @@ purpose: 'Implementation spec for task 045.'
   sprint's dates and the calendar disagree.
 - **Where**: web only: `features/issues/IssuePanel.tsx`, `router.tsx` and the app shell, `features/sprints/`.
 - **Not**: auto-starting sprints (the owner keeps manual start, 2026-12-07); the issue panel's layout and the
-  relation autocomplete ([task 046](../046-ui-review-prototypes.md)).
+  relation autocomplete ([task 046](046-ui-review-prototypes.md)).
 
 ## Scope
 

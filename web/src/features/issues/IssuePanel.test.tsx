@@ -118,10 +118,10 @@ describe('IssuePanel', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Relations' }));
     expect(descriptionTab()).toHaveTextContent('Loading…');
-    expect(screen.queryByRole('button', { name: i18n.t('issue.addRelation') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: i18n.t('issue.relationTarget') })).not.toBeInTheDocument();
 
     release(detail);
-    expect(await screen.findByRole('button', { name: i18n.t('issue.addRelation') })).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: i18n.t('issue.relationTarget') })).toBeInTheDocument();
   });
 
   it('cannot save over a description it has not loaded', async () => {
@@ -209,12 +209,12 @@ describe('IssuePanel', () => {
     open();
     release(detail);
     fireEvent.click(screen.getByRole('tab', { name: 'Relations' }));
-    await screen.findByRole('button', { name: i18n.t('issue.addRelation') });
+    const target = await screen.findByRole('combobox', { name: i18n.t('issue.relationTarget') });
     expect(descriptionTab().querySelector('.text-bad')).toBeNull();
 
-    const target = screen.getByRole('textbox', { name: i18n.t('issue.relationTarget') });
+    // No search hit: Enter tries the text as a key, and the server says why it can't be related.
     fireEvent.change(target, { target: { value: 'core-99' } });
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.addRelation') }));
+    fireEvent.keyDown(target, { key: 'Enter' });
 
     const reason = i18n.t('errors.relation.unknownKey', { key: 'CORE-99' });
     expect(await screen.findByText(reason)).toBeInTheDocument();
@@ -223,5 +223,38 @@ describe('IssuePanel', () => {
 
     fireEvent.change(target, { target: { value: 'CORE-9' } });
     await waitFor(() => expect(screen.queryByText(reason)).not.toBeInTheDocument());
+  });
+
+  it('finds the issue to relate by title and adds the picked hit', async () => {
+    const posts: string[] = [];
+    const hit: IssueSummary = { ...row, id: '00000000-0000-0000-0000-000000000002', key: 'CORE-7', title: 'Curve renderer on the GPU', state: 'todo' };
+    const fetch = client.getConfig().fetch!;
+    client.setConfig({
+      fetch: async (input: RequestInfo | URL) => {
+        const request = input as Request;
+        const url = new URL(request.url);
+        if (request.method === 'POST' && url.pathname.endsWith('/relations')) {
+          posts.push(await request.clone().text());
+          return Response.json({}, { status: 201 });
+        }
+        if (url.pathname.endsWith('/issues') && url.searchParams.get('q') === 'curve') return Response.json({ items: [row, hit], nextCursor: null });
+        return fetch(input);
+      },
+    });
+    open();
+    release(detail);
+    fireEvent.click(screen.getByRole('tab', { name: 'Relations' }));
+    const target = await screen.findByRole('combobox', { name: i18n.t('issue.relationTarget') });
+
+    fireEvent.focus(target);
+    fireEvent.change(target, { target: { value: 'curve' } });
+    // The issue itself is never offered.
+    const option = await screen.findByRole('option', { name: /CORE-7/ });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(option).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.keyDown(target, { key: 'Enter' });
+    await waitFor(() => expect(posts).toEqual([JSON.stringify({ type: 'relates', target: 'CORE-7' })]));
+    expect(target).toHaveValue('');
   });
 });

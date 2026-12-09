@@ -14,7 +14,7 @@ test('an API token drives the CLI and MCP until it is revoked', { tag: ['@flow:a
   const { workspace, project } = await signInToProject(page);
   const name = `e2e ${Date.now()}`;
 
-  await page.goto('/settings');
+  await page.goto(`/w/${workspace}/settings/agents`);
   await page.getByLabel('Token name, e.g. laptop').fill(name);
   await page.getByRole('button', { name: 'Create token' }).click();
   const secret = (await page.locator('code').filter({ hasText: /^kp_pat_/ }).textContent())!.trim();
@@ -43,7 +43,7 @@ test('an API token drives the CLI and MCP until it is revoked', { tag: ['@flow:a
   await expect(page.getByRole('complementary').getByRole('img', { name: 'Done' }).first()).toBeVisible();
 
   // Revoked: the token stops working at once.
-  await page.goto('/settings');
+  await page.goto(`/w/${workspace}/settings/agents`);
   await row.getByRole('button', { name: 'Revoke' }).click();
   await expect(row).toHaveCount(0);
   const refused = await page.request.get(`/api/v1/workspaces/${workspace}/projects`, { headers: { authorization: `Bearer ${secret}` } });
