@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02b Live board · Site pillars prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--r2); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 14px; padding: 0 12px; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(40px, 6vw, 64px)/1.02 var(--font-display); letter-spacing: -.02em; margin: 12px 0 20px; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.01em; margin: 8px 0 12px; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 34em; }
+.mono { font-family: var(--font-mono); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; background: var(--panel); }
+.key { font: 13px var(--font-mono); color: var(--mute); }
+code, .term { font: 13px/1.6 var(--font-mono); }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; white-space: pre; overflow-x: auto; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; }
+.proto-note a { color: var(--side-ink); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 22px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 6px; }
+.on .wave i, .wave.on i { animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s } .wave i:nth-child(6) { animation-delay: .15s }
+@keyframes wv { to { height: 22px; } }
+@media (max-width: 760px) { .top nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.hero { padding: 40px 0 72px; text-align: center; }
+.hero h1 { font-size: clamp(36px, 5vw, 52px); }
+.hero .sub { margin: 0 auto 20px; }
+.tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--sunk); border-radius: 99px; flex-wrap: wrap; justify-content: center; }
+.tab { border: 0; background: transparent; padding: 8px 16px; border-radius: 99px; font: 600 14px var(--font-ui); color: var(--mute); cursor: pointer; position: relative; overflow: hidden; }
+.tab[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.tab .bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--acc); width: 0; }
+.tab[aria-selected="true"] .bar.run { animation: fill 7s linear forwards; }
+@keyframes fill { to { width: 100%; } }
+.cap { min-height: 52px; margin: 12px auto 16px; max-width: 40em; font-size: 17px; }
+.app { position: relative; overflow: hidden; text-align: left; box-shadow: var(--shadow-float); }
+.app-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.agent { opacity: 0; transition: opacity .3s; background: var(--side); color: var(--side-ink); font: 12px var(--font-mono); padding: 3px 10px; border-radius: 99px; }
+.agent.on { opacity: 1; }
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px; background: var(--sunk); min-height: 250px; padding-bottom: 76px; }
+.col h4 { margin: 0 0 8px; font: 600 13px var(--font-ui); color: var(--mute); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 10px 12px; margin-bottom: 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; cursor: pointer; transition: box-shadow .2s, border-color .2s; }
+.card:hover { border-color: var(--acc); }
+.card .t { flex: 1; }
+.who { width: 22px; height: 22px; border-radius: 50%; background: var(--sunk); font: 600 11px/22px var(--font-ui); text-align: center; color: var(--mute); }
+.who.set { background: var(--acc); color: var(--on-acc); }
+.card.flash { animation: flash .9s var(--ease); }
+@keyframes flash { from { box-shadow: 0 0 0 3px var(--sel); border-color: var(--acc); } }
+.card.by-agent { border-color: var(--rev); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rev) 18%, transparent); }
+.voice { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); box-shadow: var(--shadow-float); transform: translateY(140%); transition: transform .35s var(--ease); }
+.voice.on { transform: none; }
+.toastx { position: absolute; right: 16px; top: 60px; opacity: 0; transform: translateY(-6px); transition: .3s var(--ease); }
+.toastx.on { opacity: 1; transform: none; }
+.lat { position: absolute; z-index: 1; font: 12px var(--font-mono); background: var(--ink); color: var(--bg); padding: 3px 8px; border-radius: var(--r1); pointer-events: none; }
+.eu { position: absolute; inset: 49px 0 0; background: var(--panel); padding: 28px 32px; transform: translateY(100%); transition: transform .45s var(--ease); }
+.eu.on { transform: none; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; } td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); } th { color: var(--mute); font-weight: 600; }
+.ctas { margin-top: 32px; }
+@media (max-width: 760px) { .board { grid-template-columns: 1fr; } }
+</style>
+<header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a>
+  <nav><a href="#">Voice</a><a href="#">AI-native</a><a href="#">Speed</a><a href="#">EU</a><a href="#">Pricing</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Dansk</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">Issue tracker · made in Denmark</span>
+    <h1>The tracker you talk to.<br>And your agents use.</h1>
+    <p class="sub">One board, four reasons. Pick one and watch it happen.</p>
+    <div class="tabs" role="tablist" aria-label="What makes Kupro different">
+      <button class="tab" role="tab">Voice<span class="bar"></span></button>
+      <button class="tab" role="tab">AI-native<span class="bar"></span></button>
+      <button class="tab" role="tab">Fast<span class="bar"></span></button>
+      <button class="tab" role="tab">EU hosted<span class="bar"></span></button>
+    </div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="panel app" role="tabpanel">
+      <div class="app-bar"><b>Sprint 26</b><span class="key">10 issues · 4 days left</span><span class="sp"></span><span class="agent" id="agent">&gt;_ triage-agent is working</span></div>
+      <div class="board">
+        <div class="col" data-s="0"><h4>Todo</h4></div>
+        <div class="col" data-s="1"><h4>In progress</h4></div>
+        <div class="col" data-s="2"><h4>In review</h4></div>
+      </div>
+      <div class="voice" id="voice"><span class="wave on"><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="said"></span></div>
+      <div class="toastx" id="toast"></div>
+      <div class="eu" id="eu">
+        <h3>Where your data lives</h3>
+        <p class="key">Every company that touches your data is European.</p>
+        <table><thead><tr><th>Who</th><th>What for</th><th>Where</th></tr></thead>
+          <tbody><tr><td>OVHcloud</td><td>Servers, database, files</td><td>France</td></tr><tr><td>Scaleway</td><td>Email, speech to text, AI</td><td>France</td></tr><tr><td>Kupro</td><td>Built and run by</td><td>Denmark</td></tr></tbody></table>
+        <p class="key" style="margin-top:14px">Audio is dropped within seconds. Nothing trains a model.</p>
+      </div>
+    </div>
+    <p class="ctas"><a class="btn pri" href="#">Join the private beta</a> <a class="btn sec" href="#">See pricing</a></p>
+  </section>
+  <section class="block"><span class="eyebrow">Then</span><h2>Meeting agent, delivery plan, agents, EU, pricing (current sections)</h2></section>
+</main>
+<script>
+const caps = [
+  'Hold Ctrl+Space anywhere and say what changed, in Danish or English. Kupro does it, and you can undo it.',
+  'Agents work the tracker through MCP or the CLI, the same operations as the web app. Every change says who made it.',
+  'The screen moves the moment you act; the server confirms in the background. Click any card to try it.',
+  'Built in Denmark, hosted in France. Every vendor is European, the AI included.',
+];
+const start = [['KUP-218', 'VAT field on invoices', 0], ['KUP-140', 'Danish date formats', 0], ['KUP-212', 'Login fix', 1, 'J'], ['KUP-139', 'Export to CSV', 1, 'A'], ['KUP-207', 'Onboarding email', 2, 'J']];
+const $ = (id) => document.getElementById(id), cols = [...document.querySelectorAll('.col')], tabs = [...document.querySelectorAll('.tab')];
+let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, steps = [], timer, cur = 0;
+const at = (ms, f) => steps.push(setTimeout(f, ms));
+function reset() {
+  steps.forEach(clearTimeout); steps = [];
+  cols.forEach((c) => c.querySelectorAll('.card').forEach((x) => x.remove()));
+  document.querySelectorAll('.lat').forEach((x) => x.remove());
+  for (const [k, t, s, w] of start) cols[s].insertAdjacentHTML('beforeend', `<div class="card" id="${k}" data-s="${s}"><span class="key">${k}</span><span class="t">${t}</span><span class="who${w ? ' set' : ''}">${w ?? ''}</span></div>`);
+  ['voice', 'toast', 'agent', 'eu'].forEach((id) => $(id).classList.remove('on'));
+  $('said').textContent = '';
+}
+function move(k, s, cls = 'flash') {
+  const c = $(k); const t0 = performance.now();
+  c.dataset.s = s; cols[s].insertBefore(c, cols[s].children[1] ?? null);
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add(cls);
+  return t0;
+}
+function toast(html) { $('toast').innerHTML = `<span class="toast">${html}</span>`; $('toast').classList.add('on'); }
+function latency(c, t0) {
+  requestAnimationFrame(() => {
+    const ms = Math.max(1, Math.round(performance.now() - t0)), r = c.getBoundingClientRect(), a = document.querySelector('.app').getBoundingClientRect();
+    document.querySelectorAll('.lat').forEach((x) => x.remove());
+    const b = document.createElement('span'); b.className = 'lat'; b.textContent = `on screen in ${ms} ms`;
+    b.style.left = `${r.left - a.left}px`; b.style.top = `${r.top - a.top - 24}px`; document.querySelector('.app').append(b);
+    setTimeout(() => { b.textContent += ' · saved'; }, 240);
+  });
+}
+const demos = [
+  () => {
+    at(300, () => $('voice').classList.add('on'));
+    const s = 'Move KUP-218 to in progress and give it to Mette';
+    for (let i = 1; i <= s.length; i++) at(700 + i * 28, () => { $('said').textContent = `“${s.slice(0, i)}”`; });
+    at(2400, () => { move('KUP-218', 1); const w = $('KUP-218').querySelector('.who'); w.textContent = 'M'; w.classList.add('set'); });
+    at(2700, () => toast('<span>Applied 2 changes · 240 ms</span> <b>Undo</b>'));
+    at(5200, () => $('voice').classList.remove('on'));
+  },
+  () => {
+    at(400, () => $('agent').classList.add('on'));
+    at(1400, () => $('KUP-139').classList.add('by-agent'));
+    at(2300, () => move('KUP-139', 2, 'by-agent'));
+    at(2600, () => toast('<span class="mono">&gt;_</span><span><b>triage-agent</b> moved KUP-139 to In Review via MCP</span>'));
+  },
+  () => { at(1200, () => { const t0 = move('KUP-140', 1); latency($('KUP-140'), t0); }); },
+  () => { at(300, () => $('eu').classList.add('on')); },
+];
+function show(n) {
+  cur = n; reset();
+  tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === n); const b = t.querySelector('.bar'); b.classList.remove('run'); void b.offsetWidth; if (k === n && auto) b.classList.add('run'); });
+  $('cap').textContent = caps[n]; demos[n]();
+  clearTimeout(timer); if (auto) timer = setTimeout(() => show((n + 1) % 4), 7000);
+}
+tabs.forEach((t, k) => t.addEventListener('click', () => { auto = false; show(k); }));
+document.querySelector('.board').addEventListener('click', (e) => {
+  const c = e.target.closest('.card'); if (!c) return;
+  auto = false; clearTimeout(timer); steps.forEach(clearTimeout); tabs[cur].querySelector('.bar').classList.remove('run');
+  const t0 = move(c.id, (+c.dataset.s + 1) % 3); latency(c, t0);
+});
+show(0);
+</script>
+<div class="proto-note">Prototype 02b · <a href="index.html">all directions</a></div>
+</body>
+</html>

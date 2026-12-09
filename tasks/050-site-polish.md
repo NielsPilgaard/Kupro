@@ -30,8 +30,9 @@ purpose: 'Implementation spec for task 050.'
       Checked against the built image: 15 request cases with curl, and the switch flow in Chromium with a `da-DK`
       locale.
 - [x] English meeting mock: `site/src/i18n/en.ts`, `site/src/components/Landing.astro`.
-- [ ] Owner picks a standout-features direction (01 pillar band, 02 hero switcher, 03 four chapters) and it is
-      recorded here.
+- [x] Owner leans to 02 hero switcher (2026-12-09); three takes on it added: 02a side rail, 02b live board,
+      02c rotating headline.
+- [ ] Owner picks one of 02, 02a, 02b, 02c and it is recorded here.
 - [ ] Build the pick in `site/` in both languages. Update ADR-017's story order, since the landing page then leads
       with voice rather than only the meeting agent.
 
@@ -45,4 +46,5 @@ purpose: 'Implementation spec for task 050.'
 | EU hosted | OVHcloud and Scaleway in France, built in Denmark, the AI included; nothing trains a model |
 
 Direction 02 needs client JavaScript for the hero (an external file: the CSP allows `script-src 'self'`); 01 and
-03 can be built static, with the demos as optional enhancements.
+03 can be built static, with the demos as optional enhancements. Of the 02 takes, 02a degrades best without
+JavaScript (the four claims are plain text in the rail); 02b needs the most script (a scripted board).

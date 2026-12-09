@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02c Rotating headline · Site pillars prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--r2); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 14px; padding: 0 12px; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(40px, 6vw, 64px)/1.02 var(--font-display); letter-spacing: -.02em; margin: 12px 0 20px; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.01em; margin: 8px 0 12px; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 34em; }
+.mono { font-family: var(--font-mono); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; background: var(--panel); }
+.key { font: 13px var(--font-mono); color: var(--mute); }
+code, .term { font: 13px/1.6 var(--font-mono); }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; white-space: pre; overflow-x: auto; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; }
+.proto-note a { color: var(--side-ink); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 22px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 6px; }
+.on .wave i, .wave.on i { animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s } .wave i:nth-child(6) { animation-delay: .15s }
+@keyframes wv { to { height: 22px; } }
+@media (max-width: 760px) { .top nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.hero { padding: 48px 0 32px; }
+.hero h1 { font-size: clamp(44px, 7vw, 76px); }
+.swap { display: inline-block; color: var(--acc); }
+.swap.in { animation: sw .45s var(--ease); }
+@keyframes sw { from { opacity: 0; transform: translateY(.35em); } }
+.nums { display: flex; gap: 28px; margin-top: 28px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.num { position: relative; border: 0; background: none; padding: 10px 0 14px; font: 600 15px var(--font-ui); color: var(--mute); cursor: pointer; }
+.num .mono { font-size: 12px; margin-right: 6px; }
+.num[aria-selected="true"] { color: var(--ink); }
+.num .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--acc); }
+.num[aria-selected="true"] .bar { width: 100%; }
+.num[aria-selected="true"] .bar.run { width: 0; animation: fill 6s linear forwards; }
+@keyframes fill { to { width: 100%; } }
+.stage { background: var(--side); color: var(--side-ink); }
+.stage-in { display: grid; grid-template-columns: 1fr 1.3fr; gap: 48px; align-items: center; min-height: 420px; padding: 56px 24px; }
+.stage h2 { color: var(--on-acc); font-size: 32px; }
+.stage .key { color: var(--side-ink); opacity: .8; }
+.pane { display: flex; flex-direction: column; gap: 14px; }
+.pane[hidden], .copy[hidden] { display: none; }
+.said { font: 600 26px/1.3 var(--font-display); color: var(--on-acc); min-height: 2.6em; }
+.big-wave .wave { height: 40px; } .big-wave .wave i { width: 5px; }
+.big-wave .wave.on i { animation-name: wvb; } @keyframes wvb { to { height: 40px; } }
+.dchip { display: inline-flex; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--side-ink) 30%, transparent); border-radius: 99px; font-size: 14px; margin-right: 6px; }
+.doors { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+.door { border: 1px solid color-mix(in srgb, var(--side-ink) 25%, transparent); border-radius: var(--r2); padding: 12px; font-size: 13px; }
+.door .eyebrow { color: var(--side-ink); display: block; margin-bottom: 8px; }
+.door code { color: var(--on-acc); word-break: break-word; }
+.result { padding: 12px 14px; border-radius: var(--r2); background: color-mix(in srgb, var(--acc) 35%, transparent); color: var(--on-acc); font-size: 15px; }
+.race { display: grid; grid-template-columns: 120px 1fr 60px; gap: 12px; align-items: center; }
+.track { height: 12px; background: color-mix(in srgb, var(--side-ink) 15%, transparent); border-radius: 99px; overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; background: var(--acc); }
+.track i.k { animation: run .25s var(--ease) .5s forwards; }
+.track i.o { background: color-mix(in srgb, var(--side-ink) 45%, transparent); animation: run 2.4s linear .5s forwards; }
+@keyframes run { to { width: 100%; } }
+.vendors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.vendor { border-top: 2px solid var(--acc); padding-top: 12px; }
+.vendor b { display: block; color: var(--on-acc); font: 700 20px var(--font-display); }
+.vendor .where { font: 13px var(--font-mono); }
+.appear { animation: ap .4s var(--ease) both; } .d1 { animation-delay: .8s } .d2 { animation-delay: 1.6s } .d3 { animation-delay: 2.4s }
+@keyframes ap { from { opacity: 0; transform: translateY(6px); } }
+.ctas { padding: 40px 0 0; }
+@media (max-width: 860px) { .stage-in { grid-template-columns: 1fr; } .doors, .vendors { grid-template-columns: 1fr; } }
+</style>
+<header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a>
+  <nav><a href="#">Voice</a><a href="#">AI-native</a><a href="#">Speed</a><a href="#">EU</a><a href="#">Pricing</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Dansk</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
+<main>
+  <section class="hero wrap">
+    <span class="eyebrow">Issue tracker · made in Denmark</span>
+    <h1>The tracker<br><span class="swap" id="swap">you talk to.</span></h1>
+    <p class="sub">Voice control, AI agents as teammates, instant screens and EU hosting, in one tracker.</p>
+    <p class="ctas" style="padding-top:8px"><a class="btn pri" href="#">Join the private beta</a> <a class="btn sec" href="#">See pricing</a></p>
+    <div class="nums" role="tablist" aria-label="What makes Kupro different">
+      <button class="num" role="tab"><span class="mono">01</span>Voice<span class="bar"></span></button>
+      <button class="num" role="tab"><span class="mono">02</span>AI-native<span class="bar"></span></button>
+      <button class="num" role="tab"><span class="mono">03</span>Fast<span class="bar"></span></button>
+      <button class="num" role="tab"><span class="mono">04</span>EU hosted<span class="bar"></span></button>
+    </div>
+  </section>
+  <section class="stage" role="tabpanel">
+    <div class="wrap stage-in">
+      <div>
+        <div class="copy"><h2>Just say it</h2><p>Hold Ctrl+Space or tap the mic, anywhere in the app. One sentence changes issues, opens a sprint or fills in a field. Danish and English.</p></div>
+        <div class="copy" hidden><h2>Three doors, one tracker</h2><p>The web app, the CLI and the MCP server do exactly the same things. Give an agent a token and it works like a teammate, and every change says who made it.</p></div>
+        <div class="copy" hidden><h2>No spinners</h2><p>The screen moves the moment you act; the server confirms in the background. Under 500 ms for 99 of 100 actions, measured at the server.</p></div>
+        <div class="copy" hidden><h2>EU from end to end</h2><p>Built in Denmark, hosted in France. Every company that touches your data is European, the AI included. Nothing trains a model.</p></div>
+      </div>
+      <div>
+        <div class="pane">
+          <div class="big-wave appear"><span class="wave on"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+          <div class="said" id="said"></div>
+          <div class="appear d3"><span class="dchip">Unassigned → Mette</span><span class="dchip">Backlog → Sprint 26</span></div>
+        </div>
+        <div class="pane" hidden>
+          <div class="doors">
+            <div class="door appear"><span class="eyebrow">Web app</span>Drag KUP-139 to <b>In Review</b></div>
+            <div class="door appear d1"><span class="eyebrow">CLI</span><code>kupro issue move KUP-139 --state in-review</code></div>
+            <div class="door appear d2"><span class="eyebrow">MCP</span><code>update_issues({ items: [{ key: "KUP-139", changes: { state: "inReview" } }] })</code></div>
+          </div>
+          <div class="result appear d3">KUP-139 → In Review · by <b>triage-agent</b></div>
+        </div>
+        <div class="pane" hidden>
+          <div class="race"><b style="color:var(--on-acc)">Kupro</b><div class="track"><i class="k"></i></div><span class="mono">0.24 s</span></div>
+          <div class="race"><span>Typical tracker</span><div class="track"><i class="o"></i></div><span class="mono">2.4 s</span></div>
+          <p class="key appear d3">The comparison bar is illustrative.</p>
+        </div>
+        <div class="pane" hidden>
+          <div class="vendors">
+            <div class="vendor appear"><b>OVHcloud</b>Servers, database, files<div class="where">France</div></div>
+            <div class="vendor appear d1"><b>Scaleway</b>Email, speech to text, AI<div class="where">France</div></div>
+            <div class="vendor appear d2"><b>Kupro</b>Built and run by<div class="where">Denmark</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap"><section class="block" style="border-top:0"><span class="eyebrow">Then</span><h2>Meeting agent, delivery plan, agents, EU, pricing (current sections)</h2></section></div>
+</main>
+<script>
+const words = ['you talk to.', 'your agents use.', 'with no spinners.', 'kept in the EU.'];
+const said = 'Assign KUP-218 to Mette and put it in the next sprint';
+const tabs = [...document.querySelectorAll('.num')], panes = [...document.querySelectorAll('.pane')], copies = [...document.querySelectorAll('.copy')], sw = document.getElementById('swap'), s = document.getElementById('said');
+let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, timer, typing = [];
+function show(n) {
+  tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === n); const b = t.querySelector('.bar'); b.classList.remove('run'); void b.offsetWidth; if (k === n && auto) b.classList.add('run'); });
+  [panes, copies].forEach((list) => list.forEach((p, k) => { p.hidden = k !== n; if (k === n) p.querySelectorAll('*').forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }); }));
+  sw.textContent = words[n]; sw.classList.remove('in'); void sw.offsetWidth; sw.classList.add('in');
+  typing.forEach(clearTimeout); typing = []; s.textContent = '';
+  if (n === 0) for (let i = 1; i <= said.length; i++) typing.push(setTimeout(() => { s.textContent = `“${said.slice(0, i)}”`; }, 500 + i * 30));
+  clearTimeout(timer); if (auto) timer = setTimeout(() => show((n + 1) % 4), 6000);
+}
+tabs.forEach((t, k) => t.addEventListener('click', () => { auto = false; show(k); }));
+show(0);
+</script>
+<div class="proto-note">Prototype 02c · <a href="index.html">all directions</a></div>
+</body>
+</html>
