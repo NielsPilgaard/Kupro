@@ -41,7 +41,8 @@ export function MembersPage() {
   const agents = members?.filter((m) => m.kind === 'agent' && m.status === 'active') ?? [];
   const invited = people.filter((m) => m.status === 'invited');
   const placeholders = people.filter((m) => m.status === 'placeholder');
-  const deactivated = members?.filter((m) => m.status === 'deactivated') ?? [];
+  const deactivated = people.filter((m) => m.status === 'deactivated');
+  const deactivatedAgents = members?.filter((m) => m.kind === 'agent' && m.status === 'deactivated') ?? [];
   // Only the latest action's error shows, so an old one doesn't linger after other changes succeed.
   const [lastAction, setLastAction] = useState<string | null>(null);
   const list = { workspace, isOwner, lastAction, onAction: setLastAction };
@@ -81,6 +82,9 @@ export function MembersPage() {
           </Section>
         )}
         {isOwner && deactivated.length > 0 && <MemberTable title={t('members.deactivated')} count={String(deactivated.length)} members={deactivated} {...list} />}
+        {isOwner && deactivatedAgents.length > 0 && (
+          <MemberTable title={t('members.deactivatedAgents')} count={String(deactivatedAgents.length)} members={deactivatedAgents} agents {...list} />
+        )}
       </main>
     </SettingsArea>
   );

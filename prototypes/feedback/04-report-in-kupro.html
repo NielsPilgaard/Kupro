@@ -369,7 +369,7 @@ function sending(ft,done){const b=$('[data-testid=feedback-send]',ft);b.disabled
 const stage=$('#stage');let role='owner',shot='masked',tab='details';
 const RAW='I dragged CORE-151 to In Review and it landed in Done instead, one column too far. I expected it to stay where I dropped it. Sofie (sofie@havnelab.dk, 22 33 44 55) sees it too on her 4K screen.';
 const RED='I dragged CORE-151 to In Review and it landed in Done instead, one column too far. I expected it to stay where I dropped it. Sofie ([email], [phone]) sees it too on her 4K screen.';
-function hostStage(){const d=document.createElement('div');d.className='stage';d.style.cssText='position:absolute;left:-9999px;width:1280px;height:800px';d.innerHTML=kuproHost();document.body.append(d);return d}
+function hostStage(){const d=document.createElement('div');d.className='stage';d.inert=true;d.setAttribute('aria-hidden','true');d.style.cssText='position:absolute;left:-9999px;width:1280px;height:800px';d.innerHTML=kuproHost();document.body.append(d);return d}
 const src=hostStage();
 function draw(){const owner=role==='owner';if(!owner)shot='masked';
  stage.innerHTML=`<div class="host"><div class="list"><div class="ghd">${ring('todo')}Todo <span class="mute" style="font-weight:400">3</span></div>
@@ -389,7 +389,7 @@ function draw(){const owner=role==='owner';if(!owner)shot='masked';
   <details class="what"><summary>Page outline (for agents reading the issue)</summary><div class="in"><pre>header · nav "Workspace" (6 links) · main: list, 5 rows · board columns: Backlog, Todo, In Progress, In Review, Done · textarea "Comment" [masked] · width 1707, no overflow</pre></div></details>`
   :tab==='activity'?`<div class="sm" style="display:flex;flex-direction:column;gap:10px"><div>Mette Holm reported this with the feedback button <span class="mute">· 12:41</span></div><div>Kupro emailed Mette: received <span class="mute">· 12:41</span></div></div>`:`<p class="mute">Nothing yet.</p>`}</div></aside></div>`;
  const box=$('#shot',stage);if(box)requestAnimationFrame(()=>snapshot(src,box,shot!=='raw'));
- $$('[data-s]',stage).forEach(b=>b.onclick=()=>{shot=b.dataset.s;draw()});$$('[data-t]',stage).forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()})}
+ $$('[data-s]',stage).forEach(b=>b.onclick=()=>{shot=b.dataset.s;draw();$(`[data-s="${shot}"]`,stage)?.focus()});$$('[data-t]',stage).forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw();$(`[data-t="${tab}"]`,stage)?.focus()})}
 protoBar('04 The report as an issue in Kupro',draw,{noLang:true,extra:'<span>Seen by</span><button type="button" data-role="owner" aria-pressed="true">Owner</button><button type="button" data-role="member">Member</button>'});
 $$('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;$$('[data-role]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
 draw();

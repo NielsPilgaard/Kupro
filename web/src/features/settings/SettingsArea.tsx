@@ -1,8 +1,9 @@
 import { Link, useParams } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Topbar } from '../../app/AppShell';
 import { useNav, type NavLink } from '../../app/nav';
+import { useUi } from '../../app/UiContext';
 
 /**
  * The Settings area (task 046, prototype 10): one entry in the sidebar, and a menu of its own with the workspace's
@@ -10,6 +11,9 @@ import { useNav, type NavLink } from '../../app/nav';
  */
 export function SettingsArea({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
+  // No issue is on screen here, so an earlier highlight mustn't take the issue shortcuts (P, S, …).
+  const { setActiveKey } = useUi();
+  useEffect(() => setActiveKey(null), [setActiveKey]);
   return (
     <>
       <Topbar crumbs={[t('settings.title'), title]} actions={actions} />

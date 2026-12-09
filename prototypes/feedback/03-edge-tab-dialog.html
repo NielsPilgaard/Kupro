@@ -349,11 +349,11 @@ const stage=$('#stage');let open=null;
 function draw(){if(open)close(true);stage.innerHTML=kuproHost()+`<button type="button" class="fbx" data-testid="feedback-open" style="position:fixed;right:0;top:50%;z-index:40;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;border:0;border-radius:0 var(--r1) var(--r1) 0;background:var(--ink);color:var(--bg);padding:12px 7px;font-weight:600;display:flex;gap:6px;align-items:center">${T('trigger')}</button>`;
  $('[data-testid=feedback-open]',stage).onclick=start}
 function start(){if(open)return close();flash(stage);setTimeout(show,180)}
-function show(){const scrim=Object.assign(document.createElement('div'),{className:'scrim fbx'});stage.append(scrim);scrim.onclick=()=>close();
+function show(){if(open)return;const scrim=Object.assign(document.createElement('div'),{className:'scrim fbx'});stage.append(scrim);scrim.onclick=()=>close();
  const card=document.createElement('div');card.className='card fbx';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label',T('title'));
  card.style.cssText=phone()?'position:fixed;inset:0;z-index:50;border-radius:0':'position:fixed;left:50%;top:6%;transform:translateX(-50%);z-index:50;width:min(720px,calc(100% - 32px));max-height:88%';
  card.innerHTML=`<header><h2>${T('title')}</h2><button type="button" class="btn ghost" style="padding:0 8px" aria-label="${T('close')}" data-x>${ico('x')}</button></header>`;
- const f=form({stage,bigShot:true,email:'mette@havnelab.dk',onSend:()=>sending(ft,()=>{close();toast(stage,T('thanks'))})});
+ const f=form({stage,bigShot:true,email:'mette@havnelab.dk',onSend:()=>sending(ft,()=>{if(open?.f===f)close();toast(stage,T('thanks'))})});
  const wrap=$('.shotwrap',f.root);f.root.prepend(wrap);
  const box=$('[data-box]',f.root);$('.zoom',box).remove();box.style.cursor='crosshair';
  const hint=document.createElement('span');hint.className='sm mute';hint.textContent=LANG==='da'?'Klik på skærmbilledet, hvor det går galt (valgfrit).':'Click the screenshot where it goes wrong (optional).';$('.shotwrap>div:last-child',f.root).append(hint);

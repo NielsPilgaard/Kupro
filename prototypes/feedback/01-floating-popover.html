@@ -349,11 +349,11 @@ const stage=$('#stage');let open=null;
 function draw(){if(open)close(true);stage.innerHTML=kuproHost()+`<button type="button" class="fab fbx ${phone()?'round':''}" data-testid="feedback-open" aria-label="${esc(T('trigger'))}">${ico('bubble')}${phone()?'':`<span>${T('trigger')}</span>`}</button>`;
  $('.fab',stage).onclick=start}
 function start(){if(open)return close();flash(stage);setTimeout(show,180)}
-function show(){const scrim=phone()?Object.assign(document.createElement('div'),{className:'scrim fbx'}):null;if(scrim){stage.append(scrim);scrim.onclick=()=>close()}
+function show(){if(open)return;const scrim=phone()?Object.assign(document.createElement('div'),{className:'scrim fbx'}):null;if(scrim){stage.append(scrim);scrim.onclick=()=>close()}
  const card=document.createElement('div');card.className='card fbx';card.setAttribute('role','dialog');card.setAttribute('aria-label',T('title'));
  card.style.cssText=phone()?'position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:88%;border-radius:14px 14px 0 0':'position:fixed;right:16px;bottom:72px;z-index:50;width:420px;max-height:calc(100% - 96px)';
  card.innerHTML=`<header><h2>${T('title')}</h2><button type="button" class="btn ghost" style="padding:0 8px" aria-label="${T('close')}" data-x>${ico('x')}</button></header>`;
- const f=form({stage,email:'mette@havnelab.dk',onSend:()=>sending(ft,()=>{close();toast(stage,T('thanks'))})});card.append(f.root);const ft=footer(card,f,()=>close());
+ const f=form({stage,email:'mette@havnelab.dk',onSend:()=>sending(ft,()=>{if(open?.f===f)close();toast(stage,T('thanks'))})});card.append(f.root);const ft=footer(card,f,()=>close());
  stage.append(card);$('[data-x]',card).onclick=()=>close();f.focus();
  card.onkeydown=e=>{if(e.key==='Escape')close()};open={card,scrim,f}}
 function close(silent){if(!open)return;open.f.stop();open.card.remove();open.scrim&&open.scrim.remove();open=null;if(!silent)$('.fab',stage)?.focus()}

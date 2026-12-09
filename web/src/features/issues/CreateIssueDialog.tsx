@@ -85,6 +85,7 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
 
   const submit = () => {
     if (!title.trim() || !project || !effortValid || create.isPending) return;
+    const sent = { title, description };
     create.mutate(
       {
         path: { workspace },
@@ -104,9 +105,9 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
       {
         onSuccess: (issue) => {
           if (more) {
-            // Create more: the properties stay for the next one, the text starts over.
-            setTitle('');
-            setDescription('');
+            // Create more: the properties stay for the next one, the text starts over unless it was edited meanwhile.
+            setTitle((cur) => (cur === sent.title ? '' : cur));
+            setDescription((cur) => (cur === sent.description ? '' : cur));
             titleInput.current?.focus();
             return;
           }

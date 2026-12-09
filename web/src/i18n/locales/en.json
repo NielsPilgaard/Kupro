@@ -681,6 +681,7 @@
     "agents": "Agents",
     "invited": "Pending invites",
     "deactivated": "Deactivated",
+    "deactivatedAgents": "Deactivated agents",
     "invite": "Invite someone",
     "email": "Email",
     "role": "Role",

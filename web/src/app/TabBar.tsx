@@ -144,7 +144,7 @@ export function TabBar({ workspace }: { workspace: string }) {
             </>
           ) : query.trim() ? (
             <div ref={results}>
-              <MoreResults workspace={workspace} query={query} places={places} projects={nav.projects} onDone={() => close(false)} />
+              <MoreResults workspace={workspace} query={query} places={[...places, settings]} projects={nav.projects} onDone={() => close(false)} />
             </div>
           ) : (
             <>

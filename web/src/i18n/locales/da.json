@@ -681,6 +681,7 @@
     "agents": "Agenter",
     "invited": "Ventende invitationer",
     "deactivated": "Deaktiverede",
+    "deactivatedAgents": "Deaktiverede agenter",
     "invite": "Invitér en person",
     "email": "E-mail",
     "role": "Rolle",
