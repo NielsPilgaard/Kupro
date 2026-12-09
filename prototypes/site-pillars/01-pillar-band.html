@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 Pillar band · Site pillars prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--r2); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 14px; padding: 0 12px; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(40px, 6vw, 64px)/1.02 var(--font-display); letter-spacing: -.02em; margin: 12px 0 20px; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.01em; margin: 8px 0 12px; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 34em; }
+.mono { font-family: var(--font-mono); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; background: var(--panel); }
+.key { font: 13px var(--font-mono); color: var(--mute); }
+code, .term { font: 13px/1.6 var(--font-mono); }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; white-space: pre; overflow-x: auto; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; }
+.proto-note a { color: var(--side-ink); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 22px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 6px; }
+.on .wave i, .wave.on i { animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s } .wave i:nth-child(6) { animation-delay: .15s }
+@keyframes wv { to { height: 22px; } }
+@media (max-width: 760px) { .top nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 72px 0 48px; }
+.mock { padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-float); }
+.mic-row { display: flex; align-items: center; gap: 12px; }
+.mic { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--acc); color: var(--on-acc); font-size: 18px; cursor: pointer; }
+.heard { font-size: 15px; min-height: 24px; }
+.heard mark { background: var(--sel); color: inherit; padding: 0 3px; border-radius: 3px; }
+.res { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; opacity: 0; transition: opacity .3s var(--ease); }
+.res.show { opacity: 1; }
+.pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); margin-bottom: 72px; }
+.pillar { padding: 22px 20px; text-decoration: none; color: inherit; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; transition: background .15s; }
+.pillar:last-child { border-right: 0; }
+.pillar:hover { background: var(--sunk); }
+.pillar .ic { width: 34px; height: 34px; border-radius: var(--r1); background: var(--sel); color: var(--acc-ink); display: grid; place-items: center; font: 700 15px var(--font-mono); }
+.pillar b.big { font: 700 26px var(--font-display); }
+.pillar span { font-size: 14px; color: var(--mute); }
+.pillar .more { font-size: 13px; color: var(--acc-ink); margin-top: auto; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 28px; }
+.feat p { color: var(--mute); font-size: 15px; }
+.stat b { font: 700 40px var(--font-display); display: block; }
+@media (max-width: 860px) { .hero, .split { grid-template-columns: 1fr; } .pillars { grid-template-columns: 1fr 1fr; } .pillar:nth-child(2) { border-right: 0; } .pillar:nth-child(-n+2) { border-bottom: 1px solid var(--line); } .grid3 { grid-template-columns: 1fr; } }
+</style>
+<header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a>
+  <nav><a href="#voice">Voice</a><a href="#agents">AI-native</a><a href="#fast">Speed</a><a href="#eu">EU</a><a href="#">Pricing</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Dansk</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Issue tracker · made in Denmark</span>
+      <h1>Just say it. Kupro updates the tracker.</h1>
+      <p class="sub">Talk to Kupro anywhere in the app, or let it listen in your standup. Your agents work it through the same API. Every action in under half a second, hosted in the EU.</p>
+      <p><a class="btn pri" href="#">Join the private beta</a> <a class="btn sec" href="#">See pricing</a></p>
+    </div>
+    <div class="panel mock" aria-label="Push to talk demo">
+      <div class="mic-row">
+        <button class="mic" id="mic" aria-label="Hold to talk">🎙</button>
+        <div><b id="state">Hold to talk</b><div class="key">or hold Ctrl+Space anywhere</div></div>
+        <span class="sp"></span><span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="heard" id="heard"></div>
+      <div class="res" id="res"><span class="key">KUP-212</span> Fix login redirect loop <span class="chip">In Progress</span> → <span class="chip">In Review</span> <span class="key" id="ms"></span></div>
+    </div>
+  </section>
+
+  <nav class="pillars" aria-label="What makes Kupro different">
+    <a class="pillar" href="#voice"><span class="ic">◉</span><b class="big">Talk to it</b><span>Change issues, navigate and dictate by voice. Danish and English.</span><span class="more">How voice works →</span></a>
+    <a class="pillar" href="#agents"><span class="ic">&gt;_</span><b class="big">AI-native</b><span>Web, CLI and MCP do the same things. Agents are teammates.</span><span class="more">Connect an agent →</span></a>
+    <a class="pillar" href="#fast"><span class="ic">ms</span><b class="big">&lt; 500 ms</b><span>For every action, 99 times out of 100. No setup first.</span><span class="more">Why it's fast →</span></a>
+    <a class="pillar" href="#eu"><span class="ic">EU</span><b class="big">100 % EU</b><span>Built in Denmark, hosted in France. AI included.</span><span class="more">Who touches your data →</span></a>
+  </nav>
+
+  <section class="block" id="voice">
+    <div class="split">
+      <div><span class="eyebrow">01 · Voice</span><h2>Talk instead of click</h2><p class="sub">Hold Ctrl+Space or the mic, anywhere. One sentence moves an issue, opens a sprint or fills in a description. In meetings, Kupro listens and suggests what people mention.</p></div>
+      <div class="grid3" style="grid-template-columns:1fr;margin:0">
+        <div class="feat"><h3>“Move KUP-12 to review”</h3><p>Status, assignee, sprint, estimate, comments: the same changes as the meeting agent.</p></div>
+        <div class="feat"><h3>“Show next sprint”</h3><p>Open, show and filter without looking for the button.</p></div>
+        <div class="feat"><h3>Dictate into any field</h3><p>For people who find spelling hard, have little time, or stand in the field with a phone.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="block" id="agents">
+    <span class="eyebrow">02 · AI-native</span><h2>Built for agents, not bolted on</h2>
+    <p class="sub">If a person can do it, an agent can: the web app, the CLI and the MCP server share one API. Every change says who made it and how.</p>
+    <div class="grid3">
+      <div class="term">kupro issue update KUP-12 \
+  --sprint active</div>
+      <div class="term">update_issues({ items: [{
+  key: "KUP-12",
+  changes: { sprint: "active" } }] })</div>
+      <div><span class="toast"><span class="mono">&gt;_</span><span><b>triage-agent</b> moved KUP-139 to In Review via MCP</span></span></div>
+    </div>
+  </section>
+  <section class="block" id="fast">
+    <span class="eyebrow">03 · Speed</span><h2>Every action in under half a second</h2>
+    <div class="grid3"><div class="stat"><b>&lt; 500 ms</b><span>99 times out of 100, measured at the server</span></div><div class="stat"><b>0</b><span>schemes or workflows to set up first</span></div><div class="stat"><b>1 key</b><span>to create an issue. Ctrl K does the rest</span></div></div>
+  </section>
+  <section class="block" id="eu">
+    <span class="eyebrow">04 · European by default</span><h2>Your work stays in the EU</h2>
+    <p class="sub">OVHcloud and Scaleway in France, built in Denmark. Speech is turned into text in Paris and never kept. Nothing trains a model.</p>
+  </section>
+  <section class="block"><span class="eyebrow">Then</span><h2>Delivery plan, pricing, closing (unchanged)</h2></section>
+</main>
+<script>
+const mic = document.getElementById('mic'), st = document.getElementById('state'), wave = document.getElementById('wave'), heard = document.getElementById('heard'), res = document.getElementById('res'), ms = document.getElementById('ms');
+const said = 'Move <mark>KUP-212</mark> to <mark>in review</mark>';
+let t;
+function down(e) { e.preventDefault(); clearTimeout(t); res.classList.remove('show'); heard.innerHTML = ''; st.textContent = 'Listening…'; wave.classList.add('on'); }
+function up() { if (!wave.classList.contains('on')) return; wave.classList.remove('on'); st.textContent = 'Done'; heard.innerHTML = '“' + said + '”'; t = setTimeout(() => { ms.textContent = '· ' + (180 + Math.floor(Math.random() * 140)) + ' ms'; res.classList.add('show'); }, 250); }
+mic.addEventListener('pointerdown', down); addEventListener('pointerup', up);
+addEventListener('keydown', (e) => { if (e.ctrlKey && e.code === 'Space' && !e.repeat) down(e); });
+addEventListener('keyup', (e) => { if (e.code === 'Space') up(); });
+setTimeout(() => { down(new Event('x')); setTimeout(up, 1200); }, 600);
+</script>
+<div class="proto-note">Prototype 01 · <a href="index.html">all directions</a></div>
+</body>
+</html>

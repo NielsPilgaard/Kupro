@@ -24,7 +24,8 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${home}#${id}`);
     </nav>
     <span class="sp"></span>
     <div class="actions">
-      <a class="btn ghost sm" href={path(alt, page ?? 'home')} hreflang={alt} lang={alt} aria-label={c.nav.languageLabel}>{c.nav.language}</a>
+      {/* ?lang= remembers the choice, so nginx stops picking the language from the browser (nginx.conf). */}
+      <a class="btn ghost sm" href={`${path(alt, page ?? 'home')}?lang=${alt}`} hreflang={alt} lang={alt} aria-label={c.nav.languageLabel}>{c.nav.language}</a>
       <a class="btn sec sm signin" href={appUrl}>{c.nav.signIn}</a>
       {privateBeta
         ? <a class="btn pri sm" href={path(locale, 'beta')} aria-current={page === 'beta' ? 'page' : undefined}>{c.nav.beta}</a>

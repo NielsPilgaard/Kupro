@@ -16,9 +16,13 @@ RUN bun run build
 # The CSP lets the beta page post to the app's API (task 040): its origin, without a path.
 RUN origin=$(printf '%s' "$PUBLIC_APP_URL" | sed -E 's#^(https?://[^/]+).*#\1#') \
     && sed -i "s#__APP_ORIGIN__#${origin}#" headers.conf && ! grep -q __APP_ORIGIN__ headers.conf
+# English page -> Danish twin, for the language auto-pick (integrations/lang.mjs); nginx config, not a page.
+RUN mv dist/lang.conf lang.conf
 
 FROM nginx:1.31-alpine AS runtime
 COPY --from=build /app/site/dist /usr/share/nginx/html
 COPY --from=build /app/site/headers.conf /etc/nginx/snippets/headers.conf
+COPY --from=build /app/site/lang.conf /etc/nginx/snippets/lang.conf
+COPY site/lang-pick.conf /etc/nginx/snippets/lang-pick.conf
 COPY site/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80

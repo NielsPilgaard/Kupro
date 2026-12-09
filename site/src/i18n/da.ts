@@ -526,7 +526,7 @@ export const da: Copy = {
     product: 'Produkt',
     switchFrom: 'Skift fra',
     legal: 'Juridisk',
-    cookieLine: 'Ingen sporing. Vi bruger kun de cookies, som login kræver.',
+    cookieLine: 'Ingen sporing. Vi bruger kun de cookies, som login og dit sprogvalg kræver.',
     privacy: 'Privatliv',
     terms: 'Vilkår',
     dpa: 'Databehandleraftale',
@@ -540,7 +540,7 @@ export const da: Copy = {
       terms: 'Vilkårene for at bruge Kupro: konti og arbejdsområder, agenter, mødeagenten, jeres data, abonnement og betaling samt ansvar.',
       dpa: 'Kupros databehandleraftale: hvad vi behandler på jeres vegne, vores underdatabehandlere, sikkerhed og hvordan I accepterer den.',
       subprocessors: 'De leverandører, der behandler data for Kupro, hvad hver af dem gør, og de tjenester vi ikke bruger.',
-      cookies: 'De cookies og den browserlagring, Kupro bruger: kun det, login kræver. Ingen sporing, så intet cookiebanner.',
+      cookies: 'De cookies og den browserlagring, Kupro bruger: kun det, login og dit sprogvalg kræver. Ingen sporing, så intet cookiebanner.',
     },
   },
   notFound: {

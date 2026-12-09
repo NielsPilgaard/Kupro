@@ -17,7 +17,7 @@ description: >-
 ## TL;DR
 
 - Astro, built to static HTML with no client JavaScript by default, in `site/`. Bun runs it, like `web/` ([ADR-003](ADR-003-frontend-stack.md)).
-- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)).
+- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)). A browser that lists Danish first is sent to the Danish page; the language switch is remembered.
 - Same tokens (`web/src/styles/tokens.css`) and fonts as the app ([design-guide.md](../design-guide.md)); no third-party requests.
 - Own container (`site`, nginx) on the apex domain; the app moves to `app.<domain>`. Aspire runs it locally ([ADR-012](ADR-012-aspire.md)).
 - Story order: meeting agent first, then fast and easy to use, then the delivery plan, then agents (CLI/MCP), then EU.
@@ -45,10 +45,18 @@ search engines must read and that should load instantly on a phone. The public p
   `site/src/i18n/{en,da}.ts`; pages never contain literal copy. Legal text is long-form, so each legal page is one
   HTML partial per language in `site/src/legal/{en,da}/`, carried over from the drafts; Danish legal text follows
   the in-house legal review (manual step E2).
+- **Language auto-pick** (2026-12-09, [task 050](../../tasks/050-site-polish.md)): nginx redirects an English page
+  (302) to its Danish twin when the visitor came from outside the site and either never chose a language and their
+  `Accept-Language` lists Danish first, or chose Danish before. English is the fallback, and Danish pages never
+  redirect. The language switch links carry `?lang=`, which sets the `kupro_lang` cookie for a year. Internal links
+  (a legal page's "English version") never redirect, agents asking for Markdown never do, and search crawlers send no
+  `Accept-Language`, so they index both languages through hreflang. Done server-side, not in JavaScript: no script
+  to block rendering, and English visitors pay nothing.
 - **Design**: imports the app's `tokens.css` and the same `@fontsource` packages, so there is one palette and the
   [design guide](../design-guide.md) rules apply unchanged (no hex or font names outside `tokens.css`). Light and dark
   follow the visitor's system setting.
-- **No tracking, no cookies, no banner.** The site sets nothing; the app sets only strictly necessary sign-in storage.
+- **No tracking, no banner.** The site sets one cookie, `kupro_lang`, and only when the visitor uses the language
+  switch: a preference they asked for, so it needs no consent. The app sets only strictly necessary sign-in storage.
   A footer line and a cookie page say so.
 - **Hosting**: its own `site` service (nginx with the built files), behind Dokploy's Traefik on the apex domain, with
   `www.` redirecting to it. The app and API move to `app.<domain>`, so the SPA's routes and the site's never collide.
@@ -109,6 +117,10 @@ search engines must read and that should load instantly on a phone. The public p
   `public/beta.js`: same origin, no dependencies, no words of its own. It posts the waitlist form to the app's API and
   switches between steps the page already holds. The CSP allows `script-src 'self'` and `connect-src` to the app's
   origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The other pages stay script-free.
+- **IMP-006**: The auto-pick's English → Danish map is generated after the build from each page's hreflang link
+  (`site/integrations/lang.mjs` → `dist/lang.conf`), and the Dockerfile moves it into nginx's snippets, so a new page
+  needs no nginx change. It only runs in the container: `astro dev` under `aspire run` never redirects. Check a change
+  with `curl -sI -H 'Accept-Language: da' <url>/pricing`.
 
 ## Related Decisions
 
