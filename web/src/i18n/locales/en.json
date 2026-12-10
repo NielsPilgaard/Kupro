@@ -1370,6 +1370,7 @@
       "board": "{{project}} board",
       "sprints": "Sprints",
       "plan": "Delivery plan",
+      "newIssue": "New issue",
       "for": "{{place}} for {{name}}"
     },
     "none": {
@@ -1406,7 +1407,6 @@
       "button": "Talk button",
       "topBar": "In the top bar, next to search",
       "thumb": "Large round button within thumb reach",
-      "autoApply": "Apply sure changes without asking",
       "autoApplyHint": "Unsure matches, cancelling and new issues still ask first. Every change can be undone."
     }
   },

@@ -195,6 +195,9 @@ public sealed class VoiceReaderTests
     [InlineData("åbn boardet for kundeportalen", VoiceView.Board, "", "KCM", "")]
     [InlineData("take me to the roadmap", VoiceView.Plan, "", "", "")]
     [InlineData("Navigeret til Leveranceplanen.", VoiceView.Plan, "", "", "")]
+    [InlineData("Ny opgave", VoiceView.NewIssue, "", "", "")]
+    [InlineData("opret en opgave i kundeportalen", VoiceView.NewIssue, "", "KCM", "")]
+    [InlineData("open the new issue form", VoiceView.NewIssue, "", "", "")]
     [InlineData("show me the Safari bug", VoiceView.Issue, "KUP-3", "", "")]
     public void Places(string said, VoiceView view, string issue, string project, string assignee)
     {

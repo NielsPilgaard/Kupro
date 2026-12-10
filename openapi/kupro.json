@@ -16851,7 +16851,8 @@
           "list",
           "board",
           "sprints",
-          "plan"
+          "plan",
+          "newIssue"
         ],
         "description": "Where a navigation goes. Every view is in the person's own workspace."
       },

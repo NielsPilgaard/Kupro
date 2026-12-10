@@ -23,7 +23,10 @@ interface UiState {
   openPalette(page?: PalettePage): void;
   closePalette(): void;
   createOpen: boolean;
-  setCreateOpen(open: boolean): void;
+  /** Opens or closes the new-issue dialog; `project` preselects a project other than the one on screen (voice). */
+  setCreateOpen(open: boolean, project?: string): void;
+  /** The project `setCreateOpen` asked for, or '' for the one on screen. */
+  createProject: string;
   sidebarCollapsed: boolean;
   toggleSidebar(): void;
   /** A view can take over `C` (the plan creates in the selected month); null restores the issue dialog. */
@@ -49,7 +52,12 @@ export function useUi() {
 export function UiProvider({ children }: { children: ReactNode }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [palette, setPalette] = useState<PalettePage | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setOpen] = useState(false);
+  const [createProject, setCreateProject] = useState('');
+  const setCreateOpen = useCallback((open: boolean, project = '') => {
+    setOpen(open);
+    setCreateProject(open ? project : '');
+  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [createOverride, setOverride] = useState<(() => void) | null>(null);
   // Stable, so views can set it from an effect without re-running it. Functions in state must be wrapped.
@@ -69,6 +77,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       closePalette: () => setPalette(null),
       createOpen,
       setCreateOpen,
+      createProject,
       sidebarCollapsed,
       toggleSidebar: () => setSidebarCollapsed((c) => !c),
       createOverride,
@@ -79,7 +88,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       openLogTime: (request = {}) => setLogTime(request),
       closeLogTime,
     }),
-    [activeKey, palette, createOpen, sidebarCollapsed, createOverride, setCreateOverride, pickerOverride, setPickerOverride, logTime, closeLogTime],
+    [activeKey, palette, createOpen, setCreateOpen, createProject, sidebarCollapsed, createOverride, setCreateOverride, pickerOverride, setPickerOverride, logTime, closeLogTime],
   );
 
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;

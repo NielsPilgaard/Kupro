@@ -318,6 +318,11 @@ internal static partial class VoiceReader
     private static (HeardTarget? Target, bool Unsure) Navigation(string text, VoiceContext context, List<(string Key, string Name)> projects,
         bool question)
     {
+        if (!question && NewIssueForm(text, projects) is { } form)
+        {
+            return (form, false);
+        }
+
         var t = Tokenize(text);
         var used = new bool[t.Count];
         (HeardTarget?, bool) Found(HeardTarget target) =>
@@ -389,6 +394,28 @@ internal static partial class VoiceReader
         return verb && words.Count > 0 && MatchTitles(string.Join(' ', words), context.Issues, out var complete) is [var one] && complete
             ? (new HeardTarget(VoiceView.Issue, one, "", "", ""), false)
             : (null, false);
+    }
+
+    /// <summary>
+    /// "Ny opgave", "opret en opgave i kundeportalen", "open the new issue form": a new issue without a title opens the
+    /// form. Only a verb, filler or project may be said around it.
+    /// </summary>
+    private static HeardTarget? NewIssueForm(string text, List<(string Key, string Name)> projects)
+    {
+        if (NewIssueCue().Match(text) is not { Success: true } cue)
+        {
+            return null;
+        }
+
+        var before = Tokenize(text[..cue.Index]);
+        var beforeUsed = new bool[before.Count];
+        Consume(before, beforeUsed, Fillers);
+        Consume(before, beforeUsed, NavVerbs);
+        var after = Tokenize(text[(cue.Index + cue.Length)..]);
+        var afterUsed = new bool[after.Count];
+        var project = MatchProject(after, afterUsed, projects) ?? "";
+        bool Left(List<Token> t, bool[] used) => t.Where((x, i) => !used[i] && !Stop.Contains(x.Word) && !Generic.Contains(x.Word)).Any();
+        return Left(before, beforeUsed) || Left(after, afterUsed) ? null : new HeardTarget(VoiceView.NewIssue, "", project, "", "");
     }
 
     /// <summary>"project Foo" that is no project here: kept as said, so the place is not found rather than guessed.</summary>
@@ -1105,6 +1132,9 @@ internal static partial class VoiceReader
 
     [GeneratedRegex(@"\b(?:opret\w*|lav|lave|tilføj|registrér|registrer|create|add|make|file|log|open|report|raise)\s+(?:lige\s+)?(?:(?:en|et|a|an)\s+)?(?:(?:ny|nyt|new)\s+)?(?:opgave|sag|fejl|bug|issue|task|story|ticket|fejlrapport|bug\s+report)\b|^(?:(?:en|et|a|an)\s+)?(?:ny|nyt|new)\s+(?:opgave|sag|fejl|bug|issue|task|story|ticket)\b", Options, 200)]
     private static partial Regex CreateCue();
+
+    [GeneratedRegex(@"\b(?:(?:opret\w*|lav|lave|tilføj|create|add|make|file|log|open|report)\s+(?:(?:en|et|a|an|the)\s+)?)?(?:(?:ny|nyt|new)\s+)?(?:opgave|sag|fejl|bug|issue|task|ticket)(?:[\s-]*(?:formular(?:en)?|form|dialog(?:en)?))?\b", Options, 200)]
+    private static partial Regex NewIssueCue();
 
     /// <summary>Optionally the project ("i kundeportalen"), then the title after ":" or "om/about".</summary>
     [GeneratedRegex(@"^(?:\s+(?:i|til|på|for|in|on|to|under)\s+(?<proj>[^:,]{1,40}?))?\s*(?:[:,–-]\s*|(?:om|for|about|that|at|til|to|called|kaldet|titled|where|hvor|med\s+titlen|der\s+hedder)\s+)(?<text>\S.*)$", Options, 200)]

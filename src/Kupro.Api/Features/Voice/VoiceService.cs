@@ -477,8 +477,8 @@ public sealed partial class VoiceService(
                     ? await db.Sprints.AsNoTracking().Where(x => x.Id == sprintId).Select(x => new { x.Id, x.Name }).SingleOrDefaultAsync(ct)
                     : null;
                 return (new VoiceTarget(VoiceView.Sprints, null, pkey, null, sprint?.Id, sprint?.Name), default);
-            case VoiceView.Plan:
-                return (new VoiceTarget(VoiceView.Plan, null, pkey, null, null, null), default);
+            case VoiceView.Plan or VoiceView.NewIssue:
+                return (new VoiceTarget(heard.View, null, pkey, null, null, null), default);
             default:
                 return (null, VoiceReason.NotUnderstood);
         }

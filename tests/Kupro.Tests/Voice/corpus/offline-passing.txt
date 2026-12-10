@@ -169,6 +169,9 @@ da-nav-030
 da-nav-031
 da-nav-032
 da-nav-033
+da-nav-034
+da-nav-035
+da-nav-036
 da-neg-001
 da-neg-002
 da-neg-003
@@ -451,6 +454,9 @@ en-nav-027
 en-nav-028
 en-nav-029
 en-nav-030
+en-nav-031
+en-nav-032
+en-nav-033
 en-neg-001
 en-neg-002
 en-neg-003

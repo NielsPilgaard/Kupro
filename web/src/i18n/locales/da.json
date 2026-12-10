@@ -1370,6 +1370,7 @@
       "board": "Tavlen for {{project}}",
       "sprints": "Sprints",
       "plan": "Leveranceplan",
+      "newIssue": "Ny opgave",
       "for": "{{place}} for {{name}}"
     },
     "none": {
@@ -1406,7 +1407,6 @@
       "button": "Taleknap",
       "topBar": "I topbjælken, ved siden af søgning",
       "thumb": "Stor rund knap inden for tommelfingerens rækkevidde",
-      "autoApply": "Udfør sikre ændringer uden at spørge",
       "autoApplyHint": "Ved usikre match, annulleringer og nye opgaver bliver du stadig spurgt først. Alle ændringer kan fortrydes."
     }
   },

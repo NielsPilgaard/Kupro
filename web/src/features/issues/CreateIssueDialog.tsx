@@ -34,7 +34,7 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
   const [title, setTitle] = useState('');
   // Empty means "the project you're looking at" (or the first one).
   const [chosenProject, setProject] = useState('');
-  const project = chosenProject || params.project || projects?.[0]?.key || '';
+  const project = chosenProject || ui.createProject || params.project || projects?.[0]?.key || '';
   const [type, setType] = useState<IssueType>('task');
   const [state, setState] = useState<IssueState>('todo');
   const [priority, setPriority] = useState<IssuePriority>('none');

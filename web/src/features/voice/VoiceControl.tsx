@@ -7,6 +7,7 @@ import { getMeOptions } from '../../api/gen/@tanstack/react-query.gen';
 import type { VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
 import { applyOperation, interpretAudio, interpretText, refreshIssues, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
 import { useToast } from '../../components/Toasts';
+import { useUi } from '../../app/UiContext';
 import { recordUtterance, type Recording } from '../../lib/microphone';
 import { VoiceCard, type CardState, type Selection } from './VoiceCard';
 import { appliesAtOnce, blockedKeys, dictationField, insertAtCursor, replaceRange, routeFor, type DictationField } from './voice';
@@ -40,6 +41,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const toast = useToast();
+  const ui = useUi();
   const navigate = useNavigate();
   const { project } = useParams({ strict: false }) as { project?: string };
   const { issue } = useSearch({ strict: false }) as { issue?: string };
@@ -124,6 +126,12 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
 
   const handle = useCallback(
     (reading: VoiceInterpretation) => {
+      if (reading.kind === 'navigate' && reading.navigate?.view === 'newIssue') {
+        setCard(null);
+        ui.setCreateOpen(true, reading.navigate.project ?? '');
+        setAnnounce(t('voice.opened', { place: placeName(reading.navigate) }));
+        return;
+      }
       if (reading.kind === 'navigate' && reading.navigate) {
         setCard(null);
         void navigate(routeFor(workspace, reading.navigate) as Parameters<typeof navigate>[0]);
@@ -139,7 +147,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       setCard({ kind: 'reading', reading });
       setAnnounce(reading.kind === 'none' ? t(`voice.none.${reading.reason ?? 'notUnderstood'}`) : reading.text);
     },
-    [workspace, navigate, placeName, toast, t, apply, me?.voiceAutoApply],
+    [workspace, navigate, placeName, toast, t, apply, me?.voiceAutoApply, ui],
   );
 
   const press = useCallback(() => {
