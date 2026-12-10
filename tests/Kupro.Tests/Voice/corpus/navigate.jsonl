@@ -60,3 +60,4 @@
 {"id": "en-nav-028", "lang": "en", "said": "Go to the plan for Kundeportal", "expect": {"kind": "navigate", "view": "plan", "project": "KCM"}, "tags": ["navigate", "plan", "project", "clear"]}
 {"id": "en-nav-029", "lang": "en", "said": "Show me what's assigned to me", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "clear"]}
 {"id": "en-nav-030", "lang": "en", "said": "Jump to KUP-7", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-7"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-033", "lang": "da", "said": "Navigeret til Leveranceplanen.", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "whisper", "real", "clear"]}

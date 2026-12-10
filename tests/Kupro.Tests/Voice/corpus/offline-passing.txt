@@ -93,6 +93,8 @@ da-create-028
 da-create-029
 da-create-030
 da-create-031
+da-create-032
+da-create-033
 da-estimate-001
 da-estimate-002
 da-estimate-003
@@ -166,6 +168,7 @@ da-nav-029
 da-nav-030
 da-nav-031
 da-nav-032
+da-nav-033
 da-neg-001
 da-neg-002
 da-neg-003

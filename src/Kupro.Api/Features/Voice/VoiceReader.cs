@@ -170,7 +170,7 @@ internal static partial class VoiceReader
         return (text, null);
     }
 
-    private static string Words(string value) => value.Trim().TrimEnd('.', '!', '?', ' ').Trim().Trim('"', '“', '”', '\'', '«', '»').Trim();
+    private static string Words(string value) => value.Trim().TrimEnd('.', '!', '?', ' ').Trim().Trim('"', '“', '”', '„', '‚', '‘', '’', '\'', '«', '»').Trim();
 
     /// <summary>
     /// Punctuation always separates; "og/and/then" only where both sides hold a change, so "drag and drop" and
@@ -929,7 +929,7 @@ internal static partial class VoiceReader
         "sæt", "sætte", "set", "mark", "markér", "markere", "marker", "planlæg", "skift", "ændr");
 
     private static readonly string[][] NavVerbs = Phrases(
-        "åbn", "åben", "vis", "vise", "vis mig", "vise mig", "gå til", "navigér til", "naviger til", "navigér", "naviger", "slå op", "hop til",
+        "åbn", "åben", "vis", "vise", "vis mig", "vise mig", "gå til", "navigér til", "naviger til", "navigeret til", "navigerer til", "navigér", "naviger", "slå op", "hop til",
         "show", "show me", "open", "go to", "take me to", "navigate to", "bring up", "pull up", "jump to", "view", "se", "lad mig se",
         "find");
 
