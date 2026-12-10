@@ -210,6 +210,23 @@ public sealed class VoiceReaderTests
     }
 
     [Theory]
+    [InlineData("luk KUP-3", false)]
+    [InlineData("move KUP-12 to the next sprint", false)]
+    [InlineData("åbn tavlen", false)]
+    [InlineData("Login fejler i Safari er færdig", false)]
+    [InlineData("Abandon KUP-28", true)]
+    [InlineData("KUP-25 goes to Anne-Marie", true)]
+    [InlineData("Open the board for the customer portal", true)]
+    [InlineData("New issue on the customer portal: two-factor login", true)]
+    [InlineData("the login thing is done", true)]
+    public void Words_the_reader_could_not_place_make_it_unsure(string said, bool unsure)
+    {
+        var reading = Read(said);
+        reading.Kind.ShouldNotBe(VoiceKind.None, said);
+        reading.Unsure.ShouldBe(unsure, said);
+    }
+
+    [Theory]
     [InlineData("kup tolv er færdig", "KUP-12 er færdig")]
     [InlineData("K C M fire", "KCM-4")]
     [InlineData("kup-3 og KUP 7", "KUP-3 og KUP-7")]

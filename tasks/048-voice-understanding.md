@@ -41,7 +41,7 @@ gang" rules; the offline reader now also runs when the model reads nothing (a fl
 tells the model to use a said key even when it isn't listed. Tests cover these. This task replaces the stopgap with
 the work below.
 
-## Progress (2026-12-09)
+## Progress (2026-12-10)
 
 Built: the corpus (587 cases, 303 Danish, in `tests/Kupro.Tests/Voice/corpus/*.jsonl`, fixture as in `recordings.md`),
 the eval (`VoiceEvalTests` offline in CI, `VoiceModelEvalTests` with `KUPRO_VOICE_EVAL_*`), the semantic offline reader
@@ -54,17 +54,40 @@ the passing ids are pinned in `corpus/offline-passing.txt` (rewrite with `KUPRO_
 off (2026-12-10, 72-case sample, `scripts/voice-eval.ps1`) the model is at p50 0.5 s, p95 1.3 s, €1.31 per 1,000.
 
 Voice now never asks the model to think (`Voice:ReasoningEffort`, default `none`) and `Voice:Reader` picks the reader:
-`OfflineFirst` (default: the model only when the offline reader reads nothing), `Model` or `Offline`. On the sample,
-Offline got 87.5 %, OfflineFirst 88.9 % (€0.14 per 1,000) and Model 95.8 %, all with 100 % of `clear` cases except
-Model (one ambiguous title it picked instead of asking). The gap is the `model` cases: the offline reader reads them
-wrongly with confidence ("the customer portal" as the current project), so OfflineFirst never asks the model. Next:
-the offline reader reports words it couldn't place, and OfflineFirst asks the model then. Rerun the script after any
-reader or prompt change; it costs about €0.15.
+`OfflineFirst` (default), `Model` or `Offline`. OfflineFirst is the product's mode: the offline reader answers, and the
+model is asked only when it read nothing or is unsure (words it couldn't place, a title matched only in part, a project
+named that isn't one here). Edge cases go to the model; the offline reader closes the gap over time (below). On the
+72-case sample (2026-12-10): Offline 87.5 %, Model 95.8 % (€1.31 per 1,000), OfflineFirst 97.2 % with the model asked
+for 15 to 16 of 72 (€0.34 per 1,000), all 100 % on `clear` cases except Model. Latency follows Scaleway: the same
+day a bare "say ok" took 4 to 9 s, so the OfflineFirst run's p95 was 16 to 28 s while clear commands answered in 10 ms.
+
+### Closing the gap
+
+The loop that makes the offline reader take over what the model does today:
+
+1. **Measure in production (built).** `kupro.voice.reads{reader, why}` counts which reader was used and why: `clear`,
+   `unsure`, `not_understood`, `no_model`, `budget`, `refused`, `failed`. Counts only, never the words. The share with
+   `why` in `unsure` or `not_understood` is the gap; it goes on the Kupro dashboard (generated, ADR-014).
+2. **Collect cases (needs a decision).** Without the words said, production can only say how big the gap is. Opt-in
+   capture ("help improve voice", per person) would keep the text of an escalated command with the offline and model
+   readings, for 90 days. It is personal data: it waits on the open question below, the privacy page and the owner's
+   legal review.
+3. **Turn cases into corpus lines (job).** A scheduled GitHub Action, weekly, takes the new captured cases, uses the
+   model's reading as the proposed expectation, tags them `model`, and opens a PR on the corpus. A person checks each
+   expectation before merge: the model is right most of the time, not always.
+4. **Improve the reader (job).** After the corpus PR merges, an agent run (the same Action, or by hand with
+   `/implement-task`) changes `VoiceReader` until those cases pass, with the gates already in CI: no pinned case
+   regresses, all negatives stay unchanged. It moves passing cases from `model` to `clear` and re-pins.
+5. **Check (built).** `pwsh scripts/voice-eval.ps1` compares the readers on a sample, about €0.05 to €0.15 a run.
+
+Step 4 must not send captured text to a vendor outside the EU (ADR-006): run it on the reviewed corpus lines only,
+after a person has removed names and anything personal, or on an EU-hosted model.
 
 Cases tagged `pending` wait for D7 (pages), D8 (`title`) and D9 (`createSprint`); remove the tag when each is built.
 Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
 
-Next, in order: D7 to D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+Next, in order: a voice timeout of about 3 s (today the shared AI client waits 10 s and retries, so a slow provider
+turns an unsure command into a 20 s wait; on timeout use the offline reading), the gap panel on the dashboard, D7 to D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 
@@ -200,9 +223,9 @@ any key in them is a real one from the workspace, preferably the issue on screen
 
 ## Open questions
 
-- A second AI provider as a fallback or waterfall (Corti, TensorX, or a self-hosted model on Hetzner GPUs)? The
-  2026-12-09 run hit Scaleway's 10 s client timeout on over 60 calls, but that was the model thinking: with reasoning
-  off p95 is 1.3 s. It's still worth having for when Scaleway is down. Moved to
+- A second AI provider as a fallback or waterfall (Corti, TensorX, or a self-hosted model on Hetzner GPUs)? See [052](052-ai-fallback.md). The
+  2026-12-09 run hit Scaleway's 10 s client timeout on over 60 calls, mostly the model thinking (with reasoning off p95
+  was 1.3 s). But on 2026-12-10 a bare "say ok" took 4 to 9 s, so Scaleway's latency itself varies a lot. Moved to
   [task 052](052-ai-fallback.md).
 - Does Scaleway's Whisper endpoint accept `prompt`? If not, is the hint worth a different transcription route?
 - Should people be able to send a not-understood utterance's text to Kupro, opt-in, to grow the corpus? It is the best
