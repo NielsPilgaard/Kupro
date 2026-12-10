@@ -315,6 +315,352 @@ kbd {
   margin: 0;
 }
 
+/* ---------- hero: the four standout features on a live board (task 050, public/hero.js) ---------- */
+.pitch {
+  text-align: center;
+  padding-block: clamp(28px, 5vw, 56px) clamp(36px, 6vw, 72px);
+}
+
+.pitch h1 {
+  font: 700 clamp(36px, 5.4vw, 58px) / 1.04 var(--font-display);
+  letter-spacing: -0.025em;
+  margin: 14px auto 0;
+  max-width: 20ch;
+}
+
+.pitch .sub {
+  font-size: 18px;
+  color: var(--mute);
+  margin: 16px auto 0;
+  max-width: 64ch;
+}
+
+.pitch .ctas {
+  justify-content: center;
+}
+
+.pb-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  margin-top: 28px;
+  background: var(--sunk);
+  border-radius: 999px;
+}
+
+.pb-tabs[hidden] {
+  display: none;
+}
+
+.pb-tab {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: 600 14px var(--font-ui);
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.pb-tab[aria-selected='true'] {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.pb-run {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: var(--acc);
+}
+
+.pb-run.on {
+  animation: pb-fill 7s linear forwards;
+}
+
+.pb-paused .pb-run.on {
+  animation-play-state: paused;
+}
+
+@keyframes pb-fill {
+  to {
+    width: 100%;
+  }
+}
+
+.pb-caps {
+  max-width: 62ch;
+  margin: 14px auto 16px;
+  font-size: 16.5px;
+  min-height: 3.2em;
+}
+
+.pb-caps b {
+  font-weight: 600;
+}
+
+.pb-js .pb-caps b {
+  display: none;
+}
+
+.pb-caps p[hidden] {
+  display: none;
+}
+
+.pb-app {
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  box-shadow: var(--shadow-float);
+}
+
+.pb-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.pb-meta {
+  flex: 1;
+  font: 12px var(--font-mono);
+  color: var(--mute);
+}
+
+.pb-agent {
+  position: absolute;
+  right: 16px;
+  font: 12px var(--font-mono);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 3px 10px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.pb-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  background: var(--sunk);
+  min-height: 260px;
+}
+
+.pb-colh {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
+.pb-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pb-card:hover {
+  border-color: var(--acc);
+}
+
+.pb-card .key {
+  font: 12px var(--font-mono);
+  color: var(--mute);
+}
+
+.pb-t {
+  flex: 1;
+  min-width: 0;
+}
+
+.pb-who {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--on-acc);
+  font: 600 11px/22px var(--font-ui);
+  text-align: center;
+}
+
+.pb-who.set {
+  background: var(--acc);
+}
+
+.pb-card.flash {
+  animation: pb-flash 0.9s var(--ease);
+}
+
+@keyframes pb-flash {
+  from {
+    border-color: var(--acc);
+    box-shadow: 0 0 0 3px var(--sel);
+  }
+}
+
+.pb-card.agent {
+  border-color: var(--rev);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rev) 18%, transparent);
+}
+
+.pb-lat {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  z-index: 1;
+  white-space: nowrap;
+  font: 12px var(--font-mono);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 3px 8px;
+  border-radius: var(--r1);
+  pointer-events: none;
+}
+
+/* Slides down over the board's top bar, so it stays in view above the fold. */
+.pb-voice {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  box-shadow: var(--shadow-float);
+  font-size: 15px;
+  transform: translateY(-140%);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.pb-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+
+.pb-wave i {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--acc);
+  animation: pb-wave 0.8s var(--ease) infinite alternate;
+}
+
+.pb-wave i:nth-child(2n) {
+  animation-delay: 0.15s;
+}
+
+.pb-wave i:nth-child(3n) {
+  animation-delay: 0.3s;
+}
+
+@keyframes pb-wave {
+  to {
+    height: 22px;
+  }
+}
+
+.pb-pop {
+  position: absolute;
+  top: 60px;
+  right: 16px;
+  max-width: calc(100% - 32px);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+.pb-pop .toast {
+  margin: 0;
+}
+
+.pb-eu {
+  position: absolute;
+  inset: 47px 0 0;
+  padding: 24px 28px;
+  background: var(--panel);
+  transform: translateY(100%);
+  transition: transform var(--dur-2) var(--ease);
+  overflow: auto;
+}
+
+.pb-eu h3 {
+  font: 700 19px var(--font-display);
+  margin-bottom: 12px;
+}
+
+.pb-eu p {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.pb-app .on {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 760px) {
+  .pb-board {
+    grid-template-columns: 1fr;
+  }
+
+  .pb-tab {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+
+  .pb-voice {
+    font-size: 13.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-wave i,
+  .pb-card.flash {
+    animation: none;
+  }
+
+  .pb-agent,
+  .pb-voice,
+  .pb-pop,
+  .pb-eu {
+    transition: none;
+  }
+}
+
 /* ---------- meeting mock ---------- */
 .room {
   display: flex;

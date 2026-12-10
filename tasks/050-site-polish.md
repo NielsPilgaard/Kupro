@@ -3,8 +3,8 @@ title: 'Task 050: Public site polish — language auto-pick, English meeting moc
 description: >-
   Three changes to the public site: pick Danish or English from the browser (English fallback, the language switch
   remembered), show the landing page's meeting mock in English on the English site, and make the four things that set
-  Kupro apart (voice control, AI-native, speed, EU hosting) stand out. The first two are built; the third waits for
-  the owner's pick among three prototypes.
+  Kupro apart (voice control, AI-native, speed, EU hosting) stand out. All three are built; the third is the 02b
+  prototype, a hero with one tab per feature acted out on a mock sprint board.
 status: 'In progress'
 phase: 1
 depends_on: []
@@ -17,11 +17,12 @@ purpose: 'Implementation spec for task 050.'
 
 - **Language auto-pick** (built): nginx redirects an English page to its Danish twin when the browser lists Danish
   first. The rules are in [ADR-017](../docs/adr/ADR-017-public-site.md) (Decision → Language auto-pick).
-- **English meeting mock** (built): the hero's standup quote is in English on the English site, Danish on the Danish.
-- **Standout features** (waiting for a pick): voice control, AI-native, speed and EU hosting are spread over the
-  page today, and voice control is not on it at all. Three directions in
-  [prototypes/site-pillars/](../prototypes/site-pillars/index.html). Each one leads with voice, the core product
-  ([task 048](048-voice-understanding.md)).
+- **English meeting mock** (built): the meeting section's standup quote is in English on the English site, Danish on
+  the Danish.
+- **Standout features** (built, 02b): the hero has four tabs (voice, AI-native, fast, EU hosted) that act out each
+  feature on one mock sprint board, voice first as the core product ([task 048](048-voice-understanding.md)). The
+  prototypes are in [prototypes/site-pillars/](../prototypes/site-pillars/index.html); the story order is in
+  [ADR-017](../docs/adr/ADR-017-public-site.md).
 
 ## Progress
 
@@ -32,9 +33,10 @@ purpose: 'Implementation spec for task 050.'
 - [x] English meeting mock: `site/src/i18n/en.ts`, `site/src/components/Landing.astro`.
 - [x] Owner leans to 02 hero switcher (2026-12-09); three takes on it added: 02a side rail, 02b live board,
       02c rotating headline.
-- [ ] Owner picks one of 02, 02a, 02b, 02c and it is recorded here.
-- [ ] Build the pick in `site/` in both languages. Update ADR-017's story order, since the landing page then leads
-      with voice rather than only the meeting agent.
+- [x] Owner picks **02b live board** (2026-12-10). 02c's rotating headline was liked too, but felt unfinished.
+- [x] Build 02b in `site/` in both languages: `Landing.astro` (hero; the old hero is now the meeting-agent section),
+      `public/hero.js`, `site.css` (`pb-` classes), `pitch` and `meeting` in the i18n files. ADR-017's story order
+      updated. The headline stays the brand tagline (docs/branding.md), not the prototype's.
 
 ## Standout features: what each direction shows
 

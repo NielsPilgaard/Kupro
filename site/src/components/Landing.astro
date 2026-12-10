@@ -1,5 +1,6 @@
 ---
-// Landing page, same structure in both languages (ADR-017): meeting agent, speed, delivery plan, agents, EU, price.
+// Landing page, same structure in both languages (ADR-017): the four standout features, meeting agent, speed,
+// delivery plan, agents, EU, price.
 import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const c = t(locale);
+const p = c.pitch;
 
 // Plan mock layout: grid columns are half-months (1-13); colours are project tokens.
 const rowColours = ['var(--acc)', 'var(--rev)', 'var(--prog)'];
@@ -39,16 +41,66 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
 ---
 
 <div class="wrap">
-  <section class="hero" id="meeting" aria-labelledby="hero-h">
-    <div>
-      <span class="eyebrow">{c.hero.eyebrow}</span>
-      <h1 id="hero-h">{c.hero.title}</h1>
-      <p class="sub">{c.hero.sub}</p>
-      <div class="ctas">
-        <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.hero.ctaBeta : c.hero.ctaPrimary}</a>
-        <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>
+  {/* Without JavaScript every caption shows and the board stays still; public/hero.js adds the tabs and the demos. */}
+  <section
+    class="pitch"
+    aria-labelledby="hero-h"
+    data-pitch
+    data-said={p.said}
+    data-latency={p.latency}
+  >
+    <span class="eyebrow">{c.hero.eyebrow}</span>
+    <h1 id="hero-h">{c.hero.title}</h1>
+    <p class="sub">{c.hero.sub}</p>
+    <div class="ctas">
+      <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.hero.ctaBeta : c.hero.ctaPrimary}</a>
+      <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>
+    </div>
+    <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
+    <div class="pb-tabs" role="tablist" aria-label={p.tabsLabel} hidden>
+      {p.tabs.map((tab, i) => <button class="pb-tab" type="button" role="tab" id={`pb-tab-${i}`} aria-controls="pb-panel">{tab.name}<span class="pb-run" /></button>)}
+    </div>
+    <div class="pb-caps" id="pb-panel" aria-live="polite">
+      {p.tabs.map((tab) => <p data-cap><b>{tab.name}.</b> {tab.caption}</p>)}
+    </div>
+    <div class="pb-app" role="img" aria-label={p.boardLabel}>
+      <div class="pb-top"><b>{p.sprint}</b><span class="pb-meta">{p.sprintMeta}</span><span class="pb-agent" data-agent>&gt;_ {p.agentBusy}</span></div>
+      <div class="pb-board">
+        {
+          p.columns.map((col, i) => (
+            <div class="pb-col" data-col={i}>
+              <span class="pb-colh">{col}</span>
+              {p.cards
+                .filter((card) => card.column === i)
+                .map((card) => (
+                  <div class="pb-card" data-card={card.key} data-start={i} data-who={card.who ?? ''}>
+                    <span class="key">{card.key}</span><span class="pb-t">{card.title}</span><span class:list={['pb-who', { set: card.who }]}>{card.who}</span>
+                  </div>
+                ))}
+            </div>
+          ))
+        }
       </div>
-      <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
+      <div class="pb-voice" data-voice><span class="pb-wave"><i /><i /><i /><i /><i /><i /></span><span data-said-out></span></div>
+      <div class="pb-pop" data-pop="voice"><span class="toast">{p.applied} <b>{p.undo}</b></span></div>
+      <div class="pb-pop" data-pop="agent"><span class="toast"><span class="av-agent">&gt;_</span><span><b>triage-agent</b> {p.agentMoved}</span></span></div>
+      <div class="pb-eu" data-eu>
+        <h3>{p.euTitle}</h3>
+        <table>
+          <thead><tr><th>{c.eu.who}</th><th>{c.eu.what}</th><th>{c.eu.where}</th></tr></thead>
+          <tbody>{c.eu.vendors.filter((v) => pricesPublic || !v.paid).map((v) => <tr><td>{v.who}</td><td>{v.what}</td><td>{v.where}</td></tr>)}</tbody>
+        </table>
+        <p>{p.euNote}</p>
+      </div>
+    </div>
+  </section>
+  <script is:inline src="/hero.js" defer></script>
+
+  <section class="block split" id="meeting" aria-labelledby="meeting-h">
+    <div class="sec-h">
+      <span class="eyebrow">{c.meeting.eyebrow}</span>
+      <h2 id="meeting-h">{c.meeting.title}</h2>
+      <p>{c.meeting.sub}</p>
     </div>
     <div class="room" role="img" aria-label={c.mock.label}>
       <div class="listen">
