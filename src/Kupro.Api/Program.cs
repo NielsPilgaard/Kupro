@@ -27,6 +27,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Polly;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -95,12 +96,21 @@ builder.Services.AddHostedService<TimeRetentionJob>();
 builder.Services.Configure<MeetingAgentOptions>(builder.Configuration.GetSection(MeetingAgentOptions.Section));
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.Section));
 builder.Services.Configure<VoiceOptions>(builder.Configuration.GetSection(VoiceOptions.Section));
-builder.Services.AddHttpClient(AiHttp.Server);
+// Model calls are interactive and billed: one short attempt, then the caller falls back (ADR-015 IMP-007). The standard
+// handler's retries would bill a POST twice and triple the wait, and its circuit breaker is per client, so one
+// workspace's broken endpoint would trip it for every workspace. RemoveAllResilienceHandlers is the documented opt-out
+// from ConfigureHttpClientDefaults, still marked experimental.
+#pragma warning disable EXTEXP0001
+builder.Services.AddHttpClient(AiHttp.Server).RemoveAllResilienceHandlers()
+    .AddResilienceHandler(AiHttp.Server, pipeline => pipeline.AddTimeout(AiHttp.Timeout));
 // A workspace's own endpoint is whatever its owner typed: public addresses only, no redirects (ADR-022 decision 6).
 builder.Services.AddHttpClient(AiHttp.Workspace).ConfigurePrimaryHttpMessageHandler(services =>
     services.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value.AllowPrivateAddresses
         ? new SocketsHttpHandler { AllowAutoRedirect = false }
-        : new SocketsHttpHandler { AllowAutoRedirect = false, ConnectCallback = PublicAddresses.ConnectAsync });
+        : new SocketsHttpHandler { AllowAutoRedirect = false, ConnectCallback = PublicAddresses.ConnectAsync })
+    .RemoveAllResilienceHandlers()
+    .AddResilienceHandler(AiHttp.Workspace, pipeline => pipeline.AddTimeout(AiHttp.Timeout));
+#pragma warning restore EXTEXP0001
 builder.Services.AddSingleton<ISpeechToText, OpenAiSpeechToText>();
 builder.Services.AddSingleton<IProposalExtractor, OpenAiProposalExtractor>();
 builder.Services.AddSingleton<IAiModels, OpenAiModels>();

@@ -11,6 +11,7 @@ using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Polly.Timeout;
 
 namespace Kupro.Api.Features.Ai;
 
@@ -302,7 +303,7 @@ public sealed partial class AiConnectionService(
             // The message starts with the status and carries the vendor's reason (AiHttp.EnsureSuccessAsync).
             connection.LastError = Truncate(ex.Message);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or TimeoutRejectedException && !ct.IsCancellationRequested)
         {
             // Unreachable or slow: not proof the key is wrong. Saved unchecked, and not routed to.
             connection.Status = AiConnectionStatus.Unverified;

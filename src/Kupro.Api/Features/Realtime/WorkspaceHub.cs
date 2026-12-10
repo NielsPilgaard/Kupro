@@ -49,6 +49,19 @@ public sealed class WorkspaceHub(WorkspaceService workspaces, WorkspaceConnectio
     /// <summary>Joins the workspace's group, leaving any previous one. False when the caller isn't a member.</summary>
     public async Task<bool> Join(string workspace)
     {
+        try
+        {
+            return await JoinAsync(workspace);
+        }
+        catch (OperationCanceledException) when (Context.ConnectionAborted.IsCancellationRequested)
+        {
+            // The client left mid-join (tab closed, page reloaded): nobody waits for the answer, and SignalR would log it as an error.
+            return false;
+        }
+    }
+
+    private async Task<bool> JoinAsync(string workspace)
+    {
         var user = Context.User!;
         var access = await workspaces.ResolveAccessAsync(
             workspace, user.GetUserId(), user.GetAgentName(), user.GetTokenWorkspaceId(), Context.ConnectionAborted);
