@@ -6,7 +6,7 @@ export const en = {
     siteName: 'Kupro',
     homeTitle: 'Kupro · Issue tracker and planner for the whole team',
     homeDescription:
-      'Every task, bug and plan in one place, for developers and sales alike. Just talk in your meetings and Kupro suggests the changes. Hosted in the EU.',
+      'Say what changed in standup and Kupro updates the issues. Every task, bug and plan in one quick tracker, hosted in the EU.',
     pricingTitle: 'Pricing · Kupro',
     pricingDescription: '€9 per person a month or €90 a year. 30-day free trial with the meeting agent included. No card needed.',
     pricingDescriptionLaunch: 'A 30-day free trial with the meeting agent included. No card needed. Want to keep going after it? Get in touch.',
@@ -32,7 +32,7 @@ export const en = {
     notFoundTitle: 'Page not found · Kupro',
     /** Line under the headline on the social card (scripts/brand-images.ts), and the card's alt text. */
     ogDetail: 'Every task, bug and plan in one place. Quick to use, hosted in the EU.',
-    ogImageAlt: 'Kupro: Talk it through. Kupro keeps the tracker up to date.',
+    ogImageAlt: 'Kupro: Say it in standup. It’s in the tracker.',
   },
   nav: {
     label: 'Main',
@@ -53,11 +53,13 @@ export const en = {
   },
   hero: {
     eyebrow: 'Issue tracker · made in Denmark',
-    title: 'Talk it through. Kupro keeps the tracker up to date.',
-    sub: 'Say what changed and Kupro does it, from your keyboard or in the meeting. AI agents work the same tracker as your team. Every action is quick, and it all runs in the EU.',
+    title: 'Say it in standup. It’s in the tracker.',
+    sub: 'Say what changed in the meeting, from your keyboard or through your agent, and Kupro updates the issues. You approve the changes. Nobody does the bookkeeping.',
     ctaPrimary: 'Start a free trial',
     ctaBeta: 'Join the private beta',
     ctaSecondary: 'See pricing',
+    /** The secondary call to action during the private beta, when pricing has nothing to show. */
+    ctaSwitch: 'Switching from Jira?',
     fine: '30 days free, meeting agent included. No card needed. Danish and English.',
     fineBeta: 'Free during the private beta, meeting agent included. Danish and English.',
   },
@@ -132,12 +134,12 @@ export const en = {
   },
   fast: {
     eyebrow: 'Fast and easy',
-    title: 'Every action in under half a second',
+    title: 'Nothing to configure. Nothing to wait for.',
     sub: 'Most trackers make you wait and make you configure. Kupro does neither. The screen updates the moment you act, and the server confirms in the background.',
     stats: [
-      { value: '< 500 ms', label: 'for every action, 99 times out of 100, measured at the server.' },
       { value: '0', label: 'schemes, fields or workflows to set up before your first issue.' },
       { value: '1 key', label: 'to create an issue. Ctrl K does everything else.' },
+      { value: '< 500 ms', label: 'for every action, 99 times out of 100, measured at the server.' },
     ],
     items: [
       { title: 'Keyboard first', body: 'C creates an issue, Ctrl K finds anything and runs any command. You can use the whole tracker without the mouse.' },
@@ -148,7 +150,12 @@ export const en = {
   plan: {
     eyebrow: 'Delivery plan',
     title: 'Plan the year. Ship the week.',
-    sub: 'Every project’s epics on one plan, with milestones and a capacity band that says each month “needs 4.5, has 3”. Draw an epic on the plan and it’s in the backlog. Close the last task and the plan moves. Turn on time registration, and everyone logs their hours on the issue they worked on.',
+    sub: 'Every project’s epics on one plan, with milestones and a capacity band that says each month “needs 4.5, has 3”. In January you can already see that May is short of people.',
+    /** A short note under the plan's text: time registration. */
+    time: {
+      title: 'Working time, logged where the work is.',
+      body: 'Turn on time registration, and everyone logs their hours on the issues they worked on, in the app, the CLI or through an agent. Every edit is kept, and owners export a month as CSV.',
+    },
     mockLabel: 'Delivery plan: three projects from January to June, a launch milestone in April, and May over capacity',
     mockTitle: 'Delivery plan · 2027',
     viewList: 'List',
@@ -165,9 +172,9 @@ export const en = {
     ],
   },
   agents: {
-    eyebrow: 'Agents too',
-    title: 'One action, three ways in',
-    sub: 'The web app, the CLI and the MCP server use the same API. If a person can do it, so can an agent you give a token to, and every change says who made it and how.',
+    eyebrow: 'Agents',
+    title: 'The issue tracker your agents can use too',
+    sub: 'One action, three ways in: the web app, the CLI and the MCP server use the same API. If a person can do it, so can an agent you give a token to, and every change says who made it and how.',
     web: 'Web · Ctrl K',
     paletteQuery: 'KUP-12 sprint',
     paletteMove: 'Move to Sprint 25 (active)',
@@ -195,6 +202,12 @@ export const en = {
       'Your issues are never used to train models.',
       'Source available: read the code, or host it yourself. Each version becomes open source after two years.',
     ],
+  },
+  /** The landing page's row of links to the switch pages. */
+  from: {
+    title: 'Coming from another tracker?',
+    body: 'Bring your issues, keys, sprints and history. Rehearse the import first, and switch when you’re ready.',
+    deadline: 'Jira Data Center support ends on 28 March 2029.',
   },
   strip: {
     title: '€9 per person a month',
@@ -309,6 +322,7 @@ export const en = {
     cta: 'Start a free trial',
     ctaBeta: 'Join the private beta',
     how: 'How it works',
+    owners: 'Product names and logos belong to their owners. Kupro is not affiliated with them.',
     /** {source} is the source's name. */
     local: '{source} behind a VPN? Run the import on your own machine; the token never leaves it. Put the token in KUPRO_IMPORT_TOKEN first. A local import doesn’t sync, so run it again just before you switch:',
     /** For a source that is only in the cloud: no VPN, but the token can still stay on your machine. */
