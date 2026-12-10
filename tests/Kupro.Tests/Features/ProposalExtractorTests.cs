@@ -128,6 +128,18 @@ public sealed class ProposalExtractorTests
         Wav.Seconds(new byte[64_000]).ShouldBe(2, "no header: the browser's byte rate");
     }
 
+    [Theory]
+    [InlineData("Danske tekster af Nicolai Winther", true)]
+    [InlineData(" Undertekster af Amara.org-fællesskabet", true)]
+    [InlineData("Subtitles by the Amara.org community", true)]
+    [InlineData("Thanks for watching!", true)]
+    [InlineData("Tak fordi du så med.", true)]
+    [InlineData("flyt KUP-12 til næste sprint", false)]
+    [InlineData("thanks, move KUP-3 to done", false)]
+    [InlineData("tekster på login-siden er forkerte", false)]
+    public void A_subtitle_credit_whisper_hears_in_silence_is_nothing_said(string text, bool noise) =>
+        WhisperNoise.IsNoise(text).ShouldBe(noise);
+
     private sealed class FakeModel(string content, JsonNode? usage = null) : HttpMessageHandler
     {
         public JsonNode? Request { get; private set; }

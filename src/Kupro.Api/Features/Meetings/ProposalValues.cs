@@ -157,10 +157,19 @@ internal static partial class ProposalValues
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Not a field change."),
     };
 
-    /// <summary>"kup 12" and "kup-12" in speech become KUP-12.</summary>
-    public static string NormalizeKeys(string text, string projectKey) =>
-        Regex.Replace(text, $@"\b{Regex.Escape(projectKey)}[\s-]?(\d+)\b", m => $"{projectKey}-{m.Groups[1].Value}",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+    /// <summary>"kup 12" and "kup-12" in speech become KUP-12. Best effort: on a timeout the text stays as heard.</summary>
+    public static string NormalizeKeys(string text, string projectKey)
+    {
+        try
+        {
+            return Regex.Replace(text, $@"\b{Regex.Escape(projectKey)}[\s-]?(\d+)\b", m => $"{projectKey}-{m.Groups[1].Value}",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return text;
+        }
+    }
 
     public static bool IsIssueKey(string text) => IssueKey().IsMatch(text);
 

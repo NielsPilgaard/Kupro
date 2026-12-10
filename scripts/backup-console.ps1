@@ -17,7 +17,7 @@
     pwsh scripts/backup-console.ps1 ubuntu@203.0.113.10
 #>
 param(
-    [string]$Server = $env:BACKUP_CONSOLE_SERVER,
+    [string]$Server = 'kupro-ovh',
     [int]$LocalPort = 9090,
     [int]$RemotePort = 9090,
     [string]$Project = ''
@@ -45,7 +45,8 @@ try {
     $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $LocalPort)
     $probe.Start()
     $probe.Stop()
-} catch {
+}
+catch {
     Write-Host "Port $LocalPort is in use (a local aspire run?). Run again with -LocalPort 9091." -ForegroundColor Red
     exit 1
 }
@@ -55,15 +56,17 @@ $filter = '-f label=com.docker.compose.service=backup-agent'
 if ($Project) {
     $filter += " -f label=com.docker.compose.project=$Project"
 }
-# Single quotes: $(...) runs on the VPS, not here.
-$remote = 'docker exec $(docker ps -q ' + $filter + ') cat /var/lib/backup-agent/console-link'
-$link = (ssh -o ConnectTimeout=15 $Server $remote | Select-Object -First 1)
+# Single quotes: $(...) runs on the VPS, not here. sudo -n: the SSH user isn't in the docker group (harden.sh).
+$remote = 'sudo -n docker exec $(sudo -n docker ps -q ' + $filter + ') cat /var/lib/backup-agent/console-link'
+# Whole output first: Select-Object -First stops the pipeline before ssh sets $LASTEXITCODE.
+$output = @(ssh -o ConnectTimeout=15 $Server $remote)
+$link = $output | Select-Object -First 1
 if ($LASTEXITCODE -eq 255) {
     Write-Host "Can't SSH to $Server. Check the address and your key: ssh $Server" -ForegroundColor Red
     exit 1
 }
 if ($LASTEXITCODE -ne 0 -or -not $link -or $link -notmatch '^http://localhost:9090/access\?key=') {
-    Write-Host "Couldn't read the link. Is the backup-agent container running? On the VPS: docker ps -a | grep backup-agent" -ForegroundColor Red
+    Write-Host "Couldn't read the link. Is the backup-agent container running? On the VPS: sudo docker ps -a | grep backup-agent" -ForegroundColor Red
     exit 1
 }
 $link = $link.Trim().Replace('localhost:9090', "localhost:$LocalPort")
@@ -85,7 +88,8 @@ try {
             $client.Dispose()
             $ready = $true
             break
-        } catch {
+        }
+        catch {
             Start-Sleep -Milliseconds 500
         }
     }
@@ -100,7 +104,8 @@ try {
     Write-Host "Opening it in your browser. Keep this window open; Ctrl+C closes the tunnel."
     Start-Process $link
     Wait-Process -Id $tunnel.Id
-} finally {
+}
+finally {
     if (-not $tunnel.HasExited) {
         Stop-Process -Id $tunnel.Id -ErrorAction SilentlyContinue
     }

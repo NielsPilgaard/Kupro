@@ -38,25 +38,30 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
-| 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | Todo |
+| 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Todo |
+| 50 | [050 Public site polish: language auto-pick, English meeting mock, standout features](050-site-polish.md) | P1 | 1 | — | In progress |
+| 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
+| 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
+| 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
-understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). In parallel: 047's build
-(picks recorded in the task). 039 part D is built; its setup and drill need 013 live.
-Every other open row waits on a person.
+understanding: a 3 s voice timeout, the gap panel, D7 pages, D8 rename, D9 new sprint, then §5; corpus, eval, reader,
+OfflineFirst and the gap metric are built, see its Progress). In parallel: 047's build
+(picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
+050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
 | Task | State | What unblocks an agent |
 |---|---|---|
-| 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. Left: the owner runs it and does the few console steps it can't. No deploy before the VPS is on an EU OVHcloud contract | OVHcloud moving the VPS, then the owner working through go-live |
+| 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. VPS, Dokploy and GitHub are set up; the first deploy went live on 2026-12-09, ahead of the EU contract by the owner's choice. Left: go-live steps from 6 on in [manual-steps](manual-steps.md) | The owner: Keycloak admin (step 6) and the rest of go-live |
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
 | 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check on GitHub. The demo seed ran clean against a local stack on 2026-12-08 (after a CLI path fix) | The owner for the first two; any agent once the README is on `main` |
 | 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
@@ -69,7 +74,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 048 | Specced 2026-12-08 after the owner's "Markér KCM-1 som færdig" miss; a stopgap fix is on the working branch | Any agent: corpus, eval and reader. The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 048 | Corpus (587 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure) and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: 3 s voice timeout, gap panel, D7 to D9 and §5 (cases tagged `pending`). Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 
 ## Completed
 

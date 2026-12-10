@@ -45,6 +45,7 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         ["MeetingAgent:Extraction:ApiKey"] = KuproKey,
         ["MeetingAgent:Budget:HoursPerSeat"] = "1",
         ["MeetingAgent:Budget:EuroPerHour"] = "1",
+        ["Voice:Reader"] = "Model",
     };
 
     private readonly RecordingSpeech _speech = new();
@@ -94,6 +95,26 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task Offline_first_calls_the_model_only_for_what_the_offline_reader_cannot_read()
+    {
+        var w = await WorkspaceAsync();
+        await using var app = _app.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.Configure<VoiceOptions>(o => o.Reader = VoiceReaderMode.OfflineFirst)));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = w.Client.DefaultRequestHeaders.Authorization;
+
+        var offlineFirst = w with { Client = client };
+
+        var clear = await InterpretAsync(offlineFirst, new VoiceInterpretRequest("move kup 1 to next sprint"));
+        var unclear = await InterpretAsync(offlineFirst, new VoiceInterpretRequest("the customer portal thing should be someone else's"));
+
+        clear.Kind.ShouldBe(VoiceKind.Operations);
+        clear.Extractor.ShouldBe(ExtractorKind.Keyword);
+        unclear.Extractor.ShouldBe(ExtractorKind.Model);
+        _interpreter.Keys.Count.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task This_one_is_the_issue_on_screen_in_english_and_danish()
     {
         var w = await WorkspaceAsync();
@@ -108,6 +129,21 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         assign.Operation.ShouldBe(ProposalOperation.Assignee);
         assign.ValueDisplay.ShouldBe("Test User");
         _interpreter.Languages.ShouldContain("da");
+    }
+
+    [Fact]
+    public async Task A_key_said_from_another_project_reaches_the_model_and_is_resolved()
+    {
+        var w = await WorkspaceAsync();
+        await ReadAsync<ProjectResponse>(await w.Client.PostAsJsonAsync($"/api/v1/workspaces/{w.Slug}/projects",
+            new CreateProjectRequest("KCM", "Kundeportal"), Json.Options, Ct), HttpStatusCode.Created);
+        await ReadAsync<IssueDetail>(await w.Client.PostAsJsonAsync($"/api/v1/workspaces/{w.Slug}/issues",
+            new CreateIssueRequest("KCM", "Migrér kundedata fra Jira", State: IssueState.Done), Json.Options, Ct), HttpStatusCode.Created);
+
+        var reading = await InterpretAsync(w, new VoiceInterpretRequest("Markér KCM-1 som færdig.", Project: "KUP", Language: "da"));
+
+        _interpreter.LastContext!.Issues.ShouldContain(i => i.Key == "KCM-1" && i.Title == "Migrér kundedata fra Jira");
+        reading.Operations.ShouldHaveSingleItem().Issue!.Key.ShouldBe("KCM-1");
     }
 
     [Fact]
@@ -136,7 +172,7 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
 
         cancel.Held.ShouldBe([VoiceHold.Destructive]);
         create.Held.ShouldBe([VoiceHold.CreateIssue]);
-        create.Create.ShouldBe(new CreateIssueRequest("KUP", "dark mode", State: IssueState.Todo));
+        create.Create.ShouldBe(new CreateIssueRequest("KUP", "Dark mode", State: IssueState.Todo));
         vague.NeedsIssue.ShouldBeTrue();
         vague.Candidates.Select(c => c.Key).Order().ShouldBe(["KUP-3", "KUP-4"]);
         vague.Held.ShouldContain(VoiceHold.Ambiguous);
@@ -233,6 +269,17 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         typed.Extractor.ShouldBe(ExtractorKind.Keyword);
         typed.Operations.ShouldHaveSingleItem();
         (_speech.Keys.Count(k => k == KuproKey) + _interpreter.Keys.Count(k => k == KuproKey)).ShouldBe(kupro);
+    }
+
+    [Fact]
+    public async Task Kupros_own_key_refused_turns_the_microphone_off_with_a_clear_error_not_a_500()
+    {
+        var w = await WorkspaceAsync();
+        _speech.Down = true;
+
+        await ShouldBeProblemAsync(await PostAudioAsync(w, "interpret/audio"), HttpStatusCode.ServiceUnavailable, "transcription_unavailable");
+        await ShouldBeProblemAsync(await PostAudioAsync(w, "transcribe"), HttpStatusCode.ServiceUnavailable, "transcription_unavailable");
+        (await UsageAsync(w.Slug)).ShouldNotContain(r => r.Feature == AiFeature.Voice && r.AudioSeconds > 0, "nothing heard, nothing metered");
     }
 
     [Fact]
@@ -463,11 +510,14 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
 
         public string Next { get; set; } = "";
 
+        /// <summary>The vendor refuses every key, Kupro's included.</summary>
+        public bool Down { get; set; }
+
         public List<string> Keys => [.. _keys];
 
         public Task<Transcription> TranscribeAsync(Stream wav, string language, ModelRoute route, CancellationToken ct)
         {
-            if (route.ApiKey!.StartsWith("revoked", StringComparison.Ordinal))
+            if (Down || route.ApiKey!.StartsWith("revoked", StringComparison.Ordinal))
             {
                 throw Refused();
             }
@@ -491,9 +541,12 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         public List<string> Keys => [.. _calls.Select(c => c.Key)];
         public List<string> Languages => [.. _calls.Select(c => c.Language)];
 
+        public VoiceContext? LastContext { get; private set; }
+
         public async Task<VoiceReading> InterpretAsync(VoiceContext context, ModelRoute route, CancellationToken ct)
         {
             Record(route, context.Language);
+            LastContext = context;
             return Misses
                 ? new VoiceReading(VoiceKind.None, [], null, new ModelUsage(800, 0, 60))
                 : (await Keywords.InterpretAsync(context, ct)) with { Usage = new ModelUsage(800, 0, 60) };

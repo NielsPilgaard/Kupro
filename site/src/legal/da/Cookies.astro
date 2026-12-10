@@ -13,7 +13,7 @@ import { legalDateText } from '../date';
     <section class="short" aria-labelledby="short-h">
       <h2 id="short-h">Kort fortalt</h2>
       <ul>
-        <li>Vi gemmer kun det, du skal bruge for at logge ind og forblive logget ind.</li>
+        <li>Vi gemmer kun det, du skal bruge for at logge ind og forblive logget ind, og det sprog, du har valgt.</li>
         <li>Ingen sporing, ingen statistik, ingen reklamecookies og intet fra andre virksomheder.</li>
         <li>Derfor ser du ikke et cookiebanner.</li>
       </ul>
@@ -21,8 +21,8 @@ import { legalDateText } from '../date';
 
     <h2 id="none">Hvorfor der ikke er et banner</h2>
     <p>Cookiebekendtgørelsen kræver samtykke, før der gemmes oplysninger i din browser, undtagen når det er strengt nødvendigt for en
-      tjeneste, du har bedt om. Alt, hvad Kupro gemmer, er nødvendigt for at logge dig ind og holde din session sikker, så der
-      kræves ikke samtykke. Hvis vi nogensinde tilføjer noget, der kræver samtykke, spørger vi først, og "Afvis" bliver lige så
+      tjeneste, du har bedt om. Alt, hvad Kupro gemmer, er nødvendigt for at logge dig ind, holde din session sikker eller vise
+      det sprog, du har valgt, så der kræves ikke samtykke. Hvis vi nogensinde tilføjer noget, der kræver samtykke, spørger vi først, og "Afvis" bliver lige så
       let som "Accepter".</p>
 
     <h2 id="cookies">Cookies</h2>
@@ -45,7 +45,13 @@ import { legalDateText } from '../date';
         <tr><td class="mono">oidc.…</td><td>Session storage</td><td>Kortvarigt tjek, der beskytter login mod forfalskning</td><td>Når login er gennemført</td></tr>
       </tbody>
     </table></div>
-    <p>Selve den offentlige hjemmeside gemmer intet.</p>
+    <p>Den offentlige hjemmeside gemmer kun én ting, og kun når du bruger dens sprogvalg:</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Navn</th><th>Type</th><th>Formål</th><th>Udløber</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">kupro_lang</td><td>Cookie</td><td>Husker det sprog, du har valgt, så hjemmesiden ikke længere gætter det ud fra din browser</td><td>1 år</td></tr>
+      </tbody>
+    </table></div>
 
     <h2 id="control">Det bestemmer du</h2>
     <p>Du kan altid slette cookies og webstedsdata i din browsers indstillinger. Så bliver du logget ud og skal logge ind igen.

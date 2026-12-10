@@ -229,6 +229,13 @@ public sealed partial class MeetingService(
             await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
             return ConnectionRejected();
         }
+        catch (Exception ex) when (ex is HttpRequestException or TimeoutRejectedException
+            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            // Kupro's own key refused, or the vendor down: an operator problem, never a 500 for the person.
+            LogTranscriptionFailed(logger, ex);
+            return new IssueError("transcription_unavailable", "Speech-to-text isn't answering right now. Typed text still gets proposals.");
+        }
 
         await budget.RecordAudioAsync(transcription.AudioSeconds, route, ct);
         return string.IsNullOrWhiteSpace(transcription.Text)
@@ -861,6 +868,9 @@ public sealed partial class MeetingService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Proposal extractor failed; fell back to keyword matching")]
     private static partial void LogExtractorFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Speech-to-text call failed; the utterance was dropped")]
+    private static partial void LogTranscriptionFailed(ILogger logger, Exception exception);
 
     private static async Task<ExtractionContext> ContextAsync(KuproDbContext db, MeetingSession meeting, IReadOnlyList<string> recent,
         string utterance, CancellationToken ct)

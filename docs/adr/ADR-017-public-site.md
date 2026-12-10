@@ -17,10 +17,10 @@ description: >-
 ## TL;DR
 
 - Astro, built to static HTML with no client JavaScript by default, in `site/`. Bun runs it, like `web/` ([ADR-003](ADR-003-frontend-stack.md)).
-- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)).
+- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)). Visitors arriving from outside the site go to the Danish page when they chose Danish before, or chose nothing and their browser lists Danish first ([Decision](#decision)); the language switch is remembered.
 - Same tokens (`web/src/styles/tokens.css`) and fonts as the app ([design-guide.md](../design-guide.md)); no third-party requests.
 - Own container (`site`, nginx) on the apex domain; the app moves to `app.<domain>`. Aspire runs it locally ([ADR-012](ADR-012-aspire.md)).
-- Story order: meeting agent first, then fast and easy to use, then the delivery plan, then agents (CLI/MCP), then EU.
+- Story order: a hero with the four standout features (voice, AI-native, fast, EU hosted) on a live board, then the meeting agent, fast and easy to use, the delivery plan, agents (CLI/MCP) and EU.
 - Agent-ready: every page has a Markdown twin (`Accept: text/markdown` or `.md`), plus `/llms.txt` and `/.well-known/mcp.json`; robots.txt allows search, agents and training.
 - News page (`/news`, `/da/nyheder`) from `site/src/changelog.ts`; a weekly workflow (`changelog.yml`) has Claude draft each entry from the week's `feat` commits as a PR for review.
 
@@ -40,21 +40,30 @@ search engines must read and that should load instantly on a phone. The public p
 ## Decision
 
 - **Astro static site** in `site/`, output `static`. Pages are `.astro` components; no React islands unless a page
-  needs interaction, which none does today.
+  needs more interaction than the plain scripts in IMP-005 give.
 - **Languages**: Astro i18n routing, `en` default without prefix, `da` under `/da/`. Copy lives in
   `site/src/i18n/{en,da}.ts`; pages never contain literal copy. Legal text is long-form, so each legal page is one
   HTML partial per language in `site/src/legal/{en,da}/`, carried over from the drafts; Danish legal text follows
   the in-house legal review (manual step E2).
+- **Language auto-pick** (2026-12-09, [task 050](../../tasks/050-site-polish.md)): nginx redirects an English page
+  (302) to its Danish twin when the visitor came from outside the site and either never chose a language and their
+  `Accept-Language` lists Danish first, or chose Danish before. English is the fallback, and Danish pages never
+  redirect. The language switch links carry `?lang=`, which sets the `kupro_lang` cookie for a year. Internal links
+  (a legal page's "English version") never redirect, agents asking for Markdown never do, and search crawlers send no
+  `Accept-Language`, so they index both languages through hreflang. Done server-side, not in JavaScript: no script
+  to block rendering, and English visitors pay nothing.
 - **Design**: imports the app's `tokens.css` and the same `@fontsource` packages, so there is one palette and the
   [design guide](../design-guide.md) rules apply unchanged (no hex or font names outside `tokens.css`). Light and dark
   follow the visitor's system setting.
-- **No tracking, no cookies, no banner.** The site sets nothing; the app sets only strictly necessary sign-in storage.
+- **No tracking, no banner.** The site sets one cookie, `kupro_lang`, and only when the visitor uses the language
+  switch: a preference they asked for, so it needs no consent. The app sets only strictly necessary sign-in storage.
   A footer line and a cookie page say so.
 - **Hosting**: its own `site` service (nginx with the built files), behind Dokploy's Traefik on the apex domain, with
   `www.` redirecting to it. The app and API move to `app.<domain>`, so the SPA's routes and the site's never collide.
-- **Landing story**: lead with the meeting agent (the newest, most demo-able feature, privacy first), then speed and
-  ease of use ("every action under half a second", keyboard first), then the delivery plan, then agent parity, then
-  the EU vendor list and pricing.
+- **Landing story** (revised 2026-12-10, [task 050](../../tasks/050-site-polish.md)): the hero shows the four
+  standout features as tabs (voice control, AI-native, fast, EU hosted), each acted out on one mock sprint board, with
+  voice first as the core product. Then the meeting agent (privacy first), speed and ease of use ("every action under
+  half a second", keyboard first), the delivery plan, agent parity, and the EU vendor list and pricing.
 - **Agent-ready**: agents read the site as well as people. After the build, `site/integrations/agents.mjs` turns each
   page's `<main>` into a Markdown twin (`pricing.html` → `pricing.md`) and writes `/llms.txt` and
   `/.well-known/mcp.json` (the app's `/mcp`). nginx serves the twin when `Accept` names `text/markdown`, with
@@ -105,10 +114,16 @@ search engines must read and that should load instantly on a phone. The public p
 - **IMP-004**: The Markdown is generated from the built HTML (turndown), so it can't drift from the page. nginx picks
   it with a regex on `Accept`, not full q-value ranking; browsers never send `text/markdown`. Check a change with
   [agentready.md/tools](https://agentready.md/tools) and `curl -sI -H 'Accept: text/markdown' <url>`.
-- **IMP-005**: The beta page ([task 040](../../tasks/completed/040-launch-access.md)) has the site's one script,
+- **IMP-005**: The beta page ([task 040](../../tasks/completed/040-launch-access.md)) has the site's first script,
   `public/beta.js`: same origin, no dependencies, no words of its own. It posts the waitlist form to the app's API and
   switches between steps the page already holds. The CSP allows `script-src 'self'` and `connect-src` to the app's
-  origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The other pages stay script-free.
+  origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The landing hero has the second, `public/hero.js`
+  ([task 050](../../tasks/050-site-polish.md)), on the same terms: it plays the board's demos and switches tabs, and
+  without it the four captions read as a list. The other pages stay script-free.
+- **IMP-006**: The auto-pick's English → Danish map is generated after the build from each page's hreflang link
+  (`site/integrations/lang.mjs` → `dist/lang.conf`), and the Dockerfile moves it into nginx's snippets, so a new page
+  needs no nginx change. It only runs in the container: `astro dev` under `aspire run` never redirects. Check a change
+  with `curl -sI -H 'Accept-Language: da' <url>/pricing`.
 
 ## Related Decisions
 

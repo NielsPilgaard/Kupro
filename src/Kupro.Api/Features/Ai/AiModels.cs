@@ -22,7 +22,7 @@ public sealed class OpenAiModels(IHttpClientFactory clients) : IAiModels
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl.TrimEnd('/')}/models");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         using var response = await clients.CreateClient(AiHttp.Workspace).SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        await AiHttp.EnsureSuccessAsync(response, ct);
         var body = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
         return body?["data"] is JsonArray data
             ? data.Select(m => m?["id"]?.GetValue<string>()).OfType<string>().ToList()

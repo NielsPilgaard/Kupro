@@ -25,10 +25,10 @@ public sealed class VoiceInterpreterTests
     [InlineData("vis mine opgaver", VoiceView.MyIssues, "", "", "", "")]
     [InlineData("show next sprint", VoiceView.Sprints, "", "", "", "next")]
     [InlineData("vis næste sprint", VoiceView.Sprints, "", "", "", "next")]
-    [InlineData("board for project Kupro", VoiceView.Board, "", "Kupro", "", "")]
+    [InlineData("board for project Kupro", VoiceView.Board, "", "KUP", "", "")]
     [InlineData("tavlen for KUP", VoiceView.Board, "", "KUP", "", "")]
-    [InlineData("filter by Anna", VoiceView.List, "", "", "Anna", "")]
-    [InlineData("filtrer på Anna", VoiceView.List, "", "", "Anna", "")]
+    [InlineData("filter by Anna", VoiceView.List, "", "", "Anna Holm", "")]
+    [InlineData("filtrer på Anna", VoiceView.List, "", "", "Anna Holm", "")]
     [InlineData("show the plan", VoiceView.Plan, "", "", "", "")]
     public async Task Clear_places_are_read_without_a_model(string said, VoiceView view, string issue, string project, string assignee, string sprint)
     {

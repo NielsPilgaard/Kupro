@@ -1,0 +1,238 @@
+using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Voice;
+
+namespace Kupro.Tests.Voice;
+
+/// <summary>
+/// Task 048: the offline reader's rules, one table per phrasing family in both languages, without a database. The
+/// corpus eval (<see cref="VoiceEvalTests"/>) measures the whole; these name the rule that broke.
+/// </summary>
+public sealed class VoiceReaderTests
+{
+    private static readonly IssueHint[] Issues =
+    [
+        new("KUP-3", "Login fejler i Safari", "inProgress", null),
+        new("KUP-7", "Eksport af issues til CSV", "todo", null),
+        new("KUP-12", "Mørk tilstand i mobilappen", "todo", null),
+        new("KUP-15", "Onboarding-guide for nye brugere", "todo", null),
+        new("KUP-22", "Two-factor login for admins", "backlog", null),
+        new("KUP-24", "Push notifications for due dates", "inProgress", null),
+        new("KUP-26", "Slow board on Firefox", "todo", null),
+        new("KUP-30", "Redesign af login-siden", "todo", null),
+        new("KUP-33", "Slow search on large projects", "inProgress", null),
+    ];
+
+    private static VoiceReading Read(string said, string? screen = null, string language = "da") => VoiceReader.Read(new VoiceContext(
+        language, ["KUP: Kupro", "KCM: Kundeportal"], ["Mikkel Dahl", "Søren Kjærgaard", "Mette Ærtebjerg", "Anne-Marie Holm", "Anna Lund", "Anna Bech"],
+        ["Sprint 49", "Sprint 50"], Issues, "KUP", screen is null ? null : new IssueHint(screen, "On screen", "todo", null), said));
+
+    private static ExtractedAction One(string said, string? screen = null) => Read(said, screen).Actions.ShouldHaveSingleItem(said);
+
+    [Theory]
+    [InlineData("Markér KCM-1 som færdig", "KCM-1", "done")]
+    [InlineData("luk KUP-3", "KUP-3", "done")]
+    [InlineData("KUP-3 er færdig", "KUP-3", "done")]
+    [InlineData("jeg er færdig med KUP-3", "KUP-3", "done")]
+    [InlineData("I'm done with KUP-3", "KUP-3", "done")]
+    [InlineData("KUP-3 is resolved", "KUP-3", "done")]
+    [InlineData("sæt KUP-12 i gang", "KUP-12", "inProgress")]
+    [InlineData("jeg går i gang med KUP-12", "KUP-12", "inProgress")]
+    [InlineData("start working on KUP-12", "KUP-12", "inProgress")]
+    [InlineData("KUP-3 er klar", "KUP-3", "inReview")]
+    [InlineData("KUP-3 is ready for review", "KUP-3", "inReview")]
+    [InlineData("flyt KUP-3 til gennemgang", "KUP-3", "inReview")]
+    [InlineData("genåbn KUP-3", "KUP-3", "todo")]
+    [InlineData("reopen KUP-3", "KUP-3", "todo")]
+    [InlineData("læg KUP-3 i backloggen", "KUP-3", "backlog")]
+    [InlineData("annullér KUP-3", "KUP-3", "canceled")]
+    [InlineData("aflys KUP-3", "KUP-3", "canceled")]
+    [InlineData("drop KUP-3", "KUP-3", "canceled")]
+    public void State_words_in_both_languages(string said, string issue, string state)
+    {
+        var action = One(said);
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.State, issue, state));
+    }
+
+    [Theory]
+    [InlineData("sæt KUP-12 til done")]
+    [InlineData("øh, kan du lige sætte KUP-12 til done?")]
+    [InlineData("please mark KUP-12 as done")]
+    [InlineData("som færdig, KUP-12")]
+    [InlineData("um, so, KUP-12, yeah, that's done")]
+    [InlineData("KUP-12. Færdig.")]
+    public void Politeness_fillers_danglish_and_word_order_do_not_matter(string said)
+    {
+        var action = One(said);
+        (action.IssueReference, action.Value).ShouldBe(("KUP-12", "done"));
+    }
+
+    [Theory]
+    [InlineData("den her er færdig", "KUP-30")]
+    [InlineData("this is done", "KUP-30")]
+    [InlineData("markér den som færdig", "KUP-30")]
+    [InlineData("close it", "KUP-30")]
+    public void This_one_is_the_issue_on_screen(string said, string issue) => One(said, "KUP-30").IssueReference.ShouldBe(issue);
+
+    [Theory]
+    [InlineData("login-fejlen er løst", "KUP-3")]
+    [InlineData("I'm done with the Safari bug", "KUP-3")]
+    [InlineData("jeg går i gang med onboarding-guiden", "KUP-15")]
+    [InlineData("smid den mørke tilstand til review", "KUP-12")]
+    [InlineData("the push notifications issue is ready for review", "KUP-24")]
+    [InlineData("move the Safari bug to the next sprint", "KUP-3")]
+    public void Titles_find_the_issue_with_Danish_endings_and_compounds(string said, string issue) => One(said).IssueReference.ShouldBe(issue);
+
+    [Theory]
+    [InlineData("login er færdig")]
+    [InlineData("the slow one is done")]
+    public void A_vague_title_is_left_to_candidates(string said) =>
+        VoiceReader.MatchTitles(One(said).IssueReference, Issues, out _).Count.ShouldBeGreaterThan(1);
+
+    [Theory]
+    [InlineData("flyt KUP-3 til næste sprint", "next")]
+    [InlineData("put KUP-3 in the next sprint", "next")]
+    [InlineData("add KUP-3 to the current sprint", "current")]
+    [InlineData("tilføj KUP-3 til sprintet", "current")]
+    [InlineData("læg KUP-3 i sprint 50", "Sprint 50")]
+    [InlineData("move KUP-3 to the next sprint", "next")]
+    public void Sprints(string said, string sprint)
+    {
+        var action = One(said);
+        (action.Operation, action.Value).ShouldBe((ProposalOperation.Sprint, sprint));
+    }
+
+    [Theory]
+    [InlineData("tag KUP-3 ud af sprintet")]
+    [InlineData("take KUP-3 out of the sprint")]
+    [InlineData("drop KUP-3 from the sprint")]
+    public void Out_of_the_sprint_is_no_sprint_and_backlog(string said) =>
+        Read(said).Actions.Select(a => (a.Operation, a.Value)).ShouldBe([(ProposalOperation.Sprint, "none"), (ProposalOperation.State, "backlog")]);
+
+    [Theory]
+    [InlineData("giv KUP-3 til Søren", "Søren Kjærgaard")]
+    [InlineData("assign KUP-3 to Anne-Marie", "Anne-Marie Holm")]
+    [InlineData("Anne Marie tager KUP-3", "Anne-Marie Holm")]
+    [InlineData("giv KUP-3 til Soren", "Søren Kjærgaard")]
+    [InlineData("Ærtebjerg tager KUP-3", "Mette Ærtebjerg")]
+    [InlineData("tildel KUP-3 til mig", "me")]
+    [InlineData("jeg tager KUP-3", "me")]
+    [InlineData("I'll take KUP-3", "me")]
+    [InlineData("fjern Mette fra KUP-3", "none")]
+    [InlineData("fjern tildelingen fra KUP-3", "none")]
+    [InlineData("unassign KUP-3", "none")]
+    [InlineData("take Søren off KUP-3", "none")]
+    [InlineData("giv KUP-3 til Anna", "Anna")]
+    public void People_by_first_full_or_last_name_misheard_or_me_and_never_a_guess(string said, string assignee)
+    {
+        var action = One(said);
+        (action.Operation, action.Value).ShouldBe((ProposalOperation.Assignee, assignee));
+    }
+
+    [Theory]
+    [InlineData("KUP-3 tager cirka tre timer", "3")]
+    [InlineData("estimér KUP-3 til en halv dag", "4")]
+    [InlineData("KUP-3 tager halvanden time", "1.5")]
+    [InlineData("KUP-3 tager to og en halv dag", "20")]
+    [InlineData("KUP-3 is about two days of work", "16")]
+    [InlineData("KUP-3 will take half an hour", "0.5")]
+    [InlineData("estimate KUP-3 at 5h", "5")]
+    [InlineData("KUP-3 tager 90 minutter", "1.5")]
+    [InlineData("estimate KUP-3 at a week", "40")]
+    public void Estimates_from_digits_number_words_and_units(string said, string hours)
+    {
+        var action = One(said);
+        (action.Operation, action.Value).ShouldBe((ProposalOperation.Estimate, hours));
+    }
+
+    [Theory]
+    [InlineData("Skriv på KUP-3: virker fint i Chrome, det er kun Safari", "KUP-3", "virker fint i Chrome, det er kun Safari")]
+    [InlineData("comment on KUP-3 that it only fails on Safari", "KUP-3", "it only fails on Safari")]
+    [InlineData("skriv på login-fejlen: kun privat browsing", "KUP-3", "kun privat browsing")]
+    public void Comments_keep_their_words(string said, string issue, string text)
+    {
+        var action = One(said);
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.Comment, issue, text));
+    }
+
+    [Theory]
+    [InlineData("Opret en opgave: eksport virker ikke", "", "Eksport virker ikke")]
+    [InlineData("Ny fejl i kundeportalen: upload-knappen forsvinder", "KCM", "Upload-knappen forsvinder")]
+    [InlineData("create a task for translating the portal to Swedish", "", "Translating the portal to Swedish")]
+    public void New_issues_keep_their_words_and_the_project_said(string said, string project, string title)
+    {
+        var action = One(said);
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.CreateIssue, project, title));
+    }
+
+    [Fact]
+    public void Two_changes_in_one_breath_carry_the_issue_over()
+    {
+        Read("Flyt KUP-12 til næste sprint og giv den til Søren").Actions.Select(a => (a.Operation, a.IssueReference, a.Value))
+            .ShouldBe([(ProposalOperation.Sprint, "KUP-12", "next"), (ProposalOperation.Assignee, "KUP-12", "Søren Kjærgaard")]);
+        Read("Luk KUP-3 og skriv at det var en cache-fejl").Actions.Select(a => (a.Operation, a.IssueReference, a.Value))
+            .ShouldBe([(ProposalOperation.State, "KUP-3", "done"), (ProposalOperation.Comment, "KUP-3", "det var en cache-fejl")]);
+        Read("close KUP-26 and KUP-29").Actions.Select(a => a.IssueReference).ShouldBe(["KUP-26", "KUP-29"]);
+    }
+
+    [Theory]
+    [InlineData("Er KUP-3 færdig?")]
+    [InlineData("should we close KUP-3?")]
+    [InlineData("KUP-3 er ikke færdig")]
+    [InlineData("don't close KUP-3")]
+    [InlineData("do not move KUP-3 to the next sprint")]
+    [InlineData("lad være med at lukke KUP-3")]
+    [InlineData("hvad skal vi have til frokost?")]
+    [InlineData("send en mail til kunden")]
+    public void Questions_negations_and_chat_change_nothing(string said) => Read(said, "KUP-30").Actions.ShouldBeEmpty();
+
+    [Theory]
+    [InlineData("vis mig boardet", VoiceView.Board, "", "", "")]
+    [InlineData("åbn KCM-1", VoiceView.Issue, "KCM-1", "", "")]
+    [InlineData("hvad har jeg af opgaver?", VoiceView.MyIssues, "", "", "")]
+    [InlineData("vis Sørens opgaver på boardet", VoiceView.Board, "", "", "Søren Kjærgaard")]
+    [InlineData("åbn boardet for kundeportalen", VoiceView.Board, "", "KCM", "")]
+    [InlineData("take me to the roadmap", VoiceView.Plan, "", "", "")]
+    [InlineData("show me the Safari bug", VoiceView.Issue, "KUP-3", "", "")]
+    public void Places(string said, VoiceView view, string issue, string project, string assignee)
+    {
+        var target = Read(said).Navigate.ShouldNotBeNull(said);
+        (target.View, target.Issue, target.Project, target.Assignee).ShouldBe((view, issue, project, assignee));
+    }
+
+    [Fact]
+    public void When_the_model_and_the_reader_hear_different_issues_the_change_waits()
+    {
+        static VoiceReading Of(string issue) => new(VoiceKind.Operations, [new ExtractedAction(ProposalOperation.State, issue, "done", 0.95, "")], null, null);
+
+        VoiceService.Reconcile(Of("KUP-13"), Of("KUP-30")).Actions.ShouldHaveSingleItem().Confidence.ShouldBeLessThan(VoiceService.SureConfidence);
+        VoiceService.Reconcile(Of("KUP-30"), Of("KUP-30")).Actions.ShouldHaveSingleItem().Confidence.ShouldBe(0.95);
+        VoiceService.Reconcile(Of("login-fejlen"), Of("KUP-3")).Actions.ShouldHaveSingleItem().Confidence.ShouldBe(0.95);
+    }
+
+    [Theory]
+    [InlineData("luk KUP-3", false)]
+    [InlineData("move KUP-12 to the next sprint", false)]
+    [InlineData("åbn tavlen", false)]
+    [InlineData("Login fejler i Safari er færdig", false)]
+    [InlineData("Abandon KUP-28", true)]
+    [InlineData("KUP-25 goes to Anne-Marie", true)]
+    [InlineData("Open the board for the customer portal", true)]
+    [InlineData("New issue on the customer portal: two-factor login", true)]
+    [InlineData("the login thing is done", true)]
+    public void Words_the_reader_could_not_place_make_it_unsure(string said, bool unsure)
+    {
+        var reading = Read(said);
+        reading.Kind.ShouldNotBe(VoiceKind.None, said);
+        reading.Unsure.ShouldBe(unsure, said);
+    }
+
+    [Theory]
+    [InlineData("kup tolv er færdig", "KUP-12 er færdig")]
+    [InlineData("K C M fire", "KCM-4")]
+    [InlineData("kup-3 og KUP 7", "KUP-3 og KUP-7")]
+    [InlineData("k u p twelve", "KUP-12")]
+    [InlineData("kup thirty one", "KUP-31")]
+    [InlineData("kupro er fint", "kupro er fint")]
+    public void Spoken_keys_become_keys(string heard, string normalized) =>
+        VoiceReader.NormalizeKeys(heard, ["KUP", "KCM"]).ShouldBe(normalized);
+}

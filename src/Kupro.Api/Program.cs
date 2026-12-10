@@ -94,6 +94,7 @@ builder.Services.AddHostedService<TimeRetentionJob>();
 // connection or Kupro's configured route (ADR-022); with neither, the offline keyword extractor proposes clear commands.
 builder.Services.Configure<MeetingAgentOptions>(builder.Configuration.GetSection(MeetingAgentOptions.Section));
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection(AiOptions.Section));
+builder.Services.Configure<VoiceOptions>(builder.Configuration.GetSection(VoiceOptions.Section));
 builder.Services.AddHttpClient(AiHttp.Server);
 // A workspace's own endpoint is whatever its owner typed: public addresses only, no redirects (ADR-022 decision 6).
 builder.Services.AddHttpClient(AiHttp.Workspace).ConfigurePrimaryHttpMessageHandler(services =>
@@ -108,6 +109,7 @@ builder.Services.AddScoped<AiRouter>();
 builder.Services.AddScoped<AiConnectionService>();
 // Voice control (task 036): the voice-commands capability, or keyword matching when nothing serves it.
 builder.Services.AddSingleton<IVoiceInterpreter, OpenAiVoiceInterpreter>();
+builder.Services.AddSingleton<VoiceMetrics>();
 builder.Services.AddScoped<VoiceService>();
 builder.Services.AddSignalR().AddJsonProtocol(options =>
     options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));

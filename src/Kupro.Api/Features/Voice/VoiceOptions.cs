@@ -1,0 +1,27 @@
+namespace Kupro.Api.Features.Voice;
+
+/// <summary>Which reader turns an utterance into changes (task 048). The voice eval decides the default.</summary>
+public enum VoiceReaderMode
+{
+    /// <summary>The offline reader, and the model only for what it can't read: fast and free for clear commands.</summary>
+    OfflineFirst,
+
+    /// <summary>The model for every utterance, with the offline reader as the floor.</summary>
+    Model,
+
+    /// <summary>The offline reader only, never a model call.</summary>
+    Offline,
+}
+
+public sealed class VoiceOptions
+{
+    public const string Section = "Voice";
+
+    public VoiceReaderMode Reader { get; set; } = VoiceReaderMode.OfflineFirst;
+
+    /// <summary>
+    /// Sent in place of the route's effort, only to a route that has one (so the endpoint takes the field). A voice command
+    /// has a 3 s budget: thinking costs seconds and tokens and, on the eval, no accuracy.
+    /// </summary>
+    public string ReasoningEffort { get; set; } = "none";
+}

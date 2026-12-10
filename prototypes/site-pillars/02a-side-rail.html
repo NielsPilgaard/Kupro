@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02a Side rail · Site pillars prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: var(--r2); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 14px; padding: 0 12px; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(40px, 6vw, 64px)/1.02 var(--font-display); letter-spacing: -.02em; margin: 12px 0 20px; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.01em; margin: 8px 0 12px; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 34em; }
+.mono { font-family: var(--font-mono); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: 13px; background: var(--panel); }
+.key { font: 13px var(--font-mono); color: var(--mute); }
+code, .term { font: 13px/1.6 var(--font-mono); }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; white-space: pre; overflow-x: auto; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; }
+.proto-note a { color: var(--side-ink); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 22px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 6px; }
+.on .wave i, .wave.on i { animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s } .wave i:nth-child(6) { animation-delay: .15s }
+@keyframes wv { to { height: 22px; } }
+@media (max-width: 760px) { .top nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.hero { padding: 64px 0 72px; }
+.intro { max-width: 760px; margin-bottom: 40px; }
+.rig { display: grid; grid-template-columns: 330px 1fr; gap: 28px; }
+.rail { display: flex; flex-direction: column; gap: 6px; }
+.row { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 0 8px; text-align: left; padding: 14px 16px 14px 20px; border: 1px solid transparent; border-radius: var(--r2); background: transparent; font: inherit; color: var(--mute); cursor: pointer; overflow: hidden; }
+.row .n { font: 12px var(--font-mono); padding-top: 5px; }
+.row b { display: block; font: 700 18px var(--font-display); color: var(--ink); }
+.row small { display: block; font-size: 14px; }
+.row[aria-selected="true"] { background: var(--panel); border-color: var(--line); color: var(--ink); }
+.row .bar { position: absolute; left: 0; top: 0; width: 3px; height: 0; background: var(--acc); }
+.row[aria-selected="true"] .bar { height: 100%; }
+.row[aria-selected="true"] .bar.run { height: 0; animation: down 6s linear forwards; }
+@keyframes down { to { height: 100%; } }
+.win { overflow: hidden; box-shadow: var(--shadow-float); display: flex; flex-direction: column; min-height: 390px; }
+.win-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--sunk); font: 12px var(--font-mono); color: var(--mute); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.win-bar span { margin-left: 8px; }
+.pane { flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.pane[hidden] { display: none; }
+.proof { padding: 12px 28px; border-top: 1px solid var(--line); font-size: 14px; color: var(--mute); }
+.line { padding: 10px 14px; background: var(--sunk); border-radius: var(--r2); font-size: 15px; }
+.appear { animation: ap .4s var(--ease) both; } .d1 { animation-delay: 1s } .d2 { animation-delay: 1.8s } .d3 { animation-delay: 2.4s }
+@keyframes ap { from { opacity: 0; transform: translateY(6px); } }
+.race { display: grid; grid-template-columns: 110px 1fr 60px; gap: 10px; align-items: center; font-size: 14px; }
+.track { height: 10px; background: var(--sunk); border-radius: 99px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--acc); width: 0; }
+.track i.k { animation: run .25s var(--ease) .5s forwards; }
+.track i.o { background: var(--line); animation: run 2.4s linear .5s forwards; }
+@keyframes run { to { width: 100%; } }
+table { border-collapse: collapse; width: 100%; font-size: 14px; } td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); } th { color: var(--mute); font-weight: 600; }
+.ctas { margin-top: 32px; }
+@media (max-width: 860px) { .rig { grid-template-columns: 1fr; } .rail { flex-direction: row; overflow-x: auto; } .row small { display: none; } }
+</style>
+<header class="top"><div class="wrap top-in"><a class="lockup" href="#">kupro</a>
+  <nav><a href="#">Voice</a><a href="#">AI-native</a><a href="#">Speed</a><a href="#">EU</a><a href="#">Pricing</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Dansk</a><a class="btn pri sm" href="#">Join the private beta</a></div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="intro">
+      <span class="eyebrow">Issue tracker · made in Denmark</span>
+      <h1>The tracker you talk to.<br>And your agents use.</h1>
+      <p class="sub">Four things set Kupro apart. Pick one to see it work.</p>
+    </div>
+    <div class="rig">
+      <div class="rail" role="tablist" aria-orientation="vertical" aria-label="What makes Kupro different">
+        <button class="row" role="tab" aria-selected="true"><span class="n">01</span><span><b>Voice control</b><small>Say what changed. Kupro does it.</small></span><span class="bar"></span></button>
+        <button class="row" role="tab"><span class="n">02</span><span><b>AI-native</b><small>Agents work the same API as people.</small></span><span class="bar"></span></button>
+        <button class="row" role="tab"><span class="n">03</span><span><b>Very fast</b><small>The screen moves the moment you act.</small></span><span class="bar"></span></button>
+        <button class="row" role="tab"><span class="n">04</span><span><b>EU hosted</b><small>Every vendor is European, the AI too.</small></span><span class="bar"></span></button>
+      </div>
+      <div class="panel win" role="tabpanel">
+        <div class="win-bar"><i></i><i></i><i></i><span>Kupro · Sprint 26</span></div>
+        <div class="pane">
+          <div class="line appear"><span class="wave on"><i></i><i></i><i></i><i></i><i></i><i></i></span> <b>Listening</b> · Ctrl+Space</div>
+          <div class="line appear d1">“Assign <b>KUP-218</b> to Mette and put it in the next sprint”</div>
+          <div class="appear d2"><span class="chip">Unassigned → Mette</span> <span class="chip">Backlog → Sprint 26</span></div>
+          <div class="appear d3"><span class="toast"><span>Applied 2 changes · 240 ms</span> <b>Undo</b></span></div>
+        </div>
+        <div class="pane" hidden>
+          <div class="term appear">$ kupro install mcp
+✓ Claude Code, Cursor and VS Code connected</div>
+          <div class="term appear d1">$ kupro issue move KUP-139 --state in-review</div>
+          <div class="appear d2"><span class="toast"><span class="mono">&gt;_</span><span><b>triage-agent</b> moved KUP-139 to In Review · 2s ago</span></span></div>
+        </div>
+        <div class="pane" hidden>
+          <div class="race"><b>Kupro</b><div class="track"><i class="k"></i></div><span class="mono">0.24 s</span></div>
+          <div class="race"><span>Typical tracker</span><div class="track"><i class="o"></i></div><span class="mono">2.4 s</span></div>
+          <p class="key appear d3">The comparison bar is illustrative.</p>
+        </div>
+        <div class="pane" hidden>
+          <table class="appear"><thead><tr><th>Who</th><th>What for</th><th>Where</th></tr></thead>
+            <tbody><tr><td>OVHcloud</td><td>Servers, database, files</td><td>France</td></tr><tr><td>Scaleway</td><td>Email, speech to text, AI</td><td>France</td></tr><tr><td>Kupro</td><td>Built and run by</td><td>Denmark</td></tr></tbody></table>
+        </div>
+        <div class="proof" id="proof">Danish and English. Audio is dropped within seconds.</div>
+      </div>
+    </div>
+    <p class="ctas"><a class="btn pri" href="#">Join the private beta</a> <a class="btn sec" href="#">See pricing</a></p>
+  </section>
+  <section class="block"><span class="eyebrow">Then</span><h2>Meeting agent, delivery plan, agents, EU, pricing (current sections)</h2></section>
+</main>
+<script>
+const proofs = [
+  'Danish and English. Audio is dropped within seconds.',
+  'Web app, CLI and MCP server do exactly the same things, and every change says who made it.',
+  'Under 500 ms for 99 of 100 actions, measured at the server.',
+  'Built in Denmark, hosted in France. Nothing trains a model.',
+];
+const rows = [...document.querySelectorAll('.row')], panes = [...document.querySelectorAll('.pane')], proof = document.getElementById('proof');
+let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, timer;
+function show(n) {
+  rows.forEach((r, k) => { r.setAttribute('aria-selected', k === n); r.tabIndex = k === n ? 0 : -1; const b = r.querySelector('.bar'); b.classList.remove('run'); void b.offsetWidth; if (k === n && auto) b.classList.add('run'); });
+  panes.forEach((p, k) => { p.hidden = k !== n; if (k === n) p.querySelectorAll('*').forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }); });
+  proof.textContent = proofs[n];
+  clearTimeout(timer); if (auto) timer = setTimeout(() => show((n + 1) % 4), 6000);
+}
+rows.forEach((r, k) => {
+  r.addEventListener('click', () => { auto = false; show(k); });
+  r.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: 3, ArrowLeft: 3 }[e.key]; if (d) { e.preventDefault(); auto = false; show((k + d) % 4); rows[(k + d) % 4].focus(); } });
+});
+show(0);
+</script>
+<div class="proto-note">Prototype 02a · <a href="index.html">all directions</a></div>
+</body>
+</html>
