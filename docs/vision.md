@@ -14,7 +14,7 @@ purpose: 'Canonical source for the product vision; product.md holds scope, brand
 > The whole team (developers, sales and their agents) keeps every task, bug and plan in one place that's quick to use, and it gets
 > tracked as you talk, not as extra work. Hosted in the EU or on your own servers.
 
-Short form: *Talk it through. Kupro keeps the tracker up to date.*
+Short form: *Say it in standup. It's in the tracker.*
 
 ## Commitments
 
