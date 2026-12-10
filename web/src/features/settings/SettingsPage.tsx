@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useParams } from '@tanstack/react-router';
+import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ExportResponse, WorkspaceSummary } from '../../api/gen/types.gen';
@@ -138,27 +139,76 @@ function Profile() {
 function ConnectAgent() {
   const { t } = useTranslation();
   const origin = window.location.origin;
-  const install = navigator.userAgent.includes('Windows')
-    ? 'irm https://kupro.dk/install.ps1 | iex'
-    : 'curl -fsSL https://kupro.dk/install.sh | sh';
+  const [os, setOs] = useState<'windows' | 'unix'>(navigator.userAgent.includes('Windows') ? 'windows' : 'unix');
+  const shells = [
+    { id: 'windows', label: t('settings.installWindows'), command: 'irm https://kupro.dk/install.ps1 | iex' },
+    { id: 'unix', label: t('settings.installUnix'), command: 'curl -fsSL https://kupro.dk/install.sh | sh' },
+  ] as const;
   const connect = origin === 'https://app.kupro.dk' ? 'kupro install mcp' : `kupro install mcp --url ${origin}`;
-  const steps = [
-    { label: t('settings.connectInstall'), command: install },
-    { label: t('settings.connectMcp'), command: connect },
-    { label: t('settings.connectRemote'), command: `${origin}/mcp` },
-  ];
 
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{t('settings.connectAgent')}</h2>
       <p className="text-sm text-mute">{t('settings.connectAgentHint')}</p>
-      {steps.map((step) => (
-        <div key={step.label} className="flex flex-col gap-1">
-          <span className="text-sm">{step.label}</span>
-          <code className="rounded-r1 border border-line bg-panel p-2 font-mono text-sm break-all select-all">{step.command}</code>
+      <div className="flex flex-col gap-1">
+        <span className="text-sm">{t('settings.connectInstall')}</span>
+        <div role="tablist" aria-label={t('settings.connectInstall')} className="flex gap-4 border-b border-line">
+          {shells.map((shell) => (
+            <button
+              key={shell.id}
+              type="button"
+              role="tab"
+              aria-selected={os === shell.id}
+              onClick={() => setOs(shell.id)}
+              className={`-mb-px h-8 border-b-2 text-sm ${os === shell.id ? 'border-acc-ink font-semibold text-ink' : 'border-transparent text-mute hover:text-ink'}`}
+            >
+              {shell.label}
+            </button>
+          ))}
         </div>
-      ))}
+        <div role="tabpanel" className="mt-1">
+          <CopyText text={shells.find((shell) => shell.id === os)?.command ?? ''} />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-sm">{t('settings.connectMcp')}</span>
+        <CopyText text={connect} />
+        <p className="text-sm text-mute">{t('settings.connectMcpHint')}</p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-sm">{t('settings.connectTry')}</span>
+        <p className="text-sm text-mute">{t('settings.connectTryHint')}</p>
+      </div>
+      <details className="flex flex-col gap-1">
+        <summary className="cursor-pointer text-sm text-mute hover:text-ink">{t('settings.connectManual')}</summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <span className="text-sm">{t('settings.connectRemote')}</span>
+          <CopyText text={`${origin}/mcp`} />
+          <span className="text-sm">{t('settings.connectClaudeCode')}</span>
+          <CopyText text={`claude mcp add --transport http kupro ${origin}/mcp`} />
+          <p className="text-sm text-mute">{t('settings.connectManualHint')}</p>
+        </div>
+      </details>
     </section>
+  );
+}
+
+/** A command or secret in a box, with a button that copies it. */
+function CopyText({ text, plain = false }: { text: string; plain?: boolean }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div className={`flex items-start gap-2 ${plain ? '' : 'rounded-r1 border border-line bg-panel p-2'}`}>
+      <code className="min-w-0 flex-1 font-mono text-sm break-all select-all">{text}</code>
+      <Button variant="ghost" className="h-6 shrink-0 px-1.5" aria-label={copied ? t('settings.copied') : t('settings.copy')} title={t('settings.copy')} onClick={() => void copy()}>
+        {copied ? <Check size={14} strokeWidth={2} aria-hidden="true" className="text-acc-ink" /> : <Copy size={14} strokeWidth={1.5} aria-hidden="true" />}
+      </Button>
+    </div>
   );
 }
 
@@ -190,7 +240,7 @@ function Tokens() {
       {secret && (
         <div className="flex flex-col gap-1 rounded-r2 border border-acc-ink p-3">
           <span className="text-sm font-semibold">{t('settings.tokenOnce')}</span>
-          <code className="font-mono text-sm break-all select-all">{secret}</code>
+          <CopyText text={secret} plain />
         </div>
       )}
       <form
