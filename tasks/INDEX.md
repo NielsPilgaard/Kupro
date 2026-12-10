@@ -56,8 +56,8 @@ Checked 2026-12-08. The build order above is not the same as what is buildable. 
 understanding: a 3 s voice timeout, the gap panel, D7 pages, D8 rename, D9 new sprint, then §5; corpus, eval, reader,
 OfflineFirst and the gap metric are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
-050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; next are
-the prototypes for parts B and C, published as artifacts with screenshots so they don't block other work. Every other open row waits on a person.
+050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the prototypes for
+parts B–D are in `prototypes/site-story/` and wait for the owner's pick, then the build. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
