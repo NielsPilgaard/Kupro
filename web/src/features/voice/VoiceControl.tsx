@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Mic } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getMeOptions } from '../../api/gen/@tanstack/react-query.gen';
+import { getMeOptions, getMeQueryKey, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
 import type { VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
 import { applyOperation, interpretAudio, interpretText, refreshIssues, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
 import { useToast } from '../../components/Toasts';
@@ -47,6 +47,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const { issue } = useSearch({ strict: false }) as { issue?: string };
   const { data: me } = useQuery(getMeOptions());
   const style = me?.voiceButton ?? 'topBar';
+  const updateMe = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
 
   const [phase, setPhaseState] = useState<Phase>('idle');
   const [card, setCard] = useState<CardState | null>(null);
@@ -286,6 +287,8 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           onTidy={tidy}
           onClose={close}
           workspace={workspace}
+          autoApply={me?.voiceAutoApply ?? false}
+          onAutoApply={me ? (on) => updateMe.mutate({ body: { voiceAutoApply: on } }) : undefined}
         />
       )}
       <div className="sr-only" aria-live="polite" role="status">

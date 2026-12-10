@@ -1346,6 +1346,7 @@
     "apply": "Apply",
     "applyCount_one": "Apply {{count}} change",
     "applyCount_other": "Apply {{count}} changes",
+    "autoApply": "From now on, apply sure changes without asking",
     "pick": "Which issue?",
     "newIssue": "New issue",
     "typeLabel": "Or type it",
@@ -1407,6 +1408,7 @@
       "button": "Talk button",
       "topBar": "In the top bar, next to search",
       "thumb": "Large round button within thumb reach",
+      "autoApply": "Apply sure changes without asking",
       "autoApplyHint": "Unsure matches, cancelling and new issues still ask first. Every change can be undone."
     }
   },

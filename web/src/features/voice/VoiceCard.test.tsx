@@ -86,6 +86,14 @@ describe('VoiceCard', () => {
     expect(onApply).toHaveBeenCalledWith([{ op: comment, key: 'KUP-12' }]);
   });
 
+  it('turns on auto mode from the card', () => {
+    const onAutoApply = vi.fn();
+    render(<VoiceCard state={reading([sprint])} variant="card" onApply={vi.fn()} onType={vi.fn()} onTidy={vi.fn()} onClose={vi.fn()} autoApply={false} onAutoApply={onAutoApply} />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'From now on, apply sure changes without asking' }));
+    expect(onAutoApply).toHaveBeenCalledWith(true);
+  });
+
   it('Escape closes it', () => {
     const { onClose } = show(reading([sprint]));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
