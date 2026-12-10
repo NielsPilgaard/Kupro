@@ -157,16 +157,16 @@ jobs:
   cli:
     name: CLI AOT (${{ matrix.rid }})
     needs: [changes]
-    if: needs.changes.outputs.cli == 'true'
+    # Not on main: the PR built it, nothing uses these artifacts, and the macOS queue held up releases. Staging's E2E
+    # builds the linux-x64 CLI from the merged commit; release binaries come from cli-release.yml.
+    if: github.event_name != 'push' && needs.changes.outputs.cli == 'true'
     strategy:
       fail-fast: false
-      # Main builds linux-x64 only: the PR built all three, and the macOS queue held up every release. Release binaries
-      # come from cli-release.yml.
       matrix:
-        include: >-
-          ${{ fromJSON(github.event_name == 'push'
-            && '[{"os":"ubuntu-latest","rid":"linux-x64"}]'
-            || '[{"os":"ubuntu-latest","rid":"linux-x64"},{"os":"windows-latest","rid":"win-x64"},{"os":"macos-15","rid":"osx-arm64"}]') }}
+        include:
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: windows-latest, rid: win-x64 }
+          - { os: macos-15, rid: osx-arm64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
