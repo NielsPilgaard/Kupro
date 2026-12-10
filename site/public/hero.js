@@ -98,8 +98,10 @@
     started = performance.now();
     rotate = setTimeout(() => show((current + 1) % tabs.length), left);
   };
+  // Captions are announced only once the visitor has taken over, not on every rotation.
   const stop = () => {
     auto = false;
+    $('#pb-panel').setAttribute('aria-live', 'polite');
     clearTimeout(rotate);
     root.querySelectorAll('.pb-run').forEach((r) => r.classList.remove('on'));
   };
@@ -165,6 +167,7 @@
     });
 
   root.classList.add('pb-js');
+  $('#pb-panel').setAttribute('role', 'tabpanel');
   $('.pb-tabs').hidden = false;
   show(0);
 })();

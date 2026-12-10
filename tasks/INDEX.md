@@ -51,7 +51,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
 understanding: corpus, eval with real model runs, semantic reader; key in `notes/voice-eval.env`). In parallel: 047's build
 (picks recorded in the task). 039 part D is built; its setup and drill need 013 live.
-050 waits on the owner's pick of a standout-features prototype. Every other open row waits on a person.
+050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -71,7 +71,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
 | 048 | Specced 2026-12-08 after the owner's "Markér KCM-1 som færdig" miss; a stopgap fix is on the working branch | Any agent: corpus, eval and reader. The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
-| 050 | Language auto-pick and the English meeting mock built; three standout-features directions in `prototypes/site-pillars/` | The owner's pick, then any agent builds it in `site/` |
+| 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 
 ## Completed
 

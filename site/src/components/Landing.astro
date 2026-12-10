@@ -60,7 +60,7 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
     <div class="pb-tabs" role="tablist" aria-label={p.tabsLabel} hidden>
       {p.tabs.map((tab, i) => <button class="pb-tab" type="button" role="tab" id={`pb-tab-${i}`} aria-controls="pb-panel">{tab.name}<span class="pb-run" /></button>)}
     </div>
-    <div class="pb-caps" id="pb-panel" aria-live="polite">
+    <div class="pb-caps" id="pb-panel">
       {p.tabs.map((tab) => <p data-cap><b>{tab.name}.</b> {tab.caption}</p>)}
     </div>
     <div class="pb-app" role="img" aria-label={p.boardLabel}>
