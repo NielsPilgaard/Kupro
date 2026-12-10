@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B3 Parity table · Site story prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.top nav a.here { color: var(--ink); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r1); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 13.5px; padding: 0 12px; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(38px, 5.5vw, 58px)/1.04 var(--font-display); letter-spacing: -.02em; margin: 12px 0 18px; text-wrap: balance; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 36em; }
+.mute { color: var(--mute); }
+.fine { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.key { font: 13px var(--font-mono); color: var(--mute); white-space: nowrap; }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; font: 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+.term b { color: var(--on-acc); font-weight: 400; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.sec-h { max-width: 62ch; margin-bottom: 28px; }
+.sec-h p { color: var(--mute); font-size: 17px; }
+.more { font-weight: 600; color: var(--acc-ink); text-decoration: none; font-size: 15px; }
+.more:hover { text-decoration: underline; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li { display: flex; gap: 10px; }
+.check li::before { content: ''; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--sel); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+.card.hit { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font: 600 11px/22px var(--font-ui); text-align: center; flex: none; margin-left: auto; }
+.av.none { background: var(--sunk); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.strip { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 24px 26px; }
+.strip .big { font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.strip p { color: var(--mute); margin: 0; max-width: 60ch; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.foot { border-top: 1px solid var(--line); padding: 28px 0 80px; font-size: 13px; color: var(--mute); }
+.face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--sunk); flex: none; display: grid; place-items: center; font: 700 22px var(--font-display); color: var(--mute); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; max-width: calc(100vw - 24px); }
+.proto-note a { color: var(--side-ink); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 5px; animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s }
+@keyframes wv { to { height: 18px; } }
+@media (max-width: 860px) { .grid3, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; } .top nav { display: none; } section.block { padding: 52px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0 18px; }
+.tools input { height: 40px; border: 1px solid var(--line); border-radius: var(--r1); padding: 0 12px; font: 16px var(--font-ui); background: var(--panel); color: var(--ink); width: 260px; max-width: 100%; }
+.tools button { height: 34px; border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 0 12px; font: 600 13.5px var(--font-ui); color: var(--mute); cursor: pointer; }
+.tools button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+thead th { font: 600 13px var(--font-ui); color: var(--mute); background: var(--panel); }
+.grp th { background: var(--sunk); font: 700 16px var(--font-display); }
+.grp th .mute { font: 400 14px var(--font-ui); }
+td .mute { font-size: 14px; }
+.c, thead .c { text-align: center; width: 72px; }
+.yes { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--acc); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.no { color: var(--line); }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--mute); margin-top: 14px; }
+@media (max-width: 600px) { th, td { padding: 10px 8px; } .c, thead .c { width: 44px; } td .mute { display: none; } }
+</style>
+<header class="top"><div class="wrap top-in">
+  <a class="lockup" href="index.html">Kupro</a>
+  <nav aria-label="Main"><a href="c1-one-demo.html">Meeting agent</a><a href="b1-catalogue.html" class=here>Features</a><a href="#">Pricing</a><a href="#">News</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the beta</a>
+</div></header>
+<main>
+<section class="wrap" style="padding:48px 24px 24px">
+  <span class="eyebrow">Features</span>
+  <h1>Everything in Kupro, and every way to do it</h1>
+  <p class="sub">The web app has all of it. Most of it works from the CLI and through MCP too, so your agents can do what you do. Voice covers the everyday changes.</p>
+  <div class="tools"><input type="search" placeholder="Search features" aria-label="Search features" id="q"><button type="button" data-g="" aria-pressed="true">All</button><button type="button" data-g="track">Track</button><button type="button" data-g="plan">Plan</button><button type="button" data-g="talk">Talk</button><button type="button" data-g="agents">Agents</button><button type="button" data-g="move">Move in and out</button><button type="button" data-g="trust">Trust</button><button type="button" data-g="team">One team</button></div>
+  <table id="t"><thead><tr><th scope="col">Feature</th><th class="c" scope="col">CLI</th><th class="c" scope="col">MCP</th><th class="c" scope="col">Voice</th></tr></thead><tbody>
+  <tr class="grp" data-g="track"><th colspan="4" scope="colgroup">Track <span class="mute">· Everything a team needs to know what’s going on, and nothing to configure.</span></th></tr><tr data-g="track" data-t="epics, features and tasks three levels, so a year-long goal and a one-hour fix live in one tree."><td><b>Epics, features and tasks</b><div class="mute">Three levels, so a year-long goal and a one-hour fix live in one tree.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="track" data-t="one fixed workflow backlog, todo, in progress, in review, done. every team reads the board the same way."><td><b>One fixed workflow</b><div class="mute">Backlog, Todo, In Progress, In Review, Done. Every team reads the board the same way.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="track" data-t="sprints plan, run and close a sprint; carry or split what’s left, with a burndown and a report."><td><b>Sprints</b><div class="mute">Plan, run and close a sprint; carry or split what’s left, with a burndown and a report.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="track" data-t="list and board the same issues as a dense list or a board, with filters."><td><b>List and board</b><div class="mute">The same issues as a dense list or a board, with filters.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="track" data-t="labels, priority, effort, dates effort in hours, so capacity adds up without story points."><td><b>Labels, priority, effort, dates</b><div class="mute">Effort in hours, so capacity adds up without story points.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="track" data-t="relations link issues that block or relate to each other; the link shows on both."><td><b>Relations</b><div class="mute">Link issues that block or relate to each other; the link shows on both.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="track" data-t="markdown, images, comments descriptions and comments in markdown, with pasted images and files."><td><b>Markdown, images, comments</b><div class="mute">Descriptions and comments in Markdown, with pasted images and files.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="track" data-t="search and ctrl k find any issue and run any command from one box."><td><b>Search and Ctrl K</b><div class="mute">Find any issue and run any command from one box.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="track" data-t="keyboard first c creates an issue; you can run the whole tracker without a mouse."><td><b>Keyboard first</b><div class="mute">C creates an issue; you can run the whole tracker without a mouse.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="track" data-t="live for everyone changes show up for the whole team as they happen, without reloading."><td><b>Live for everyone</b><div class="mute">Changes show up for the whole team as they happen, without reloading.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="track" data-t="activity log every change with who made it, when, and through which channel."><td><b>Activity log</b><div class="mute">Every change with who made it, when, and through which channel.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="track" data-t="fits your phone the same tracker on a phone, with navigation made for one thumb."><td><b>Fits your phone</b><div class="mute">The same tracker on a phone, with navigation made for one thumb.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr class="grp" data-g="plan"><th colspan="4" scope="colgroup">Plan <span class="mute">· From the year down to the week, with the people you actually have.</span></th></tr><tr data-g="plan" data-t="delivery plan every project’s epics on one timeline. draw an epic and it’s in the backlog."><td><b>Delivery plan</b><div class="mute">Every project’s epics on one timeline. Draw an epic and it’s in the backlog.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="plan" data-t="milestones dates that matter, on the plan and on the issues that lead to them."><td><b>Milestones</b><div class="mute">Dates that matter, on the plan and on the issues that lead to them.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="plan" data-t="capacity band each month says “needs 4.5, has 3”, from effort and the people on the project."><td><b>Capacity band</b><div class="mute">Each month says “needs 4.5, has 3”, from effort and the people on the project.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="plan" data-t="time registration log hours on the issue you worked on. meets the danish working time act; owners export a month as csv."><td><b>Time registration</b><div class="mute">Log hours on the issue you worked on. Meets the Danish Working Time Act; owners export a month as CSV.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr class="grp" data-g="talk"><th colspan="4" scope="colgroup">Talk <span class="mute">· Speaking is the quickest way to update a tracker.</span></th></tr><tr data-g="talk" data-t="meeting agent listens in standup and proposes the changes people mention. in the room or a teams, meet or zoom tab."><td><b>Meeting agent</b><div class="mute">Listens in standup and proposes the changes people mention. In the room or a Teams, Meet or Zoom tab.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="talk" data-t="suggest mode, then full auto every proposal waits for approval until admins let status and sprint changes apply on their own, with undo."><td><b>Suggest mode, then full auto</b><div class="mute">Every proposal waits for approval until admins let status and sprint changes apply on their own, with undo.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="talk" data-t="voice control hold ctrl+space and say what changed, where to go, or dictate a description. danish and english."><td><b>Voice control</b><div class="mute">Hold Ctrl+Space and say what changed, where to go, or dictate a description. Danish and English.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr data-g="talk" data-t="nothing kept audio is dropped within seconds; transcripts end with the meeting. never used to train a model."><td><b>Nothing kept</b><div class="mute">Audio is dropped within seconds; transcripts end with the meeting. Never used to train a model.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="talk" data-t="your own ai key bring a scaleway key or your own eu endpoint for unlimited voice."><td><b>Your own AI key</b><div class="mute">Bring a Scaleway key or your own EU endpoint for unlimited voice.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr class="grp" data-g="agents"><th colspan="4" scope="colgroup">Agents <span class="mute">· Anything a person can do, an agent can do too.</span></th></tr><tr data-g="agents" data-t="rest api every operation the web app uses, documented with openapi."><td><b>REST API</b><div class="mute">Every operation the web app uses, documented with OpenAPI.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="agents" data-t="cli one-line install; scripts and agents use the same commands you do."><td><b>CLI</b><div class="mute">One-line install; scripts and agents use the same commands you do.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="agents" data-t="mcp server `kupro install mcp` connects claude code, claude desktop, cursor, vs code and codex."><td><b>MCP server</b><div class="mute">`kupro install mcp` connects Claude Code, Claude Desktop, Cursor, VS Code and Codex.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="agents" data-t="an agent per seat each seat includes one agent with its own name and token."><td><b>An agent per seat</b><div class="mute">Each seat includes one agent with its own name and token.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="agents" data-t="who did what, and how every change shows the person or agent and the channel: web, cli, mcp, voice or meeting."><td><b>Who did what, and how</b><div class="mute">Every change shows the person or agent and the channel: web, CLI, MCP, voice or meeting.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr class="grp" data-g="move"><th colspan="4" scope="colgroup">Move in and out <span class="mute">· Easy to start, easy to leave. That’s why you can trust it.</span></th></tr><tr data-g="move" data-t="import from seven trackers jira, azure devops, linear, trello, github issues, monday and youtrack, with history and keys."><td><b>Import from seven trackers</b><div class="mute">Jira, Azure DevOps, Linear, Trello, GitHub Issues, Monday and YouTrack, with history and keys.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="move" data-t="rehearse, then switch a dry run before anything is written; a connected import syncs hourly until you finish."><td><b>Rehearse, then switch</b><div class="mute">A dry run before anything is written; a connected import syncs hourly until you finish.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="move" data-t="old keys keep working proj-123 stays proj-123, or answers as an alias."><td><b>Old keys keep working</b><div class="mute">PROJ-123 stays PROJ-123, or answers as an alias.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="move" data-t="csv import any spreadsheet, with a column mapping you can check."><td><b>CSV import</b><div class="mute">Any spreadsheet, with a column mapping you can check.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="move" data-t="full export, any time everything in the workspace, as files you can read."><td><b>Full export, any time</b><div class="mute">Everything in the workspace, as files you can read.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="move" data-t="host it yourself the license lets you run kupro for your own company, free, with no seat limit."><td><b>Host it yourself</b><div class="mute">The license lets you run Kupro for your own company, free, with no seat limit.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr class="grp" data-g="trust"><th colspan="4" scope="colgroup">Trust <span class="mute">· European by default, and open about it.</span></th></tr><tr data-g="trust" data-t="eu vendors only ovhcloud and scaleway in france, alunta in denmark. the list is short."><td><b>EU vendors only</b><div class="mute">OVHcloud and Scaleway in France, Alunta in Denmark. The list is short.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="trust" data-t="no tracking cookies no advertising or tracking cookies, and no cookie banner."><td><b>No tracking cookies</b><div class="mute">No advertising or tracking cookies, and no cookie banner.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="trust" data-t="never trains a model your issues and meetings are never used for training."><td><b>Never trains a model</b><div class="mute">Your issues and meetings are never used for training.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="trust" data-t="source available read the code. each version becomes open source after two years."><td><b>Source available</b><div class="mute">Read the code. Each version becomes open source after two years.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="trust" data-t="danish and english the whole product in both languages, voice included."><td><b>Danish and English</b><div class="mute">The whole product in both languages, voice included.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=yes aria-label=yes></span></td></tr><tr class="grp" data-g="team"><th colspan="4" scope="colgroup">One team <span class="mute">· Developers, sales and everyone between, in the same tracker.</span></th></tr><tr data-g="team" data-t="owners, members and guests guests can read, comment and attach files, free for up to 5 per seat."><td><b>Owners, members and guests</b><div class="mute">Guests can read, comment and attach files, free for up to 5 per seat.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="team" data-t="sales in the same tool labels and views give sales its own board without a separate vocabulary."><td><b>Sales in the same tool</b><div class="mute">Labels and views give sales its own board without a separate vocabulary.</div></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=yes aria-label=yes></span></td><td class="c"><span class=no aria-label=no>–</span></td></tr><tr data-g="team" data-t="billing access give any person access to invoices without making them an owner."><td><b>Billing access</b><div class="mute">Give any person access to invoices without making them an owner.</div></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td><td class="c"><span class=no aria-label=no>–</span></td></tr>
+  </tbody></table>
+  <p class="legend"><span><span class="yes"></span> works there</span><span>Every feature works in the web app.</span></p>
+</section>
+<section class="block"><div class="wrap"><div class="strip">
+  <div><h2 class="big">Coming from another tracker?</h2>
+  <p>Bring your issues, keys, sprints and history. Rehearse the import first, and switch when you’re ready. Jira Data Center support ends on 28 March 2029.</p></div>
+  <ul class="chips" style="max-width:420px">
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Jira</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0078D4"></span>Azure DevOps</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#5E6AD2"></span>Linear</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Trello</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#16201d"></span>GitHub Issues</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#F62B54"></span>Monday</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#B03DF2"></span>YouTrack</a></li>
+  </ul>
+</div></div></section>
+<section class="block closing"><div class="wrap closing">
+  <h2>Try it in your next standup</h2>
+  <p class="mute">Set up a workspace in a minute, invite the team and turn on the meeting agent tomorrow morning.</p>
+  <a class="btn pri" href="#">Join the private beta</a>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">Kupro · Pilgaard Development · Built in Denmark, hosted in France</div></footer>
+<div class="proto-note">B3 Parity table: every feature with CLI, MCP and voice columns; search and group filters. Channels illustrative · <a href="index.html">all directions</a></div>
+<script>
+{
+  const q = document.getElementById('q');
+  const btns = document.querySelectorAll('.tools button');
+  let g = '';
+  const apply = () => {
+    const s = q.value.trim().toLowerCase();
+    const shown = new Set();
+    document.querySelectorAll('#t tbody tr:not(.grp)').forEach((r) => {
+      const ok = (!g || r.dataset.g === g) && (!s || r.dataset.t.includes(s));
+      r.hidden = !ok; if (ok) shown.add(r.dataset.g);
+    });
+    document.querySelectorAll('#t .grp').forEach((r) => { r.hidden = !shown.has(r.dataset.g); });
+  };
+  q.addEventListener('input', apply);
+  btns.forEach((b) => b.addEventListener('click', () => { g = b.dataset.g; btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); apply(); }));
+}
+</script>
+</body>
+</html>

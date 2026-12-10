@@ -36,6 +36,7 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | [outbox/](outbox/index.html) | Operator → Outbox: messages Kupro gave up on, to retry or delete: a table, grouped by reason, or a queue, and `pick.html` | [Task 044](../tasks/completed/044-outbox.md) |
 | [ui-review/](ui-review/index.html) | Readability and structure: type scale (1× to 1.5×), three issue panel layouts with relation search, three new-issue dialogs, three admin navigations with members pages | [Task 046](../tasks/completed/046-ui-review-prototypes.md) |
 | [feedback/](feedback/index.html) | Feedback widget: three button placements and forms (floating popover, header side sheet, edge tab with screenshot first), the report as an issue, Settings → Feedback | [Task 047](../tasks/047-feedback-widget.md) |
+| [site-story/](site-story/index.html) | Public site: three landing directions around "the tracker updates itself" (one demo, two halves, the chores), each placing the founder note differently, and three Features pages (catalogue, chapters, parity table) | [Task 053](../tasks/053-site-story.md) |
 | [phone-nav/](phone-nav/index.html) | Getting around on a phone: a drawer, a bottom tab bar or a "Go to" sheet: three directions, and 04 (picked) joining the last two | [Task 042](../tasks/completed/042-phone-navigation.md) |
 
 ## Conventions
