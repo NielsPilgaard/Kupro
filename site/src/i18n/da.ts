@@ -44,6 +44,7 @@ export const da: Copy = {
     signIn: 'Log ind',
     trial: 'Prøv gratis',
     beta: 'Bliv en del af den lukkede beta',
+    betaShort: 'Bliv betatester',
     language: 'English',
     languageLabel: 'Read in English',
     skip: 'Gå til indhold',

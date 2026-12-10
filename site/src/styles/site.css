@@ -142,6 +142,10 @@ svg {
   gap: 8px;
 }
 
+.top .short {
+  display: none;
+}
+
 @media (max-width: 860px) {
   .top nav {
     display: none;
@@ -149,8 +153,13 @@ svg {
 }
 
 @media (max-width: 520px) {
-  .top .signin {
+  .top .signin,
+  .top .long {
     display: none;
+  }
+
+  .top .short {
+    display: inline;
   }
 }
 
@@ -528,17 +537,8 @@ kbd {
 }
 
 .pb-lat {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 4px);
-  z-index: 1;
-  white-space: nowrap;
-  font: 12px var(--font-mono);
-  background: var(--ink);
-  color: var(--bg);
-  padding: 3px 8px;
-  border-radius: var(--r1);
-  pointer-events: none;
+  background: var(--acc);
+  color: var(--on-acc);
 }
 
 /* Slides down over the board's top bar, so it stays in view above the fold. */

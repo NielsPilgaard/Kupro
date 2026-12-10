@@ -64,7 +64,7 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
       {p.tabs.map((tab) => <p data-cap><b>{tab.name}.</b> {tab.caption}</p>)}
     </div>
     <div class="pb-app" role="img" aria-label={p.boardLabel}>
-      <div class="pb-top"><b>{p.sprint}</b><span class="pb-meta">{p.sprintMeta}</span><span class="pb-agent" data-agent>&gt;_ {p.agentBusy}</span></div>
+      <div class="pb-top"><b>{p.sprint}</b><span class="pb-meta">{p.sprintMeta}</span><span class="pb-agent" data-agent>&gt;_ {p.agentBusy}</span><span class="pb-agent pb-lat" data-lat></span></div>
       <div class="pb-board">
         {
           p.columns.map((col, i) => (

@@ -41,11 +41,9 @@
     move(c, col);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        root.querySelector('.pb-lat')?.remove();
-        const badge = document.createElement('span');
-        badge.className = 'pb-lat';
-        badge.textContent = root.dataset.latency.replace('{ms}', Math.max(1, Math.round(performance.now() - t0)));
-        c.append(badge);
+        const lat = $('[data-lat]');
+        lat.textContent = root.dataset.latency.replace('{ms}', Math.max(1, Math.round(performance.now() - t0)));
+        lat.classList.add('on');
       }),
     );
   };
@@ -53,7 +51,7 @@
   const reset = () => {
     steps.forEach(clearTimeout);
     steps = [];
-    root.querySelector('.pb-lat')?.remove();
+    $('[data-lat]').classList.remove('on');
     for (const c of cards) {
       cols[c.dataset.start].append(c);
       c.dataset.col = c.dataset.start;

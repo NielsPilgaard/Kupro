@@ -44,6 +44,8 @@ export const en = {
     signIn: 'Sign in',
     trial: 'Start a free trial',
     beta: 'Join the private beta',
+    /** The header's beta button on phones, where the full label pushes the page wider than the screen. */
+    betaShort: 'Join the beta',
     language: 'Dansk',
     languageLabel: 'Læs på dansk',
     skip: 'Skip to content',
