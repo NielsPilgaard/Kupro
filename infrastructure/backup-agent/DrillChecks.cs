@@ -182,9 +182,10 @@ public sealed class DrillChecks(IOptions<AgentOptions> options, LivePostgres liv
             return new CheckResult("Rows", null, $"{Fmt.Number(restored.Values.Sum())} (live unreadable)");
         }
 
-        // pg_stat estimates are rough on small tables, so only tables with some volume count.
+        // Only tables with volume count: pg_stat estimates are rough on small tables, and the drill restores
+        // 30 minutes back, when a young table may have had none of today's rows (activity 0/30 on go-live day).
         var tooFew = live
-            .Where(l => l.Value >= 20 && restored.TryGetValue(l.Key, out var count) && count < l.Value / 2)
+            .Where(l => l.Value >= 1000 && restored.TryGetValue(l.Key, out var count) && count < l.Value / 2)
             .Select(l => $"{ShortName(l.Key)} {restored[l.Key]}/{l.Value}")
             .ToList();
         return tooFew.Count == 0
