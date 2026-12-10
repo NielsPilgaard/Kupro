@@ -123,6 +123,11 @@ reasoning low vs none), then the transcription hint once the recordings exist.
   A new `createSprint` operation for the project on screen: dates from what was said (a year means its first Monday,
   2027-01-04), the project's usual sprint length when none is said, the next name in the series. Like a new issue it
   always waits for a tap. Needs the operation in API, CLI and MCP if the sprint create lacks any of it (ADR-001).
+- **D10 (owner, 2026-12-10)**: a new issue said without a title opens the new-issue form. Real miss: "Ny opgave".
+  `VoiceView` gains `newIssue`, with the project that was said preselected ("opret en opgave i kundeportalen"); the
+  web opens the dialog over the current view, and the CLI points at `kupro issue create`. Built.
+- **D11 (owner, 2026-12-10)**: questions about Kupro itself ("hvordan importerer jeg et projekt?") get an answer, not
+  only a page. Out of scope here: [task 053](053-ask-kupro.md).
 
 ## Scope
 
