@@ -12,6 +12,8 @@ reviews:
     - "!src/Kupro.Api/Data/Migrations/*.Designer.cs"
     - "!src/Kupro.Api/Data/Migrations/KuproDbContextModelSnapshot.cs"
     - "!**/bun.lock"
+    # Throwaway clickable mockups, not shipped (AGENTS.md rule 11).
+    - "!prototypes/**"
 chat:
   # Answers only when a comment tags @coderabbitai, so a reply declining a finding doesn't start a chat.
   auto_reply: false
