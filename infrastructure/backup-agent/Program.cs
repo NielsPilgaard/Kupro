@@ -61,6 +61,9 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // Plain http through the SSH tunnel.
 });
+// Antiforgery's only Error is a cookie it can't decrypt (another key ring: a local agent on the same tunnel port, a
+// rebuilt volume), which it replaces on the spot. Not worth an alert; a rejected POST is still a 400.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Antiforgery", LogLevel.Critical);
 
 var app = builder.Build();
 

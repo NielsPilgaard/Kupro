@@ -204,7 +204,10 @@ public sealed class DrillChecks(IOptions<AgentOptions> options, LivePostgres liv
         return new CheckResult("Workspaces", Math.Abs(count - liveCount) <= 2, $"{count}, live ~{liveCount} (±2)");
     }
 
-    /// <summary>No row in a tenant-owned table (ADR-009) may point at a workspace that doesn't exist.</summary>
+    /// <summary>
+    /// No row in a tenant-owned table (ADR-009) may point at a workspace that doesn't exist. A null workspace_id is
+    /// not an orphan: it means "all the user's workspaces" (personal API tokens).
+    /// </summary>
     private static async Task<CheckResult> TenantIsolationCheckAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
         var tables = new List<(string Schema, string Table)>();
@@ -224,7 +227,7 @@ public sealed class DrillChecks(IOptions<AgentOptions> options, LivePostgres liv
         foreach (var (schema, table) in tables)
         {
             await using var command = new NpgsqlCommand(
-                $"""SELECT count(*) FROM {Quote(schema)}.{Quote(table)} t WHERE NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = t.workspace_id)""",
+                $"""SELECT count(*) FROM {Quote(schema)}.{Quote(table)} t WHERE t.workspace_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = t.workspace_id)""",
                 connection);
             var count = (long)(await command.ExecuteScalarAsync(cancellationToken))!;
             if (count > 0)
