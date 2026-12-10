@@ -8,6 +8,7 @@ using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Polly.Timeout;
 
 namespace Kupro.Api.Features.Voice;
@@ -27,6 +28,8 @@ public sealed partial class VoiceService(
     AiRouter router,
     AiConnectionService connections,
     MeetingBudget budget,
+    IOptions<VoiceOptions> options,
+    VoiceMetrics metrics,
     ILogger<VoiceService> logger)
 {
     /// <summary>Below this, a change waits for a tap even with "apply without asking" on (as full auto, task 015).</summary>
@@ -105,6 +108,12 @@ public sealed partial class VoiceService(
             await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
             return ConnectionRejected();
         }
+        catch (Exception ex) when (IsTransient(ex, ct))
+        {
+            // Kupro's own key refused, or the vendor down: an operator problem, never a 500 for the person.
+            LogTranscriptionFailed(logger, ex);
+            return new IssueError("transcription_unavailable", "Speech-to-text isn't answering right now. Typing still works.");
+        }
 
         await budget.RecordAudioAsync(transcription.AudioSeconds, route, ct, AiFeature.Voice);
         return transcription.Text;
@@ -180,10 +189,7 @@ public sealed partial class VoiceService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var projects = await db.Projects.AsNoTracking().OrderBy(p => p.Key).Select(p => new { p.Id, p.Key, p.Name }).ToListAsync(ct);
-        foreach (var p in projects)
-        {
-            text = ProposalValues.NormalizeKeys(text, p.Key);
-        }
+        text = VoiceReader.NormalizeKeys(text, projects.Select(p => p.Key));
 
         if (text.Length == 0)
         {
@@ -206,7 +212,7 @@ public sealed partial class VoiceService(
         var operations = new List<VoiceOperation>();
         foreach (var action in reading.Actions)
         {
-            if (await OperationAsync(db, action, current?.Id, project?.Id, project?.Key, ct) is { } operation)
+            if (await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct) is { } operation)
             {
                 operations.Add(operation);
             }
@@ -231,19 +237,29 @@ public sealed partial class VoiceService(
     }
 
     /// <summary>
-    /// The model when one serves <c>voice-commands</c>, otherwise keyword matching: no model set up, the workspace's own
-    /// key refused (never Kupro's key instead, ADR-022), Kupro's budget spent (ADR-013), or the vendor failing (ADR-015 IMP-007).
+    /// The offline reader, then the model (per <see cref="VoiceOptions.Reader"/>) when one serves <c>voice-commands</c>.
+    /// Offline only when no model is set up, the workspace's own key was refused (never Kupro's key instead, ADR-022),
+    /// Kupro's budget is spent (ADR-013), or the vendor is failing (ADR-015 IMP-007).
     /// </summary>
     private async Task<(VoiceReading Reading, ExtractorKind Kind, bool Spent)> ReadModelAsync(VoiceContext context, CancellationToken ct)
     {
+        var offline = await Keywords.InterpretAsync(context, ct);
+        var mode = options.Value.Reader;
+        if (mode == VoiceReaderMode.Offline || (mode == VoiceReaderMode.OfflineFirst && offline.Kind != VoiceKind.None && !offline.Unsure))
+        {
+            return Offline(mode == VoiceReaderMode.Offline ? "mode" : "clear");
+        }
+
+        // Why the model is asked: the gap the offline reader should close (task 048).
+        var why = mode == VoiceReaderMode.Model ? "mode" : offline.Kind == VoiceKind.None ? "not_understood" : "unsure";
         if (await router.ResolveAsync(AiCapability.VoiceCommands, context.Language, ct) is not { Rejected: false } route)
         {
-            return (await Keywords.InterpretAsync(context, ct), ExtractorKind.Keyword, false);
+            return Offline("no_model");
         }
 
         if (!route.OwnKey && await budget.CheckAsync(ct) != BudgetState.Available)
         {
-            return (await Keywords.InterpretAsync(context, ct), ExtractorKind.Keyword, true);
+            return Offline("budget", spent: true);
         }
 
         try
@@ -254,46 +270,73 @@ public sealed partial class VoiceService(
                 await budget.RecordTokensAsync(usage, route, ct, AiFeature.Voice);
             }
 
-            // A clear command the model missed still works: keyword rules are the floor, not only the fallback.
-            if (reading.Actions.Count == 0 && reading.Navigate is null
-                && await Keywords.InterpretAsync(context, ct) is { Kind: not VoiceKind.None } keywords)
+            // A clear command the model missed still works: the offline reader is the floor, not only the fallback.
+            if (reading.Actions.Count == 0 && reading.Navigate is null && offline.Kind != VoiceKind.None)
             {
-                return (keywords, ExtractorKind.Keyword, false);
+                return Offline(why);
             }
 
-            return (reading, reading.Usage is null ? ExtractorKind.Keyword : ExtractorKind.Model, false);
+            metrics.Read("model", why);
+            return (Reconcile(reading, offline), reading.Usage is null ? ExtractorKind.Keyword : ExtractorKind.Model, false);
         }
         catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
         {
             await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
-            return (await Keywords.InterpretAsync(context, ct), ExtractorKind.Keyword, false);
+            return Offline("refused");
         }
         catch (Exception ex) when (IsTransient(ex, ct))
         {
             LogModelFailed(logger, ex);
-            return (await Keywords.InterpretAsync(context, ct), ExtractorKind.Keyword, false);
+            return Offline("failed");
+        }
+
+        (VoiceReading, ExtractorKind, bool) Offline(string reason, bool spent = false)
+        {
+            metrics.Read("offline", reason);
+            return (offline, ExtractorKind.Keyword, spent);
         }
     }
 
+    /// <summary>
+    /// The model wins, but where the offline reader heard the same change for another issue key, the change waits for a
+    /// tap: one of them misheard which issue (task 048 §4).
+    /// </summary>
+    internal static VoiceReading Reconcile(VoiceReading model, VoiceReading offline) => model with
+    {
+        Actions = model.Actions.Select(a => offline.Actions.Any(o => o.Operation == a.Operation
+                && ProposalValues.IsIssueKey(o.IssueReference) && ProposalValues.IsIssueKey(a.IssueReference.Trim().ToUpperInvariant())
+                && !o.IssueReference.Equals(a.IssueReference.Trim(), StringComparison.OrdinalIgnoreCase))
+            ? a with { Confidence = Math.Min(a.Confidence, SureConfidence / 2) }
+            : a).ToList(),
+    };
+
     /// <summary>One heard change as a proposal with its diff, or null when its value can't be used here.</summary>
-    private async Task<VoiceOperation?> OperationAsync(KuproDbContext db, ExtractedAction action, Guid? currentId, Guid? projectId,
-        string? projectKey, CancellationToken ct)
+    private async Task<VoiceOperation?> OperationAsync(KuproDbContext db, ExtractedAction action, IReadOnlyList<IssueHint> hints,
+        Guid? currentId, Guid? projectId, string? projectKey, IReadOnlyList<string> projectKeys, CancellationToken ct)
     {
         Guid? issueId = null;
         List<string> candidates = [];
         if (action.Operation != ProposalOperation.CreateIssue)
         {
-            (issueId, candidates) = string.IsNullOrWhiteSpace(action.IssueReference) || ThisOne().IsMatch(action.IssueReference.Trim())
-                ? (currentId, [])
-                : await ProposalValues.ResolveIssueAsync(db, issues, projectKey, action.IssueReference, ct);
+            (issueId, candidates) = await IssueAsync(db, action.IssueReference.Trim(), hints, currentId, projectKey, ct);
             if (issueId is null && candidates.Count == 0)
             {
                 return null;
             }
         }
-        else if (projectKey is null)
+        else
         {
-            return null;
+            // A new issue goes to the project that was said, else the one on screen.
+            var said = projectKeys.FirstOrDefault(k => k.Equals(action.IssueReference.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (said is not null && said != projectKey)
+            {
+                (projectKey, projectId) = (said, await db.Projects.Where(p => p.Key == said).Select(p => (Guid?)p.Id).SingleAsync(ct));
+            }
+
+            if (projectKey is null)
+            {
+                return null;
+            }
         }
 
         // "Next sprint" is the target issue's project's next sprint.
@@ -346,6 +389,37 @@ public sealed partial class VoiceService(
             isField ? ProposalValues.Change(action.Operation, value) : null,
             isField && before is not null ? ProposalValues.Change(action.Operation, before) : null,
             action.Operation == ProposalOperation.CreateIssue ? new CreateIssueRequest(projectKey!, value, State: IssueState.Todo) : null);
+    }
+
+    /// <summary>
+    /// A key, "this one", or words: titles of the issues the reader saw first ("login-fejlen" is "Login fejler i Safari"),
+    /// then search. Several matches are candidates, never a guess.
+    /// </summary>
+    private async Task<(Guid? Id, List<string> Candidates)> IssueAsync(KuproDbContext db, string reference, IReadOnlyList<IssueHint> hints,
+        Guid? currentId, string? projectKey, CancellationToken ct)
+    {
+        if (reference.Length == 0 || ThisOne().IsMatch(reference))
+        {
+            return (currentId, []);
+        }
+
+        // A key that was said and isn't here is not found: never a search that turns up a similar key.
+        if (ProposalValues.IsIssueKey(reference.ToUpperInvariant()))
+        {
+            var key = reference.ToUpperInvariant();
+            return (await db.Issues.Where(i => i.Key == key).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct), []);
+        }
+
+        if (VoiceReader.MatchTitles(reference, hints, out _) is { Count: > 0 } titles)
+        {
+            reference = titles[0];
+            if (titles.Count > 1)
+            {
+                return (null, [.. titles]);
+            }
+        }
+
+        return await ProposalValues.ResolveIssueAsync(db, issues, projectKey, reference, ct);
     }
 
     /// <summary>A heard place checked against this workspace. Anything not found here is never returned.</summary>
@@ -412,6 +486,14 @@ public sealed partial class VoiceService(
             .OrderByDescending(i => i.SprintId != null).ThenByDescending(i => i.UpdatedAt).Take(IssueHintLimit)
             .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId })
             .ToListAsync(ct);
+
+        // Keys that were said are looked up in any project and any state, so the model sees the issue it was told about.
+        var said = SaidKey().Matches(utterance).Select(m => m.Value.ToUpperInvariant()).Where(k => hints.All(h => h.Key != k)).Distinct().ToList();
+        if (said.Count > 0)
+        {
+            hints.AddRange(await db.Issues.AsNoTracking().Where(i => said.Contains(i.Key))
+                .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId }).ToListAsync(ct));
+        }
         var sprints = projectId is null ? [] : await db.Sprints.AsNoTracking()
             .Where(s => s.ProjectId == projectId && s.State != SprintState.Closed)
             .OrderBy(s => s.StartDate).Select(s => s.Name).ToListAsync(ct);
@@ -470,9 +552,15 @@ public sealed partial class VoiceService(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Voice model call failed; fell back to keyword matching")]
     private static partial void LogModelFailed(ILogger logger, Exception exception);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Speech-to-text call failed; the microphone is off for this utterance")]
+    private static partial void LogTranscriptionFailed(ILogger logger, Exception exception);
+
     /// <summary>"this one", "it", "den her": the issue on screen.</summary>
     [GeneratedRegex(@"^(?:this(?:\s+(?:one|issue|ticket|task))?|it|den\s+her|det\s+her|denne(?:\s+(?:sag|opgave))?)$", RegexOptions.IgnoreCase)]
     private static partial Regex ThisOne();
+
+    [GeneratedRegex(@"\b[A-Z][A-Z0-9]{1,9}-\d+\b")]
+    private static partial Regex SaidKey();
 
     [GeneratedRegex(@"\w+")]
     private static partial Regex Word();

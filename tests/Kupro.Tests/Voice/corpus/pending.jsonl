@@ -1,0 +1,23 @@
+{"id": "da-pending-001", "lang": "da", "said": "Naviger til AI-indstillinger", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-002", "lang": "da", "said": "Navigér til importér projekt", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-003", "lang": "da", "said": "Navigér til Importerer projekt", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["pending", "page", "whisper", "pending"]}
+{"id": "da-pending-004", "lang": "da", "said": "Hvordan importerer jeg et projekt?", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["pending", "page", "how-to", "question", "pending"]}
+{"id": "da-pending-005", "lang": "da", "said": "Ændre titlen på \"Fiks det ordentligt\" til \"Fiks det ordentligt 2 - Electric Boogaloo\"", "expect": {"kind": "operations", "ops": [{"op": "title", "issue": "KUP-31", "value": "Fiks det ordentligt 2 - Electric Boogaloo"}]}, "tags": ["pending", "title-op", "pending"]}
+{"id": "da-pending-006", "lang": "da", "said": "Lad os lave et nyt sprint for 2027", "expect": {"kind": "operations", "ops": [{"op": "createSprint", "project": "KUP", "value": "Sprint 51"}]}, "tags": ["pending", "create-sprint", "pending"]}
+{"id": "da-pending-007", "lang": "da", "said": "Åbn indstillingerne", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-008", "lang": "da", "said": "Vis medlemmerne", "expect": {"kind": "navigate", "view": "members"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-009", "lang": "da", "said": "Gå til tidsregistrering", "expect": {"kind": "navigate", "view": "time"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-010", "lang": "da", "said": "Opret et nyt projekt", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-011", "lang": "da", "said": "Omdøb KUP-33 til \"Søgning er langsom\"", "expect": {"kind": "operations", "ops": [{"op": "title", "issue": "KUP-33", "value": "Søgning er langsom"}]}, "tags": ["pending", "title-op", "pending"]}
+{"id": "da-pending-012", "lang": "da", "said": "Vis teamets tid", "expect": {"kind": "navigate", "view": "teamTime"}, "tags": ["pending", "page", "pending"]}
+{"id": "da-pending-013", "lang": "da", "said": "Gå til importer", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-001", "lang": "en", "said": "Open the AI settings", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-002", "lang": "en", "said": "I want to import a project from Jira", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-003", "lang": "en", "said": "Rename KUP-33 to \"Search is slow in big workspaces\"", "expect": {"kind": "operations", "ops": [{"op": "title", "issue": "KUP-33", "value": "Search is slow in big workspaces"}]}, "tags": ["pending", "title-op", "pending"]}
+{"id": "en-pending-004", "lang": "en", "said": "Create a new sprint starting next Monday", "expect": {"kind": "operations", "ops": [{"op": "createSprint", "project": "KUP", "value": "Sprint 51"}]}, "tags": ["pending", "create-sprint", "pending"]}
+{"id": "en-pending-005", "lang": "en", "said": "How do I add someone to the workspace?", "expect": {"kind": "navigate", "view": "members"}, "tags": ["pending", "page", "how-to", "question", "pending"]}
+{"id": "en-pending-006", "lang": "en", "said": "Open settings", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-007", "lang": "en", "said": "Show my time", "expect": {"kind": "navigate", "view": "time"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-008", "lang": "en", "said": "Go to imports", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-009", "lang": "en", "said": "Create a new project", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["pending", "page", "pending"]}
+{"id": "en-pending-010", "lang": "en", "said": "Change the title of KUP-7 to \"Export issues as CSV and Excel\"", "expect": {"kind": "operations", "ops": [{"op": "title", "issue": "KUP-7", "value": "Export issues as CSV and Excel"}]}, "tags": ["pending", "title-op", "pending"]}

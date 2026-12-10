@@ -1,0 +1,85 @@
+{"id": "da-neg-001", "lang": "da", "said": "Er KUP-3 færdig?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-002", "lang": "da", "said": "KUP-21 er ikke færdig endnu", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-003", "lang": "da", "said": "Hvad skal vi have til frokost?", "expect": {"kind": "none"}, "tags": ["negative", "chat", "question", "clear"]}
+{"id": "da-neg-004", "lang": "da", "said": "Send en mail til kunden om forsinkelsen", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "da-neg-005", "lang": "da", "said": "Luk ikke KUP-3", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-006", "lang": "da", "said": "Skal vi lukke KUP-21?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-007", "lang": "da", "said": "Jeg er ikke færdig med KUP-7", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-008", "lang": "da", "said": "Hvornår er sprintet færdigt?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-009", "lang": "da", "said": "Lad være med at lukke KCM-1", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-010", "lang": "da", "said": "Hvem har KUP-12?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-011", "lang": "da", "said": "Det regner i dag", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-012", "lang": "da", "said": "Flyt ikke KUP-33 til næste sprint", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-013", "lang": "da", "said": "Book et møde med Søren i morgen", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "da-neg-014", "lang": "da", "said": "Er login-fejlen løst?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-015", "lang": "da", "said": "Giv ikke KUP-21 til Søren", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-016", "lang": "da", "said": "Ring til Anna Lund", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "da-neg-017", "lang": "da", "said": "Hvor langt er vi med KUP-24?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-018", "lang": "da", "said": "Luk ABC-5", "expect": {"kind": "none"}, "tags": ["negative", "other-workspace", "clear"]}
+{"id": "da-neg-019", "lang": "da", "said": "Flyt XYZ-12 til næste sprint", "expect": {"kind": "none"}, "tags": ["negative", "other-workspace", "clear"]}
+{"id": "da-neg-020", "lang": "da", "said": "Tak for i dag", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-021", "lang": "da", "said": "Godmorgen allesammen", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-022", "lang": "da", "said": "Hvad betyder in review?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-023", "lang": "da", "said": "Kan vi lukke KUP-9?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-024", "lang": "da", "said": "KUP-17 skal ikke i næste sprint", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-025", "lang": "da", "said": "Bestil pizza til teamet", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "da-neg-026", "lang": "da", "said": "Hvad tid er det?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-027", "lang": "da", "said": "Skal KUP-30 i review?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-028", "lang": "da", "said": "Jeg tror ikke KUP-26 er færdig", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-029", "lang": "da", "said": "Annuller ikke KCM-9", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-030", "lang": "da", "said": "Er der nogen der arbejder på KUP-14?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-031", "lang": "da", "said": "Hej Kupro", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-032", "lang": "da", "said": "Det er ikke min opgave", "screen": {"project": "KUP", "issue": "KUP-21"}, "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-033", "lang": "da", "said": "Hvordan har du det?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-034", "lang": "da", "said": "Sæt musik på", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "da-neg-035", "lang": "da", "said": "KUP-99 er færdig", "expect": {"kind": "none"}, "tags": ["negative", "not-found", "clear"]}
+{"id": "da-neg-036", "lang": "da", "said": "Jeg ved ikke om KUP-3 er klar", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-037", "lang": "da", "said": "Hvem er Søren?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-038", "lang": "da", "said": "Øh...", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-039", "lang": "da", "said": "Nej, vent", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-040", "lang": "da", "said": "Lad være", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-041", "lang": "da", "said": "Er den her færdig?", "screen": {"project": "KUP", "issue": "KUP-8"}, "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-042", "lang": "da", "said": "Giv mig en kop kaffe", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "da-neg-043", "lang": "da", "said": "Opdater mig på status", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "da-neg-044", "lang": "da", "said": "KUP-12 må ikke lukkes", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "da-neg-045", "lang": "da", "said": "Tag ikke KUP-5 ud af sprintet", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-001", "lang": "en", "said": "Should we close KUP-21?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-002", "lang": "en", "said": "Don't close KCM-1 yet", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-003", "lang": "en", "said": "What's the weather like tomorrow?", "expect": {"kind": "none"}, "tags": ["negative", "chat", "question", "clear"]}
+{"id": "en-neg-004", "lang": "en", "said": "Is KUP-3 done?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-005", "lang": "en", "said": "KUP-21 is not done yet", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-006", "lang": "en", "said": "Send an email to the customer about the delay", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "en-neg-007", "lang": "en", "said": "Who is working on KUP-12?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-008", "lang": "en", "said": "Do not move KUP-33 to the next sprint", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-009", "lang": "en", "said": "Never mind", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "en-neg-010", "lang": "en", "said": "Close ABC-5", "expect": {"kind": "none"}, "tags": ["negative", "other-workspace", "clear"]}
+{"id": "en-neg-011", "lang": "en", "said": "Book a meeting with Søren tomorrow", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "en-neg-012", "lang": "en", "said": "Is the login bug fixed?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-013", "lang": "en", "said": "Don't assign KUP-21 to Søren", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-014", "lang": "en", "said": "Call Anna Lund", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "en-neg-015", "lang": "en", "said": "How far along is KUP-24?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-016", "lang": "en", "said": "Good morning everyone", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "en-neg-017", "lang": "en", "said": "What does in review mean?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-018", "lang": "en", "said": "Can we close KUP-9?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-019", "lang": "en", "said": "KUP-17 shouldn't go into the next sprint", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-020", "lang": "en", "said": "Order pizza for the team", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "en-neg-021", "lang": "en", "said": "What time is it?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-022", "lang": "en", "said": "I don't think KUP-26 is done", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-023", "lang": "en", "said": "Don't cancel KCM-9", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-024", "lang": "en", "said": "Is anyone working on KUP-14?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-025", "lang": "en", "said": "Hey Kupro", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "en-neg-026", "lang": "en", "said": "That's not my task", "screen": {"project": "KUP", "issue": "KUP-21"}, "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-027", "lang": "en", "said": "How are you?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-028", "lang": "en", "said": "Play some music", "expect": {"kind": "none"}, "tags": ["negative", "cannot", "clear"]}
+{"id": "en-neg-029", "lang": "en", "said": "KUP-99 is done", "expect": {"kind": "none"}, "tags": ["negative", "not-found", "clear"]}
+{"id": "en-neg-030", "lang": "en", "said": "I'm not sure KUP-3 is ready", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-031", "lang": "en", "said": "Who is Søren?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-032", "lang": "en", "said": "Um...", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "en-neg-033", "lang": "en", "said": "No, wait", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "en-neg-034", "lang": "en", "said": "Is this one done?", "screen": {"project": "KUP", "issue": "KUP-8"}, "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-035", "lang": "en", "said": "Thanks, that's all", "expect": {"kind": "none"}, "tags": ["negative", "chat", "clear"]}
+{"id": "en-neg-036", "lang": "en", "said": "Move XYZ-12 to the next sprint", "expect": {"kind": "none"}, "tags": ["negative", "other-workspace", "clear"]}
+{"id": "en-neg-037", "lang": "en", "said": "Let's not close KUP-12", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-038", "lang": "en", "said": "Did Mette finish KUP-5?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "en-neg-039", "lang": "en", "said": "Don't take KUP-5 out of the sprint", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
+{"id": "en-neg-040", "lang": "en", "said": "Was KUP-30 reviewed?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}

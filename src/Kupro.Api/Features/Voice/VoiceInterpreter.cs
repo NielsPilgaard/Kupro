@@ -2,8 +2,8 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Kupro.Api.Features.Meetings;
+using Microsoft.Extensions.Options;
 
 namespace Kupro.Api.Features.Voice;
 
@@ -29,7 +29,12 @@ public sealed record VoiceContext(
 public sealed record HeardTarget(VoiceView View, string Issue, string Project, string Assignee, string Sprint);
 
 /// <param name="Usage">Null when no model was called, so nothing is metered.</param>
-public sealed record VoiceReading(VoiceKind Kind, IReadOnlyList<ExtractedAction> Actions, HeardTarget? Navigate, ModelUsage? Usage);
+/// <param name="Unsure">
+/// The offline reader left words it couldn't place or matched a title only in part: <see cref="VoiceReaderMode.OfflineFirst"/>
+/// asks the model.
+/// </param>
+public sealed record VoiceReading(VoiceKind Kind, IReadOnlyList<ExtractedAction> Actions, HeardTarget? Navigate, ModelUsage? Usage,
+    bool Unsure = false);
 
 /// <param name="Usage">Null when no model was called.</param>
 public sealed record TidyResult(string Text, ModelUsage? Usage);
@@ -48,8 +53,10 @@ public interface IVoiceInterpreter
 }
 
 /// <summary>Chat completion with a JSON schema: the meeting operations plus navigation (task 036).</summary>
-public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients) : IVoiceInterpreter
+public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<VoiceOptions>? options = null) : IVoiceInterpreter
 {
+    private readonly string _reasoningEffort = (options?.Value ?? new VoiceOptions()).ReasoningEffort;
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
@@ -170,7 +177,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients) : IVoiceI
         };
         if (!string.IsNullOrWhiteSpace(route.ReasoningEffort))
         {
-            payload["reasoning_effort"] = route.ReasoningEffort;
+            payload["reasoning_effort"] = _reasoningEffort;
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{route.Endpoint!.TrimEnd('/')}/chat/completions")
@@ -179,7 +186,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients) : IVoiceI
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
         using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        await AiHttp.EnsureSuccessAsync(response, ct);
         var completion = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
         var content = completion?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
         return (content, OpenAiProposalExtractor.Usage(completion?["usage"], system.Length + user.Length, content?.Length ?? 0));
@@ -199,27 +206,45 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients) : IVoiceI
     }
 
     private const string Prompt = """
-        You are the voice control of an issue tracker. A person pressed a button and said one short thing.
-        The user message is JSON: the language, the workspace's projects ("KEY: Name"), people, sprints of the project on
-        screen, its issues (key, title, state, assignee), the project and the issue on screen ("this one", "it"), and
-        the utterance.
+        You are the voice control of an issue tracker. A person pressed a button and said one short thing, in Danish or
+        English, often mixed ("sæt den til done"), transcribed by speech recognition that may mishear words and names.
+        The user message is JSON: the language, the workspace's projects ("KEY: Name"), its people, the sprints of the
+        project on screen, issues (key, title, state, assignee; keys that were said are included from any project), the
+        project and the issue on screen ("this one", "den her", "it"), and the utterance.
         Decide what the utterance asks for, exactly one kind:
         - "operations": change issues. Operations and their value:
-          - state: backlog, todo, inProgress, inReview, done or canceled
-          - sprint: next, current, none, or a sprint name
-          - assignee: a person's name as listed, me, or none
-          - estimate: hours, e.g. "16" (convert days at 8 hours)
-          - comment: the note to add, in the utterance's language
-          - createIssue: the new issue's title, in the utterance's language
-          "issue" is the issue key when one is said or meant ("this one" is the issue on screen), otherwise the words
-          used for it ("the login bug"); empty for createIssue. "snippet" quotes the words that triggered the action.
-          "confidence" is 0-1: below 0.8 when the issue or the change is not certain.
-        - "navigate": open a place. view: issue (with its key), myIssues, list or board (with a project key or name, and
-          optionally a person's name as assignee), sprints (optionally sprint: next or current), plan.
-        - "none": anything else, such as a question or chat.
+          - state: backlog, todo, inProgress, inReview, done or canceled. "klar"/"ready" is inReview; "genåbn"/"reopen"
+            is todo; "luk"/"close"/"løst"/"resolved" is done; "drop"/"aflys"/"annullér" is canceled.
+          - sprint: next, current, none, or a sprint name. Out of the sprint ("ud af sprintet", "out of the sprint") is
+            two actions: sprint none and state backlog.
+          - assignee: a person's full name as listed, me, or none. Never pick one of two people with the same first name:
+            return kind none instead.
+          - estimate: hours, e.g. "16" (a day is 8 hours, a week 40)
+          - comment: the note to add, word for word, in the utterance's language
+          - createIssue: the new issue's title, word for word with a capital first letter
+          "issue" is the issue key when one is said or meant ("this one" is the issue on screen; "it"/"den" after an
+          earlier change is that change's issue), otherwise the words used for it ("login-fejlen"); for createIssue it is
+          the project key when another project than the one on screen is named, else "". "snippet" quotes the words
+          that triggered the action. "confidence" is 0-1: below 0.8 when the issue or the change is not certain.
+        - "navigate": open a place. view: issue (with its key), myIssues, list or board (with a project key, and
+          optionally a person's full name as assignee), sprints (optionally sprint: next or current), plan.
+        - "none": anything else: chat, things the tracker can't do, a change for an issue not in this workspace.
+        A question or a negation never changes anything: "er WEB-3 færdig?", "should we close WEB-3?", "WEB-3 er ikke
+        færdig", "don't close WEB-3" are none (a question about one issue may navigate to it).
         Fill unused fields with "" and use view "none" unless kind is navigate. Never invent keys, names or URLs, but use
-        an issue key the person says even when it is not listed: the issues list is only a hint, and the key is checked
-        afterwards. Commands are often Danish: "markér KUP-3 som færdig", "sæt KUP-3 i gang", "luk KUP-3".
+        an issue key the person says even when it is not listed; it is checked afterwards.
+        Examples, with projects "WEB: Website" and "APP: Mobilapp", people Jonas Berg and Ida Holm, WEB on screen:
+        - "markér APP-2 som færdig" → operations: state APP-2 done
+        - "den her er klar" (WEB-40 on screen) → operations: state WEB-40 inReview
+        - "tag eksport-fejlen ud af sprintet" → operations: sprint "eksport-fejlen" none; state "eksport-fejlen" backlog
+        - "giv WEB-8 til Jonas og sæt den i gang" → operations: assignee WEB-8 "Jonas Berg"; state WEB-8 inProgress
+        - "I'll take the export bug" → operations: assignee "the export bug" me
+        - "estimér WEB-4 til en halv dag" → operations: estimate WEB-4 "4"
+        - "skriv på WEB-9: vi venter på kunden" → operations: comment WEB-9 "vi venter på kunden"
+        - "new bug in the mobile app: the upload button is gone" → operations: createIssue issue "APP" value "The upload button is gone"
+        - "vis Idas opgaver på boardet" → navigate: board WEB, assignee "Ida Holm"
+        - "er WEB-3 færdig?" → navigate: issue WEB-3
+        - "lad være med at lukke WEB-3" → none
         """;
 
     private const string TidyPrompt = """
@@ -230,93 +255,10 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients) : IVoiceI
 }
 
 /// <summary>
-/// Offline reader for clear English and Danish commands, used when no model serves <c>voice-commands</c>, the workspace's
-/// key was refused, or Kupro's AI budget is spent: changes come from the meeting agent's keyword rules, places from the
-/// patterns below.
+/// Offline reader for Danish and English commands (<see cref="VoiceReader"/>), used when no model serves
+/// <c>voice-commands</c>, the workspace's key was refused, Kupro's AI budget is spent, or the model read nothing.
 /// </summary>
-public sealed partial class KeywordVoiceInterpreter
+public sealed class KeywordVoiceInterpreter
 {
-    private static readonly KeywordProposalExtractor Keywords = new();
-
-    public async Task<VoiceReading> InterpretAsync(VoiceContext context, CancellationToken ct)
-    {
-        var utterance = context.CurrentIssue is { } current ? ThisOne().Replace(context.Utterance, current.Key, 1) : context.Utterance;
-        var extraction = await Keywords.ExtractAsync(new ExtractionContext(
-            context.Language, MeetingType.Other, context.Issues, context.Members, context.Sprints, [], utterance), ct);
-        if (extraction.Actions.Count > 0)
-        {
-            return new VoiceReading(VoiceKind.Operations, extraction.Actions, null, null);
-        }
-
-        return Navigate(utterance) is { } target
-            ? new VoiceReading(VoiceKind.Navigate, [], target, null)
-            : new VoiceReading(VoiceKind.None, [], null, null);
-    }
-
-    private static HeardTarget? Navigate(string text)
-    {
-        if (OpenIssue().Match(text) is { Success: true } issue)
-        {
-            return new HeardTarget(VoiceView.Issue, issue.Groups["key"].Value.ToUpperInvariant(), "", "", "");
-        }
-
-        if (MyIssues().IsMatch(text))
-        {
-            return new HeardTarget(VoiceView.MyIssues, "", "", "", "");
-        }
-
-        if (Sprint().Match(text) is { Success: true } sprint)
-        {
-            var next = sprint.Groups["v"].Value.ToLowerInvariant() is "next" or "næste";
-            return new HeardTarget(VoiceView.Sprints, "", "", "", next ? "next" : "current");
-        }
-
-        if (Board().Match(text) is { Success: true } board)
-        {
-            return new HeardTarget(VoiceView.Board, "", Clean(board.Groups["p"].Value), "", "");
-        }
-
-        if (FilterBy().Match(text) is { Success: true } filter)
-        {
-            return new HeardTarget(VoiceView.List, "", "", Clean(filter.Groups["a"].Value), "");
-        }
-
-        if (Plan().IsMatch(text))
-        {
-            return new HeardTarget(VoiceView.Plan, "", "", "", "");
-        }
-
-        return OpenProject().Match(text) is { Success: true } project
-            ? new HeardTarget(VoiceView.List, "", Clean(project.Groups["p"].Value), "", "")
-            : null;
-    }
-
-    private static string Clean(string value) => value.Trim().TrimEnd('.', '!', '?').Trim();
-
-    private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-
-    /// <summary>"this one", "den her": the issue on screen. Not "this sprint".</summary>
-    [GeneratedRegex(@"\b(?:this(?:\s+(?:one|issue|ticket|task))?|it|den\s+her|det\s+her|denne(?:\s+(?:sag|opgave))?)\b(?!\s+sprint)", Options, 200)]
-    private static partial Regex ThisOne();
-
-    [GeneratedRegex(@"\b(?:open|show(?:\s+me)?|go\s+to|find|åbn|vis(?:\s+mig)?|gå\s+til)\s+(?:issue\s+|opgave\s+|sag\s+)?(?<key>[A-Z][A-Z0-9]{1,9}-\d+)\b", Options, 200)]
-    private static partial Regex OpenIssue();
-
-    [GeneratedRegex(@"\b(?:my\s+(?:issues|tasks|work)|mine\s+(?:opgaver|sager)|mit\s+arbejde)\b", Options, 200)]
-    private static partial Regex MyIssues();
-
-    [GeneratedRegex(@"\b(?:show|open|go\s+to|vis|åbn|gå\s+til)\s+(?:me\s+)?(?:the\s+)?(?<v>next|current|this|active|næste|nuværende|denne|aktive)\s+sprint", Options, 200)]
-    private static partial Regex Sprint();
-
-    [GeneratedRegex(@"\b(?:board|tavle(?:n)?)\s+(?:for|of|til|på|i)\s+(?:the\s+)?(?:project\s+|projekt(?:et)?\s+)?(?<p>[\p{L}\d][\p{L}\d -]{0,40}?)\s*(?:project)?[.!?]?$", Options, 200)]
-    private static partial Regex Board();
-
-    [GeneratedRegex(@"\b(?:filter|show|vis|filtrer)\s+(?:issues\s+)?(?:by|on|for|på|efter|opgaver\s+for)\s+(?<a>[\p{L}][\p{L} -]{0,40}?)[.!?]?$", Options, 200)]
-    private static partial Regex FilterBy();
-
-    [GeneratedRegex(@"\b(?:show|open|go\s+to|vis|åbn|gå\s+til)\s+(?:me\s+)?(?:the\s+)?(?:plan|roadmap|delivery\s+plan|planen|køreplanen)\b", Options, 200)]
-    private static partial Regex Plan();
-
-    [GeneratedRegex(@"\b(?:open|show|go\s+to|åbn|vis|gå\s+til)\s+(?:the\s+)?(?:project|projekt(?:et)?)\s+(?<p>[\p{L}\d][\p{L}\d -]{0,40}?)[.!?]?$", Options, 200)]
-    private static partial Regex OpenProject();
+    public Task<VoiceReading> InterpretAsync(VoiceContext context, CancellationToken ct) => Task.FromResult(VoiceReader.Read(context));
 }

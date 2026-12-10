@@ -5,7 +5,7 @@ description: >-
   understanding measurable and good: a large Danish and English corpus of utterances with the expected reading, an
   eval that runs it against the real models and the offline reader, a semantic offline reader instead of fixed regexes,
   and a model path with better context and examples. Tuned with real AI calls, not only fakes.
-status: 'Todo'
+status: 'In progress'
 phase: 2
 depends_on: ['036']
 purpose: 'Implementation spec for task 048.'
@@ -40,6 +40,33 @@ First fix, same day (on the working branch, not yet merged): "markér/mark/sæt/
 gang" rules; the offline reader now also runs when the model reads nothing (a floor, not only a fallback); the prompt
 tells the model to use a said key even when it isn't listed. Tests cover these. This task replaces the stopgap with
 the work below.
+
+## Progress (2026-12-09)
+
+Built: the corpus (587 cases, 303 Danish, in `tests/Kupro.Tests/Voice/corpus/*.jsonl`, fixture as in `recordings.md`),
+the eval (`VoiceEvalTests` offline in CI, `VoiceModelEvalTests` with `KUPRO_VOICE_EVAL_*`), the semantic offline reader
+(`VoiceReader`, D4 to D6 included), reader table tests (`VoiceReaderTests`), and §4's said-key lookup, prompt (rules,
+neutral few-shot examples) and reconcile. Offline: 100 % of the 557 `clear` cases, 100 % of negatives with no change;
+the passing ids are pinned in `corpus/offline-passing.txt` (rewrite with `KUPRO_VOICE_EVAL_PIN=1`). Model runs are in
+`artifacts/voice-eval/`. First run (deepseek-v4.1-flash, no reasoning setting): 99.3 % of `clear` cases, 94.7 % overall
+(offline 94.9 %), 3 of 7 `model` cases, all negatives; p50 4.4 s, p95 17.7 s, about 960 output tokens a command
+(€2.93 per 1,000). Six calls failed and fell back to the offline reader. The thinking was the cost: with reasoning
+off (2026-12-10, 72-case sample, `scripts/voice-eval.ps1`) the model is at p50 0.5 s, p95 1.3 s, €1.31 per 1,000.
+
+Voice now never asks the model to think (`Voice:ReasoningEffort`, default `none`) and `Voice:Reader` picks the reader:
+`OfflineFirst` (default: the model only when the offline reader reads nothing), `Model` or `Offline`. On the sample,
+Offline got 87.5 %, OfflineFirst 88.9 % (€0.14 per 1,000) and Model 95.8 %, all with 100 % of `clear` cases except
+Model (one ambiguous title it picked instead of asking). The gap is the `model` cases: the offline reader reads them
+wrongly with confidence ("the customer portal" as the current project), so OfflineFirst never asks the model. Next:
+the offline reader reports words it couldn't place, and OfflineFirst asks the model then. Rerun the script after any
+reader or prompt change; it costs about €0.15.
+
+Cases tagged `pending` wait for D7 (pages), D8 (`title`) and D9 (`createSprint`); remove the tag when each is built.
+Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
+
+Next, in order: D7 to D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+(near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
+reasoning low vs none), then the transcription hint once the recordings exist.
 
 ## Decisions
 
@@ -173,6 +200,10 @@ any key in them is a real one from the workspace, preferably the issue on screen
 
 ## Open questions
 
+- A second AI provider as a fallback or waterfall (Corti, TensorX, or a self-hosted model on Hetzner GPUs)? The
+  2026-12-09 run hit Scaleway's 10 s client timeout on over 60 calls, but that was the model thinking: with reasoning
+  off p95 is 1.3 s. It's still worth having for when Scaleway is down. Moved to
+  [task 052](052-ai-fallback.md).
 - Does Scaleway's Whisper endpoint accept `prompt`? If not, is the hint worth a different transcription route?
 - Should people be able to send a not-understood utterance's text to Kupro, opt-in, to grow the corpus? It is the best
   source of cases, but it is personal data and needs the privacy page and the owner's legal review.

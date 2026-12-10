@@ -1,0 +1,62 @@
+{"id": "da-nav-001", "lang": "da", "said": "Vis mig boardet", "expect": {"kind": "navigate", "view": "board", "project": "KUP"}, "tags": ["navigate", "board", "clear"]}
+{"id": "da-nav-002", "lang": "da", "said": "Åbn KCM-1", "expect": {"kind": "navigate", "view": "issue", "issue": "KCM-1"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-003", "lang": "da", "said": "Hvad har jeg af opgaver?", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "question", "clear"]}
+{"id": "da-nav-004", "lang": "da", "said": "Vis Sørens opgaver på boardet", "expect": {"kind": "navigate", "view": "board", "project": "KUP", "assignee": "Søren Kjærgaard"}, "tags": ["navigate", "board", "person", "clear"]}
+{"id": "da-nav-005", "lang": "da", "said": "Vis næste sprint", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP", "sprint": "Sprint 50"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "da-nav-006", "lang": "da", "said": "Åbn KUP-3", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-3"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-007", "lang": "da", "said": "Gå til planen", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "clear"]}
+{"id": "da-nav-008", "lang": "da", "said": "Vis mine opgaver", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "clear"]}
+{"id": "da-nav-009", "lang": "da", "said": "Åbn boardet for kundeportalen", "expect": {"kind": "navigate", "view": "board", "project": "KCM"}, "tags": ["navigate", "board", "project", "clear"]}
+{"id": "da-nav-010", "lang": "da", "said": "Vis det nuværende sprint", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP", "sprint": "Sprint 49"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "da-nav-011", "lang": "da", "said": "Gå til sprints", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "da-nav-012", "lang": "da", "said": "Åbn projektet Kundeportal", "expect": {"kind": "navigate", "view": "list", "project": "KCM"}, "tags": ["navigate", "list", "project", "clear"]}
+{"id": "da-nav-013", "lang": "da", "said": "Vis listen", "expect": {"kind": "navigate", "view": "list", "project": "KUP"}, "tags": ["navigate", "list", "clear"]}
+{"id": "da-nav-014", "lang": "da", "said": "Filtrer på Mette", "expect": {"kind": "navigate", "view": "list", "project": "KUP", "assignee": "Mette Ærtebjerg"}, "tags": ["navigate", "list", "person", "clear"]}
+{"id": "da-nav-015", "lang": "da", "said": "Vis Anne-Maries opgaver", "expect": {"kind": "navigate", "view": "list", "project": "KUP", "assignee": "Anne-Marie Holm"}, "tags": ["navigate", "list", "person", "clear"]}
+{"id": "da-nav-016", "lang": "da", "said": "Gå til køreplanen", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "clear"]}
+{"id": "da-nav-017", "lang": "da", "said": "Åbn kup tolv", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-12"}, "tags": ["navigate", "issue", "whisper", "clear"]}
+{"id": "da-nav-018", "lang": "da", "said": "Vis tavlen", "expect": {"kind": "navigate", "view": "board", "project": "KUP"}, "tags": ["navigate", "board", "clear"]}
+{"id": "da-nav-019", "lang": "da", "said": "Navigér til KCM-4", "expect": {"kind": "navigate", "view": "issue", "issue": "KCM-4"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-020", "lang": "da", "said": "Vis mig login-fejlen", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-3"}, "tags": ["navigate", "issue", "title", "clear"]}
+{"id": "da-nav-021", "lang": "da", "said": "Åbn boardet for KCM", "expect": {"kind": "navigate", "view": "board", "project": "KCM"}, "tags": ["navigate", "board", "project", "clear"]}
+{"id": "da-nav-022", "lang": "da", "said": "Vis næste sprint i kundeportalen", "expect": {"kind": "navigate", "view": "sprints", "project": "KCM", "sprint": "Portal 8"}, "tags": ["navigate", "sprints", "project", "clear"]}
+{"id": "da-nav-023", "lang": "da", "said": "Vis Søren Kjærgaards opgaver", "expect": {"kind": "navigate", "view": "list", "project": "KUP", "assignee": "Søren Kjærgaard"}, "tags": ["navigate", "list", "person", "clear"]}
+{"id": "da-nav-024", "lang": "da", "said": "Hvad skal jeg lave?", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "question", "clear"]}
+{"id": "da-nav-025", "lang": "da", "said": "Vis mig KUP-21", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-21"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-026", "lang": "da", "said": "Gå til boardet", "expect": {"kind": "navigate", "view": "board", "project": "KUP"}, "tags": ["navigate", "board", "clear"]}
+{"id": "da-nav-027", "lang": "da", "said": "Vis planen for kundeportalen", "expect": {"kind": "navigate", "view": "plan", "project": "KCM"}, "tags": ["navigate", "plan", "project", "clear"]}
+{"id": "da-nav-028", "lang": "da", "said": "Åbn den mørke tilstand", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-12"}, "tags": ["navigate", "issue", "title", "clear"]}
+{"id": "da-nav-029", "lang": "da", "said": "Kan du vise mig mine opgaver?", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "polite", "clear"]}
+{"id": "da-nav-030", "lang": "da", "said": "Vis Mettes opgaver på tavlen", "expect": {"kind": "navigate", "view": "board", "project": "KUP", "assignee": "Mette Ærtebjerg"}, "tags": ["navigate", "board", "person", "clear"]}
+{"id": "da-nav-031", "lang": "da", "said": "Gå til KUP-33", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-33"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-032", "lang": "da", "said": "Vis sprintet", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "en-nav-001", "lang": "en", "said": "Open the board for the customer portal", "expect": {"kind": "navigate", "view": "board", "project": "KCM"}, "tags": ["navigate", "board", "project", "model"]}
+{"id": "en-nav-002", "lang": "en", "said": "Show me my issues", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "clear"]}
+{"id": "en-nav-003", "lang": "en", "said": "Go to sprints", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "en-nav-004", "lang": "en", "said": "Open KUP-3", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-3"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "en-nav-005", "lang": "en", "said": "Show the board", "expect": {"kind": "navigate", "view": "board", "project": "KUP"}, "tags": ["navigate", "board", "clear"]}
+{"id": "en-nav-006", "lang": "en", "said": "Show the next sprint", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP", "sprint": "Sprint 50"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "en-nav-007", "lang": "en", "said": "Show me the plan", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "clear"]}
+{"id": "en-nav-008", "lang": "en", "said": "Open KCM's board", "expect": {"kind": "navigate", "view": "board", "project": "KCM"}, "tags": ["navigate", "board", "project", "clear"]}
+{"id": "en-nav-009", "lang": "en", "said": "Filter by Anne-Marie", "expect": {"kind": "navigate", "view": "list", "project": "KUP", "assignee": "Anne-Marie Holm"}, "tags": ["navigate", "list", "person", "clear"]}
+{"id": "en-nav-010", "lang": "en", "said": "Show Søren's issues on the board", "expect": {"kind": "navigate", "view": "board", "project": "KUP", "assignee": "Søren Kjærgaard"}, "tags": ["navigate", "board", "person", "clear"]}
+{"id": "en-nav-011", "lang": "en", "said": "Go to the current sprint", "expect": {"kind": "navigate", "view": "sprints", "project": "KUP", "sprint": "Sprint 49"}, "tags": ["navigate", "sprints", "clear"]}
+{"id": "en-nav-012", "lang": "en", "said": "Open project Kundeportal", "expect": {"kind": "navigate", "view": "list", "project": "KCM"}, "tags": ["navigate", "list", "project", "clear"]}
+{"id": "en-nav-013", "lang": "en", "said": "Take me to the roadmap", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "clear"]}
+{"id": "en-nav-014", "lang": "en", "said": "What am I working on?", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "question", "clear"]}
+{"id": "en-nav-015", "lang": "en", "said": "Show me the Safari bug", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-3"}, "tags": ["navigate", "issue", "title", "clear"]}
+{"id": "en-nav-016", "lang": "en", "said": "Open kup thirty three", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-33"}, "tags": ["navigate", "issue", "whisper", "clear"]}
+{"id": "en-nav-017", "lang": "en", "said": "Go to the issue list", "expect": {"kind": "navigate", "view": "list", "project": "KUP"}, "tags": ["navigate", "list", "clear"]}
+{"id": "en-nav-018", "lang": "en", "said": "Show Mette's tasks", "expect": {"kind": "navigate", "view": "list", "project": "KUP", "assignee": "Mette Ærtebjerg"}, "tags": ["navigate", "list", "person", "clear"]}
+{"id": "en-nav-019", "lang": "en", "said": "Navigate to KCM-9", "expect": {"kind": "navigate", "view": "issue", "issue": "KCM-9"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "en-nav-020", "lang": "en", "said": "Show the board for KCM", "expect": {"kind": "navigate", "view": "board", "project": "KCM"}, "tags": ["navigate", "board", "project", "clear"]}
+{"id": "en-nav-021", "lang": "en", "said": "Open the delivery plan", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "clear"]}
+{"id": "en-nav-022", "lang": "en", "said": "Show the next sprint for the customer portal", "expect": {"kind": "navigate", "view": "sprints", "project": "KCM", "sprint": "Portal 8"}, "tags": ["navigate", "sprints", "project", "model"]}
+{"id": "en-nav-023", "lang": "en", "said": "Could you show me my tasks?", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "polite", "clear"]}
+{"id": "en-nav-024", "lang": "en", "said": "Show me KUP-21", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-21"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "en-nav-025", "lang": "en", "said": "Bring up the slow search issue", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-33"}, "tags": ["navigate", "issue", "title", "clear"]}
+{"id": "en-nav-026", "lang": "en", "said": "Show Anna Lund's issues", "expect": {"kind": "navigate", "view": "list", "project": "KUP", "assignee": "Anna Lund"}, "tags": ["navigate", "list", "person", "clear"]}
+{"id": "en-nav-027", "lang": "en", "said": "Open the Kupro board", "expect": {"kind": "navigate", "view": "board", "project": "KUP"}, "tags": ["navigate", "board", "project", "clear"]}
+{"id": "en-nav-028", "lang": "en", "said": "Go to the plan for Kundeportal", "expect": {"kind": "navigate", "view": "plan", "project": "KCM"}, "tags": ["navigate", "plan", "project", "clear"]}
+{"id": "en-nav-029", "lang": "en", "said": "Show me what's assigned to me", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "clear"]}
+{"id": "en-nav-030", "lang": "en", "said": "Jump to KUP-7", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-7"}, "tags": ["navigate", "issue", "clear"]}
