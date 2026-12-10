@@ -637,7 +637,7 @@ internal static partial class VoiceReader
 
     /// <summary>
     /// Keys as Whisper writes them: "kup tolv", "K U P 12", "kup-12", "kcm fire" become KUP-12 and KCM-4. Only the
-    /// workspace's own project keys are touched.
+    /// workspace's own project keys are touched. Best effort: a key whose match times out is left as heard.
     /// </summary>
     public static string NormalizeKeys(string text, IEnumerable<string> projectKeys)
     {
@@ -647,8 +647,15 @@ internal static partial class VoiceReader
             // A two-letter key ("IT") only takes digits: "it to" is not IT-2.
             var number = key.Length >= 3 ? $@"\d+|{SpokenNumbers}" : @"\d+";
             var pattern = $@"(?<![\p{{L}}\d]){letters}(?:[\s.\-]*|\s+(?:nummer|number|nr\.?|no\.?)\s*)(?<n>{number})(?![\p{{L}}\d])";
-            text = Regex.Replace(text, pattern, m => $"{key}-{(int)(Number(m.Groups["n"].Value.ToLowerInvariant().Replace(' ', '-')) ?? 0)}",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+            try
+            {
+                text = Regex.Replace(text, pattern, m => $"{key}-{(int)(Number(m.Groups["n"].Value.ToLowerInvariant().Replace(' ', '-')) ?? 0)}",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                // Under load the 100 ms budget can run out on short input; the reader still gets the words as heard.
+            }
         }
 
         return text;
