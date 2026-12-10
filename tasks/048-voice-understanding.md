@@ -66,8 +66,9 @@ day a bare "say ok" took 4 to 9 s, so the OfflineFirst run's p95 was 16 to 28 s 
 The loop that makes the offline reader take over what the model does today:
 
 1. **Measure in production (built).** `kupro.voice.reads{reader, why}` counts which reader was used and why: `clear`,
-   `unsure`, `not_understood`, `no_model`, `budget`, `refused`, `failed`. Counts only, never the words. The share with
-   `why` in `unsure` or `not_understood` is the gap; it goes on the Kupro dashboard (generated, ADR-014).
+   `unsure`, `not_understood`, `no_model`, `budget`, `refused`, `timeout`, `failed`. Counts only, never the words. The share with
+   `why` in `unsure` or `not_understood` is the gap. The Usage dashboard's "Voice understanding" row shows it
+   (1 − `clear` / all, so fallbacks count as gap too) with reads per hour by reader and why.
 2. **Collect cases (needs a decision).** Without the words said, production can only say how big the gap is. Opt-in
    capture ("help improve voice", per person) would keep the text of an escalated command with the offline and model
    readings, for 90 days. It is personal data: it waits on the open question below, the privacy page and the owner's
@@ -86,8 +87,11 @@ after a person has removed names and anything personal, or on an EU-hosted model
 Cases tagged `pending` wait for D7 (pages), D8 (`title`) and D9 (`createSprint`); remove the tag when each is built.
 Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
 
-Next, in order: a voice timeout of about 3 s (today the shared AI client waits 10 s and retries, so a slow provider
-turns an unsure command into a 20 s wait; on timeout use the offline reading), the gap panel on the dashboard, D7 to D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+Built 2026-12-10: `Voice:ModelTimeout` (3 s; the AI client's own cap is one 5 s attempt since #93): a command the
+model hasn't answered by then uses the offline reading, counted as `why="timeout"`. Dictation's tidy keeps the client's
+5 s. The gap panel is on the Usage dashboard.
+
+Next, in order: D7 to D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 

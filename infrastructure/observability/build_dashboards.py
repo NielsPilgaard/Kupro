@@ -650,6 +650,32 @@ U += [
 ]
 y += 8
 
+# Voice understanding (task 048): VoiceMetrics counts which reader read each command and why, never the words. Under
+# Voice:Reader=OfflineFirst (the default) every command the offline reader didn't read clearly went to the model, or
+# fell back when the model wasn't there (no_model, budget, refused, timeout, failed): that share is the gap to close.
+VOICE = f'kupro_voice_reads_total{{{JOB}}}'
+VOICE_CLEAR = f'kupro_voice_reads_total{{{JOB}, why="clear"}}'
+def voice_gap(rng):
+    return f'1 - sum(increase({VOICE_CLEAR}[{rng}])) / sum(increase({VOICE}[{rng}]))'
+U.append(row("Voice understanding (task 048)", y)); y += 1
+U += [
+    stat("Gap (selected range)", [prom(voice_gap("$__range"), instant=True)], 0, y, w=6, h=8, unit="percentunit",
+         decimals=0, no_value="–",
+         thresholds=[{"color": "green", "value": None}, {"color": "orange", "value": 0.2}, {"color": "red", "value": 0.35}],
+         desc="Share of voice commands the offline reader couldn't read clearly, so the model was asked. Lower is "
+              "faster and free. Only meaningful with Voice:Reader=OfflineFirst."),
+    ts("Gap per day", [prom(voice_gap("1d"), legend="gap")], 6, y, w=8, h=8, unit="percentunit",
+       desc="Each point is the 24 hours before it. Falls as corpus cases move from model to clear (task 048, "
+            "Closing the gap)."),
+    ts("Reads per hour by reader and why", [prom(f'sum by (reader, why) (increase({VOICE}[1h]))',
+                                                 legend="{{reader}} {{why}}")],
+       14, y, w=10, h=8, draw="bars", stack=True,
+       desc="offline clear: read without the model. model unsure / not_understood: the model answered. offline "
+            "with no_model, budget, refused, timeout (over Voice:ModelTimeout) or failed: the model was needed but "
+            "the offline reading was used."),
+]
+y += 8
+
 usage = dashboard("kupro-usage", "Kupro – Usage",
                   "Requests by feature area and caller (web/MCP session, API token, agent token), from the request log in Loki.",
                   U, time_from="now-7d", refresh="5m")
