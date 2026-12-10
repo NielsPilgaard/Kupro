@@ -148,12 +148,13 @@ section.block { padding: 72px 0; border-top: 1px solid var(--line); }
 const mic = document.getElementById('mic'), st = document.getElementById('state'), wave = document.getElementById('wave'), heard = document.getElementById('heard'), res = document.getElementById('res'), ms = document.getElementById('ms');
 const said = 'Move <mark>KUP-212</mark> to <mark>in review</mark>';
 let t;
-function down(e) { e.preventDefault(); clearTimeout(t); res.classList.remove('show'); heard.innerHTML = ''; st.textContent = 'Listening…'; wave.classList.add('on'); }
+let intro = [];
+function down(e) { if (e.isTrusted) intro.forEach(clearTimeout); e.preventDefault(); clearTimeout(t); res.classList.remove('show'); heard.innerHTML = ''; st.textContent = 'Listening…'; wave.classList.add('on'); }
 function up() { if (!wave.classList.contains('on')) return; wave.classList.remove('on'); st.textContent = 'Done'; heard.innerHTML = '“' + said + '”'; t = setTimeout(() => { ms.textContent = '· ' + (180 + Math.floor(Math.random() * 140)) + ' ms'; res.classList.add('show'); }, 250); }
 mic.addEventListener('pointerdown', down); addEventListener('pointerup', up);
 addEventListener('keydown', (e) => { if (e.ctrlKey && e.code === 'Space' && !e.repeat) down(e); });
 addEventListener('keyup', (e) => { if (e.code === 'Space') up(); });
-setTimeout(() => { down(new Event('x')); setTimeout(up, 1200); }, 600);
+intro.push(setTimeout(() => { down(new Event('x')); intro.push(setTimeout(up, 1200)); }, 600));
 </script>
 <div class="proto-note">Prototype 01 · <a href="index.html">all directions</a></div>
 </body>

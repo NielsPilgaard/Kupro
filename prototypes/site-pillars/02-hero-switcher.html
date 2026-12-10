@@ -97,12 +97,12 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; } td, th { text
     <h1>The tracker you talk to.<br>And your agents use.</h1>
     <p class="sub">Say what changed and Kupro does it. Agents work the same API. Every action under half a second, hosted in the EU.</p>
     <div class="tabs" role="tablist" aria-label="What makes Kupro different">
-      <button class="tab" role="tab" data-i="0">Voice<span class="bar"></span></button>
-      <button class="tab" role="tab" data-i="1">AI-native<span class="bar"></span></button>
-      <button class="tab" role="tab" data-i="2">Fast<span class="bar"></span></button>
-      <button class="tab" role="tab" data-i="3">EU hosted<span class="bar"></span></button>
+      <button class="tab" role="tab" id="tab-0" aria-controls="stage" data-i="0">Voice<span class="bar"></span></button>
+      <button class="tab" role="tab" id="tab-1" aria-controls="stage" data-i="1">AI-native<span class="bar"></span></button>
+      <button class="tab" role="tab" id="tab-2" aria-controls="stage" data-i="2">Fast<span class="bar"></span></button>
+      <button class="tab" role="tab" id="tab-3" aria-controls="stage" data-i="3">EU hosted<span class="bar"></span></button>
     </div>
-    <div class="panel stage" role="tabpanel">
+    <div class="panel stage" role="tabpanel" id="stage">
       <div id="copy"></div>
       <div class="demo">
         <div class="pane" data-p="0">
@@ -150,12 +150,18 @@ const tabs = [...document.querySelectorAll('.tab')], panes = [...document.queryS
 let i = 0, auto = true, timer;
 function show(n) {
   i = n;
-  tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === n); const b = t.querySelector('.bar'); b.classList.remove('run'); void b.offsetWidth; if (k === n && auto) b.classList.add('run'); });
+  tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === n); t.tabIndex = k === n ? 0 : -1; const b = t.querySelector('.bar'); b.classList.remove('run'); void b.offsetWidth; if (k === n && auto) b.classList.add('run'); });
   panes.forEach((p, k) => { p.classList.toggle('on', k === n); if (k === n) p.querySelectorAll('*').forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }); });
+  document.getElementById('stage').setAttribute('aria-labelledby', 'tab-' + n);
   c.innerHTML = `<h2>${copy[n][0]}</h2><p>${copy[n][1]}</p>`;
   clearTimeout(timer); if (auto) timer = setTimeout(() => show((i + 1) % 4), 6000);
 }
 tabs.forEach((t, k) => t.addEventListener('click', () => { auto = false; show(k); }));
+document.querySelector('.tabs').addEventListener('keydown', (e) => {
+  const k = { ArrowRight: i + 1, ArrowLeft: i + 3, Home: 0, End: 3 }[e.key];
+  if (k === undefined) return;
+  e.preventDefault(); auto = false; show(k % 4); tabs[k % 4].focus();
+});
 show(0);
 </script>
 <div class="proto-note">Prototype 02 · <a href="index.html">all directions</a></div>

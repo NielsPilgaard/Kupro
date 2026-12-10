@@ -78,7 +78,7 @@ section.block { padding: 72px 0; border-top: 1px solid var(--line); }
 .hold { width: 100%; height: 64px; border-radius: var(--r2); border: 2px dashed var(--line); background: var(--panel); font: 600 16px var(--font-ui); cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .hold.on { border-color: var(--acc); background: var(--sel); }
 .out { min-height: 64px; font-size: 15px; }
-.card { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); transition: transform .15s var(--ease); }
+.card { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--panel); transition: transform .15s var(--ease); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .col { background: var(--sunk); border-radius: var(--r2); padding: 10px; min-height: 120px; display: flex; flex-direction: column; gap: 8px; }
 .col .key { font-size: 12px; }
@@ -115,7 +115,7 @@ KUP-218  Show VAT on invoice PDF     Todo</div><span class="toast"><span class="
       <section class="ch" id="c3">
         <div><div class="num">03</div><h2>Under half a second</h2><p class="sub">The screen updates the moment you act. The server confirms in the background.</p>
           <ul><li>&lt; 500 ms for 99 of 100 actions, at the server</li><li>Nothing to configure before your first issue</li><li>Keyboard first: C creates, Ctrl K does the rest</li></ul></div>
-        <div class="panel box"><div class="key">Click a card to move it</div><div class="cols"><div class="col" id="todo"><span class="key">TODO</span><div class="card" data-k>KUP-221 Export CSV</div><div class="card" data-k>KUP-224 Dark mode</div></div><div class="col" id="doing"><span class="key">IN PROGRESS</span></div></div><div><span class="big mono" id="lat">—</span> <span class="key">until the screen updated</span></div></div>
+        <div class="panel box"><div class="key">Click a card to move it</div><div class="cols"><div class="col" id="todo"><span class="key">TODO</span><button class="card" data-k>KUP-221 Export CSV</button><button class="card" data-k>KUP-224 Dark mode</button></div><div class="col" id="doing"><span class="key">IN PROGRESS</span></div></div><div><span class="big mono" id="lat">—</span> <span class="key">until the screen updated</span></div></div>
       </section>
       <section class="ch" id="c4">
         <div><div class="num">04</div><h2>Hosted in the EU</h2><p class="sub">Every company that touches your data is European, the AI included. The list is short.</p>
@@ -130,8 +130,11 @@ KUP-218  Show VAT on invoice PDF     Todo</div><span class="toast"><span class="
 const hold = document.getElementById('hold'), w = document.getElementById('w'), hl = document.getElementById('hl'), out = document.getElementById('out');
 const lines = ['“Move KUP-212 to review” → <span class="chip">In Progress → In Review</span>', '“Show next sprint” → opens Sprint 26', '“Assign KUP-218 to Mette” → <span class="chip">Unassigned → Mette</span>'];
 let n = 0;
-hold.addEventListener('pointerdown', (e) => { e.preventDefault(); hold.classList.add('on'); w.classList.add('on'); hl.textContent = 'Listening…'; });
-addEventListener('pointerup', () => { if (!hold.classList.contains('on')) return; hold.classList.remove('on'); w.classList.remove('on'); hl.textContent = 'Hold to talk'; out.innerHTML = lines[n++ % lines.length]; });
+function start(e) { e.preventDefault(); hold.classList.add('on'); w.classList.add('on'); hl.textContent = 'Listening…'; }
+function stop() { if (!hold.classList.contains('on')) return; hold.classList.remove('on'); w.classList.remove('on'); hl.textContent = 'Hold to talk'; out.innerHTML = lines[n++ % lines.length]; }
+hold.addEventListener('pointerdown', start); addEventListener('pointerup', stop);
+hold.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+hold.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') stop(); });
 document.querySelectorAll('[data-k]').forEach((c) => c.addEventListener('click', () => {
   const t0 = performance.now(); const to = c.parentElement.id === 'todo' ? 'doing' : 'todo'; document.getElementById(to).appendChild(c);
   requestAnimationFrame(() => { document.getElementById('lat').textContent = Math.max(1, Math.round(performance.now() - t0)) + ' ms'; });
