@@ -11,6 +11,18 @@ description: >-
 Use the Kupro MCP tools when they are connected. When they are not, use the `kupro` CLI with `--json`; if it says you
 are not signed in, ask the user to run `kupro login`.
 
+## MCP or CLI
+
+Both do the same things; pick by what the content passes through.
+
+- **MCP** for small, interactive work: lookups, a few issues, short text you write yourself.
+- **CLI** when the content already sits in files or is long: importing spec or task files, long descriptions, many
+  issues. `kupro issue create --description-file <path>` and `kupro issue create-many --file <path>` send the file
+  straight to Kupro, so its text never passes through your context. With MCP you read every file and write it back
+  as tool input: on bulk work that costs tens of times more tokens.
+- If you have a shell and the CLI is installed (`kupro --version`), prefer it for bulk work even when MCP is
+  connected. Script a loop over the files rather than one call per file by hand.
+
 ## Start
 
 Call `get_context` first. It returns who you are, your workspaces and, for the workspace, its projects, members, labels,
