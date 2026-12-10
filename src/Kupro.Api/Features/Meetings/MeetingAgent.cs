@@ -69,6 +69,9 @@ public static class AiHttp
     public const string Server = "ai";
     public const string Workspace = "ai-workspace";
 
+    /// <summary>One model call's cap: ADR-015's whole speech-to-proposal budget. Slower than that, the fallback is better.</summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
     public static HttpClient Client(IHttpClientFactory factory, ModelRoute route) =>
         factory.CreateClient(route.PublicOnly ? Workspace : Server);
 
