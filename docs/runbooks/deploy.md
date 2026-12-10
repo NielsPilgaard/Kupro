@@ -186,7 +186,7 @@ The panel has no TLS until it has its domain, so its first use goes through an S
 `ssh -L 3000:127.0.0.1:3000 <user>@<vps>`, then `http://localhost:3000` (`vps` prints this). Create the Dokploy admin
 right after `vps`, because the first visitor gets the account. Create an API key there too and set
 `DOKPLOY_URL=http://localhost:3000` for the first `dokploy` run. The kit sends Dokploy credentials only over HTTPS or a
-loopback address. Once the panel domain loads, close port 3000: `docker service update --publish-rm 3000 dokploy`.
+loopback address. Once the panel domain loads, close port 3000: `sudo docker service update --publish-rm published=3000,target=3000,mode=host dokploy`.
 
 Still by hand: ordering the VPS and an OVHcloud Zimbra Starter account for `contact@<domain>` (create it in the control panel, after
 a free DNS zone for the domain there; `dns` prints its records), the DNS records, the Dokploy admin account and API key, making the GHCR packages
