@@ -37,6 +37,13 @@ purpose: 'Implementation spec for task 053.'
 - [x] Private beta: the hero's secondary call to action is "Switching from Jira?" instead of "See pricing".
 - [x] "Coming from another tracker?" row above the price strip, with the seven switch pages and the Jira Data Center
       deadline.
+- [x] Product marks on the row and on each switch page, from the app's files (`site/src/marks.ts`), with a "not
+      affiliated" line. Shown where the vendor's rules allow it: GitHub ([logo policy](https://docs.github.com/en/site-policy/other-site-policies/github-logo-policy)),
+      Linear ([brand](https://linear.app/brand)), YouTrack ([JetBrains brand](https://www.jetbrains.com/company/brand)),
+      Monday (press-kit mark, no third-party terms). Jira, Trello and Azure DevOps stay names only until Atlassian
+      ([trademark guidelines](https://www.atlassian.com/legal/trademark)) and Microsoft
+      ([icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/)) give permission (manual step).
+- [x] The app's stand-in Azure DevOps, Monday and YouTrack marks replaced with the vendors' files.
 
 ## Part B — Features page
 
@@ -73,5 +80,6 @@ order when built.
 
 One short paragraph with a face and a name near the EU section or on the Features page: who builds Kupro and why.
 
-- [ ] Draft text in both languages and a photo (manual step: the photo)
+- [x] Photo: the owner's, in `notes/founder.jpg` (gitignored until the pick)
+- [ ] Draft text in both languages
 - [ ] Placement picked with part B or C

@@ -5,7 +5,7 @@ import azureDevOps from '../../assets/marks/azure-devops.svg';
 import github from '../../assets/marks/github.svg';
 import jira from '../../assets/marks/jira.svg';
 import linear from '../../assets/marks/linear.svg';
-import monday from '../../assets/marks/monday.svg';
+import monday from '../../assets/marks/monday.png';
 import trello from '../../assets/marks/trello.svg';
 import youtrack from '../../assets/marks/youtrack.svg';
 

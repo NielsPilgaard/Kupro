@@ -312,6 +312,7 @@ export const da: Copy = {
     cta: 'Start en gratis prøveperiode',
     ctaBeta: 'Bliv en del af den lukkede beta',
     how: 'Sådan gør I',
+    owners: 'Produktnavne og logoer tilhører deres ejere. Kupro har ingen tilknytning til dem.',
     local: 'Ligger {source} bag en VPN? Kør importen på jeres egen maskine, så tokenet aldrig forlader den. Læg først tokenet i KUPRO_IMPORT_TOKEN. En lokal import synkroniserer ikke, så kør den igen lige før I skifter:',
     localCloud: 'Vil I hellere beholde {source}-tokenet på jeres egen maskine? Kør importen der, så uploader den kun snapshottet. Læg først tokenet i KUPRO_IMPORT_TOKEN. En lokal import synkroniserer ikke, så kør den igen lige før I skifter:',
     sources: {

@@ -250,7 +250,7 @@ destructive actions. Auto-dismiss 5 s; errors stay until dismissed.
 
 16 px, 1.5 px stroke, round caps and joins, `currentColor`. One set (Lucide, MIT, bundled — no CDN). No emoji in the UI.
 
-**Product marks** (import sources) are the exception: each vendor's official logo file, bundled as an SVG asset,
+**Product marks** (import sources) are the exception: each vendor's official logo file (SVG, or PNG where the vendor publishes none),
 used as their brand rules allow, never redrawn or recoloured. Their own colours are the one place hex lives outside
 `tokens.css`, and only inside the asset file. Shown in a 30 px tile (`--panel`, 1 px `--line`, `--r1`, mark 18 px),
 40 px (`--r2`, mark 24 px) as a heading mark. Formats without a vendor (CSV, snapshot, Kupro export) use a Lucide

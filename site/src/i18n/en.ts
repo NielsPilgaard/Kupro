@@ -322,6 +322,7 @@ export const en = {
     cta: 'Start a free trial',
     ctaBeta: 'Join the private beta',
     how: 'How it works',
+    owners: 'Product names and logos belong to their owners. Kupro is not affiliated with them.',
     /** {source} is the source's name. */
     local: '{source} behind a VPN? Run the import on your own machine; the token never leaves it. Put the token in KUPRO_IMPORT_TOKEN first. A local import doesn’t sync, so run it again just before you switch:',
     /** For a source that is only in the cloud: no VPN, but the token can still stay on your machine. */

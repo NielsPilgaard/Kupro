@@ -2,6 +2,7 @@
 // Landing page, same structure in both languages (ADR-017): the four standout features, meeting agent, speed,
 // delivery plan, agents, EU, price.
 import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
+import { siteMark } from '../marks';
 
 interface Props {
   locale: Locale;
@@ -39,13 +40,13 @@ const capacity = [
 ];
 const s = c.switch.sources;
 const switchSources = [
-  ['switchJira', s.jira.name],
-  ['switchAzureDevOps', s.azureDevOps.name],
-  ['switchLinear', s.linear.name],
-  ['switchTrello', s.trello.name],
-  ['switchGithub', s.github.name],
-  ['switchMonday', s.monday.name],
-  ['switchYoutrack', s.youtrack.name],
+  ['switchJira', s.jira.name, siteMark('jira')],
+  ['switchAzureDevOps', s.azureDevOps.name, siteMark('azureDevOps')],
+  ['switchLinear', s.linear.name, siteMark('linear')],
+  ['switchTrello', s.trello.name, siteMark('trello')],
+  ['switchGithub', s.github.name, siteMark('github')],
+  ['switchMonday', s.monday.name, siteMark('monday')],
+  ['switchYoutrack', s.youtrack.name, siteMark('youtrack')],
 ] as const;
 const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title, body: c.strip.body } : c.strip.launch;
 ---
@@ -291,8 +292,9 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
       <div>
         <h2 class="big" id="from-h">{c.from.title}</h2>
         <p>{c.from.body} {c.from.deadline}</p>
+        <p class="owners">{c.switch.owners}</p>
       </div>
-      <ul>{switchSources.map(([page, name]) => <li><a class="btn sec sm" href={path(locale, page)}>{name}</a></li>)}</ul>
+      <ul>{switchSources.map(([page, name, mark]) => <li><a class="btn sec sm" href={path(locale, page)}>{mark && <img src={mark} alt="" width="16" height="16" />}{name}</a></li>)}</ul>
     </div>
   </section>
 
