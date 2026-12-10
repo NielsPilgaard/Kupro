@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B1 Catalogue · Site story prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.top nav a.here { color: var(--ink); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r1); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 13.5px; padding: 0 12px; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(38px, 5.5vw, 58px)/1.04 var(--font-display); letter-spacing: -.02em; margin: 12px 0 18px; text-wrap: balance; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 36em; }
+.mute { color: var(--mute); }
+.fine { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.key { font: 13px var(--font-mono); color: var(--mute); white-space: nowrap; }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; font: 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+.term b { color: var(--on-acc); font-weight: 400; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.sec-h { max-width: 62ch; margin-bottom: 28px; }
+.sec-h p { color: var(--mute); font-size: 17px; }
+.more { font-weight: 600; color: var(--acc-ink); text-decoration: none; font-size: 15px; }
+.more:hover { text-decoration: underline; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li { display: flex; gap: 10px; }
+.check li::before { content: ''; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--sel); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+.card.hit { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font: 600 11px/22px var(--font-ui); text-align: center; flex: none; margin-left: auto; }
+.av.none { background: var(--sunk); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.strip { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 24px 26px; }
+.strip .big { font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.strip p { color: var(--mute); margin: 0; max-width: 60ch; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.foot { border-top: 1px solid var(--line); padding: 28px 0 80px; font-size: 13px; color: var(--mute); }
+.face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--sunk); flex: none; display: grid; place-items: center; font: 700 22px var(--font-display); color: var(--mute); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; max-width: calc(100vw - 24px); }
+.proto-note a { color: var(--side-ink); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 5px; animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s }
+@keyframes wv { to { height: 18px; } }
+@media (max-width: 860px) { .grid3, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; } .top nav { display: none; } section.block { padding: 52px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.jump { position: sticky; top: 60px; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.jump .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+.jump a { flex: none; padding: 6px 12px; border-radius: 99px; text-decoration: none; color: var(--mute); font-size: 14px; font-weight: 600; }
+.jump a:hover { background: var(--sunk); color: var(--ink); }
+.group { padding: 48px 0 8px; }
+.group h2 { margin-bottom: 4px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 20px; }
+.f { padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.f h3 { font-size: 17px; margin: 0; }
+.f p { margin: 0; color: var(--mute); font-size: 15px; flex: 1; }
+.vias { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.via { font: 11px var(--font-mono); color: var(--mute); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
+</style>
+<header class="top"><div class="wrap top-in">
+  <a class="lockup" href="index.html">Kupro</a>
+  <nav aria-label="Main"><a href="c1-one-demo.html">Meeting agent</a><a href="b1-catalogue.html" class=here>Features</a><a href="#">Pricing</a><a href="#">News</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the beta</a>
+</div></header>
+<main>
+<section class="wrap" style="padding:48px 24px 24px">
+  <span class="eyebrow">Features</span>
+  <h1>Everything in Kupro</h1>
+  <p class="sub">One plan with all of it, in Danish and English. Grouped by what you’re trying to do.</p>
+</section>
+<nav class="jump" aria-label="Groups"><div class="wrap">
+<a href="#track">Track</a>
+<a href="#plan">Plan</a>
+<a href="#talk">Talk</a>
+<a href="#agents">Agents</a>
+<a href="#move">Move in and out</a>
+<a href="#trust">Trust</a>
+<a href="#team">One team</a>
+</div></nav><div class="wrap">
+<section class="group" id="track"><h2>Track</h2><p class="mute">Everything a team needs to know what’s going on, and nothing to configure.</p><div class="cards">
+<div class="f panel"><h3>Epics, features and tasks</h3><p>Three levels, so a year-long goal and a one-hour fix live in one tree.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>One fixed workflow</h3><p>Backlog, Todo, In Progress, In Review, Done. Every team reads the board the same way.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>Sprints</h3><p>Plan, run and close a sprint; carry or split what’s left, with a burndown and a report.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>List and board</h3><p>The same issues as a dense list or a board, with filters.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Labels, priority, effort, dates</h3><p>Effort in hours, so capacity adds up without story points.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>Relations</h3><p>Link issues that block or relate to each other; the link shows on both.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Markdown, images, comments</h3><p>Descriptions and comments in Markdown, with pasted images and files.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>Search and Ctrl K</h3><p>Find any issue and run any command from one box.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>Keyboard first</h3><p>C creates an issue; you can run the whole tracker without a mouse.</p><div class="vias"><span class="via">Web</span></div></div>
+<div class="f panel"><h3>Live for everyone</h3><p>Changes show up for the whole team as they happen, without reloading.</p><div class="vias"><span class="via">Web</span></div></div>
+<div class="f panel"><h3>Activity log</h3><p>Every change with who made it, when, and through which channel.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Fits your phone</h3><p>The same tracker on a phone, with navigation made for one thumb.</p><div class="vias"><span class="via">Web</span></div></div>
+</div></section>
+<section class="group" id="plan"><h2>Plan</h2><p class="mute">From the year down to the week, with the people you actually have.</p><div class="cards">
+<div class="f panel"><h3>Delivery plan</h3><p>Every project’s epics on one timeline. Draw an epic and it’s in the backlog.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Milestones</h3><p>Dates that matter, on the plan and on the issues that lead to them.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Capacity band</h3><p>Each month says “needs 4.5, has 3”, from effort and the people on the project.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Time registration</h3><p>Log hours on the issue you worked on. Meets the Danish Working Time Act; owners export a month as CSV.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span><span class="via">Voice</span></div></div>
+</div></section>
+<section class="group" id="talk"><h2>Talk</h2><p class="mute">Speaking is the quickest way to update a tracker.</p><div class="cards">
+<div class="f panel"><h3>Meeting agent</h3><p>Listens in standup and proposes the changes people mention. In the room or a Teams, Meet or Zoom tab.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Suggest mode, then full auto</h3><p>Every proposal waits for approval until admins let status and sprint changes apply on their own, with undo.</p><div class="vias"><span class="via">Web</span></div></div>
+<div class="f panel"><h3>Voice control</h3><p>Hold Ctrl+Space and say what changed, where to go, or dictate a description. Danish and English.</p><div class="vias"><span class="via">Web</span><span class="via">Voice</span></div></div>
+<div class="f panel"><h3>Nothing kept</h3><p>Audio is dropped within seconds; transcripts end with the meeting. Never used to train a model.</p><div class="vias"></div></div>
+<div class="f panel"><h3>Your own AI key</h3><p>Bring a Scaleway key or your own EU endpoint for unlimited voice.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+</div></section>
+<section class="group" id="agents"><h2>Agents</h2><p class="mute">Anything a person can do, an agent can do too.</p><div class="cards">
+<div class="f panel"><h3>REST API</h3><p>Every operation the web app uses, documented with OpenAPI.</p><div class="vias"><span class="via">Web</span></div></div>
+<div class="f panel"><h3>CLI</h3><p>One-line install; scripts and agents use the same commands you do.</p><div class="vias"><span class="via">CLI</span></div></div>
+<div class="f panel"><h3>MCP server</h3><p>`kupro install mcp` connects Claude Code, Claude Desktop, Cursor, VS Code and Codex.</p><div class="vias"><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>An agent per seat</h3><p>Each seat includes one agent with its own name and token.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Who did what, and how</h3><p>Every change shows the person or agent and the channel: web, CLI, MCP, voice or meeting.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+</div></section>
+<section class="group" id="move"><h2>Move in and out</h2><p class="mute">Easy to start, easy to leave. That’s why you can trust it.</p><div class="cards">
+<div class="f panel"><h3>Import from seven trackers</h3><p>Jira, Azure DevOps, Linear, Trello, GitHub Issues, Monday and YouTrack, with history and keys.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Rehearse, then switch</h3><p>A dry run before anything is written; a connected import syncs hourly until you finish.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Old keys keep working</h3><p>PROJ-123 stays PROJ-123, or answers as an alias.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>CSV import</h3><p>Any spreadsheet, with a column mapping you can check.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Full export, any time</h3><p>Everything in the workspace, as files you can read.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Host it yourself</h3><p>The license lets you run Kupro for your own company, free, with no seat limit.</p><div class="vias"></div></div>
+</div></section>
+<section class="group" id="trust"><h2>Trust</h2><p class="mute">European by default, and open about it.</p><div class="cards">
+<div class="f panel"><h3>EU vendors only</h3><p>OVHcloud and Scaleway in France, Alunta in Denmark. The list is short.</p><div class="vias"></div></div>
+<div class="f panel"><h3>No tracking cookies</h3><p>No advertising or tracking cookies, and no cookie banner.</p><div class="vias"></div></div>
+<div class="f panel"><h3>Never trains a model</h3><p>Your issues and meetings are never used for training.</p><div class="vias"></div></div>
+<div class="f panel"><h3>Source available</h3><p>Read the code. Each version becomes open source after two years.</p><div class="vias"></div></div>
+<div class="f panel"><h3>Danish and English</h3><p>The whole product in both languages, voice included.</p><div class="vias"><span class="via">Web</span><span class="via">Voice</span></div></div>
+</div></section>
+<section class="group" id="team"><h2>One team</h2><p class="mute">Developers, sales and everyone between, in the same tracker.</p><div class="cards">
+<div class="f panel"><h3>Owners, members and guests</h3><p>Guests can read, comment and attach files, free for up to 5 per seat.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Sales in the same tool</h3><p>Labels and views give sales its own board without a separate vocabulary.</p><div class="vias"><span class="via">Web</span><span class="via">CLI</span><span class="via">MCP</span></div></div>
+<div class="f panel"><h3>Billing access</h3><p>Give any person access to invoices without making them an owner.</p><div class="vias"><span class="via">Web</span></div></div>
+</div></section>
+</div><section class="block" style="margin-top:48px"><div class="wrap"><div class="strip">
+  <div><h2 class="big">Coming from another tracker?</h2>
+  <p>Bring your issues, keys, sprints and history. Rehearse the import first, and switch when you’re ready. Jira Data Center support ends on 28 March 2029.</p></div>
+  <ul class="chips" style="max-width:420px">
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Jira</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0078D4"></span>Azure DevOps</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#5E6AD2"></span>Linear</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Trello</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#16201d"></span>GitHub Issues</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#F62B54"></span>Monday</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#B03DF2"></span>YouTrack</a></li>
+  </ul>
+</div></div></section><section class="block closing"><div class="wrap closing">
+  <h2>Try it in your next standup</h2>
+  <p class="mute">Set up a workspace in a minute, invite the team and turn on the meeting agent tomorrow morning.</p>
+  <a class="btn pri" href="#">Join the private beta</a>
+</div></section></main><footer class="foot"><div class="wrap">Kupro · Pilgaard Development · Built in Denmark, hosted in France</div></footer>
+<div class="proto-note">B1 Catalogue: a jump bar and a card per feature, with the channels each one works in · <a href="index.html">all directions</a></div>
+</body>
+</html>

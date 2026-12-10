@@ -63,7 +63,9 @@ by job, not by module:
 
 Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
 
-- [ ] 2–3 prototypes, published as artifacts with screenshots
+- [x] 3 prototypes in [prototypes/site-story/](../prototypes/site-story/index.html): B1 catalogue, B2 chapters, B3
+      parity table. Channel ticks are illustrative until checked against ADR-001. Published as a private review
+      artifact with screenshots (2026-12-10)
 - [ ] Owner's pick recorded here
 - [ ] Built in `site/` in both languages; ADR-017 lists the page
 
@@ -73,7 +75,8 @@ Order: hero (one promise) → meeting agent and privacy → agents as the same p
 to configure, EU) → coming from… → price. The hero's four tabs become two or three, or one demo. Update ADR-017's story
 order when built.
 
-- [ ] 2–3 prototypes, published as artifacts with screenshots
+- [x] 3 prototypes: C1 one demo, C2 two halves ("Nobody updates the tracker. It's up to date anyway."), C3 the
+      chores. Same review artifact
 - [ ] Owner's pick recorded here
 - [ ] Built in `site/` in both languages
 
@@ -82,5 +85,7 @@ order when built.
 One short paragraph with a face and a name near the EU section or on the Features page: who builds Kupro and why.
 
 - [x] Photo: the owner's, in `notes/founder.jpg` (gitignored until the pick)
-- [ ] Draft text in both languages
-- [ ] Placement picked with part B or C
+- [x] Draft text (English) in the prototypes, for the owner to rewrite; Danish when built. The photo shows only in the
+      review artifact; in the repo the prototypes fall back to initials
+- [ ] Placement picked with part B or C: C1 card before the price, C2 inside the trust band, C3 a closing letter, B2 at
+      the end of the Features page

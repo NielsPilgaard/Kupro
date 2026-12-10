@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2 Chapters · Site story prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.top nav a.here { color: var(--ink); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r1); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 13.5px; padding: 0 12px; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(38px, 5.5vw, 58px)/1.04 var(--font-display); letter-spacing: -.02em; margin: 12px 0 18px; text-wrap: balance; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 36em; }
+.mute { color: var(--mute); }
+.fine { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.key { font: 13px var(--font-mono); color: var(--mute); white-space: nowrap; }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; font: 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+.term b { color: var(--on-acc); font-weight: 400; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.sec-h { max-width: 62ch; margin-bottom: 28px; }
+.sec-h p { color: var(--mute); font-size: 17px; }
+.more { font-weight: 600; color: var(--acc-ink); text-decoration: none; font-size: 15px; }
+.more:hover { text-decoration: underline; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li { display: flex; gap: 10px; }
+.check li::before { content: ''; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--sel); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+.card.hit { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font: 600 11px/22px var(--font-ui); text-align: center; flex: none; margin-left: auto; }
+.av.none { background: var(--sunk); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.strip { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 24px 26px; }
+.strip .big { font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.strip p { color: var(--mute); margin: 0; max-width: 60ch; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.foot { border-top: 1px solid var(--line); padding: 28px 0 80px; font-size: 13px; color: var(--mute); }
+.face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--sunk); flex: none; display: grid; place-items: center; font: 700 22px var(--font-display); color: var(--mute); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; max-width: calc(100vw - 24px); }
+.proto-note a { color: var(--side-ink); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 5px; animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s }
+@keyframes wv { to { height: 18px; } }
+@media (max-width: 860px) { .grid3, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; } .top nav { display: none; } section.block { padding: 52px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.ch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; padding: 56px 0; border-top: 1px solid var(--line); }
+.ch:nth-of-type(even) .pic-wrap { order: -1; }
+.ch ul { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 12px; }
+.ch li b { display: block; }
+.ch li span { color: var(--mute); font-size: 15px; }
+.pic { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 16px; box-shadow: var(--shadow-float); }
+.board3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--sunk); }
+.board3 h4 { margin: 0 0 6px; font: 600 12px var(--font-ui); color: var(--mute); }
+.bars { display: flex; gap: 8px; align-items: end; height: 90px; }
+.bars span { flex: 1; background: var(--ok); border-radius: 4px; }
+.bars .over { background: var(--bad); }
+.vend { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.vend:last-child { border: 0; }
+.vend span { color: var(--mute); }
+.founder { display: flex; gap: 20px; align-items: center; }
+.founder .face { width: 88px; height: 88px; }
+@media (max-width: 860px) { .ch { grid-template-columns: minmax(0, 1fr); gap: 20px; } .ch:nth-of-type(even) .pic-wrap { order: 0; } }
+</style>
+<header class="top"><div class="wrap top-in">
+  <a class="lockup" href="index.html">Kupro</a>
+  <nav aria-label="Main"><a href="c1-one-demo.html">Meeting agent</a><a href="b1-catalogue.html" class=here>Features</a><a href="#">Pricing</a><a href="#">News</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the beta</a>
+</div></header>
+<main>
+<section class="wrap" style="padding:48px 24px 24px">
+  <span class="eyebrow">Features</span>
+  <h1>Everything in Kupro</h1>
+  <p class="sub">One plan with all of it, in Danish and English. Grouped by what you’re trying to do.</p>
+</section>
+<div class="wrap">
+<section class="ch" id="track"><div><span class="eyebrow">Track</span><h2>Everything a team needs to know what’s going on, and nothing to configure.</h2><ul><li><b>Epics, features and tasks</b><span>Three levels, so a year-long goal and a one-hour fix live in one tree.</span></li><li><b>One fixed workflow</b><span>Backlog, Todo, In Progress, In Review, Done. Every team reads the board the same way.</span></li><li><b>Sprints</b><span>Plan, run and close a sprint; carry or split what’s left, with a burndown and a report.</span></li><li><b>List and board</b><span>The same issues as a dense list or a board, with filters.</span></li><li><b>Labels, priority, effort, dates</b><span>Effort in hours, so capacity adds up without story points.</span></li><li><b>Relations</b><span>Link issues that block or relate to each other; the link shows on both.</span></li><li><b>Markdown, images, comments</b><span>Descriptions and comments in Markdown, with pasted images and files.</span></li><li><b>Search and Ctrl K</b><span>Find any issue and run any command from one box.</span></li><li><b>Keyboard first</b><span>C creates an issue; you can run the whole tracker without a mouse.</span></li><li><b>Live for everyone</b><span>Changes show up for the whole team as they happen, without reloading.</span></li><li><b>Activity log</b><span>Every change with who made it, when, and through which channel.</span></li><li><b>Fits your phone</b><span>The same tracker on a phone, with navigation made for one thumb.</span></li></ul></div><div class="pic-wrap"><div class="pic board3"><div><h4>Todo</h4><div class="card"><span class="key">KUP-218</span>Show VAT</div></div><div><h4>In Progress</h4><div class="card"><span class="key">KUP-212</span>Login loop</div></div><div><h4>In Review</h4><div class="card"><span class="key">KUP-207</span>Onboarding</div></div></div></div></section>
+<section class="ch" id="plan"><div><span class="eyebrow">Plan</span><h2>From the year down to the week, with the people you actually have.</h2><ul><li><b>Delivery plan</b><span>Every project’s epics on one timeline. Draw an epic and it’s in the backlog.</span></li><li><b>Milestones</b><span>Dates that matter, on the plan and on the issues that lead to them.</span></li><li><b>Capacity band</b><span>Each month says “needs 4.5, has 3”, from effort and the people on the project.</span></li><li><b>Time registration</b><span>Log hours on the issue you worked on. Meets the Danish Working Time Act; owners export a month as CSV.</span></li></ul></div><div class="pic-wrap"><div class="pic"><div class="bars"><span style="height:60%"></span><span style="height:72%"></span><span style="height:78%"></span><span style="height:70%"></span><span class="over" style="height:100%"></span><span style="height:52%"></span></div><p class="fine" style="margin:8px 0 0">Capacity Jan–Jun · May needs 4.5, has 3</p></div></div></section>
+<section class="ch" id="talk"><div><span class="eyebrow">Talk</span><h2>Speaking is the quickest way to update a tracker.</h2><ul><li><b>Meeting agent</b><span>Listens in standup and proposes the changes people mention. In the room or a Teams, Meet or Zoom tab.</span></li><li><b>Suggest mode, then full auto</b><span>Every proposal waits for approval until admins let status and sprint changes apply on their own, with undo.</span></li><li><b>Voice control</b><span>Hold Ctrl+Space and say what changed, where to go, or dictate a description. Danish and English.</span></li><li><b>Nothing kept</b><span>Audio is dropped within seconds; transcripts end with the meeting. Never used to train a model.</span></li><li><b>Your own AI key</b><span>Bring a Scaleway key or your own EU endpoint for unlimited voice.</span></li></ul></div><div class="pic-wrap"><div class="pic"><p class="fine"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span> Listening · Standup</p><p><b>Mette</b> The login fix is in review now, KUP-212.</p><div class="card"><span class="key">KUP-212</span>In Progress → <b>In Review</b><span class="sp"></span><span class="btn pri sm">Approve</span></div></div></div></section>
+<section class="ch" id="agents"><div><span class="eyebrow">Agents</span><h2>Anything a person can do, an agent can do too.</h2><ul><li><b>REST API</b><span>Every operation the web app uses, documented with OpenAPI.</span></li><li><b>CLI</b><span>One-line install; scripts and agents use the same commands you do.</span></li><li><b>MCP server</b><span>`kupro install mcp` connects Claude Code, Claude Desktop, Cursor, VS Code and Codex.</span></li><li><b>An agent per seat</b><span>Each seat includes one agent with its own name and token.</span></li><li><b>Who did what, and how</b><span>Every change shows the person or agent and the channel: web, CLI, MCP, voice or meeting.</span></li></ul></div><div class="pic-wrap"><div class="term">$ kupro install mcp
+$ kupro issue update KUP-139 --state inReview</div></div></section>
+<section class="ch" id="move"><div><span class="eyebrow">Move in and out</span><h2>Easy to start, easy to leave. That’s why you can trust it.</h2><ul><li><b>Import from seven trackers</b><span>Jira, Azure DevOps, Linear, Trello, GitHub Issues, Monday and YouTrack, with history and keys.</span></li><li><b>Rehearse, then switch</b><span>A dry run before anything is written; a connected import syncs hourly until you finish.</span></li><li><b>Old keys keep working</b><span>PROJ-123 stays PROJ-123, or answers as an alias.</span></li><li><b>CSV import</b><span>Any spreadsheet, with a column mapping you can check.</span></li><li><b>Full export, any time</b><span>Everything in the workspace, as files you can read.</span></li><li><b>Host it yourself</b><span>The license lets you run Kupro for your own company, free, with no seat limit.</span></li></ul></div><div class="pic-wrap"><div class="pic"><div class="card">Jira · PROJ <span class="sp"></span><span class="fine">1,240 issues · synced 12 min ago</span></div><div class="card" style="margin-top:8px">Azure DevOps · Web <span class="sp"></span><span class="fine">dry run ready</span></div></div></div></section>
+<section class="ch" id="trust"><div><span class="eyebrow">Trust</span><h2>European by default, and open about it.</h2><ul><li><b>EU vendors only</b><span>OVHcloud and Scaleway in France, Alunta in Denmark. The list is short.</span></li><li><b>No tracking cookies</b><span>No advertising or tracking cookies, and no cookie banner.</span></li><li><b>Never trains a model</b><span>Your issues and meetings are never used for training.</span></li><li><b>Source available</b><span>Read the code. Each version becomes open source after two years.</span></li><li><b>Danish and English</b><span>The whole product in both languages, voice included.</span></li></ul></div><div class="pic-wrap"><div class="pic"><div class="vend"><b>OVHcloud</b><span>France</span></div><div class="vend"><b>Scaleway</b><span>France</span></div><div class="vend"><b>Alunta</b><span>Denmark</span></div></div></div></section>
+<section class="ch" id="team"><div><span class="eyebrow">One team</span><h2>Developers, sales and everyone between, in the same tracker.</h2><ul><li><b>Owners, members and guests</b><span>Guests can read, comment and attach files, free for up to 5 per seat.</span></li><li><b>Sales in the same tool</b><span>Labels and views give sales its own board without a separate vocabulary.</span></li><li><b>Billing access</b><span>Give any person access to invoices without making them an owner.</span></li></ul></div><div class="pic-wrap"><div class="pic"><div class="card">Owner · Member · Guest<span class="sp"></span><span class="fine">guests free, 5 per seat</span></div><div class="card" style="margin-top:8px"><span class="key">label</span>sales · <span class="key">view</span>Pipeline</div></div></div></section>
+</div><section class="block"><div class="wrap"><div class="founder panel" style="padding:24px"><img class="face" src="founder.jpg" alt="Niels Pilgaard" onerror="this.outerHTML='<span class=face>NP</span>'"><div><span class="eyebrow">Who builds Kupro</span><p style="font-size:18px;margin:8px 0">I build Kupro in Denmark, and the Kupro team plans its own work in it every day. I wanted a tracker that keeps up with the meeting, not one we update after it. Kupro is bootstrapped, its code is public, and it runs on European servers. If something is missing or slow, write to me.</p><p class="fine" style="margin:0"><b style="color:var(--ink)">Niels Pilgaard</b> · founder · contact@kupro.dk</p></div></div></div></section>
+<section class="block"><div class="wrap"><div class="strip">
+  <div><h2 class="big">Coming from another tracker?</h2>
+  <p>Bring your issues, keys, sprints and history. Rehearse the import first, and switch when you’re ready. Jira Data Center support ends on 28 March 2029.</p></div>
+  <ul class="chips" style="max-width:420px">
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Jira</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0078D4"></span>Azure DevOps</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#5E6AD2"></span>Linear</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Trello</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#16201d"></span>GitHub Issues</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#F62B54"></span>Monday</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#B03DF2"></span>YouTrack</a></li>
+  </ul>
+</div></div></section><section class="block closing"><div class="wrap closing">
+  <h2>Try it in your next standup</h2>
+  <p class="mute">Set up a workspace in a minute, invite the team and turn on the meeting agent tomorrow morning.</p>
+  <a class="btn pri" href="#">Join the private beta</a>
+</div></section></main><footer class="foot"><div class="wrap">Kupro · Pilgaard Development · Built in Denmark, hosted in France</div></footer>
+<div class="proto-note">B2 Chapters: one chapter per job with a small picture, then the founder note · <a href="index.html">all directions</a></div>
+</body>
+</html>

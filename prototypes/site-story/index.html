@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site story · six directions</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.top nav a.here { color: var(--ink); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r1); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 13.5px; padding: 0 12px; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(38px, 5.5vw, 58px)/1.04 var(--font-display); letter-spacing: -.02em; margin: 12px 0 18px; text-wrap: balance; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 36em; }
+.mute { color: var(--mute); }
+.fine { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.key { font: 13px var(--font-mono); color: var(--mute); white-space: nowrap; }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; font: 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+.term b { color: var(--on-acc); font-weight: 400; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.sec-h { max-width: 62ch; margin-bottom: 28px; }
+.sec-h p { color: var(--mute); font-size: 17px; }
+.more { font-weight: 600; color: var(--acc-ink); text-decoration: none; font-size: 15px; }
+.more:hover { text-decoration: underline; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li { display: flex; gap: 10px; }
+.check li::before { content: ''; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--sel); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+.card.hit { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font: 600 11px/22px var(--font-ui); text-align: center; flex: none; margin-left: auto; }
+.av.none { background: var(--sunk); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.strip { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 24px 26px; }
+.strip .big { font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.strip p { color: var(--mute); margin: 0; max-width: 60ch; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.foot { border-top: 1px solid var(--line); padding: 28px 0 80px; font-size: 13px; color: var(--mute); }
+.face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--sunk); flex: none; display: grid; place-items: center; font: 700 22px var(--font-display); color: var(--mute); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; max-width: calc(100vw - 24px); }
+.proto-note a { color: var(--side-ink); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 5px; animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s }
+@keyframes wv { to { height: 18px; } }
+@media (max-width: 860px) { .grid3, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; } .top nav { display: none; } section.block { padding: 52px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.g { padding: 48px 0 80px; }
+.set { margin-top: 40px; }
+.set h2 { font-size: 28px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+.tile { display: flex; flex-direction: column; text-decoration: none; color: inherit; overflow: hidden; }
+.tile:hover { border-color: var(--acc); }
+.tile img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-bottom: 1px solid var(--line); background: var(--sunk); }
+.tile div { padding: 14px 16px; }
+.tile h3 { margin: 0 0 4px; font-size: 17px; }
+.tile p { margin: 0; color: var(--mute); font-size: 14.5px; }
+@media (max-width: 860px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main class="wrap g">
+  <span class="eyebrow">Task 053 · prototypes</span>
+  <h1>Site story: one promise, a features page, a face</h1>
+  <p class="sub">Three landing directions built around “the tracker updates itself”, each placing the founder note differently, and three ways to show every feature. Pick one of each.</p>
+
+  <div class="set">
+    <h2>Landing page (part C and D)</h2>
+    <div class="tiles">
+      <a class="tile panel" href="c1-one-demo.html"><img src="shots/c1-one-demo.png" alt="" onerror="this.remove()"><div><h3>C1 One demo</h3><p>Today’s headline. One demo plays the whole promise: someone says it, Kupro suggests, you approve, an agent does the rest. Trust as three numbers. Founder card before the price.</p></div></a>
+      <a class="tile panel" href="c2-two-halves.html"><img src="shots/c2-two-halves.png" alt="" onerror="this.remove()"><div><h3>C2 Two halves</h3><p>“Nobody updates the tracker. It’s up to date anyway.” Talk and agents feed one board, then three numbered chapters. Founder inside a dark trust band.</p></div></a>
+      <a class="tile panel" href="c3-the-chores.html"><img src="shots/c3-the-chores.png" alt="" onerror="this.remove()"><div><h3>C3 The chores</h3><p>The hero ticks off the after-meeting to-do list as people talk. One claim per section. The page ends with a short letter from the founder.</p></div></a>
+    </div>
+  </div>
+
+  <div class="set">
+    <h2>Features page (part B)</h2>
+    <div class="tiles">
+      <a class="tile panel" href="b1-catalogue.html"><img src="shots/b1-catalogue.png" alt="" onerror="this.remove()"><div><h3>B1 Catalogue</h3><p>A sticky jump bar over seven groups; a card per feature with the channels it works in. Quick to scan.</p></div></a>
+      <a class="tile panel" href="b2-chapters.html"><img src="shots/b2-chapters.png" alt="" onerror="this.remove()"><div><h3>B2 Chapters</h3><p>One chapter per job with a small picture beside a compact list. Reads like a tour; ends with the founder note.</p></div></a>
+      <a class="tile panel" href="b3-parity.html"><img src="shots/b3-parity.png" alt="" onerror="this.remove()"><div><h3>B3 Parity table</h3><p>Every feature with CLI, MCP and voice columns, search and group filters. Makes agent parity the story.</p></div></a>
+    </div>
+  </div>
+  <p class="fine" style="margin-top:32px">English only; the pick gets both languages when built. The founder text is a draft for Niels to rewrite. Channel ticks in B are illustrative until checked against ADR-001. Screenshots and the photo exist only in the review artifact; in the repo the photo shows as initials.</p>
+</main>
+</body>
+</html>

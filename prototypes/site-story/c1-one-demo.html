@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C1 One demo · Site story prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.top nav a.here { color: var(--ink); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r1); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 13.5px; padding: 0 12px; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(38px, 5.5vw, 58px)/1.04 var(--font-display); letter-spacing: -.02em; margin: 12px 0 18px; text-wrap: balance; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 36em; }
+.mute { color: var(--mute); }
+.fine { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.key { font: 13px var(--font-mono); color: var(--mute); white-space: nowrap; }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; font: 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+.term b { color: var(--on-acc); font-weight: 400; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.sec-h { max-width: 62ch; margin-bottom: 28px; }
+.sec-h p { color: var(--mute); font-size: 17px; }
+.more { font-weight: 600; color: var(--acc-ink); text-decoration: none; font-size: 15px; }
+.more:hover { text-decoration: underline; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li { display: flex; gap: 10px; }
+.check li::before { content: ''; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--sel); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+.card.hit { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font: 600 11px/22px var(--font-ui); text-align: center; flex: none; margin-left: auto; }
+.av.none { background: var(--sunk); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.strip { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 24px 26px; }
+.strip .big { font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.strip p { color: var(--mute); margin: 0; max-width: 60ch; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.foot { border-top: 1px solid var(--line); padding: 28px 0 80px; font-size: 13px; color: var(--mute); }
+.face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--sunk); flex: none; display: grid; place-items: center; font: 700 22px var(--font-display); color: var(--mute); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; max-width: calc(100vw - 24px); }
+.proto-note a { color: var(--side-ink); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 5px; animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s }
+@keyframes wv { to { height: 18px; } }
+@media (max-width: 860px) { .grid3, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; } .top nav { display: none; } section.block { padding: 52px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.hero { padding: 48px 0 64px; text-align: center; }
+.hero .sub { margin: 0 auto 22px; }
+.hero .ctas { justify-content: center; }
+.demo { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); text-align: left; overflow: hidden; box-shadow: var(--shadow-float); }
+.talk { border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 330px; }
+.talk-h { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.talk-h b { color: var(--ink); }
+.line { font-size: 15px; opacity: 0; transform: translateY(6px); transition: .4s var(--ease); }
+.line.on { opacity: 1; transform: none; }
+.line .who { font-weight: 600; margin-right: 6px; }
+.line mark { background: var(--sel); color: inherit; border-radius: 3px; padding: 0 2px; }
+.prop { border: 1px solid var(--line); border-radius: var(--r2); padding: 10px 12px; font-size: 14px; opacity: 0; transition: .4s var(--ease); }
+.prop.on { opacity: 1; }
+.prop .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.prop .ok { font-size: 13px; color: var(--ok); font-weight: 600; display: none; }
+.prop.done .ok { display: inline; } .prop.done .btn { display: none; }
+.board { background: var(--sunk); padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: start; position: relative; }
+.col h4 { margin: 0 0 8px; font: 600 13px var(--font-ui); color: var(--mute); }
+.col { display: grid; gap: 8px; align-content: start; }
+.agent-toast { position: absolute; left: 16px; bottom: 16px; opacity: 0; transition: .4s; }
+.agent-toast.on { opacity: 1; }
+.steps { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; }
+.steps span { padding: 4px 12px; border-radius: 99px; color: var(--mute); background: var(--panel); border: 1px solid var(--line); }
+.steps span.on { color: var(--on-acc); background: var(--acc); border-color: var(--acc); }
+.trust .num { font: 700 40px/1 var(--font-display); letter-spacing: -.02em; margin-bottom: 8px; }
+.founder { display: flex; gap: 20px; align-items: flex-start; }
+.founder .face { width: 88px; height: 88px; }
+.founder q { display: block; font-size: 18px; quotes: none; max-width: 60ch; }
+.privacy { display: grid; gap: 14px; }
+.privacy b { display: block; }
+@media (max-width: 860px) { .demo { grid-template-columns: minmax(0, 1fr); } .talk { border-right: 0; border-bottom: 1px solid var(--line); min-height: 0; } .board { grid-template-columns: minmax(0, 1fr); } .agent-toast { position: static; margin-top: 8px; } }
+</style>
+<header class="top"><div class="wrap top-in">
+  <a class="lockup" href="index.html">Kupro</a>
+  <nav aria-label="Main"><a href="c1-one-demo.html" class=here>Meeting agent</a><a href="b1-catalogue.html">Features</a><a href="#">Pricing</a><a href="#">News</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the beta</a>
+</div></header>
+<main>
+<section class="wrap hero">
+  <span class="eyebrow">Issue tracker · made in Denmark</span>
+  <h1>Say it in standup.<br>It’s in the tracker.</h1>
+  <p class="sub">Say what changed in the meeting, from your keyboard or through your agent, and Kupro updates the issues. You approve the changes. Nobody does the bookkeeping.</p>
+  <div class="ctas"><a class="btn pri" href="#">Join the private beta</a><a class="btn sec" href="#">Switching from Jira?</a></div>
+
+  <div class="demo panel" role="img" aria-label="A standup transcript turns into two proposals, they are approved, the board updates, then an agent moves a card via MCP">
+    <div class="talk">
+      <div class="talk-h"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span><b>Listening</b> · Standup · English</div>
+      <div class="line" data-s="1"><span class="who">Mette</span>The login fix is in review now, <mark>KUP-212</mark>.</div>
+      <div class="line" data-s="1"><span class="who">Mette</span>And I’ll take <mark>the VAT field</mark> tomorrow.</div>
+      <div class="prop" data-s="2" id="p1"><span class="key">KUP-212</span> Fix login redirect loop<div class="row"><span class="mute">In Progress → <b>In Review</b></span><span class="sp"></span><span class="btn pri sm">Approve</span><span class="ok">Approved</span></div></div>
+      <div class="prop" data-s="2" id="p2"><span class="key">KUP-218</span> Show VAT on invoice PDF<div class="row"><span class="mute">Unassigned → <b>Mette</b></span><span class="sp"></span><span class="btn pri sm">Approve</span><span class="ok">Approved</span></div></div>
+    </div>
+    <div class="board">
+      <div class="col" id="todo"><h4>Todo</h4>
+        <div class="card" id="k218"><span class="key">KUP-218</span>Show VAT on invoice PDF<span class="av none"></span></div>
+        <div class="card"><span class="key">KUP-140</span>Danish date formats<span class="av none"></span></div>
+      </div>
+      <div class="col" id="prog"><h4>In Progress</h4>
+        <div class="card" id="k212"><span class="key">KUP-212</span>Fix login redirect loop<span class="av">J</span></div>
+        <div class="card" id="k139"><span class="key">KUP-139</span>Export to CSV<span class="av">A</span></div>
+      </div>
+      <div class="col" id="rev"><h4>In Review</h4>
+        <div class="card"><span class="key">KUP-207</span>Onboarding email<span class="av">J</span></div>
+      </div>
+      <div class="toast agent-toast" id="agent"><b>triage-agent</b> moved KUP-139 to In Review via MCP</div>
+    </div>
+  </div>
+  <div class="steps" aria-hidden="true"><span data-s="1">1 · Someone says it</span><span data-s="2">2 · Kupro suggests</span><span data-s="3">3 · You approve</span><span data-s="4">4 · Your agent does the rest</span></div>
+</section>
+
+<section class="block"><div class="wrap split">
+  <div class="sec-h" style="margin:0">
+    <span class="eyebrow">Meeting agent</span>
+    <h2>You stay in charge of every change</h2>
+    <p>Every proposal waits for approval. When you trust it, admins let status and sprint changes apply on their own, with undo per change.</p>
+    <a class="more" href="b1-catalogue.html#talk">All meeting and voice features →</a>
+  </div>
+  <div class="privacy panel" style="padding:22px">
+    <div><b>Audio is never stored</b><span class="mute">Sound is held in memory for a few seconds, turned into text, then dropped.</span></div>
+    <div><b>Transcripts end with the meeting</b><span class="mute">What’s left is the changes you approved.</span></div>
+    <div><b>Processed in Paris</b><span class="mute">Transcription runs at Scaleway in France. It never trains a model.</span></div>
+    <div><b>Everyone can see it</b><span class="mute">A clear “Listening” indicator, one click to pause. In the room or a browser tab on Teams, Meet or Zoom.</span></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap split">
+  <div class="sec-h" style="margin:0">
+    <span class="eyebrow">Agents</span>
+    <h2>The issue tracker your agents can use too</h2>
+    <p>The same promise, from the other side: your agents update the issues, so nobody else has to. The web app, the CLI and the MCP server use one API, and every change says who made it and how.</p>
+    <a class="more" href="b1-catalogue.html#agents">All agent features →</a>
+  </div>
+  <div style="display:grid;gap:12px">
+    <div class="term"><b>$</b> kupro install mcp
+<b>$</b> kupro issue update KUP-139 --state inReview</div>
+    <div class="toast"><b>triage-agent</b> moved KUP-139 to In Review via MCP · 2s ago</div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap split">
+  <div class="sec-h" style="margin:0">
+    <span class="eyebrow">Delivery plan</span>
+    <h2>Plan the year. Ship the week.</h2>
+    <p>Every project’s epics on one plan, with milestones and a capacity band. In January you can already see that May is short of people.</p>
+    <a class="more" href="b1-catalogue.html#plan">All planning features →</a>
+  </div>
+  <div class="panel" style="padding:16px" role="img" aria-label="Three projects as bars from January to June; May over capacity">
+    <div style="display:grid;grid-template-columns:90px repeat(6,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute)">
+      <span></span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+      <b style="color:var(--ink)">Checkout</b><span style="grid-column:2/6;height:22px;border-radius:5px;background:color-mix(in srgb,var(--acc) 25%,var(--panel));border:1px solid var(--acc)"></span><span style="grid-column:6/8"></span>
+      <b style="color:var(--ink)">Mobile</b><span style="grid-column:3/8;height:22px;border-radius:5px;background:color-mix(in srgb,var(--rev) 22%,var(--panel));border:1px solid var(--rev)"></span>
+      <b style="color:var(--ink)">Platform</b><span style="grid-column:2/4;height:22px;border-radius:5px;background:color-mix(in srgb,var(--prog) 22%,var(--panel));border:1px solid var(--prog)"></span><span style="grid-column:5/8;height:22px;border-radius:5px;background:color-mix(in srgb,var(--prog) 22%,var(--panel));border:1px solid var(--prog)"></span>
+      <span>Capacity</span><span style="color:var(--ok)">ok</span><span style="color:var(--ok)">ok</span><span style="color:var(--ok)">ok</span><span style="color:var(--ok)">ok</span><b style="color:var(--bad)">needs 4.5, has 3</b><span style="color:var(--ok)">ok</span>
+    </div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="sec-h"><span class="eyebrow">Why trust it</span><h2>Nothing to configure. Nothing to wait for. Nothing leaves the EU.</h2></div>
+  <div class="grid3 trust">
+    <div><div class="num">0</div><p class="mute">schemes, fields or workflows to set up before your first issue. One workflow, so every team reads the board the same way.</p></div>
+    <div><div class="num">&lt; 500 ms</div><p class="mute">for every action, 99 times out of 100. The screen moves the moment you act; the server confirms in the background.</p></div>
+    <div><div class="num">3</div><p class="mute">companies touch your data: OVHcloud and Scaleway in France, Alunta in Denmark. No tracking cookies, no model training.</p></div>
+  </div>
+  <p style="margin-top:20px"><a class="more" href="b1-catalogue.html">See every feature →</a></p>
+</div></section>
+
+<section class="block"><div class="wrap"><div class="strip">
+  <div><h2 class="big">Coming from another tracker?</h2>
+  <p>Bring your issues, keys, sprints and history. Rehearse the import first, and switch when you’re ready. Jira Data Center support ends on 28 March 2029.</p></div>
+  <ul class="chips" style="max-width:420px">
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Jira</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0078D4"></span>Azure DevOps</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#5E6AD2"></span>Linear</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Trello</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#16201d"></span>GitHub Issues</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#F62B54"></span>Monday</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#B03DF2"></span>YouTrack</a></li>
+  </ul>
+</div></div></section>
+
+<section class="block"><div class="wrap">
+  <div class="founder panel" style="padding:24px">
+    <img class="face" src="founder.jpg" alt="Niels Pilgaard" onerror="this.outerHTML='<span class=face>NP</span>'">
+    <div><span class="eyebrow">Who builds Kupro</span><q style="margin-top:8px">I build Kupro in Denmark, and the Kupro team plans its own work in it every day. I wanted a tracker that keeps up with the meeting, not one we update after it. Kupro is bootstrapped, its code is public, and it runs on European servers. If something is missing or slow, write to me.</q>
+    <p class="fine" style="margin-top:10px"><b style="color:var(--ink)">Niels Pilgaard</b> · founder · contact@kupro.dk</p></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap"><div class="strip">
+  <div><p class="big" style="color:var(--ink)">Free during the private beta</p>
+  <p>Every feature, meeting agent included. When paid plans open, beta workspaces stay free until we give notice.</p></div>
+  <a class="btn sec" href="#">See pricing</a>
+</div></div></section>
+<section class="block closing"><div class="wrap closing">
+  <h2>Try it in your next standup</h2>
+  <p class="mute">Set up a workspace in a minute, invite the team and turn on the meeting agent tomorrow morning.</p>
+  <a class="btn pri" href="#">Join the private beta</a>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">Kupro · Pilgaard Development · Built in Denmark, hosted in France</div></footer>
+<div class="proto-note">C1 One demo: one promise, one demo that plays talk → proposals → approve → agent · <a href="index.html">all directions</a></div>
+<script>
+{
+  const $ = (s) => document.querySelectorAll(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = (s) => { $(`[data-s="${s}"]`).forEach((e) => e.classList.add('on')); };
+  const reset = () => {
+    $('.on').forEach((e) => { if (!e.matches('.wave')) e.classList.remove('on'); });
+    $('.prop').forEach((p) => p.classList.remove('done'));
+    $('.card').forEach((c) => c.classList.remove('hit'));
+    document.getElementById('prog').insertBefore(document.getElementById('k212'), document.getElementById('k139'));
+    document.getElementById('todo').insertBefore(document.getElementById('k218'), document.getElementById('todo').children[1]);
+    document.getElementById('prog').append(document.getElementById('k139'));
+    const av = document.querySelector('#k218 .av'); av.textContent = ''; av.classList.add('none');
+  };
+  const steps = [
+    () => show(1),
+    () => show(2),
+    () => { show(3); document.getElementById('p1').classList.add('done'); const c = document.getElementById('k212'); document.getElementById('rev').append(c); c.classList.add('hit'); },
+    () => { document.getElementById('p2').classList.add('done'); const c = document.getElementById('k218'); const av = c.querySelector('.av'); av.textContent = 'M'; av.classList.remove('none'); c.classList.add('hit'); },
+    () => { show(4); const c = document.getElementById('k139'); document.getElementById('rev').append(c); c.classList.add('hit'); document.getElementById('agent').classList.add('on'); },
+  ];
+  if (reduce) { steps.forEach((f) => f()); }
+  else {
+    let i = 0;
+    const tick = () => { if (i === steps.length) { setTimeout(() => { reset(); i = 0; tick(); }, 3500); return; } steps[i++](); setTimeout(tick, 1600); };
+    setTimeout(tick, 600);
+  }
+}
+</script>
+</body>
+</html>
