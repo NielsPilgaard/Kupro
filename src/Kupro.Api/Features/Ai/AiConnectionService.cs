@@ -299,7 +299,8 @@ public sealed partial class AiConnectionService(
         catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
             connection.Status = AiConnectionStatus.Rejected;
-            connection.LastError = Truncate($"{(int)ex.StatusCode!.Value} {ex.StatusCode}: {ex.Message}");
+            // The message starts with the status and carries the vendor's reason (AiHttp.EnsureSuccessAsync).
+            connection.LastError = Truncate(ex.Message);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {

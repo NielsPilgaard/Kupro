@@ -71,6 +71,31 @@ public static class AiHttp
 
     public static HttpClient Client(IHttpClientFactory factory, ModelRoute route) =>
         factory.CreateClient(route.PublicOnly ? Workspace : Server);
+
+    private const int MaxErrorBody = 500;
+
+    /// <summary>
+    /// <see cref="HttpResponseMessage.EnsureSuccessStatusCode"/> with the vendor's reason: its error body (cut short) goes
+    /// into the message, so a refused key or a quota says why in the logs.
+    /// </summary>
+    public static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var body = (await response.Content.ReadAsStringAsync(ct)).Trim();
+        if (body.Length > MaxErrorBody)
+        {
+            body = body[..MaxErrorBody] + "…";
+        }
+
+        var status = response.StatusCode;
+        throw new HttpRequestException(
+            $"{(int)status} {response.ReasonPhrase ?? status.ToString()} from {response.RequestMessage?.RequestUri?.Host}: {body}",
+            null, status);
+    }
 }
 
 /// <summary>
@@ -182,10 +207,25 @@ public sealed class OpenAiSpeechToText(IHttpClientFactory clients) : ISpeechToTe
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{route.Endpoint!.TrimEnd('/')}/audio/transcriptions") { Content = form };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
         using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        await AiHttp.EnsureSuccessAsync(response, ct);
         var body = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
-        return new Transcription(body?["text"]?.GetValue<string>().Trim() ?? "", seconds);
+        var text = body?["text"]?.GetValue<string>().Trim() ?? "";
+        return new Transcription(WhisperNoise.IsNoise(text) ? "" : text, seconds);
     }
+}
+
+/// <summary>
+/// Whisper learned from subtitled video, so on silence or noise it often "hears" a subtitle credit: "Danske tekster af
+/// Nicolai Winther", "Thanks for watching!". Such a whole utterance is nothing said.
+/// </summary>
+public static partial class WhisperNoise
+{
+    public static bool IsNoise(string text) => Credit().IsMatch(text.Trim());
+
+    [GeneratedRegex(
+        @"^(?:(?:danske\s+)?(?:under)?tekst(?:er|ning)?(?:\s+af|:)\s.+|subtitles?\s+by\s.+|.*amara\.org.*|thank(?:s|\s+you)\s+for\s+watching[.!]*|tak\s+fordi\s+(?:du|i)\s+(?:så|kiggede)\s+med[.!]*)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Credit();
 }
 
 /// <summary>Length of a PCM WAV from its header, for metering (task 017).</summary>
@@ -298,7 +338,7 @@ public sealed class OpenAiProposalExtractor(IHttpClientFactory clients) : IPropo
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
         using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        await AiHttp.EnsureSuccessAsync(response, ct);
         var completion = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
         var content = completion?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
         var usage = Usage(completion?["usage"], Prompt.Length + user.Length, content?.Length ?? 0);
