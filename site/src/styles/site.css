@@ -1278,6 +1278,23 @@ tr:last-child td {
   max-width: 60ch;
 }
 
+.strip.from h2 {
+  margin-bottom: 6px;
+}
+
+.strip.from ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  max-width: 420px;
+}
+
+.plan-time {
+  font-size: 15px;
+}
+
 .closing {
   text-align: center;
   display: flex;

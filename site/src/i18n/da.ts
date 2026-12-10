@@ -7,7 +7,7 @@ export const da: Copy = {
     siteName: 'Kupro',
     homeTitle: 'Kupro · Issue tracker og planlægger for hele teamet',
     homeDescription:
-      'Alle opgaver, fejl og planer samlet ét sted, for både udviklere og salg. Snak om det på mødet, så foreslår Kupro ændringerne. Hostet i EU.',
+      'Sig, hvad der er ændret, på mødet, så opdaterer Kupro opgaverne. Alle opgaver, fejl og planer i én hurtig tracker, hostet i EU.',
     pricingTitle: 'Priser · Kupro',
     pricingDescription: '69 kr. pr. person om måneden eller 690 kr. om året. 30 dages gratis prøveperiode med mødeagenten. Intet kort.',
     pricingDescriptionLaunch: '30 dages gratis prøveperiode med mødeagenten. Intet kort. Vil I fortsætte bagefter? Kontakt os.',
@@ -32,7 +32,7 @@ export const da: Copy = {
     switchYoutrackDescription: 'Importér jeres YouTrack-projekter fra Cloud eller egen server til Kupro med nøgler, sprints og historik. Prøv først, skift når I er klar.',
     notFoundTitle: 'Siden findes ikke · Kupro',
     ogDetail: 'Alle opgaver, fejl og planer samlet ét sted. Hurtigt at bruge, hostet i EU.',
-    ogImageAlt: 'Kupro: Tal det igennem. Kupro holder styr på opgaverne.',
+    ogImageAlt: 'Kupro: Sig det på mødet. Kupro opdaterer opgaverne.',
   },
   nav: {
     label: 'Hovedmenu',
@@ -52,11 +52,12 @@ export const da: Copy = {
   },
   hero: {
     eyebrow: 'Issue tracker · lavet i Danmark',
-    title: 'Tal det igennem. Kupro holder styr på opgaverne.',
-    sub: 'Sig, hvad der er ændret, så gør Kupro det, fra tastaturet eller i mødet. AI-agenter arbejder i den samme tracker som jeres team. Alt går hurtigt, og det hele kører i EU.',
+    title: 'Sig det på mødet. Kupro opdaterer opgaverne.',
+    sub: 'Sig, hvad der er ændret, på mødet, fra tastaturet eller via jeres agent, så opdaterer Kupro opgaverne. I godkender ændringerne. Ingen skal sidde og rydde op i trackeren.',
     ctaPrimary: 'Prøv gratis',
     ctaBeta: 'Bliv en del af den lukkede beta',
     ctaSecondary: 'Se priser',
+    ctaSwitch: 'Skifter I fra Jira?',
     fine: '30 dage gratis med mødeagenten. Intet kort. Dansk og engelsk.',
     fineBeta: 'Gratis i den lukkede beta, mødeagenten inklusive. Dansk og engelsk.',
   },
@@ -102,7 +103,7 @@ export const da: Copy = {
     quoteBefore: 'Login-fixet er i review nu, ',
     quoteKey: 'KUP-212',
     quoteMiddle: '. Og ',
-    quoteMark: 'VAT-feltet',
+    quoteMark: 'momsfeltet',
     quoteAfter: ' tager jeg i morgen.',
     p1Title: 'Ret login-redirect-loop',
     p1From: 'I gang',
@@ -130,12 +131,12 @@ export const da: Copy = {
   },
   fast: {
     eyebrow: 'Hurtig og nem',
-    title: 'Hver handling på under et halvt sekund',
+    title: 'Intet at sætte op. Intet at vente på.',
     sub: 'De fleste trackere får dig til at vente og til at konfigurere. Kupro gør ingen af delene. Skærmen opdateres i samme øjeblik, du gør noget, og serveren bekræfter i baggrunden.',
     stats: [
-      { value: '< 500 ms', label: 'for hver handling, 99 ud af 100 gange, målt på serveren.' },
       { value: '0', label: 'skemaer, felter eller workflows at sætte op før den første opgave.' },
       { value: '1 tast', label: 'for at oprette en opgave. Ctrl K klarer resten.' },
+      { value: '< 500 ms', label: 'for hver handling, 99 ud af 100 gange, målt på serveren.' },
     ],
     items: [
       { title: 'Bygget til tastaturet', body: 'C opretter en opgave, Ctrl K finder alt og kører enhver kommando. Du kan bruge hele trackeren uden mus.' },
@@ -145,8 +146,12 @@ export const da: Copy = {
   },
   plan: {
     eyebrow: 'Leveranceplan',
-    title: 'Planlæg året. Lever ugen.',
-    sub: 'Alle projekters epics på én plan, med milepæle og et kapacitetsbånd, der for hver måned siger „behov 4,5, har 3“. Tegn en epic på planen, og den ligger i backloggen. Luk den sidste task, og planen flytter sig. Slå tidsregistrering til, så registrerer alle deres timer på den opgave, de har arbejdet på.',
+    title: 'Planlæg året. Levér ugen.',
+    sub: 'Alle projekters epics på én plan, med milepæle og et kapacitetsbånd, der for hver måned siger "behov 4,5, har 3". I januar kan I allerede se, at der ikke er folk nok i maj.',
+    time: {
+      title: 'Arbejdstidsloven, klaret i trackeren.',
+      body: 'Siden 1. juli 2024 skal arbejdsgivere registrere medarbejdernes daglige arbejdstid. Slå tidsregistrering til, så registrerer alle deres timer på de opgaver, de har arbejdet på, i appen, CLI’en eller via en agent. Hver rettelse gemmes, og ejere eksporterer en måned som CSV.',
+    },
     mockLabel: 'Leveranceplan: tre projekter fra januar til juni, en lanceringsmilepæl i april og maj over kapacitet',
     mockTitle: 'Leveranceplan · 2027',
     viewList: 'Liste',
@@ -163,9 +168,9 @@ export const da: Copy = {
     ],
   },
   agents: {
-    eyebrow: 'Også til agenter',
-    title: 'Én handling, tre veje ind',
-    sub: 'Webappen, CLI’en og MCP-serveren bruger det samme API. Kan en person gøre det, kan en agent med et token også, og hver ændring viser, hvem der lavede den og hvordan.',
+    eyebrow: 'Agenter',
+    title: 'Den tracker, jeres agenter også kan bruge',
+    sub: 'Én handling, tre veje ind: webappen, CLI’en og MCP-serveren bruger det samme API. Kan en person gøre det, kan en agent med et token også, og hver ændring viser, hvem der lavede den og hvordan.',
     web: 'Web · Ctrl K',
     paletteQuery: 'KUP-12 sprint',
     paletteMove: 'Flyt til Sprint 25 (aktiv)',
@@ -193,6 +198,11 @@ export const da: Copy = {
       'Jeres opgaver bruges aldrig til at træne modeller.',
       'Koden er offentlig: læs den, eller host den selv. Hver version bliver open source efter to år.',
     ],
+  },
+  from: {
+    title: 'Kommer I fra en anden tracker?',
+    body: 'Tag opgaver, nøgler, sprints og historik med. Prøv importen først, og skift, når I er klar.',
+    deadline: 'Jira Data Center-support slutter 28. marts 2029.',
   },
   strip: {
     title: '69 kr. pr. person om måneden',

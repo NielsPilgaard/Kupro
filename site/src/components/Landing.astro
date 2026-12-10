@@ -37,6 +37,16 @@ const capacity = [
   { need: 96, have: 68 },
   { need: 52, have: 80 },
 ];
+const s = c.switch.sources;
+const switchSources = [
+  ['switchJira', s.jira.name],
+  ['switchAzureDevOps', s.azureDevOps.name],
+  ['switchLinear', s.linear.name],
+  ['switchTrello', s.trello.name],
+  ['switchGithub', s.github.name],
+  ['switchMonday', s.monday.name],
+  ['switchYoutrack', s.youtrack.name],
+] as const;
 const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title, body: c.strip.body } : c.strip.launch;
 ---
 
@@ -54,7 +64,9 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
     <p class="sub">{c.hero.sub}</p>
     <div class="ctas">
       <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.hero.ctaBeta : c.hero.ctaPrimary}</a>
-      <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>
+      {privateBeta
+        ? <a class="btn sec" href={path(locale, 'switchJira')}>{c.hero.ctaSwitch}</a>
+        : <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>}
     </div>
     <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
     <div class="pb-tabs" role="tablist" aria-label={p.tabsLabel} hidden>
@@ -179,7 +191,7 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
   </section>
 
   <section class="block split" id="plan" aria-labelledby="plan-h">
-    <div class="sec-h"><span class="eyebrow">{c.plan.eyebrow}</span><h2 id="plan-h">{c.plan.title}</h2><p>{c.plan.sub}</p></div>
+    <div class="sec-h"><span class="eyebrow">{c.plan.eyebrow}</span><h2 id="plan-h">{c.plan.title}</h2><p>{c.plan.sub}</p><p class="plan-time"><b>{c.plan.time.title}</b> {c.plan.time.body}</p></div>
     <div class="plan" role="img" aria-label={c.plan.mockLabel}>
       <div class="plan-top">
         <b>{c.plan.mockTitle}</b>
@@ -271,6 +283,16 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
         </div>
         <ul>{c.eu.points.map((p) => <li><svg aria-hidden="true"><use href="#i-check" /></svg>{p}</li>)}</ul>
       </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="from-h">
+    <div class="strip from">
+      <div>
+        <h2 class="big" id="from-h">{c.from.title}</h2>
+        <p>{c.from.body} {c.from.deadline}</p>
+      </div>
+      <ul>{switchSources.map(([page, name]) => <li><a class="btn sec sm" href={path(locale, page)}>{name}</a></li>)}</ul>
     </div>
   </section>
 
