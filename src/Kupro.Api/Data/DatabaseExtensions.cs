@@ -59,8 +59,8 @@ public static class DatabaseExtensions
     }
 
     /// <summary>
-    /// Applies pending EF migrations, creating the database if needed. Retries while Postgres is still starting,
-    /// because compose only orders container start, not readiness.
+    /// Applies pending EF migrations, creating the database if needed. Waits while Postgres is still starting, because
+    /// compose only orders container start, not readiness.
     /// </summary>
     public static async Task MigrateDatabaseAsync(this IServiceProvider services, CancellationToken ct = default)
     {
@@ -68,15 +68,30 @@ public static class DatabaseExtensions
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseExtensions));
         var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>();
 
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await WaitForServerAsync(db.Database.GetConnectionString(), logger, ct);
+        await db.Database.MigrateAsync(ct);
+        await db.Database.ExecuteSqlRawAsync(GrantBackupAgentSql, ct);
+        logger.LogInformation("Database migrated");
+    }
+
+    /// <summary>
+    /// Probes with a bare connection: through EF, every refused attempt would log an Error and trip the errors alert on a
+    /// normal deploy.
+    /// </summary>
+    private static async Task WaitForServerAsync(string? connectionString, ILogger logger, CancellationToken ct)
+    {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                await using var db = await factory.CreateDbContextAsync(ct);
-                await db.Database.MigrateAsync(ct);
-                await db.Database.ExecuteSqlRawAsync(GrantBackupAgentSql, ct);
-                logger.LogInformation("Database migrated");
+                await using var connection = new NpgsqlConnection(connectionString);
+                await connection.OpenAsync(ct);
                 return;
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidCatalogName)
+            {
+                return; // The server is up; MigrateAsync creates the database.
             }
             catch (NpgsqlException ex) when (attempt < 30 && ex.IsTransient)
             {
