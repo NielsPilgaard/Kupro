@@ -63,9 +63,9 @@ export const da: Copy = {
   pitch: {
     tabsLabel: 'Det gør Kupro anderledes',
     tabs: [
-      { name: 'Stemme', caption: 'Hold Ctrl+Mellemrum nede hvor som helst, og sig, hvad der er ændret, på dansk eller engelsk. Kupro gør det, og du kan fortryde det.' },
+      { name: 'Stemme', caption: 'Hold Ctrl+Mellemrum nede hvor som helst uden for et tekstfelt, og sig, hvad der er ændret, på dansk eller engelsk. Kupro gør det, og du kan fortryde det.' },
       { name: 'AI-native', caption: 'Agenter arbejder i trackeren via MCP eller CLI’en, med de samme handlinger som webappen. Hver ændring viser, hvem der lavede den.' },
-      { name: 'Hurtig', caption: 'Skærmen flytter sig i samme øjeblik, du gør noget, og serveren bekræfter i baggrunden. Klik på et kort, og prøv selv.' },
+      { name: 'Hurtig', caption: 'Skærmen flytter sig i samme øjeblik, du gør noget, og serveren bekræfter i baggrunden.', hint: 'Klik på et kort, og prøv selv.' },
       { name: 'Hostet i EU', caption: 'Bygget i Danmark, hostet i Frankrig. Alle firmaer, der rører jeres data, er europæiske, også AI’en.' },
     ],
     boardLabel: 'En sprinttavle med fem opgaver i Klar, I gang og Til review. Den ændrer sig for at vise hver funktion.',

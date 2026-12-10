@@ -65,9 +65,9 @@ export const en = {
   pitch: {
     tabsLabel: 'What makes Kupro different',
     tabs: [
-      { name: 'Voice', caption: 'Hold Ctrl+Space anywhere and say what changed, in Danish or English. Kupro does it, and you can undo it.' },
+      { name: 'Voice', caption: 'Hold Ctrl+Space anywhere outside a text field and say what changed, in Danish or English. Kupro does it, and you can undo it.' },
       { name: 'AI-native', caption: 'Agents work the tracker through MCP or the CLI, with the same operations as the web app. Every change says who made it.' },
-      { name: 'Fast', caption: 'The screen moves the moment you act, and the server confirms in the background. Click a card to try it.' },
+      { name: 'Fast', caption: 'The screen moves the moment you act, and the server confirms in the background.', hint: 'Click a card to try it.' },
       { name: 'EU hosted', caption: 'Built in Denmark, hosted in France. Every company that touches your data is European, the AI included.' },
     ],
     boardLabel: 'A sprint board with five issues in Todo, In Progress and In Review. It changes to show each feature.',

@@ -17,7 +17,7 @@ description: >-
 ## TL;DR
 
 - Astro, built to static HTML with no client JavaScript by default, in `site/`. Bun runs it, like `web/` ([ADR-003](ADR-003-frontend-stack.md)).
-- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)). A browser that lists Danish first is sent to the Danish page; the language switch is remembered.
+- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)). Visitors arriving from outside the site go to the Danish page when they chose Danish before, or chose nothing and their browser lists Danish first ([Decision](#decision)); the language switch is remembered.
 - Same tokens (`web/src/styles/tokens.css`) and fonts as the app ([design-guide.md](../design-guide.md)); no third-party requests.
 - Own container (`site`, nginx) on the apex domain; the app moves to `app.<domain>`. Aspire runs it locally ([ADR-012](ADR-012-aspire.md)).
 - Story order: a hero with the four standout features (voice, AI-native, fast, EU hosted) on a live board, then the meeting agent, fast and easy to use, the delivery plan, agents (CLI/MCP) and EU.
@@ -40,7 +40,7 @@ search engines must read and that should load instantly on a phone. The public p
 ## Decision
 
 - **Astro static site** in `site/`, output `static`. Pages are `.astro` components; no React islands unless a page
-  needs interaction, which none does today.
+  needs more interaction than the plain scripts in IMP-005 give.
 - **Languages**: Astro i18n routing, `en` default without prefix, `da` under `/da/`. Copy lives in
   `site/src/i18n/{en,da}.ts`; pages never contain literal copy. Legal text is long-form, so each legal page is one
   HTML partial per language in `site/src/legal/{en,da}/`, carried over from the drafts; Danish legal text follows
@@ -114,7 +114,7 @@ search engines must read and that should load instantly on a phone. The public p
 - **IMP-004**: The Markdown is generated from the built HTML (turndown), so it can't drift from the page. nginx picks
   it with a regex on `Accept`, not full q-value ranking; browsers never send `text/markdown`. Check a change with
   [agentready.md/tools](https://agentready.md/tools) and `curl -sI -H 'Accept: text/markdown' <url>`.
-- **IMP-005**: The beta page ([task 040](../../tasks/completed/040-launch-access.md)) has the site's one script,
+- **IMP-005**: The beta page ([task 040](../../tasks/completed/040-launch-access.md)) has the site's first script,
   `public/beta.js`: same origin, no dependencies, no words of its own. It posts the waitlist form to the app's API and
   switches between steps the page already holds. The CSP allows `script-src 'self'` and `connect-src` to the app's
   origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The landing hero has the second, `public/hero.js`

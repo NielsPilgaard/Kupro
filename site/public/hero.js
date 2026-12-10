@@ -16,7 +16,8 @@
 
   let current = 0;
   let auto = !still;
-  let paused = false;
+  const why = new Set(); // pause reasons: pointer, focus, view
+  let gen = 0; // bumped by reset(), so frames from an older demo do nothing
   let left = ROTATE;
   let started = 0;
   let rotate;
@@ -38,9 +39,11 @@
   // Measured here, in the visitor's browser: from the click to the next painted frame.
   const timed = (c, col) => {
     const t0 = performance.now();
+    const g = gen;
     move(c, col);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        if (g !== gen) return;
         const lat = $('[data-lat]');
         lat.textContent = root.dataset.latency.replace('{ms}', Math.max(1, Math.round(performance.now() - t0)));
         lat.classList.add('on');
@@ -51,6 +54,7 @@
   const reset = () => {
     steps.forEach(clearTimeout);
     steps = [];
+    gen++;
     $('[data-lat]').classList.remove('on');
     for (const c of cards) {
       cols[c.dataset.start].append(c);
@@ -92,7 +96,7 @@
 
   const arm = () => {
     clearTimeout(rotate);
-    if (!auto || paused) return;
+    if (!auto || why.size) return;
     started = performance.now();
     rotate = setTimeout(() => show((current + 1) % tabs.length), left);
   };
@@ -122,25 +126,26 @@
     arm();
   }
 
-  // Rotation waits while the visitor points at, focuses or scrolls away from the hero.
-  const pause = () => {
-    if (!auto || paused) return;
-    paused = true;
-    clearTimeout(rotate);
-    left -= performance.now() - started;
-    root.classList.add('pb-paused');
+  // Rotation waits while the visitor points at, focuses or scrolls away from the hero; it resumes once none applies.
+  const pause = (reason) => {
+    if (!auto) return;
+    if (!why.size) {
+      clearTimeout(rotate);
+      left -= performance.now() - started;
+      root.classList.add('pb-paused');
+    }
+    why.add(reason);
   };
-  const resume = () => {
-    if (!auto || !paused) return;
-    paused = false;
+  const resume = (reason) => {
+    if (!auto || !why.delete(reason) || why.size) return;
     root.classList.remove('pb-paused');
     arm();
   };
-  root.addEventListener('mouseenter', pause);
-  root.addEventListener('mouseleave', resume);
-  root.addEventListener('focusin', pause);
-  root.addEventListener('focusout', (e) => root.contains(e.relatedTarget) || resume());
-  new IntersectionObserver(([e]) => (e.isIntersecting ? resume() : pause())).observe(root);
+  root.addEventListener('mouseenter', () => pause('pointer'));
+  root.addEventListener('mouseleave', () => resume('pointer'));
+  root.addEventListener('focusin', () => pause('focus'));
+  root.addEventListener('focusout', (e) => root.contains(e.relatedTarget) || resume('focus'));
+  new IntersectionObserver(([e]) => (e.isIntersecting ? resume('view') : pause('view'))).observe(root);
 
   tabs.forEach((t, k) => {
     t.addEventListener('click', () => {

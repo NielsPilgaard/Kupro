@@ -61,9 +61,9 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
       {p.tabs.map((tab, i) => <button class="pb-tab" type="button" role="tab" id={`pb-tab-${i}`} aria-controls="pb-panel">{tab.name}<span class="pb-run" /></button>)}
     </div>
     <div class="pb-caps" id="pb-panel">
-      {p.tabs.map((tab) => <p data-cap><b>{tab.name}.</b> {tab.caption}</p>)}
+      {p.tabs.map((tab) => <p data-cap><b>{tab.name}.</b> {tab.caption}{tab.hint && <span class="pb-hint"> {tab.hint}</span>}</p>)}
     </div>
-    <div class="pb-app" role="img" aria-label={p.boardLabel}>
+    <div class="pb-app" role="group" aria-label={p.boardLabel}>
       <div class="pb-top"><b>{p.sprint}</b><span class="pb-meta">{p.sprintMeta}</span><span class="pb-agent" data-agent>&gt;_ {p.agentBusy}</span><span class="pb-agent pb-lat" data-lat></span></div>
       <div class="pb-board">
         {
@@ -73,9 +73,9 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
               {p.cards
                 .filter((card) => card.column === i)
                 .map((card) => (
-                  <div class="pb-card" data-card={card.key} data-start={i} data-who={card.who ?? ''}>
+                  <button class="pb-card" type="button" data-card={card.key} data-start={i} data-who={card.who ?? ''}>
                     <span class="key">{card.key}</span><span class="pb-t">{card.title}</span><span class:list={['pb-who', { set: card.who }]}>{card.who}</span>
-                  </div>
+                  </button>
                 ))}
             </div>
           ))

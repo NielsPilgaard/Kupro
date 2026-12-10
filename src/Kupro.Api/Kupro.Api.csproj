@@ -16,6 +16,7 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <!-- Design stays private, so without this, projects referencing the Api get Aspire's lower EF Core (CS1705). -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
