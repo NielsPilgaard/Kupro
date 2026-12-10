@@ -168,6 +168,15 @@ One JSONL file per area, one case per line:
 - **Model comparison**: the same run for the default model and at least two other Scaleway chat models, and with
   reasoning effort low vs none. The result goes in the report; changing the default is an ADR-015 change done with
   the pricing skill, not silently here.
+- **Decision-model tier (to explore, 2026-12-10)**: a decision model answers a typed question with fixed options in one
+  pass and returns a probability for each option, at ~$0.02–0.05 per million input tokens (cents per 1,000
+  decisions). It cannot write free text. Fit: offline → decision → chat model. Ask it only when the reader is unsure;
+  the options are the kind, the candidate issues or pages, and the state, person or sprint, each with a "none" option.
+  The top two probabilities give §5 near-misses and could replace the hand-coded `Unsure`. New-issue titles and
+  low-confidence cases still go to the chat model. Risks: most decision models seldom pick "none" when nothing
+  applies (18–27 % in arXiv 2611.22949; Gemini-Decision-1 87 %), and 1–11 % of answers change when the options are
+  reordered, so the negatives must stay at 100 %. **On hold (owner, 2026-12-10)**: no new vendor; wait until
+  Scaleway, Hetzner or OVHcloud offers decision models, then run a sample eval.
 - **Audio mode** (optional, with the recordings): WAV → Whisper → reader, to measure what transcription costs in
   accuracy and to tune the transcription hint (§4).
 - Cost of one model run: ~500 calls × ~2,000 input tokens ≈ 1 M tokens ≈ €0.60 at today's rates; cheap enough to run
