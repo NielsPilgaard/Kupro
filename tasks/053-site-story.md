@@ -40,9 +40,10 @@ purpose: 'Implementation spec for task 053.'
 - [x] Product marks on the row and on each switch page, from the app's files (`site/src/marks.ts`), with a "not
       affiliated" line. Shown where the vendor's rules allow it: GitHub ([logo policy](https://docs.github.com/en/site-policy/other-site-policies/github-logo-policy)),
       Linear ([brand](https://linear.app/brand)), YouTrack ([JetBrains brand](https://www.jetbrains.com/company/brand)),
-      Monday (press-kit mark, no third-party terms). Jira, Trello and Azure DevOps stay names only until Atlassian
-      ([trademark guidelines](https://www.atlassian.com/legal/trademark)) and Microsoft
-      ([icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/)) give permission (manual step).
+      Monday (press-kit mark, no third-party terms). Jira, Trello and Azure DevOps get a dot in their brand colour instead:
+      Atlassian ([trademark guidelines](https://www.atlassian.com/legal/trademark)) and Microsoft
+      ([icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/)) don't allow their logos here, and
+      we won't ask. The app's import picker keeps all seven logos.
 - [x] The app's stand-in Azure DevOps, Monday and YouTrack marks replaced with the vendors' files.
 
 ## Part B — Features page

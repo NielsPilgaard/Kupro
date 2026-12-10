@@ -2,7 +2,7 @@
 // Landing page, same structure in both languages (ADR-017): the four standout features, meeting agent, speed,
 // delivery plan, agents, EU, price.
 import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
-import { siteMark } from '../marks';
+import { siteColour, siteMark } from '../marks';
 
 interface Props {
   locale: Locale;
@@ -40,13 +40,13 @@ const capacity = [
 ];
 const s = c.switch.sources;
 const switchSources = [
-  ['switchJira', s.jira.name, siteMark('jira')],
-  ['switchAzureDevOps', s.azureDevOps.name, siteMark('azureDevOps')],
-  ['switchLinear', s.linear.name, siteMark('linear')],
-  ['switchTrello', s.trello.name, siteMark('trello')],
-  ['switchGithub', s.github.name, siteMark('github')],
-  ['switchMonday', s.monday.name, siteMark('monday')],
-  ['switchYoutrack', s.youtrack.name, siteMark('youtrack')],
+  ['switchJira', s.jira.name, 'jira'],
+  ['switchAzureDevOps', s.azureDevOps.name, 'azureDevOps'],
+  ['switchLinear', s.linear.name, 'linear'],
+  ['switchTrello', s.trello.name, 'trello'],
+  ['switchGithub', s.github.name, 'github'],
+  ['switchMonday', s.monday.name, 'monday'],
+  ['switchYoutrack', s.youtrack.name, 'youtrack'],
 ] as const;
 const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title, body: c.strip.body } : c.strip.launch;
 ---
@@ -294,7 +294,20 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
         <p>{c.from.body} {c.from.deadline}</p>
         <p class="owners">{c.switch.owners}</p>
       </div>
-      <ul>{switchSources.map(([page, name, mark]) => <li><a class="btn sec sm" href={path(locale, page)}>{mark && <img src={mark} alt="" width="16" height="16" />}{name}</a></li>)}</ul>
+      <ul>
+        {switchSources.map(([page, name, source]) => {
+          const mark = siteMark(source);
+          const colour = siteColour(source);
+          return (
+            <li>
+              <a class="btn sec sm" href={path(locale, page)}>
+                {mark ? <img src={mark} alt="" width="16" height="16" /> : colour && <span class="brand-dot" style={`--brand:${colour}`} />}
+                {name}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   </section>
 

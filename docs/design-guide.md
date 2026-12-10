@@ -254,7 +254,8 @@ destructive actions. Auto-dismiss 5 s; errors stay until dismissed.
 used as their brand rules allow, never redrawn or recoloured. Their own colours are the one place hex lives outside
 `tokens.css`, and only inside the asset file. Shown in a 30 px tile (`--panel`, 1 px `--line`, `--r1`, mark 18 px),
 40 px (`--r2`, mark 24 px) as a heading mark. Formats without a vendor (CSV, snapshot, Kupro export) use a Lucide
-icon in the same tile.
+icon in the same tile. On the public site, a vendor whose rules don't allow its logo there gets a 10 px dot in its brand
+colour instead (`site/src/marks.ts`, the one other place those colours live).
 
 ## Flows and settings
 

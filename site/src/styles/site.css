@@ -1302,6 +1302,13 @@ tr:last-child td {
   margin-top: 20px;
 }
 
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
 .sw-mark {
   display: inline-grid;
   place-items: center;
