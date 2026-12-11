@@ -47,7 +47,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const { issue } = useSearch({ strict: false }) as { issue?: string };
   const { data: me } = useQuery(getMeOptions());
   const style = me?.voiceButton ?? 'topBar';
-  const updateMe = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
+  const { mutate: saveMe } = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
 
   const [phase, setPhaseState] = useState<Phase>('idle');
   const [card, setCard] = useState<CardState | null>(null);
@@ -91,7 +91,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   );
 
   const apply = useCallback(
-    async (selections: Selection[]) => {
+    async (selections: Selection[], auto = false) => {
       setBusy(true);
       const undos: (() => Promise<void>)[] = [];
       try {
@@ -107,7 +107,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       const keys = [...new Set(selections.slice(0, undos.length).map((s) => s.key ?? t('voice.newIssue')))].join(', ');
       const message = t('voice.applied', { count: undos.length, keys });
       setAnnounce(message);
-      toast.info(message, {
+      const undoAll = {
         label: t('voice.undo'),
         run: () =>
           void (async () => {
@@ -120,9 +120,15 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
               refreshIssues(qc);
             }
           })(),
-      });
+      };
+      // Applied without asking: the toast offers to stop that, so auto mode is as easy to leave as to enter.
+      const askFirst = {
+        label: t('voice.askFirst'),
+        run: () => saveMe({ body: { voiceAutoApply: false } }, { onSuccess: () => toast.info(t('voice.askingFirst')) }),
+      };
+      toast.info(message, auto ? [undoAll, askFirst] : undoAll);
     },
-    [workspace, qc, toast, t],
+    [workspace, qc, toast, t, saveMe],
   );
 
   const handle = useCallback(
@@ -142,7 +148,10 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         return;
       }
       if (appliesAtOnce(reading, me?.voiceAutoApply ?? false)) {
-        void apply(reading.operations.map((op) => ({ op })));
+        void apply(
+          reading.operations.map((op) => ({ op })),
+          true,
+        );
         return;
       }
       setCard({ kind: 'reading', reading });
@@ -288,7 +297,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           onClose={close}
           workspace={workspace}
           autoApply={me?.voiceAutoApply ?? false}
-          onAutoApply={me ? (on) => updateMe.mutate({ body: { voiceAutoApply: on } }) : undefined}
+          onAutoApply={me ? (on) => saveMe({ body: { voiceAutoApply: on } }) : undefined}
         />
       )}
       <div className="sr-only" aria-live="polite" role="status">

@@ -1362,6 +1362,8 @@
     "applied_other": "Lavede {{count}} ændringer på {{keys}}",
     "undo": "Fortryd",
     "undone": "Fortrudt",
+    "askFirst": "Spørg først",
+    "askingFirst": "Kupro spørger, før den ændrer noget",
     "undoFailed": "Kunne ikke fortryde: opgaven er ændret siden. Fortryd ændringen manuelt.",
     "applyFailed": "Ændringen gik ikke igennem. {{detail}}",
     "opened": "Åbnede {{place}}",
