@@ -43,6 +43,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Todo |
 | 50 | [050 Public site polish: language auto-pick, English meeting mock, standout features](050-site-polish.md) | P1 | 1 | — | In progress |
+| 53 | [053 Public site story: one promise, a features page, a founder note](053-site-story.md) | P1 | 1 | 050 | In progress |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
@@ -56,7 +57,8 @@ Checked 2026-12-08. The build order above is not the same as what is buildable. 
 understanding: D10 new-issue form built; D7 pages, D8 rename, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
-050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. Every other open row waits on a person.
+050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; next are
+the prototypes for parts B and C, published as artifacts with screenshots so they don't block other work. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 

@@ -157,7 +157,9 @@ jobs:
   cli:
     name: CLI AOT (${{ matrix.rid }})
     needs: [changes]
-    if: needs.changes.outputs.cli == 'true'
+    # Not on main: the PR built it, nothing uses these artifacts, and the macOS queue held up releases. Staging's E2E
+    # builds the linux-x64 CLI from the merged commit; release binaries come from cli-release.yml.
+    if: github.event_name != 'push' && needs.changes.outputs.cli == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -217,11 +219,12 @@ jobs:
         run: |
           jq -e 'to_entries | map(select(.value.result != "success" and .value.result != "skipped")) | if length == 0 then true else (map("\(.key): \(.value.result)") | join(", ") | halt_error) end' <<< "$NEEDS"
 
-  # Images are tagged sha-<commit>; Staging tests and deploys exactly that tag (cd.yml).
+  # Images are tagged sha-<commit>; Staging tests and deploys exactly that tag (cd.yml). The publish jobs run alongside
+  # the tests, not after them: Staging starts only when the whole run passed, so an image of a failing commit is never
+  # deployed.
   publish-api:
     name: Publish API image
     runs-on: ubuntu-latest
-    needs: [dotnet, compose]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: read
@@ -249,7 +252,6 @@ jobs:
   publish-keycloak:
     name: Publish Keycloak image
     runs-on: ubuntu-latest
-    needs: [dotnet, compose, web]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: read
@@ -284,7 +286,6 @@ jobs:
   publish-infra:
     name: Publish Postgres and backup-agent images
     runs-on: ubuntu-latest
-    needs: [dotnet, compose]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: read
@@ -335,7 +336,6 @@ jobs:
   publish-web:
     name: Publish web image
     runs-on: ubuntu-latest
-    needs: [web]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.KEYCLOAK_PUBLIC_URL != ''
     permissions:
       contents: read
@@ -370,7 +370,6 @@ jobs:
   publish-site:
     name: Publish site image
     runs-on: ubuntu-latest
-    needs: [site]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.SITE_URL != ''
     permissions:
       contents: read

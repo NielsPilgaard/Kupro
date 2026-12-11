@@ -2,6 +2,7 @@
 // A /switch/<source> page (tasks 024–027, prototype 01 Checklist): what comes across, what changes, three steps.
 import { appUrl, path, privateBeta, t, type Locale } from '../i18n';
 import type { Copy } from '../i18n/en';
+import { siteMark } from '../marks';
 
 interface Props {
   locale: Locale;
@@ -14,10 +15,12 @@ const c = t(locale).switch;
 const s = c.sources[source];
 // Only some sources have an end-of-support date to beat.
 const deadline = 'deadline' in s ? s.deadline : undefined;
+const mark = siteMark(source);
 ---
 
 <div class="wrap sw">
   <header class="p-head">
+    {mark && <span class="sw-mark"><img src={mark} alt="" width="24" height="24" /></span>}
     <span class="eyebrow">{s.eyebrow}</span>
     <h1>{s.title}</h1>
     <p>{s.sub}</p>
@@ -81,5 +84,6 @@ const deadline = 'deadline' in s ? s.deadline : undefined;
     </ol>
     <p class="sw-local">{('cloud' in s ? c.localCloud : c.local).replace('{source}', s.name)}</p>
     <pre><code>{s.command}</code></pre>
+    <p class="sw-owners">{c.owners}</p>
   </section>
 </div>

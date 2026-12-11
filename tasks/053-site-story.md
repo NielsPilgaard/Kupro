@@ -1,0 +1,86 @@
+---
+title: 'Task 053: Public site story — one promise, a features page, a face'
+description: >-
+  The landing page sells seven things equally, so none of them stands out. This task gives it one spine ("the tracker
+  updates itself": talk and agents do the bookkeeping), adds a Features page with everything Kupro does, and adds a
+  short founder note. Copy fixes and the "Coming from…" row are done; the features page, the landing restructure and
+  the founder note wait on prototypes, reviewed as artifacts with screenshots.
+status: 'In progress'
+phase: 1
+depends_on: ['050']
+purpose: 'Implementation spec for task 053.'
+---
+
+# Task 053: Public site story
+
+## TL;DR
+
+- **Why**: the hero has four equal tabs and the page has seven sections of value propositions, so no single reason to
+  switch stands out. The meta text promised "developers and sales alike", and the page never showed it.
+- **Spine**: *the tracker updates itself.* Talk (meeting agent, voice) and agents (MCP, CLI) are two halves of one
+  promise: nobody does the bookkeeping. Speed and the EU are reasons to trust it; the delivery plan is the second act.
+- **Done (part A)**: headline and copy fixes, and a "Coming from…" row linking the switch pages.
+- **Left (parts B–D)**: a Features page, the landing restructure, a founder note. Each is a new screen or major change,
+  so it starts as prototypes (AGENTS.md rule 11).
+- **How to review**: prototypes live in `prototypes/site-story/` and are published as private artifacts with
+  screenshots, so the owner picks without running the stack and normal development isn't blocked.
+
+## Part A — copy (done)
+
+- [x] Headline: "Say it in standup. It's in the tracker." / "Sig det på mødet. Kupro opdaterer opgaverne." Branding
+      and vision updated; social cards re-rendered.
+- [x] Hero sub-heading carries one idea; meta description drops the unshown "developers and sales" claim.
+- [x] Danish: "momsfeltet" in the meeting mock, "Levér ugen", plain quotes in the plan text.
+- [x] Fast: "Nothing to configure. Nothing to wait for.", the 0-configuration stat first, 500 ms last.
+- [x] Agents: eyebrow "Agents", title "The issue tracker your agents can use too".
+- [x] Plan: sub-heading cut to the capacity claim; time registration is its own note (Danish: the Working Time Act).
+- [x] Private beta: the hero's secondary call to action is "Switching from Jira?" instead of "See pricing".
+- [x] "Coming from another tracker?" row above the price strip, with the seven switch pages and the Jira Data Center
+      deadline.
+- [x] Product marks on the row and on each switch page, from the app's files (`site/src/marks.ts`), with a "not
+      affiliated" line. Shown where the vendor's rules allow it: GitHub ([logo policy](https://docs.github.com/en/site-policy/other-site-policies/github-logo-policy)),
+      Linear ([brand](https://linear.app/brand)), YouTrack ([JetBrains brand](https://www.jetbrains.com/company/brand)),
+      Monday (press-kit mark, no third-party terms). Jira, Trello and Azure DevOps get a dot in their brand colour instead:
+      Atlassian ([trademark guidelines](https://www.atlassian.com/legal/trademark)) and Microsoft
+      ([icon terms](https://learn.microsoft.com/en-us/azure/architecture/icons/)) don't allow their logos here, and
+      we won't ask. The app's import picker keeps all seven logos.
+- [x] The app's stand-in Azure DevOps, Monday and YouTrack marks replaced with the vendors' files.
+
+## Part B — Features page
+
+`/features`, `/da/funktioner`, in the nav and linked with "All features →" at the end of each landing section. Grouped
+by job, not by module:
+
+- **Track**: types and hierarchy, the fixed workflow, sprints, list and board, Markdown, relations, search, Ctrl K,
+  keyboard, live updates.
+- **Plan**: delivery plan, milestones, capacity, time registration.
+- **Talk**: meeting agent, voice control, your own AI key.
+- **Agents**: REST, CLI, MCP, the two-command install, who-did-what-and-how.
+- **Move in and out**: seven imports, CSV, full export, self-hosting (FSL).
+- **Trust**: EU vendors, no tracking cookies, no model training, Danish and English.
+- **One team**: how sales works in the same tracker with labels and views (vision commitment 2), or leave it out and
+  say so here.
+
+Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
+
+- [ ] 2–3 prototypes, published as artifacts with screenshots
+- [ ] Owner's pick recorded here
+- [ ] Built in `site/` in both languages; ADR-017 lists the page
+
+## Part C — landing restructure
+
+Order: hero (one promise) → meeting agent and privacy → agents as the same promise → plan → why trust us (fast, nothing
+to configure, EU) → coming from… → price. The hero's four tabs become two or three, or one demo. Update ADR-017's story
+order when built.
+
+- [ ] 2–3 prototypes, published as artifacts with screenshots
+- [ ] Owner's pick recorded here
+- [ ] Built in `site/` in both languages
+
+## Part D — founder note
+
+One short paragraph with a face and a name near the EU section or on the Features page: who builds Kupro and why.
+
+- [x] Photo: the owner's, in `notes/founder.jpg` (gitignored until the pick)
+- [ ] Draft text in both languages
+- [ ] Placement picked with part B or C

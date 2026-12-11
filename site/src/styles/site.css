@@ -1278,6 +1278,51 @@ tr:last-child td {
   max-width: 60ch;
 }
 
+.strip.from h2 {
+  margin-bottom: 6px;
+}
+
+.strip.from ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  max-width: 420px;
+}
+
+.strip.from .owners,
+.sw-owners {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 6px;
+}
+
+.sw-owners {
+  margin-top: 20px;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.sw-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+
+.plan-time {
+  font-size: 15px;
+}
+
 .closing {
   text-align: center;
   display: flex;

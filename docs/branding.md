@@ -157,8 +157,8 @@ Mechanics of i18n: [ADR-011](adr/ADR-011-i18n.md). Domain definitions: [ADR-008]
 
 ## Taglines
 
-Primary: **Talk it through. Kupro keeps the tracker up to date.** (DA: *Tal det igennem. Kupro holder styr på
-opgaverne.*) Site headline, social cards, LinkedIn. The point: no more moving issues, fixing titles or assigning by hand,
+Primary: **Say it in standup. It's in the tracker.** (DA: *Sig det på mødet. Kupro opdaterer opgaverne.*) Site headline,
+social cards, LinkedIn. The point: no more moving issues, fixing titles or assigning by hand,
 so people can focus on talking to each other. Comes from [vision.md](vision.md).
 
 Alternates: "Plan the year. Ship the week." (contributors, GitHub) · "The issue tracker your agents can use too."
