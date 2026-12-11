@@ -127,7 +127,7 @@ reasoning low vs none), then the transcription hint once the recordings exist.
   `VoiceView` gains `newIssue`, with the project that was said preselected ("opret en opgave i kundeportalen"); the
   web opens the dialog over the current view, and the CLI points at `kupro issue create`. Built.
 - **D11 (owner, 2026-12-10)**: questions about Kupro itself ("hvordan importerer jeg et projekt?") get an answer, not
-  only a page. Out of scope here: [task 053](053-ask-kupro.md).
+  only a page. Out of scope here: [task 054](054-ask-kupro.md).
 
 ## Scope
 

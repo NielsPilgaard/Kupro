@@ -47,7 +47,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
-| 53 | [053 Ask Kupro: answers to questions about Kupro, typed or spoken](053-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
+| 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 

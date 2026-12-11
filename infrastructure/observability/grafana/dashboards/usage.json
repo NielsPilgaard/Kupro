@@ -1404,7 +1404,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "1 - sum(increase(kupro_voice_reads_total{job=\"kupro/api\", why=\"clear\"}[$__range])) / sum(increase(kupro_voice_reads_total{job=\"kupro/api\"}[$__range]))",
+          "expr": "1 - (sum(increase(kupro_voice_reads_total{job=\"kupro/api\", why=\"clear\"}[$__range])) or vector(0)) / sum(increase(kupro_voice_reads_total{job=\"kupro/api\"}[$__range]))",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -1476,7 +1476,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "1 - sum(increase(kupro_voice_reads_total{job=\"kupro/api\", why=\"clear\"}[1d])) / sum(increase(kupro_voice_reads_total{job=\"kupro/api\"}[1d]))",
+          "expr": "1 - (sum(increase(kupro_voice_reads_total{job=\"kupro/api\", why=\"clear\"}[1d])) or vector(0)) / sum(increase(kupro_voice_reads_total{job=\"kupro/api\"}[1d]))",
           "legendFormat": "gap",
           "range": true
         }

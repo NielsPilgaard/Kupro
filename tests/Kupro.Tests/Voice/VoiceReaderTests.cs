@@ -198,12 +198,20 @@ public sealed class VoiceReaderTests
     [InlineData("Ny opgave", VoiceView.NewIssue, "", "", "")]
     [InlineData("opret en opgave i kundeportalen", VoiceView.NewIssue, "", "KCM", "")]
     [InlineData("open the new issue form", VoiceView.NewIssue, "", "", "")]
+    [InlineData("Ny opgave tak", VoiceView.NewIssue, "", "", "")]
+    [InlineData("åbn opgaveformularen", VoiceView.NewIssue, "", "", "")]
     [InlineData("show me the Safari bug", VoiceView.Issue, "KUP-3", "", "")]
     public void Places(string said, VoiceView view, string issue, string project, string assignee)
     {
         var target = Read(said).Navigate.ShouldNotBeNull(said);
         (target.View, target.Issue, target.Project, target.Assignee).ShouldBe((view, issue, project, assignee));
     }
+
+    [Theory]
+    [InlineData("vis den her opgave")]
+    [InlineData("vis fejl i kundeportalen")]
+    public void A_bare_issue_word_is_no_new_issue_form(string said) =>
+        Read(said).Navigate?.View.ShouldNotBe(VoiceView.NewIssue, said);
 
     [Fact]
     public void When_the_model_and_the_reader_hear_different_issues_the_change_waits()

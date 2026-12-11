@@ -34,12 +34,24 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
   const [title, setTitle] = useState('');
   // Empty means "the project you're looking at" (or the first one).
   const [chosenProject, setProject] = useState('');
+  // A voice request names its project: it replaces a pick left from an earlier, cancelled dialog.
+  const [asked, setAsked] = useState(ui.createProject);
+  if (asked !== ui.createProject) {
+    setAsked(ui.createProject);
+    if (ui.createProject) setProject('');
+  }
   const project = chosenProject || ui.createProject || params.project || projects?.[0]?.key || '';
   const [type, setType] = useState<IssueType>('task');
   const [state, setState] = useState<IssueState>('todo');
   const [priority, setPriority] = useState<IssuePriority>('none');
   const [assignee, setAssignee] = useState('');
   const [sprint, setSprint] = useState('');
+  // A sprint belongs to one project: whatever changes the project drops it, as the project picker does.
+  const [sprintProject, setSprintProject] = useState(project);
+  if (sprintProject !== project) {
+    setSprintProject(project);
+    setSprint('');
+  }
   const [labels, setLabels] = useState<string[]>([]);
   const [effort, setEffort] = useState('');
   const [description, setDescription] = useState('');

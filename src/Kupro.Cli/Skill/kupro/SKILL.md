@@ -18,8 +18,9 @@ Both do the same things; pick by what the content passes through.
 - **MCP** for small, interactive work: lookups, a few issues, short text you write yourself.
 - **CLI** when the content already sits in files or is long: importing spec or task files, long descriptions, many
   issues. `kupro issue create --description-file <path>` and `kupro issue create-many --file <path>` send the file
-  straight to Kupro, so its text never passes through your context. With MCP you read every file and write it back
-  as tool input: on bulk work that costs tens of times more tokens.
+  straight to Kupro, so you never write its text out as tool input. With MCP you read every file and write it back
+  as tool input: on bulk work that costs tens of times more tokens. The created issue comes back in the output,
+  description included.
 - If you have a shell and the CLI is installed (`kupro --version`), prefer it for bulk work even when MCP is
   connected. Script a loop over the files rather than one call per file by hand.
 

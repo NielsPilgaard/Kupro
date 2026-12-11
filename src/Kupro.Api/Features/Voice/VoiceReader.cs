@@ -414,6 +414,7 @@ internal static partial class VoiceReader
         var after = Tokenize(text[(cue.Index + cue.Length)..]);
         var afterUsed = new bool[after.Count];
         var project = MatchProject(after, afterUsed, projects) ?? "";
+        Consume(after, afterUsed, Fillers);
         bool Left(List<Token> t, bool[] used) => t.Where((x, i) => !used[i] && !Stop.Contains(x.Word) && !Generic.Contains(x.Word)).Any();
         return Left(before, beforeUsed) || Left(after, afterUsed) ? null : new HeardTarget(VoiceView.NewIssue, "", project, "", "");
     }
@@ -1133,7 +1134,8 @@ internal static partial class VoiceReader
     [GeneratedRegex(@"\b(?:opret\w*|lav|lave|tilføj|registrér|registrer|create|add|make|file|log|open|report|raise)\s+(?:lige\s+)?(?:(?:en|et|a|an)\s+)?(?:(?:ny|nyt|new)\s+)?(?:opgave|sag|fejl|bug|issue|task|story|ticket|fejlrapport|bug\s+report)\b|^(?:(?:en|et|a|an)\s+)?(?:ny|nyt|new)\s+(?:opgave|sag|fejl|bug|issue|task|story|ticket)\b", Options, 200)]
     private static partial Regex CreateCue();
 
-    [GeneratedRegex(@"\b(?:(?:opret\w*|lav|lave|tilføj|create|add|make|file|log|open|report)\s+(?:(?:en|et|a|an|the)\s+)?)?(?:(?:ny|nyt|new)\s+)?(?:opgave|sag|fejl|bug|issue|task|ticket)(?:[\s-]*(?:formular(?:en)?|form|dialog(?:en)?))?\b", Options, 200)]
+    // A creation verb, "ny/new" or "form" must be said: "vis den her opgave" and "vis fejl i …" are places, not the form.
+    [GeneratedRegex(@"\b(?:(?:opret\w*|lav|lave|tilføj|create|add|make|file|log|open|report)\s+(?:(?:en|et|a|an|the)\s+)?(?:(?:ny|nyt|new)\s+)?(?:opgave|sag|fejl|bug|issue|task|ticket)|(?:ny|nyt|new)\s+(?:opgave|sag|fejl|bug|issue|task|ticket)|(?:opgave|sag|fejl|bug|issue|task|ticket)(?=[\s-]*(?:formular|form\b|dialog)))(?:[\s-]*(?:formular(?:en)?|form|dialog(?:en)?))?\b", Options, 200)]
     private static partial Regex NewIssueCue();
 
     /// <summary>Optionally the project ("i kundeportalen"), then the title after ":" or "om/about".</summary>

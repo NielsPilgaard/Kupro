@@ -1,5 +1,5 @@
 ---
-title: 'Task 053: Ask Kupro: answers to questions about Kupro, typed or spoken'
+title: 'Task 054: Ask Kupro: answers to questions about Kupro, typed or spoken'
 description: >-
   People can ask Kupro how Kupro works ("Hvordan importerer jeg et projekt?", "what does the delivery plan show?") and
   get a short answer in their language, as text or read aloud, with a link to the page where it is done. Answers come
@@ -8,10 +8,10 @@ description: >-
 status: 'Todo'
 phase: 2
 depends_on: ['036', '048']
-purpose: 'Implementation spec for task 053.'
+purpose: 'Implementation spec for task 054.'
 ---
 
-# Task 053: Ask Kupro: answers to questions about Kupro, typed or spoken
+# Task 054: Ask Kupro: answers to questions about Kupro, typed or spoken
 
 ## TL;DR
 
@@ -68,8 +68,11 @@ purpose: 'Implementation spec for task 053.'
 
 - Voice: when the reader hears a question that is not about a specific issue, the card shows the answer with
   "Open <page>" under it. Reading the answer aloud is a per-person setting.
-- Read-aloud: the browser's own speech synthesis first (on the device, no vendor, no cost). A server voice is a new
-  vendor and needs an ADR-006 row: out of scope unless the browser voice is not good enough in Danish.
+- Read-aloud: the browser's own speech synthesis first (no vendor of ours, no cost). Only a voice with
+  `localService` runs on the device; a browser's other voices may send the text to its vendor, so pick a local
+  voice and decide in grilling what happens when there is none (no read-aloud, or a remote voice the person
+  agrees to). A server voice is a new vendor and needs an ADR-006 row: out of scope unless the browser voice is not
+  good enough in Danish.
 - Typed: an "Ask Kupro" entry in the command palette.
 - UI rule 11: clickable prototypes in `prototypes/ask-kupro/` (answer in the voice card, in the palette, with and
   without read-aloud), and the owner's pick recorded here before `web/` code.
