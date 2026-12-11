@@ -262,9 +262,11 @@ public sealed partial class VoiceService(
             return Offline("budget", spent: true);
         }
 
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(options.Value.ModelTimeout);
         try
         {
-            var reading = await interpreter.InterpretAsync(context, route.Route, ct);
+            var reading = await interpreter.InterpretAsync(context, route.Route, timeout.Token);
             if (reading.Usage is { } usage)
             {
                 await budget.RecordTokensAsync(usage, route, ct, AiFeature.Voice);
@@ -283,6 +285,11 @@ public sealed partial class VoiceService(
         {
             await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
             return Offline("refused");
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            // The person is holding the button: the offline reading now beats a better one in seconds.
+            return Offline("timeout");
         }
         catch (Exception ex) when (IsTransient(ex, ct))
         {
@@ -470,8 +477,8 @@ public sealed partial class VoiceService(
                     ? await db.Sprints.AsNoTracking().Where(x => x.Id == sprintId).Select(x => new { x.Id, x.Name }).SingleOrDefaultAsync(ct)
                     : null;
                 return (new VoiceTarget(VoiceView.Sprints, null, pkey, null, sprint?.Id, sprint?.Name), default);
-            case VoiceView.Plan:
-                return (new VoiceTarget(VoiceView.Plan, null, pkey, null, null, null), default);
+            case VoiceView.Plan or VoiceView.NewIssue:
+                return (new VoiceTarget(heard.View, null, pkey, null, null, null), default);
             default:
                 return (null, VoiceReason.NotUnderstood);
         }

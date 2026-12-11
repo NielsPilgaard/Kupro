@@ -11,11 +11,11 @@ interface Toast {
   id: number;
   message: string;
   tone: 'info' | 'error';
-  action?: ToastAction;
+  actions: ToastAction[];
 }
 
 interface ToastApi {
-  info(message: string, action?: ToastAction): void;
+  info(message: string, action?: ToastAction | ToastAction[]): void;
   error(message: string): void;
 }
 
@@ -31,11 +31,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const dismiss = useCallback((id: number) => setToasts((all) => all.filter((x) => x.id !== id)), []);
   const push = useCallback(
-    (message: string, tone: Toast['tone'], action?: ToastAction) => {
+    (message: string, tone: Toast['tone'], action?: ToastAction | ToastAction[]) => {
       const id = Date.now() + Math.random();
-      setToasts((all) => [...all.slice(-3), { id, message, tone, action }]);
+      const actions = action ? [action].flat() : [];
+      setToasts((all) => [...all.slice(-3), { id, message, tone, actions }]);
       // A toast with an action stays a little longer, so there is time to reach Undo.
-      if (tone === 'info') setTimeout(() => dismiss(id), action ? 8000 : 5000);
+      if (tone === 'info') setTimeout(() => dismiss(id), actions.length ? 8000 : 5000);
     },
     [dismiss],
   );
@@ -52,18 +53,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {toast.tone === 'error' && <span className="font-semibold text-bad">!</span>}
             <span className="min-w-0 flex-1">{toast.message}</span>
-            {toast.action && (
+            {toast.actions.map((action) => (
               <button
+                key={action.label}
                 type="button"
                 onClick={() => {
                   dismiss(toast.id);
-                  toast.action!.run();
+                  action.run();
                 }}
                 className="font-semibold text-acc hover:underline"
               >
-                {toast.action.label}
+                {action.label}
               </button>
-            )}
+            ))}
             <button type="button" onClick={() => dismiss(toast.id)} className="opacity-70 hover:opacity-100" aria-label={t('common.dismiss')}>
               ×
             </button>

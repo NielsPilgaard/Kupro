@@ -60,3 +60,10 @@
 {"id": "en-nav-028", "lang": "en", "said": "Go to the plan for Kundeportal", "expect": {"kind": "navigate", "view": "plan", "project": "KCM"}, "tags": ["navigate", "plan", "project", "clear"]}
 {"id": "en-nav-029", "lang": "en", "said": "Show me what's assigned to me", "expect": {"kind": "navigate", "view": "myIssues"}, "tags": ["navigate", "my-issues", "clear"]}
 {"id": "en-nav-030", "lang": "en", "said": "Jump to KUP-7", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-7"}, "tags": ["navigate", "issue", "clear"]}
+{"id": "da-nav-033", "lang": "da", "said": "Navigeret til Leveranceplanen.", "expect": {"kind": "navigate", "view": "plan", "project": "KUP"}, "tags": ["navigate", "plan", "whisper", "real", "clear"]}
+{"id": "da-nav-034", "lang": "da", "said": "Ny opgave", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "real", "clear"]}
+{"id": "da-nav-035", "lang": "da", "said": "Opret en opgave i kundeportalen", "expect": {"kind": "navigate", "view": "newIssue", "project": "KCM"}, "tags": ["navigate", "new-issue", "other-project", "clear"]}
+{"id": "da-nav-036", "lang": "da", "said": "Åbn ny opgave", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}
+{"id": "en-nav-031", "lang": "en", "said": "New issue", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}
+{"id": "en-nav-032", "lang": "en", "said": "Open the new issue form", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}
+{"id": "en-nav-033", "lang": "en", "said": "Create a task", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}

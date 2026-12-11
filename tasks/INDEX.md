@@ -47,14 +47,15 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
+| 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
-understanding: a 3 s voice timeout, the gap panel, D7 pages, D8 rename, D9 new sprint, then §5; corpus, eval, reader,
-OfflineFirst and the gap metric are built, see its Progress). In parallel: 047's build
+understanding: D10 new-issue form built; D7 pages, D8 rename, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
+panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; next are
 the prototypes for parts B and C, published as artifacts with screenshots so they don't block other work. Every other open row waits on a person.
@@ -76,7 +77,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 048 | Corpus (587 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure) and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: 3 s voice timeout, gap panel, D7 to D9 and §5 (cases tagged `pending`). Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 048 | Corpus (587 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: D7 to D9 and §5 (cases tagged `pending`). Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 
 ## Completed

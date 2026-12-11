@@ -1346,6 +1346,7 @@
     "apply": "Apply",
     "applyCount_one": "Apply {{count}} change",
     "applyCount_other": "Apply {{count}} changes",
+    "autoApply": "From now on, apply sure changes without asking",
     "pick": "Which issue?",
     "newIssue": "New issue",
     "typeLabel": "Or type it",
@@ -1361,6 +1362,8 @@
     "applied_other": "Made {{count}} changes on {{keys}}",
     "undo": "Undo",
     "undone": "Undone",
+    "askFirst": "Ask first",
+    "askingFirst": "Kupro asks before it changes anything",
     "undoFailed": "Couldn’t undo: the issue was changed since. Undo it by hand.",
     "applyFailed": "That change didn’t go through. {{detail}}",
     "opened": "Opened {{place}}",
@@ -1370,6 +1373,7 @@
       "board": "{{project}} board",
       "sprints": "Sprints",
       "plan": "Delivery plan",
+      "newIssue": "New issue",
       "for": "{{place}} for {{name}}"
     },
     "none": {

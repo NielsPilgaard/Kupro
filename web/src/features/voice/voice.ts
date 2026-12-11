@@ -94,5 +94,8 @@ export function routeFor(workspace: string, target: VoiceTarget) {
       return { to: '/w/$workspace/sprints', params: { workspace }, search: target.project ? { project: target.project } : {} } as const;
     case 'plan':
       return { to: '/w/$workspace/plan', params: { workspace }, search: target.project ? { project: target.project } : {} } as const;
+    case 'newIssue':
+      // Not a route: VoiceControl opens the new-issue dialog over the current view.
+      return { to: '.' } as const;
   }
 }

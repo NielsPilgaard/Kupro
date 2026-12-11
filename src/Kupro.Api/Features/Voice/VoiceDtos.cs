@@ -54,6 +54,9 @@ public enum VoiceView
 
     /// <summary>The delivery plan, for <c>project</c> when known.</summary>
     Plan,
+
+    /// <summary>The new-issue form, for <c>project</c> when known: a new issue said without its title.</summary>
+    NewIssue,
 }
 
 /// <summary>Why an utterance did nothing.</summary>

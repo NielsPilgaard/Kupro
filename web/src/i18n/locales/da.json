@@ -1346,6 +1346,7 @@
     "apply": "Udfør",
     "applyCount_one": "Udfør {{count}} ændring",
     "applyCount_other": "Udfør {{count}} ændringer",
+    "autoApply": "Udfør sikre ændringer uden at spørge fremover",
     "pick": "Hvilken opgave?",
     "newIssue": "Ny opgave",
     "typeLabel": "Eller skriv det",
@@ -1361,6 +1362,8 @@
     "applied_other": "Lavede {{count}} ændringer på {{keys}}",
     "undo": "Fortryd",
     "undone": "Fortrudt",
+    "askFirst": "Spørg først",
+    "askingFirst": "Kupro spørger, før den ændrer noget",
     "undoFailed": "Kunne ikke fortryde: opgaven er ændret siden. Fortryd ændringen manuelt.",
     "applyFailed": "Ændringen gik ikke igennem. {{detail}}",
     "opened": "Åbnede {{place}}",
@@ -1370,6 +1373,7 @@
       "board": "Tavlen for {{project}}",
       "sprints": "Sprints",
       "plan": "Leveranceplan",
+      "newIssue": "Ny opgave",
       "for": "{{place}} for {{name}}"
     },
     "none": {
