@@ -24,4 +24,10 @@ public sealed class VoiceOptions
     /// has a 3 s budget: thinking costs seconds and tokens and, on the eval, no accuracy.
     /// </summary>
     public string ReasoningEffort { get; set; } = "none";
+
+    /// <summary>
+    /// How long a command waits for the model before it uses the offline reading. Shorter than the AI client's own cap
+    /// (<see cref="Meetings.AiHttp.Timeout"/>): a person holding the button waits, and a slow provider is common.
+    /// </summary>
+    public TimeSpan ModelTimeout { get; set; } = TimeSpan.FromSeconds(3);
 }

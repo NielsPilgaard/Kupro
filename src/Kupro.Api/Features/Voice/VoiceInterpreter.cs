@@ -92,7 +92,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
               "additionalProperties": false,
               "required": ["view", "issue", "project", "assignee", "sprint"],
               "properties": {
-                "view": { "type": "string", "enum": ["none", "issue", "myIssues", "list", "board", "sprints", "plan"] },
+                "view": { "type": "string", "enum": ["none", "issue", "myIssues", "list", "board", "sprints", "plan", "newIssue"] },
                 "issue": { "type": "string" },
                 "project": { "type": "string" },
                 "assignee": { "type": "string" },
@@ -227,7 +227,9 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
           the project key when another project than the one on screen is named, else "". "snippet" quotes the words
           that triggered the action. "confidence" is 0-1: below 0.8 when the issue or the change is not certain.
         - "navigate": open a place. view: issue (with its key), myIssues, list or board (with a project key, and
-          optionally a person's full name as assignee), sprints (optionally sprint: next or current), plan.
+          optionally a person's full name as assignee), sprints (optionally sprint: next or current), plan, newIssue
+          (a new issue asked for without a title, "opret en opgave i kundeportalen": opens the empty form, with the
+          project key when another project than the one on screen is named).
         - "none": anything else: chat, things the tracker can't do, a change for an issue not in this workspace.
         A question or a negation never changes anything: "er WEB-3 færdig?", "should we close WEB-3?", "WEB-3 er ikke
         færdig", "don't close WEB-3" are none (a question about one issue may navigate to it).

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using Kupro.Api.Data;
@@ -159,6 +160,24 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         var op = reading.Operations.ShouldHaveSingleItem();
         op.Issue!.Key.ShouldBe("KUP-1");
         op.Update!.State.ShouldBe(IssueState.Done);
+    }
+
+    [Fact]
+    public async Task A_slow_model_gives_way_to_the_offline_reading_within_the_voice_timeout()
+    {
+        var w = await WorkspaceAsync();
+        await using var app = _app.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.Configure<VoiceOptions>(o => o.ModelTimeout = TimeSpan.FromMilliseconds(200))));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = w.Client.DefaultRequestHeaders.Authorization;
+        _interpreter.Delay = TimeSpan.FromSeconds(30);
+
+        var started = Stopwatch.StartNew();
+        var reading = await InterpretAsync(w with { Client = client }, new VoiceInterpretRequest("Markér KUP-1 som færdig.", Language: "da"));
+
+        started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10));
+        reading.Extractor.ShouldBe(ExtractorKind.Keyword);
+        reading.Operations.ShouldHaveSingleItem().Update!.State.ShouldBe(IssueState.Done);
     }
 
     [Fact]
@@ -541,12 +560,16 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         public List<string> Keys => [.. _calls.Select(c => c.Key)];
         public List<string> Languages => [.. _calls.Select(c => c.Language)];
 
+        /// <summary>How long the model takes to answer: a slow provider.</summary>
+        public TimeSpan Delay { get; set; }
+
         public VoiceContext? LastContext { get; private set; }
 
         public async Task<VoiceReading> InterpretAsync(VoiceContext context, ModelRoute route, CancellationToken ct)
         {
             Record(route, context.Language);
             LastContext = context;
+            await Task.Delay(Delay, ct);
             return Misses
                 ? new VoiceReading(VoiceKind.None, [], null, new ModelUsage(800, 0, 60))
                 : (await Keywords.InterpretAsync(context, ct)) with { Usage = new ModelUsage(800, 0, 60) };
