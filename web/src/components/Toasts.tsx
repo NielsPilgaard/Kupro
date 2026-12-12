@@ -16,7 +16,7 @@ interface Toast {
 
 interface ToastApi {
   info(message: string, action?: ToastAction | ToastAction[]): void;
-  error(message: string): void;
+  error(message: string, action?: ToastAction | ToastAction[]): void;
 }
 
 const ToastContext = createContext<ToastApi>({ info: () => {}, error: () => {} });
@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     },
     [dismiss],
   );
-  const api = useMemo<ToastApi>(() => ({ info: (m, action) => push(m, 'info', action), error: (m) => push(m, 'error') }), [push]);
+  const api = useMemo<ToastApi>(() => ({ info: (m, action) => push(m, 'info', action), error: (m, action) => push(m, 'error', action) }), [push]);
 
   return (
     <ToastContext.Provider value={api}>

@@ -1364,6 +1364,7 @@
     "undone": "Fortrudt",
     "askFirst": "Spørg først",
     "askingFirst": "Kupro spørger, før den ændrer noget",
+    "askFirstFailed": "Det blev ikke gemt. Kupro udfører stadig ændringer, den er sikker på, uden at spørge.",
     "undoFailed": "Kunne ikke fortryde: opgaven er ændret siden. Fortryd ændringen manuelt.",
     "applyFailed": "Ændringen gik ikke igennem. {{detail}}",
     "opened": "Åbnede {{place}}",

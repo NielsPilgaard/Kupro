@@ -656,8 +656,10 @@ y += 8
 VOICE = f'kupro_voice_reads_total{{{JOB}}}'
 VOICE_CLEAR = f'kupro_voice_reads_total{{{JOB}, why="clear"}}'
 def voice_gap(rng):
-    # No clear read yet means no "clear" series: count it as 0, so all reads show as gap rather than no data.
-    return f'1 - (sum(increase({VOICE_CLEAR}[{rng}])) or vector(0)) / sum(increase({VOICE}[{rng}]))'
+    # No clear read yet means no "clear" series: count it as 0, so all reads show as gap rather than no data. A series
+    # with a single sample has no increase() yet either, but there were clear reads, so that stays no data.
+    clear = f'sum(increase({VOICE_CLEAR}[{rng}])) or (vector(0) unless sum(count_over_time({VOICE_CLEAR}[{rng}])))'
+    return f'1 - ({clear}) / sum(increase({VOICE}[{rng}]))'
 U.append(row("Voice understanding (task 048)", y)); y += 1
 U += [
     stat("Gap (selected range)", [prom(voice_gap("$__range"), instant=True)], 0, y, w=6, h=8, unit="percentunit",

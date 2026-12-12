@@ -4,7 +4,7 @@ import { Mic } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getMeQueryKey, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
-import type { VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
+import type { MeResponse, VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
 import { applyOperation, interpretAudio, interpretText, refreshIssues, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
 import { useToast } from '../../components/Toasts';
 import { useUi } from '../../app/UiContext';
@@ -47,7 +47,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const { issue } = useSearch({ strict: false }) as { issue?: string };
   const { data: me } = useQuery(getMeOptions());
   const style = me?.voiceButton ?? 'topBar';
-  const { mutate: saveMe } = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
+  const { mutate: saveMe, mutateAsync: saveMeAsync } = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
 
   const [phase, setPhaseState] = useState<Phase>('idle');
   const [card, setCard] = useState<CardState | null>(null);
@@ -122,13 +122,15 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           })(),
       };
       // Applied without asking: the toast offers to stop that, so auto mode is as easy to leave as to enter.
-      const askFirst = {
-        label: t('voice.askFirst'),
-        run: () => saveMe({ body: { voiceAutoApply: false } }, { onSuccess: () => toast.info(t('voice.askingFirst')) }),
-      };
-      toast.info(message, auto ? [undoAll, askFirst] : undoAll);
+      // Pressing it closes the toast, so a failed save brings its own retry.
+      const stopAutoApply = () =>
+        void saveMeAsync({ body: { voiceAutoApply: false } }).then(
+          () => toast.info(t('voice.askingFirst')),
+          () => toast.error(t('voice.askFirstFailed'), { label: t('common.retry'), run: stopAutoApply }),
+        );
+      toast.info(message, auto ? [undoAll, { label: t('voice.askFirst'), run: stopAutoApply }] : undoAll);
     },
-    [workspace, qc, toast, t, saveMe],
+    [workspace, qc, toast, t, saveMeAsync],
   );
 
   const handle = useCallback(
@@ -147,7 +149,9 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         toast.info(message);
         return;
       }
-      if (appliesAtOnce(reading, me?.voiceAutoApply ?? false)) {
+      // Read now, not from the render that sent the command: "Ask first" may have been pressed while it was being read.
+      const autoApply = qc.getQueryData<MeResponse>(getMeQueryKey())?.voiceAutoApply ?? false;
+      if (appliesAtOnce(reading, autoApply)) {
         void apply(
           reading.operations.map((op) => ({ op })),
           true,
@@ -157,7 +161,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       setCard({ kind: 'reading', reading });
       setAnnounce(reading.kind === 'none' ? t(`voice.none.${reading.reason ?? 'notUnderstood'}`) : reading.text);
     },
-    [workspace, navigate, placeName, toast, t, apply, me?.voiceAutoApply, ui],
+    [workspace, navigate, placeName, toast, t, apply, qc, ui],
   );
 
   const press = useCallback(() => {
