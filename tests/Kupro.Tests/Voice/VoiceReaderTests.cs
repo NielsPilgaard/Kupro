@@ -158,6 +158,8 @@ public sealed class VoiceReaderTests
     [InlineData("Opret en opgave: eksport virker ikke", "", "Eksport virker ikke")]
     [InlineData("Ny fejl i kundeportalen: upload-knappen forsvinder", "KCM", "Upload-knappen forsvinder")]
     [InlineData("create a task for translating the portal to Swedish", "", "Translating the portal to Swedish")]
+    [InlineData("Lav en ny opgave med titlen \"Vi skal bare få det her til at virke nu\".", "", "Vi skal bare få det her til at virke nu")]
+    [InlineData("Lav en ny opgave med titlen „Vi skal bare få det her til at virke nu“.", "", "Vi skal bare få det her til at virke nu")]
     public void New_issues_keep_their_words_and_the_project_said(string said, string project, string title)
     {
         var action = One(said);
@@ -192,12 +194,24 @@ public sealed class VoiceReaderTests
     [InlineData("vis Sørens opgaver på boardet", VoiceView.Board, "", "", "Søren Kjærgaard")]
     [InlineData("åbn boardet for kundeportalen", VoiceView.Board, "", "KCM", "")]
     [InlineData("take me to the roadmap", VoiceView.Plan, "", "", "")]
+    [InlineData("Navigeret til Leveranceplanen.", VoiceView.Plan, "", "", "")]
+    [InlineData("Ny opgave", VoiceView.NewIssue, "", "", "")]
+    [InlineData("opret en opgave i kundeportalen", VoiceView.NewIssue, "", "KCM", "")]
+    [InlineData("open the new issue form", VoiceView.NewIssue, "", "", "")]
+    [InlineData("Ny opgave tak", VoiceView.NewIssue, "", "", "")]
+    [InlineData("åbn opgaveformularen", VoiceView.NewIssue, "", "", "")]
     [InlineData("show me the Safari bug", VoiceView.Issue, "KUP-3", "", "")]
     public void Places(string said, VoiceView view, string issue, string project, string assignee)
     {
         var target = Read(said).Navigate.ShouldNotBeNull(said);
         (target.View, target.Issue, target.Project, target.Assignee).ShouldBe((view, issue, project, assignee));
     }
+
+    [Theory]
+    [InlineData("vis den her opgave")]
+    [InlineData("vis fejl i kundeportalen")]
+    public void A_bare_issue_word_is_no_new_issue_form(string said) =>
+        Read(said).Navigate?.View.ShouldNotBe(VoiceView.NewIssue, said);
 
     [Fact]
     public void When_the_model_and_the_reader_hear_different_issues_the_change_waits()

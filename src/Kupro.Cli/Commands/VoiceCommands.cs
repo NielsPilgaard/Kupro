@@ -111,6 +111,7 @@ internal static class VoiceCommands
     private static string Place(VoiceTarget target) => target.View switch
     {
         VoiceView.Issue => $"That opens {target.Issue} in the web app. Here: `kupro issue show {target.Issue}`.",
+        VoiceView.NewIssue => $"That opens the new-issue form in the web app. Here: `kupro issue create --project {target.Project ?? "<KEY>"} --title \"...\"`.",
         _ => "That opens a view in the web app; the CLI only applies changes.",
     };
 

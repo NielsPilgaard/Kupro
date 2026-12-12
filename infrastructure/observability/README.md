@@ -14,7 +14,7 @@ compose from `aspire publish`. Everything here is mounted read-only; Grafana pro
 | `grafana/provisioning/alerting/notifications.yaml` | Email contact point and default notification policy |
 | `grafana/provisioning/alerting/alert-rules.json` | Alert rules: API down, errors logged, restart loop, latency budget breached, disk, Postgres, Keycloak, backups, meeting agent daily ceiling (generated) |
 | `grafana/dashboards/health.json` | Service health: up/down, requests, 5xx rate, latency vs the ADR-010 budget (cold vs warm, requests over budget and their traces), endpoints table, runtime and DB pool (generated) |
-| `grafana/dashboards/usage.json` | Usage: requests per feature area and caller (session / token / agent), agent share, errors and slowest request per area, weekly rhythm, meeting agent spend per day and top workspaces (generated) |
+| `grafana/dashboards/usage.json` | Usage: requests per feature area and caller (session / token / agent), agent share, errors and slowest request per area, weekly rhythm, meeting agent spend per day and top workspaces, imports, the voice gap (generated) |
 | `grafana/dashboards/errors.json` | Errors & logs: exceptions, distinct errors, error and warning logs, startups and migrations, log volume (generated) |
 | `build_dashboards.py` | Generates the dashboards and alert rules |
 | `deploy-gates.yaml` | Thresholds for CD's bake after a deploy: 5xx rate, p95, restarts, which critical alerts count ([ADR-023](../../docs/adr/ADR-023-safe-delivery.md), `scripts/deploy-bake.mjs`) |

@@ -31,10 +31,13 @@ interface Props {
   onClose(): void;
   /** In a workspace: when the AI hours are used up, the card offers to ask Kupro for more (task 043). */
   workspace?: string;
+  /** "Apply sure changes without asking": the card offers to turn it on, so auto mode is one tick away. */
+  autoApply?: boolean;
+  onAutoApply?(on: boolean): void;
 }
 
 /** The confirmation card or bottom sheet: the diff, why a change waits, Enter applies, Escape closes. */
-export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose, workspace }: Props) {
+export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose, workspace, autoApply, onAutoApply }: Props) {
   const { t } = useTranslation();
   const sheet = variant === 'sheet';
   const frame = sheet
@@ -57,7 +60,16 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
       {state.kind === 'listening' && <Status text={t(state.dictating ? 'voice.status.dictating' : 'voice.status.listening')} live />}
       {state.kind === 'thinking' && <Status text={t('voice.status.thinking')} />}
       {state.kind === 'reading' && (
-        <Reading reading={state.reading} sheet={sheet} busy={busy} onApply={onApply} onType={onType} onClose={onClose} />
+        <Reading
+          reading={state.reading}
+          sheet={sheet}
+          busy={busy}
+          onApply={onApply}
+          onType={onType}
+          onClose={onClose}
+          autoApply={autoApply}
+          onAutoApply={onAutoApply}
+        />
       )}
       {state.kind === 'blocked' && (
         <>
@@ -95,6 +107,8 @@ function Reading({
   onApply,
   onType,
   onClose,
+  autoApply,
+  onAutoApply,
 }: {
   reading: VoiceInterpretation;
   sheet: boolean;
@@ -102,6 +116,8 @@ function Reading({
   onApply(selections: Selection[]): void;
   onType(text: string): void;
   onClose(): void;
+  autoApply?: boolean;
+  onAutoApply?(on: boolean): void;
 }) {
   const { t } = useTranslation();
   const ops = reading.operations;
@@ -180,6 +196,17 @@ function Reading({
         </ul>
       )}
       {reading.budgetSpent && <p className="text-sm text-mute">{t('voice.keyword')}</p>}
+      {ops.length > 0 && onAutoApply && (
+        <label className={`flex items-center gap-2 text-sm text-mute ${sheet ? 'min-h-11' : ''}`}>
+          <input
+            type="checkbox"
+            className={sheet ? 'size-5' : ''}
+            checked={autoApply ?? false}
+            onChange={(e) => onAutoApply(e.target.checked)}
+          />
+          <span>{t('voice.autoApply')}</span>
+        </label>
+      )}
       {reading.kind === 'none' && <TypeInstead sheet={sheet} onType={onType} />}
       <div className={`flex flex-wrap items-center gap-2 ${sheet ? '[&>button]:h-12 [&>button]:flex-1 [&>button]:justify-center' : ''}`}>
         {ops.length > 0 && (

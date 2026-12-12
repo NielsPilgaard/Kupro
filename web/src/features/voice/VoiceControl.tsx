@@ -1,12 +1,13 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Mic } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getMeOptions } from '../../api/gen/@tanstack/react-query.gen';
-import type { VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
+import { getMeOptions, getMeQueryKey, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
+import type { MeResponse, VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
 import { applyOperation, interpretAudio, interpretText, refreshIssues, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
 import { useToast } from '../../components/Toasts';
+import { useUi } from '../../app/UiContext';
 import { recordUtterance, type Recording } from '../../lib/microphone';
 import { VoiceCard, type CardState, type Selection } from './VoiceCard';
 import { appliesAtOnce, blockedKeys, dictationField, insertAtCursor, replaceRange, routeFor, type DictationField } from './voice';
@@ -40,11 +41,13 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const toast = useToast();
+  const ui = useUi();
   const navigate = useNavigate();
   const { project } = useParams({ strict: false }) as { project?: string };
   const { issue } = useSearch({ strict: false }) as { issue?: string };
   const { data: me } = useQuery(getMeOptions());
   const style = me?.voiceButton ?? 'topBar';
+  const { mutate: saveMe, mutateAsync: saveMeAsync } = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
 
   const [phase, setPhaseState] = useState<Phase>('idle');
   const [card, setCard] = useState<CardState | null>(null);
@@ -88,7 +91,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   );
 
   const apply = useCallback(
-    async (selections: Selection[]) => {
+    async (selections: Selection[], auto = false) => {
       setBusy(true);
       const undos: (() => Promise<void>)[] = [];
       try {
@@ -104,7 +107,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       const keys = [...new Set(selections.slice(0, undos.length).map((s) => s.key ?? t('voice.newIssue')))].join(', ');
       const message = t('voice.applied', { count: undos.length, keys });
       setAnnounce(message);
-      toast.info(message, {
+      const undoAll = {
         label: t('voice.undo'),
         run: () =>
           void (async () => {
@@ -117,13 +120,27 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
               refreshIssues(qc);
             }
           })(),
-      });
+      };
+      // Applied without asking: the toast offers to stop that, so auto mode is as easy to leave as to enter.
+      // Pressing it closes the toast, so a failed save brings its own retry.
+      const stopAutoApply = () =>
+        void saveMeAsync({ body: { voiceAutoApply: false } }).then(
+          () => toast.info(t('voice.askingFirst')),
+          () => toast.error(t('voice.askFirstFailed'), { label: t('common.retry'), run: stopAutoApply }),
+        );
+      toast.info(message, auto ? [undoAll, { label: t('voice.askFirst'), run: stopAutoApply }] : undoAll);
     },
-    [workspace, qc, toast, t],
+    [workspace, qc, toast, t, saveMeAsync],
   );
 
   const handle = useCallback(
     (reading: VoiceInterpretation) => {
+      if (reading.kind === 'navigate' && reading.navigate?.view === 'newIssue') {
+        setCard(null);
+        ui.setCreateOpen(true, reading.navigate.project ?? '');
+        setAnnounce(t('voice.opened', { place: placeName(reading.navigate) }));
+        return;
+      }
       if (reading.kind === 'navigate' && reading.navigate) {
         setCard(null);
         void navigate(routeFor(workspace, reading.navigate) as Parameters<typeof navigate>[0]);
@@ -132,14 +149,19 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         toast.info(message);
         return;
       }
-      if (appliesAtOnce(reading, me?.voiceAutoApply ?? false)) {
-        void apply(reading.operations.map((op) => ({ op })));
+      // Read now, not from the render that sent the command: "Ask first" may have been pressed while it was being read.
+      const autoApply = qc.getQueryData<MeResponse>(getMeQueryKey())?.voiceAutoApply ?? false;
+      if (appliesAtOnce(reading, autoApply)) {
+        void apply(
+          reading.operations.map((op) => ({ op })),
+          true,
+        );
         return;
       }
       setCard({ kind: 'reading', reading });
       setAnnounce(reading.kind === 'none' ? t(`voice.none.${reading.reason ?? 'notUnderstood'}`) : reading.text);
     },
-    [workspace, navigate, placeName, toast, t, apply, me?.voiceAutoApply],
+    [workspace, navigate, placeName, toast, t, apply, qc, ui],
   );
 
   const press = useCallback(() => {
@@ -278,6 +300,16 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           onTidy={tidy}
           onClose={close}
           workspace={workspace}
+          autoApply={me?.voiceAutoApply ?? false}
+          onAutoApply={
+            me
+              ? (on) =>
+                  saveMe(
+                    { body: { voiceAutoApply: on } },
+                    { onError: () => toast.error(t(on ? 'voice.autoApplyFailed' : 'voice.askFirstFailed')) },
+                  )
+              : undefined
+          }
         />
       )}
       <div className="sr-only" aria-live="polite" role="status">
