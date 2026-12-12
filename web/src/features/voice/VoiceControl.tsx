@@ -301,7 +301,15 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           onClose={close}
           workspace={workspace}
           autoApply={me?.voiceAutoApply ?? false}
-          onAutoApply={me ? (on) => saveMe({ body: { voiceAutoApply: on } }) : undefined}
+          onAutoApply={
+            me
+              ? (on) =>
+                  saveMe(
+                    { body: { voiceAutoApply: on } },
+                    { onError: () => toast.error(t(on ? 'voice.autoApplyFailed' : 'voice.askFirstFailed')) },
+                  )
+              : undefined
+          }
         />
       )}
       <div className="sr-only" aria-live="polite" role="status">

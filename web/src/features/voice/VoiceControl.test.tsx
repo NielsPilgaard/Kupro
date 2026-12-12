@@ -54,7 +54,7 @@ const reading: VoiceInterpretation = {
 };
 
 /** PATCH /me fails for as many calls as `failures` says, then saves. */
-async function show(failures = 0) {
+async function show(failures = 0, voiceAutoApply = true) {
   const profile: MeResponse = {
     id: 'u1',
     email: 'mette@fjord.dk',
@@ -63,7 +63,7 @@ async function show(failures = 0) {
     timeZone: 'Europe/Copenhagen',
     agent: null,
     voiceButton: 'topBar',
-    voiceAutoApply: true,
+    voiceAutoApply,
     onboarded: true,
   };
   let left = failures;
@@ -142,5 +142,19 @@ describe('Ask first', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Kupro asks before it changes anything')).toBeInTheDocument();
     expect(autoApply(qc)).toBe(false);
+  });
+
+  it('says when the card’s switch could not be saved, and leaves it there to try again', async () => {
+    const qc = await show(1, false);
+    await speak();
+    const toggle = await screen.findByRole('checkbox', { name: 'From now on, apply sure changes without asking' });
+    fireEvent.click(toggle);
+
+    expect(await screen.findByText('Couldn’t save that. Kupro still asks before it changes anything.')).toBeInTheDocument();
+    expect(toggle).not.toBeChecked();
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(autoApply(qc)).toBe(true));
+    expect(toggle).toBeChecked();
   });
 });

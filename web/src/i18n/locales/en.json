@@ -1365,6 +1365,7 @@
     "askFirst": "Ask first",
     "askingFirst": "Kupro asks before it changes anything",
     "askFirstFailed": "Couldn’t save that. Kupro still applies changes it’s sure of without asking.",
+    "autoApplyFailed": "Couldn’t save that. Kupro still asks before it changes anything.",
     "undoFailed": "Couldn’t undo: the issue was changed since. Undo it by hand.",
     "applyFailed": "That change didn’t go through. {{detail}}",
     "opened": "Opened {{place}}",

@@ -1365,6 +1365,7 @@
     "askFirst": "Spørg først",
     "askingFirst": "Kupro spørger, før den ændrer noget",
     "askFirstFailed": "Det blev ikke gemt. Kupro udfører stadig ændringer, den er sikker på, uden at spørge.",
+    "autoApplyFailed": "Det blev ikke gemt. Kupro spørger stadig, før den ændrer noget.",
     "undoFailed": "Kunne ikke fortryde: opgaven er ændret siden. Fortryd ændringen manuelt.",
     "applyFailed": "Ændringen gik ikke igennem. {{detail}}",
     "opened": "Åbnede {{place}}",
