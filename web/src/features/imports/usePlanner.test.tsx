@@ -85,4 +85,28 @@ describe('usePlanner', () => {
     await act(() => vi.runAllTimersAsync());
     expect(onSaved).toHaveBeenCalledExactlyOnceWith({ hoursPerPoint: 8 });
   });
+
+  it('does not take an older save for a newer edit with the same values', async () => {
+    const answers: { ok: () => void; fail: (e: Error) => void }[] = [];
+    vi.mocked(setImportMapping).mockImplementation((() => new Promise<void>((ok, fail) => answers.push({ ok, fail }))) as never);
+    const onSaved = vi.fn();
+
+    const first = renderHook(() => usePlanner('acme', 'i1', onSaved));
+    act(() => first.result.current.request({ hoursPerPoint: 6 }, 0));
+    await act(() => vi.runAllTimersAsync());
+    act(() => first.result.current.request({ hoursPerPoint: 8 }));
+    first.unmount();
+    const second = renderHook(() => usePlanner('acme', 'i1', onSaved));
+    act(() => second.result.current.request({ hoursPerPoint: 6 }));
+    second.unmount();
+
+    answers[0]!.ok();
+    await vi.runAllTimersAsync();
+    answers[1]!.ok();
+    await vi.runAllTimersAsync();
+    answers[2]!.fail(new Error('offline'));
+    await vi.runAllTimersAsync();
+    expect(setImportMapping).toHaveBeenCalledTimes(3);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
 });

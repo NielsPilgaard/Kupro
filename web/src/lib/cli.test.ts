@@ -23,4 +23,10 @@ describe('local import commands', () => {
     for (const url of ['', 'dev.azure.com/acme', 'https://x.dk/$(calc)', 'https://x.dk/"; calc', 'https://x.dk/`calc`'])
       expect(localImportCommands({ ...ado, url })).toContain('--url "<https://...>"');
   });
+
+  it('never puts shell syntax from the page address into the command', () => {
+    for (const workspace of ['acme;calc', 'acme calc', '$(calc)', 'acme\ncalc', 'acme\n', '-acme'])
+      expect(localImportCommands({ ...ado, workspace }).split('\n')[2]).toMatch(/ --workspace "<workspace>"$/);
+    expect(localImportCommands({ ...ado, workspace: 'acme-2' })).toMatch(/ --workspace acme-2$/);
+  });
 });
