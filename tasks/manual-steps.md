@@ -45,7 +45,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 015 | Try the meeting agent in one in-person meeting and one Teams call (**Add call audio** in Chrome or Edge, headphones on); note what it missed | Real meetings |
 | 020 | The production realm for the CLI | Needs 013 live |
 | 020 | The [acceptance criteria](020-cli-distribution.md#acceptance-criteria) checks on clean Windows, macOS and Linux machines | Three machines |
-| 020 | Code signing: ask SignPath for a price for one project with CI signing from GitHub Actions, and whether the OV certificate is included; if it fits, order it in the company's name and set it up ([runbook](../docs/runbooks/deploy.md#cli-releases)). Then tag a new CLI version | Contract, company validation |
+| 020 | Later, when a signature is worth about $10 a month: buy Azure Artifact Signing, validate the company and set it up ([runbook](../docs/runbooks/deploy.md#cli-releases)). Then tag a new CLI version. Until then releases are unsigned | Purchase, company validation |
 | 020 | On the PC that blocked `kupro.exe`, find out which rule did it, with the command in [it-setup.md](../docs/it-setup.md#find-out-what-blocked-it) | That PC |
 | 022 | The CLA test from a second GitHub account | A second account |
 | 055 | Answer the [open questions](055-import-epics-as-projects.md#open-questions) OQ-1 to OQ-7 (each has a recommendation); then prototypes can start | Your decisions |

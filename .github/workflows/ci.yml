@@ -189,7 +189,7 @@ jobs:
           ms=$(( (end - start) / 1000000 )); echo "cold start: ${ms} ms"
           test "$ms" -lt 50
 
-      # SignPath's artifact configuration and customers' publisher rules match on it (ADR-018 Signing).
+      # Customers' publisher rules match on it (ADR-018 Signing).
       - name: The exe says whose it is
         if: matrix.rid == 'win-x64'
         shell: pwsh

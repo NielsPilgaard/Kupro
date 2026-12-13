@@ -27,7 +27,8 @@ Scope has nothing to change.
 
 - **Release** (`.github/workflows/cli-release.yml`, on `cli-v*` tags):
   - AOT matrix: `win-x64`, `linux-x64`, `linux-arm64`, `linux-musl-x64`, `osx-arm64`; version from the tag.
-  - Sign the Windows exe through SignPath (ADR-018 Signing). Built; off until the account exists (manual step).
+  - Sign the Windows exe through Azure Artifact Signing (ADR-018 Signing). Built; dormant until the account is bought
+    (manual step).
   - Upload `kupro-<rid>[.exe]` and `SHA256SUMS` to `cli/<version>/` in the public bucket, then write `cli/latest`.
   - The existing `cli` job in `ci.yml` keeps the build and cold-start check on PRs.
 - **Install scripts** in the public site (`site/public/install.sh`, `site/public/install.ps1`, task 019):

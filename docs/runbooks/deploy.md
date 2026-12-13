@@ -153,23 +153,32 @@ workflow uploads with `--acl public-read`, so that user also needs to set object
 secrets `CLI_STORAGE_ACCESS_KEY` and `CLI_STORAGE_SECRET_KEY`. If you pick another bucket name or region, change it in
 `cli-release.yml`, `Updater.DefaultBaseUrl`, `site/public/install.sh` and `site/public/install.ps1`.
 
-**Signing, once**: in SignPath, make a project `kupro-cli` with this repository as its trusted build system, the signing
-policy `release-signing` with the OV certificate, and this artifact configuration:
+**Signing, once** (dormant: until this is done, releases go out unsigned with a warning). It costs about $10 a month from
+the day the account is created, and needs a paid Azure subscription:
 
-```xml
-<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
-  <zip-file>
-    <pe-file path="kupro-win-x64.exe" product-name="Kupro CLI">
-      <authenticode-sign/>
-    </pe-file>
-  </zip-file>
-</artifact-configuration>
-```
+1. In Azure, register the resource provider `Microsoft.CodeSigning` and create an Artifact Signing account (Basic) in West
+   Europe.
+2. Give yourself the role Artifact Signing Identity Verifier and start an identity validation for the organization, with
+   the company name exactly as registered under the CVR number. It takes 1 to 30 business days.
+3. Create a certificate profile of type Public Trust. Don't recreate it later: customers' rules can be tied to it.
+4. In Entra, make an app registration with a federated credential for GitHub Actions: this repository, entity type
+   Environment, name `cli-signing`. (Entity type Tag needs one exact tag, so it can't cover `cli-v*`.) Give the app the role
+   Artifact Signing Certificate Profile Signer on the signing account, and no other role.
+5. In GitHub, open the environment `cli-signing` (the first release creates it; otherwise create it) and **limit its
+   deployments to tags matching `cli-v*`**. Without that limit, any branch workflow can sign as Kupro.
+6. Set the environment's variables with `gh variable set <name> --env cli-signing --body <value>`, the account last, because
+   it turns signing on. None of them is a secret.
 
-Then `gh secret set SIGNPATH_API_TOKEN` (a CI user that may only submit to that policy) and, last,
-`gh variable set SIGNPATH_ORGANIZATION_ID --body <id>`. Until the variable is set, releases go out unsigned with a warning; after
-that, a release that isn't signed fails. Put the certificate's subject name in [it-setup.md](../it-setup.md), and renew the
-certificate before it expires: signed releases stay valid because of their timestamp, new ones can't be signed.
+| Variable | Value |
+|---|---|
+| `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | The Entra tenant and the subscription |
+| `AZURE_CLIENT_ID` | The app registration's client ID |
+| `AZURE_SIGNING_ENDPOINT` | `https://weu.codesigning.azure.net` (West Europe) |
+| `AZURE_SIGNING_PROFILE` | The certificate profile's name |
+| `AZURE_SIGNING_ACCOUNT` | The signing account's name |
+
+From then on a release that can't be signed fails. Put the certificate's subject name in [it-setup.md](../it-setup.md). The
+certificates renew themselves, and signed releases stay valid because of their timestamp.
 
 **Each release**: `git tag cli-v1.2.3 && git push origin cli-v1.2.3`. The workflow builds all five binaries, uploads them
 to `cli/1.2.3/`, runs both install scripts against that upload on Linux, Alpine, macOS and Windows, and moves `cli/latest`

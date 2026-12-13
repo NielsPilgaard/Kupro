@@ -41,7 +41,7 @@ certificate store.
 | Rights | The user's own. No service, no driver, no administrator rights |
 | Company and product | `Kupro`, `Kupro CLI` (in the file's properties) |
 | Checksums | `https://kupro-downloads.s3.gra.io.cloud.ovh.net/cli/<version>/SHA256SUMS` |
-| Signature | Versions up to 0.1.0 are not signed. Signing is being set up, and this page will name the publisher |
+| Signature | Versions so far are not signed. When one is, this page will name the publisher |
 
 How to allow it depends on what blocks it:
 
@@ -49,7 +49,7 @@ How to allow it depends on what blocks it:
   prevalence, age, or trusted list criterion" (`01443614-cd74-433a-b99e-2ecdc07bfc25`) stops any program few PCs have
   run, signed or not. Add an exclusion for the path above to that rule.
 - **AppLocker or App Control for Business**: allow the file's hash. For a signed version, make a publisher rule
-  instead, so updates keep working.
+  instead, so updates keep working. Don't tie the rule to one certificate: it is replaced daily.
 - **Other antivirus**: allow the hash, or the publisher for a signed version.
 
 A path rule allows whatever is put in that folder, and users can write to it. Prefer a hash or publisher rule where the
