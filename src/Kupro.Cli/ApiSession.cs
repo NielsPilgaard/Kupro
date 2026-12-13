@@ -15,6 +15,7 @@ public sealed class ApiSession(CliConfig config, HttpMessageHandler? transport =
     /// <summary>
     /// Generated clients and the version check multiplex over one connection here, so a command does one TLS handshake.
     /// Kiota's default settings: its own handler deals with redirects. The lifetime picks up DNS changes in a long <c>kupro mcp</c>.
+    /// The proxy credentials are the signed-in user's, for a company proxy that asks for them; only the proxy gets them.
     /// </summary>
     private static readonly SocketsHttpHandler ApiPool = new()
     {
@@ -22,6 +23,7 @@ public sealed class ApiSession(CliConfig config, HttpMessageHandler? transport =
         AutomaticDecompression = DecompressionMethods.All,
         EnableMultipleHttp2Connections = true,
         PooledConnectionLifetime = TimeSpan.FromMinutes(15),
+        DefaultProxyCredentials = CredentialCache.DefaultCredentials,
     };
 
     /// <summary>For plain clients, which have no redirect handler of their own.</summary>
@@ -29,6 +31,7 @@ public sealed class ApiSession(CliConfig config, HttpMessageHandler? transport =
     {
         EnableMultipleHttp2Connections = true,
         PooledConnectionLifetime = TimeSpan.FromMinutes(15),
+        DefaultProxyCredentials = CredentialCache.DefaultCredentials,
     };
 
     private Task<string?>? _versionCheck;

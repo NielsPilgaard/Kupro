@@ -118,3 +118,4 @@ fixture.
 - Repos, Pipelines, Test Plans, Wiki.
 - Delivery Plans (ADO's) and team capacity: Kupro's capacity is per project ([ADR-008](../docs/adr/ADR-008-work-item-model.md)); owners set it after import.
 - Microsoft Entra OAuth "Connect" button.
+- Epics as projects of their own: [task 055](055-import-epics-as-projects.md).

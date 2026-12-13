@@ -42,6 +42,10 @@ jobs:
   build:
     name: Build ${{ matrix.rid }}
     needs: [version]
+    # SignPath downloads the unsigned artifact with the job's token.
+    permissions:
+      contents: read
+      actions: read
     strategy:
       matrix:
         include:
@@ -77,6 +81,46 @@ jobs:
           mkdir dist
           if [ -f out/kupro.exe ]; then cp out/kupro.exe "dist/kupro-${{ matrix.rid }}.exe"; else cp out/kupro "dist/kupro-${{ matrix.rid }}"; fi
 
+      # Company PCs block unknown unsigned programs (ADR-018 Signing). Until SignPath is set up, a release goes out
+      # unsigned with a warning; once the variable is set, a release that can't be signed fails.
+      - name: Unsigned
+        if: matrix.rid == 'win-x64' && vars.SIGNPATH_ORGANIZATION_ID == ''
+        shell: bash
+        run: echo "::warning::kupro-win-x64.exe is not signed. SIGNPATH_ORGANIZATION_ID is unset (docs/runbooks/deploy.md, CLI releases)."
+
+      - name: Hand the exe to SignPath
+        id: unsigned
+        if: matrix.rid == 'win-x64' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-win-x64
+          path: dist/kupro-win-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign
+        if: steps.unsigned.outputs.artifact-id
+        # v3, pinned: this action handles the binary every customer runs.
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: kupro-cli
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          output-artifact-directory: signed
+
+      - name: Check the signature and use the signed exe
+        if: steps.unsigned.outputs.artifact-id
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature signed/kupro-win-x64.exe
+          $signature | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
+          if ($signature.Status -ne 'Valid') { throw "The signature is $($signature.Status)" }
+          # Without a timestamp the signature dies with the certificate.
+          if (-not $signature.TimeStamperCertificate) { throw 'The signature has no timestamp' }
+          Copy-Item signed/kupro-win-x64.exe dist/kupro-win-x64.exe -Force
+
       - uses: actions/upload-artifact@v7
         with:
           name: kupro-${{ matrix.rid }}
@@ -93,6 +137,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: kupro-*
           path: dist
           merge-multiple: true
 

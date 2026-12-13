@@ -56,10 +56,26 @@ export function columnFilter(description: SourceDescription | undefined, mapping
   };
 }
 
-/** Choices with no default: the owner makes them in this session, or made them before the first run. */
+/** Choices with no default: the owner made them in the wizard (saved in the mapping's `setup`), or before the first run. */
 export interface Decisions {
   fold: boolean;
   effort: boolean;
+}
+
+/** What the owner has answered. After a first commit every question counts as answered. */
+export function decisionsOf(mapping: ImportMapping | undefined, hadCommit: boolean): Decisions {
+  return {
+    fold: mapping?.setup?.fold ?? hadCommit,
+    effort: mapping?.setup?.effort ?? (hadCommit || mapping?.hoursPerPoint != null),
+  };
+}
+
+/** The step to open: the one in the URL, else where setup was left on any machine. A source that can't be read has only its own. */
+export function stepToOpen(steps: StepId[], ctx: { wanted?: StepId; saved?: string | null; connected: boolean; failed: boolean }): StepId {
+  if (ctx.failed) return 'source';
+  if (ctx.wanted && steps.includes(ctx.wanted)) return ctx.wanted;
+  if (!ctx.connected) return 'source';
+  return steps.find((s) => s === ctx.saved) ?? 'projects';
 }
 
 export type Blocker = 'source' | 'fold' | 'effort' | 'projectKeys' | 'projectsMissing' | 'columns';

@@ -10695,6 +10695,16 @@
                 "$ref": "#/components/schemas/CsvColumns"
               }
             ]
+          },
+          "setup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportSetup"
+              }
+            ]
           }
         },
         "description": "The owner's choices, saved on the import as JSON and reused on every run. All keys are source IDs, except\nIReadOnlyDictionary&lt;string, IssuePriority&gt; ImportMapping.Priorities: the format has no priority list, so those are the names the source uses."
@@ -11305,6 +11315,33 @@
           }
         },
         "description": "What to read and keep. Empty IReadOnlyList&lt;string&gt; ImportScope.Projects means every project."
+      },
+      "ImportSetup": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The wizard step last opened."
+          },
+          "fold": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The owner picked FoldEnd ImportMapping.Fold themselves."
+          },
+          "effort": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The owner answered the effort question: a factor, or no effort from points."
+          }
+        },
+        "description": "Where the owner is in the wizard, so setup continues on another machine. Plans and commits ignore it. Null is not\nanswered yet: fold and effort have no default the owner could overlook."
       },
       "ImportState": {
         "enum": [

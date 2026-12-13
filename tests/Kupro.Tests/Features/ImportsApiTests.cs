@@ -33,8 +33,11 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
         var mapping = proposed.Mapping with { Projects = new Dictionary<string, ProjectTarget> { ["csv"] = new("CSV", "Spreadsheet") } };
         await ShouldBeProblemAsync(await client.PutAsJsonAsync($"{url}/{import.Id}/mapping",
             mapping with { Projects = new Dictionary<string, ProjectTarget> { ["csv"] = new("x", "Bad") } }, Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_mapping");
-        await ReadAsync<ImportMapping>(await client.PutAsJsonAsync($"{url}/{import.Id}/mapping", mapping, Json.Options, Ct));
-        (await GetAsync<ImportMappingResponse>(client, $"{url}/{import.Id}/mapping")).Saved.ShouldBeTrue();
+        var halfway = new ImportSetup("people", Effort: true);
+        await ReadAsync<ImportMapping>(await client.PutAsJsonAsync($"{url}/{import.Id}/mapping", mapping with { Setup = halfway }, Json.Options, Ct));
+        var saved = await GetAsync<ImportMappingResponse>(client, $"{url}/{import.Id}/mapping");
+        saved.Saved.ShouldBeTrue();
+        saved.Mapping.Setup.ShouldBe(halfway, "setup continues on another machine");
 
         var plan = await ReadAsync<ImportRunResponse>(await client.PostAsync($"{url}/{import.Id}/plan", null, Ct), HttpStatusCode.Accepted);
         var planned = await WaitAsync(client, $"{url}/{import.Id}/runs/{plan.Id}");

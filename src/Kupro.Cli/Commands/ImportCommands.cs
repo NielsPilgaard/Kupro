@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
+using System.Net;
 using Kupro.Cli.Api.Models;
 using Kupro.Import;
 using Kupro.Import.AzureDevOps;
@@ -125,7 +126,7 @@ internal static class ImportCommands
             }
 
             var transport = Cli.Runtime.Value?.SourceTransport;
-            using var http = new HttpClient(transport ?? new SocketsHttpHandler(), disposeHandler: transport is null);
+            using var http = new HttpClient(transport ?? new SocketsHttpHandler { DefaultProxyCredentials = CredentialCache.DefaultCredentials }, disposeHandler: transport is null);
             var trelloKey = c.Get(key);
             if (kind == SourceKinds.Trello && trelloKey is null)
             {

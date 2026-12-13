@@ -27,6 +27,7 @@ Scope has nothing to change.
 
 - **Release** (`.github/workflows/cli-release.yml`, on `cli-v*` tags):
   - AOT matrix: `win-x64`, `linux-x64`, `linux-arm64`, `linux-musl-x64`, `osx-arm64`; version from the tag.
+  - Sign the Windows exe through SignPath (ADR-018 Signing). Built; off until the account exists (manual step).
   - Upload `kupro-<rid>[.exe]` and `SHA256SUMS` to `cli/<version>/` in the public bucket, then write `cli/latest`.
   - The existing `cli` job in `ci.yml` keeps the build and cold-start check on PRs.
 - **Install scripts** in the public site (`site/public/install.sh`, `site/public/install.ps1`, task 019):
@@ -63,10 +64,12 @@ Scope has nothing to change.
 - [ ] Running `install mcp` twice changes nothing the second time; `uninstall mcp` removes exactly what it added.
 - [ ] `kupro update` brings an old binary to the version in `cli/latest` and refreshes the skill.
 - [ ] A release whose upload fails half-way leaves `cli/latest` on the previous version.
+- [ ] A signed release: `Get-AuthenticodeSignature` on the installed `kupro.exe` says `Valid`, and it runs on a company
+  PC that blocked 0.1.0, after IT allows the publisher as [it-setup.md](../docs/it-setup.md) says.
 - [ ] The skill test fails when the skill names a tool or command that does not exist.
 
 ## Out of scope
 
 - npm, NuGet, PyPI, Homebrew, winget, Scoop ([ADR-018](../docs/adr/ADR-018-cli-distribution.md) ALT-001).
-- Code signing and notarization (ADR-018 NEG-002).
+- macOS notarization (ADR-018 Signing).
 - A Claude Code plugin marketplace entry.

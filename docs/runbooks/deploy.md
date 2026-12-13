@@ -153,6 +153,24 @@ workflow uploads with `--acl public-read`, so that user also needs to set object
 secrets `CLI_STORAGE_ACCESS_KEY` and `CLI_STORAGE_SECRET_KEY`. If you pick another bucket name or region, change it in
 `cli-release.yml`, `Updater.DefaultBaseUrl`, `site/public/install.sh` and `site/public/install.ps1`.
 
+**Signing, once**: in SignPath, make a project `kupro-cli` with this repository as its trusted build system, the signing
+policy `release-signing` with the OV certificate, and this artifact configuration:
+
+```xml
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="kupro-win-x64.exe" product-name="Kupro CLI">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
+```
+
+Then `gh secret set SIGNPATH_API_TOKEN` (a CI user that may only submit to that policy) and, last,
+`gh variable set SIGNPATH_ORGANIZATION_ID --body <id>`. Until the variable is set, releases go out unsigned with a warning; after
+that, a release that isn't signed fails. Put the certificate's subject name in [it-setup.md](../it-setup.md), and renew the
+certificate before it expires: signed releases stay valid because of their timestamp, new ones can't be signed.
+
 **Each release**: `git tag cli-v1.2.3 && git push origin cli-v1.2.3`. The workflow builds all five binaries, uploads them
 to `cli/1.2.3/`, runs both install scripts against that upload on Linux, Alpine, macOS and Windows, and moves `cli/latest`
 last. If anything fails, `cli/latest` stays where it was; fix it and tag a new version, because a version can't be

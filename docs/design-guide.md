@@ -238,6 +238,8 @@ made visible ([ADR-001](adr/ADR-001-agent-parity.md)).
 - **Destructive**: `--bad` text on secondary; fill only inside the confirm dialog.
 - **Inputs**: 36 px, `--panel`, 1 px `--line`, focus = 2 px `--acc-ink` ring (offset 1 px). Focus ring is the same on
   every focusable element.
+- **Show password** (Keycloak's pages): the eye is not a tab stop, so Tab goes from the password to the next field. The one
+  exception to "every action keyboard-reachable" (owner's choice, 2026-12-13); it still works by mouse, touch and screen reader.
 - **kbd**: mono `xs`, 1 px `--line` border with 2 px bottom, `--r1` 4 px.
 
 ### Toasts

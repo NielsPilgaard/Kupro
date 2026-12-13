@@ -183,6 +183,9 @@ the vendor's own file (Monday's as a PNG, the only form it publishes). Left: the
     8 Effort (hours per point has no default), 9 Review (open decisions, counts per project, then Import). A stepper
     on top, a footer with Back, the next step or why Continue is blocked, and the one primary. The rail lists open
     decisions and every count with its change since the last edit. Mapping saves as a draft on each change.
+  - **Resume** (2026-12): the source step lists unfinished imports, reconnects an expired source, and explains
+    `kupro import --local` with the install command. Small additions to prototype 11's source step in its own
+    patterns, so no new prototype.
   - **Run**: progress bar and phases in the main column and the rail; the tab can close. Finished screen: the
     summary, the auto-sync checkbox (on), "Open the import" (to the import's page) and "Go to <project>".
   - **Imports** (08): the list of imports (mark, name, last run, sparkline of runs). An import's page: section tabs

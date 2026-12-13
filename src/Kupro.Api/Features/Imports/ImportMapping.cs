@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kupro.Api.Features.Issues;
@@ -57,6 +58,15 @@ public sealed record ImportScope
 }
 
 /// <summary>
+/// Where the owner is in the wizard, so setup continues on another machine. Plans and commits ignore it. Null is not
+/// answered yet: fold and effort have no default the owner could overlook.
+/// </summary>
+/// <param name="Step">The wizard step last opened.</param>
+/// <param name="Fold">The owner picked <see cref="ImportMapping.Fold"/> themselves.</param>
+/// <param name="Effort">The owner answered the effort question: a factor, or no effort from points.</param>
+public sealed record ImportSetup([MaxLength(32)] string? Step = null, bool? Fold = null, bool? Effort = null);
+
+/// <summary>
 /// The owner's choices, saved on the import as JSON and reused on every run. All keys are source IDs, except
 /// <see cref="Priorities"/>: the format has no priority list, so those are the names the source uses.
 /// </summary>
@@ -105,6 +115,8 @@ public sealed record ImportMapping
 
     /// <summary>For a CSV import: which column holds what. Null until saved; a run then uses the proposed one.</summary>
     public CsvColumns? Csv { get; init; }
+
+    public ImportSetup? Setup { get; init; }
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 

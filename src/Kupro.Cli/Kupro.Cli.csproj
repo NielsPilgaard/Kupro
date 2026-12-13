@@ -6,6 +6,9 @@
     <AssemblyName>kupro</AssemblyName>
     <!-- CliVersion.Unstamped. The release workflow passes -p:Version from the cli-v* tag. -->
     <Version>0.0.0</Version>
+    <!-- The exe's version resource: AppLocker and App Control publisher rules match on these (docs/it-setup.md). -->
+    <Company>Kupro</Company>
+    <Product>Kupro CLI</Product>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
     <OptimizationPreference>Speed</OptimizationPreference>

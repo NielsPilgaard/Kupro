@@ -965,7 +965,22 @@
     "email": "E-mail",
     "emailHint": "Jira Cloud: e-mailen på den konto, API-tokenet hører til. Data Center: lad feltet være tomt, og indsæt et personligt adgangstoken.",
     "tokenHint": "Læseadgang er nok. Kupro krypterer det og sletter det, når du afslutter migreringen.",
-    "behindVpn": "Bag VPN eller firewall? Kør kupro import {{kind}} --local, og upload snapshottet.",
+    "local": {
+      "summary": "Kan Kupro ikke nå jeres server? Kør importen fra din egen pc",
+      "why": "Bag en VPN eller firewall kan Kupro ikke nå {{source}}, men det kan din pc. Kommandoen kupro læser kilden derfra og uploader kun resultatet. Tokenet bliver på din pc.",
+      "install": "1. Installér kommandoen, én gang",
+      "run": "2. Log ind, og kør importen. Udskift det, der står i < >, og brug samme slags token som ovenfor",
+      "after": "Den uploader selv. Vælg derefter Fortsæt opsætning under Importer, på en hvilken som helst pc.",
+      "blocked": "Blokerer din pc eller jeres netværk den?",
+      "itSetup": "Det skal du bede IT om"
+    },
+    "draftsTitle": "Fortsæt, hvor du slap",
+    "draftsLede": "Opsætningen er gemt, så du kan gøre den færdig på en hvilken som helst pc.",
+    "continueDraft": "Fortsæt opsætning: {{name}}",
+    "allDrafts": "Se alle {{n}} kladder",
+    "reconnectTitle": "Forbind {{source}} igen",
+    "reconnectLede": "Kupro kunne ikke læse kilden. Indsæt et nyt token, eller lad feltet være tomt for at prøve igen. Opsætningen er bevaret.",
+    "otherSource": "Forkert adresse? Start en ny import",
     "trelloAuthorize": "Hent et token fra Trello",
     "trelloAuthorizeHint": "Giv læseadgang, og indsæt det token, Trello viser. Når du har afsluttet migreringen, kan du tilbagekalde det i Trello.",
     "trelloNoKey": "Serveren er ikke sat op til at læse Trello. Kør kupro import trello --local --key <din Trello API-nøgle>, og upload snapshottet.",
@@ -981,7 +996,7 @@
     },
     "choose": "vælg en fil",
     "chosen": "{{name}} · {{size}}",
-    "noSource": "Denne import læser kilden med et token. Start en ny import for at skifte kilde.",
+    "noSource": "Importens kilde kan ikke læses. Start en ny import.",
     "connectedLede": "Forbundet. Skifter du kilde, starter du en ny import, og denne bliver liggende som kladde.",
     "changeSource": "Skift kilde",
     "uploadAgain": "Upload en anden fil",
@@ -1562,7 +1577,8 @@
     "inviteUsed": "Der er allerede oprettet et arbejdsområde med denne invitation. Én invitation giver ét arbejdsområde.",
     "inviteInvalidTitle": "Linket til invitationen virker ikke",
     "inviteInvalid": "Det er annulleret, ældre end 30 dage, eller en anden konto har åbnet det. Bed os om et nyt ved at svare på invitationsmailen.",
-    "toKupro": "Gå til Kupro"
+    "toKupro": "Gå til Kupro",
+    "signedInAs": "Logget ind som {{email}}."
   },
   "operator": {
     "title": "Kupro-operatør",

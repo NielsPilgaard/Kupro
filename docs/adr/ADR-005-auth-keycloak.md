@@ -57,8 +57,8 @@ As above. Authorization (workspace membership, roles Owner/Member/Guest) lives i
 - **IMP-003**: Agent tokens carry an agent name shown in the activity log ([ADR-001](ADR-001-agent-parity.md)).
 - **IMP-004**: The API (MCP resource server) serves Protected Resource Metadata (RFC 9728) itself — Keycloak doesn't.
 - **IMP-005**: Our own image (`infrastructure/keycloak`, published by CI): stock Keycloak plus a `kupro` theme and
-  the realm. The login theme restyles `keycloak.v2` with the web app's tokens, CSS only, so every Keycloak page keeps
-  working; the email theme replaces the layout and the main mails (EN/DA). The realm reads `${REALM_*}` from the
+  the realm. The login theme restyles `keycloak.v2` with the web app's tokens: CSS, and one script that takes the
+  "show password" eye out of the tab order. No templates, so every Keycloak page keeps working; the email theme replaces the layout and the main mails (EN/DA). The realm reads `${REALM_*}` from the
   environment on first import (client URLs, SMTP); dev users live in a separate file that only dev and E2E mount.
 - **IMP-006**: Anonymous DCR lets anyone register a client, and a client's mappers can put any value in a token. The
   realm therefore lists every registration policy itself (Keycloak adds its defaults only to a realm with none),

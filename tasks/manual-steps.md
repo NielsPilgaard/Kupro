@@ -45,6 +45,8 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 015 | Try the meeting agent in one in-person meeting and one Teams call (**Add call audio** in Chrome or Edge, headphones on); note what it missed | Real meetings |
 | 020 | The production realm for the CLI | Needs 013 live |
 | 020 | The [acceptance criteria](020-cli-distribution.md#acceptance-criteria) checks on clean Windows, macOS and Linux machines | Three machines |
+| 020 | Code signing: ask SignPath for a price for one project with CI signing from GitHub Actions, and whether the OV certificate is included; if it fits, order it in the company's name and set it up ([runbook](../docs/runbooks/deploy.md#cli-releases)). Then tag a new CLI version | Contract, company validation |
+| 020 | On the PC that blocked `kupro.exe`, find out which rule did it, with the command in [it-setup.md](../docs/it-setup.md#find-out-what-blocked-it) | That PC |
 | 022 | The CLA test from a second GitHub account | A second account |
 | 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 025–027 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |

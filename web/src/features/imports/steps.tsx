@@ -25,13 +25,13 @@ import { columnFilter, columnRoles, formatBytes, groupTypesByName, matchOf, open
 
 export interface StepProps {
   mapping: ImportMapping;
-  update(fn: (m: ImportMapping) => ImportMapping): void;
+  /** `decisions` says which question without a default this edit answers. */
+  update(fn: (m: ImportMapping) => ImportMapping, decisions?: Partial<Decisions>): void;
   description: SourceDescription;
   plan?: ImportPlan;
   members: MemberResponse[];
   projects: ProjectResponse[];
   decided: Decisions;
-  decide(key: keyof Decisions, value: boolean): void;
   go(step: StepId): void;
   steps: StepId[];
   open: StepId[];
@@ -293,7 +293,7 @@ function levels(description: SourceDescription) {
   return [...byLevel.entries()].sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, names]) => names.join(', '));
 }
 
-export function HierarchyStep({ mapping, update, description, plan, decided, decide }: StepProps) {
+export function HierarchyStep({ mapping, update, description, plan, decided }: StepProps) {
   const { t } = useTranslation();
   const n = useNumber();
   const chosen = decided.fold ? mapping.fold : undefined;
@@ -302,10 +302,7 @@ export function HierarchyStep({ mapping, update, description, plan, decided, dec
     bottom: [t('type.epic'), t('type.feature'), t('type.task'), t('importWizard.foldTaskUnder')],
     top: [t('importWizard.foldEpicLabel'), t('type.epic'), t('type.feature'), t('type.task')],
   };
-  const pick = (fold: FoldEnd) => {
-    decide('fold', true);
-    update((m) => ({ ...m, fold }));
-  };
+  const pick = (fold: FoldEnd) => update((m) => ({ ...m, fold }), { fold: true });
 
   return (
     <>
@@ -705,7 +702,7 @@ export function FieldsStep({ mapping, update, description }: StepProps) {
   );
 }
 
-export function EffortStep({ mapping, update, plan, decided, decide }: StepProps) {
+export function EffortStep({ mapping, update, plan, decided }: StepProps) {
   const { t } = useTranslation();
   const hours = useHours();
   const noEffort = decided.effort && mapping.hoursPerPoint == null;
@@ -727,9 +724,8 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
           onChange={(e) => {
             const value = Number(e.target.value.replace(',', '.'));
             const valid = e.target.value.trim() !== '' && Number.isFinite(value) && value > 0;
-            decide('effort', valid);
             typed.current = valid ? value : null;
-            update((m) => ({ ...m, hoursPerPoint: typed.current }));
+            update((m) => ({ ...m, hoursPerPoint: typed.current }), { effort: valid });
           }}
         />
         <small className="text-sm text-mute">{t('importWizard.hoursHint')}</small>
@@ -739,8 +735,7 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
           type="checkbox"
           checked={noEffort}
           onChange={(e) => {
-            decide('effort', e.target.checked || typed.current != null);
-            update((m) => ({ ...m, hoursPerPoint: e.target.checked ? null : typed.current }));
+            update((m) => ({ ...m, hoursPerPoint: e.target.checked ? null : typed.current }), { effort: e.target.checked || typed.current != null });
           }}
         />
         {t('importWizard.noEffort')}

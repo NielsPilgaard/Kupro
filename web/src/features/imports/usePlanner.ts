@@ -20,15 +20,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * The live dry run behind the wizard's rail: each edit saves the mapping as a draft, then plans over the stored
- * snapshot (ADR-019 Pipeline). Edits during a run queue up; only the newest mapping is saved and planned next.
+ * snapshot (ADR-019 Pipeline). Edits during a run queue up; only the newest mapping is saved and planned next. An edit
+ * still waiting when the owner leaves the page is saved on the way out.
  */
 export function usePlanner(workspace: string, importId: string | undefined) {
   const [state, setState] = useState<PlannerState>({ planning: false, planRev: 0, askedRev: 0 });
-  const pending = useRef<{ mapping: ImportMapping | null; rev: number } | null>(null);
+  const pending = useRef<{ mapping: ImportMapping | null; rev: number; plan: boolean } | null>(null);
   // A mapping whose save failed: Retry saves it again unless a newer edit replaced it.
   const unsaved = useRef<ImportMapping | null>(null);
   const rev = useRef(0);
   const busy = useRef(false);
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const alive = useRef(true);
 
@@ -37,8 +39,11 @@ export function usePlanner(workspace: string, importId: string | undefined) {
     return () => {
       alive.current = false;
       clearTimeout(timer.current);
+      const left = pending.current?.mapping;
+      pending.current = null;
+      if (left && importId) void saving.current.catch(() => {}).then(() => setImportMapping({ path: { workspace, id: importId }, body: left }));
     };
-  }, []);
+  }, [workspace, importId]);
 
   const loop = useCallback(async () => {
     if (busy.current || !importId) return;
@@ -46,15 +51,18 @@ export function usePlanner(workspace: string, importId: string | undefined) {
     const path = { workspace, id: importId };
     try {
       while (pending.current && alive.current) {
-        const { mapping, rev: asked } = pending.current;
+        const { mapping, rev: asked, plan: wanted } = pending.current;
         pending.current = null;
-        setState((s) => ({ ...s, planning: true, error: undefined }));
+        if (wanted) setState((s) => ({ ...s, planning: true, error: undefined }));
         if (mapping) {
           unsaved.current = mapping;
-          await setImportMapping({ path, body: mapping, throwOnError: true });
+          saving.current = setImportMapping({ path, body: mapping, throwOnError: true });
+          await saving.current;
           if (unsaved.current === mapping) unsaved.current = null;
           setState((s) => ({ ...s, savedAt: Date.now() }));
         }
+
+        if (!wanted) continue;
 
         // Runs queue behind each other, so a refusal (no mapping, import closed) is final: show it, don't retry.
         const queued = await planImport({ path });
@@ -73,7 +81,7 @@ export function usePlanner(workspace: string, importId: string | undefined) {
           plan: plan ?? s.plan,
           previous: plan ? s.plan : s.previous,
           planRev: plan && !failed ? asked : s.planRev,
-          planning: !!pending.current,
+          planning: !!pending.current?.plan,
           error: failed ? (detail.run.error ?? 'failed') : undefined,
         }));
       }
@@ -92,7 +100,7 @@ export function usePlanner(workspace: string, importId: string | undefined) {
       if (mapping) unsaved.current = null;
       const keep = pending.current?.mapping ?? unsaved.current;
       rev.current += 1;
-      pending.current = { mapping: mapping ?? keep ?? null, rev: rev.current };
+      pending.current = { mapping: mapping ?? keep ?? null, rev: rev.current, plan: true };
       setState((s) => ({ ...s, askedRev: rev.current }));
       clearTimeout(timer.current);
       timer.current = setTimeout(() => void loop(), delay);
@@ -100,8 +108,21 @@ export function usePlanner(workspace: string, importId: string | undefined) {
     [loop],
   );
 
+  /** Save this mapping without a new plan: it changed only where the owner is in setup. A plan already waiting keeps its place. */
+  const save = useCallback(
+    (mapping: ImportMapping) => {
+      unsaved.current = null;
+      const waiting = pending.current;
+      pending.current = { mapping, rev: waiting?.rev ?? rev.current, plan: waiting?.plan ?? false };
+      if (waiting) return;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => void loop(), 0);
+    },
+    [loop],
+  );
+
   /** The plan answers the newest request and nothing is in flight or failed: safe to commit. */
   const current = !!state.plan && state.planRev === state.askedRev && !state.planning && !state.error;
 
-  return { ...state, current, request };
+  return { ...state, current, request, save };
 }

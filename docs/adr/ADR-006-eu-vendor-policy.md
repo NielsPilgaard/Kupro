@@ -42,6 +42,7 @@ Sovereignty is a core selling point. Customers will ask for a sub-processor list
 | Mailbox (`contact@`, replies to the app's emails) | OVHcloud Zimbra Starter | FR | Chosen 2026-12-02, Zimbra instead of MX Plan 2026-12-03: already our hosting vendor, so the sub-processor list stays as it is. Zoho is out (IN) |
 | Speech-to-text, LLM (meeting agent) | Scaleway Generative APIs | FR | Chosen, see [ADR-015](ADR-015-meeting-agent-vendors.md) |
 | Speech-to-text, Danish (alternative) | syv.ai (Hviske) | DK | Candidate — no public streaming API; per-language routing in [ADR-015](ADR-015-meeting-agent-vendors.md) |
+| Code signing (Windows CLI) | SignPath | AT | Candidate, not bought yet: gets the public CLI binary, no customer data, see [ADR-018](ADR-018-cli-distribution.md). Certum (PL) is the fallback |
 | Source + CI | GitHub | US | Exception (no customer data) |
 | Logs, traces, metrics | Grafana, Loki, Tempo, Prometheus (self-hosted OSS) | — | Chosen, see [ADR-014](ADR-014-observability.md) |
 | External uptime monitoring | PingPuffin | DK | Chosen — probes a public health endpoint only, see [ADR-014](ADR-014-observability.md) |

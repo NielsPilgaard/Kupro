@@ -189,6 +189,15 @@ jobs:
           ms=$(( (end - start) / 1000000 )); echo "cold start: ${ms} ms"
           test "$ms" -lt 50
 
+      # SignPath's artifact configuration and customers' publisher rules match on it (ADR-018 Signing).
+      - name: The exe says whose it is
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $info = (Get-Item out/kupro.exe).VersionInfo
+          $info | Format-List CompanyName, ProductName, ProductVersion
+          if ($info.CompanyName -ne 'Kupro' -or $info.ProductName -ne 'Kupro CLI') { throw 'Wrong company or product in the version resource' }
+
       - uses: actions/upload-artifact@v7
         with:
           name: kupro-${{ matrix.rid }}
