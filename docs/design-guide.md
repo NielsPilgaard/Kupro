@@ -210,7 +210,7 @@ Structure and behaviour: [delivery-plan.md](delivery-plan.md). Visual rules:
 - **Milestones**: 1.5 px dashed `--acc-ink` vertical line, label at the top in `--acc-ink` bold `xs`.
 - **Plan health** (no dated work, no effort, no dates): italic `--warn` text with a `!` badge, inside the empty row.
 - **Capacity band (bars)**: per month two 9 px bars from a shared baseline — demand (filled; `--ok` if covered,
-  `--bad` if over supply) and supply (1.5 px `--mute` outline). Tooltip and screen-reader text: "needs 4.5, has 3".
+  `--bad` if over supply) and supply (1.5 px `--mute` outline). Tooltip and screen-reader text: "needs 4.5, has 3: 1.5 short".
 
 ### Burndown
 
