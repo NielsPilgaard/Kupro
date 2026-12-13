@@ -183,7 +183,7 @@ export const da: Copy = {
     },
     talk: {
       eyebrow: 'Sig det',
-      title: 'Sig det én gang. Så er lyden væk.',
+      title: 'Sig det én gang. Lyden bliver aldrig gemt.',
       languages: 'Sprog',
       soundLabel: 'En lydbølge, der toner ud mod venstre: lyden slettes efter få sekunder',
       past: 'For få sekunder siden: slettet',
