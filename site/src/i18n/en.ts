@@ -54,7 +54,8 @@ export const en = {
   },
   hero: {
     eyebrow: 'Issue tracker · made in Denmark',
-    title: 'Nobody updates the tracker. It’s up to date anyway.',
+    /** Non-breaking spaces keep "up to date" on one line. */
+    title: 'Nobody updates the tracker. It’s up\u00a0to\u00a0date anyway.',
     sub: 'After every meeting someone moves the cards, fixes the titles and assigns the work. With Kupro, that list is done before the meeting ends. You approve; it does the bookkeeping.',
     ctaPrimary: 'Start a free trial',
     ctaBeta: 'Join the private beta',
