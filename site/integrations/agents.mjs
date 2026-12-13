@@ -44,18 +44,24 @@ function converter(base) {
   td.addRule('absoluteImages', {
     filter: 'img',
     replacement: (_, node) => {
+      // An empty alt marks decoration (the marks next to tracker names).
       const src = node.getAttribute('src');
-      return src ? `![${node.getAttribute('alt') ?? ''}](${new URL(src, base).href})` : '';
+      const alt = node.getAttribute('alt');
+      return src && alt ? `![${alt}](${new URL(src, base).href})` : '';
     },
   });
   // Price units sit in <small> right after the amount: "€9 per seat", not "€9per seat".
   td.addRule('small', { filter: 'small', replacement: (content) => ` ${content.trim()}` });
   // FAQ questions are <details><summary>; keep the question visible as bold text above its answer.
   td.addRule('summary', { filter: 'summary', replacement: (content) => `\n\n**${content.trim()}**\n\n` });
-  // Decoration is aria-hidden; product mock-ups are role="img" and read as their label, like an image's alt text.
-  td.addRule('hidden', { filter: (node) => node.getAttribute?.('aria-hidden') === 'true', replacement: () => '' });
+  // Decoration is aria-hidden, and hints for demos carry data-js. Product mock-ups are role="img", or data-mock when they
+  // can be tried, and read as their label, like an image's alt text.
+  td.addRule('hidden', {
+    filter: (node) => node.getAttribute?.('aria-hidden') === 'true' || node.hasAttribute?.('data-js'),
+    replacement: () => '',
+  });
   td.addRule('mockup', {
-    filter: (node) => node.getAttribute?.('role') === 'img',
+    filter: (node) => node.getAttribute?.('role') === 'img' || node.hasAttribute?.('data-mock'),
     replacement: (_, node) => `\n\n_${node.getAttribute('aria-label') ?? ''}_\n\n`,
   });
   // Card titles are <b> with the body in a sibling element; keep them apart ("**< 500 ms** for every action").

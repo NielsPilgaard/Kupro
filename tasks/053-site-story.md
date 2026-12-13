@@ -70,7 +70,8 @@ Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
       [B4 live chapters](../prototypes/site-story/b4-live-chapters.html): the same chapters, each led by something to
       look at or try, and every feature listed under it
 - [x] Owner approves B4 (2026-12-13)
-- [ ] Built in `site/` in both languages; ADR-017 lists the page
+- [x] Built in `site/` in both languages (2026-12-13); ADR-017 lists the page. The install commands moved here from the
+      landing page. The plan demo's months read "needs 2.4" and "1.5 short" instead of "needs 4.5, has 3"
 
 ## Part C — landing restructure
 
@@ -83,20 +84,19 @@ order when built.
 - [x] Owner's pick (2026-12-13): **C3 the chores, with C2's headline** "Nobody updates the tracker. It's up to date
       anyway."
 - [x] Danish headline (owner, 2026-12-13): "Ingen opdaterer trackeren. Den er opdateret alligevel."
-- [ ] The headline is the brand tagline: update branding.md, vision.md, the meta and alt texts, and re-render the social
+- [x] The headline is the brand tagline: updated branding.md, vision.md, the meta and alt texts, and re-rendered the social
       cards (`bun scripts/brand-images.ts`)
 - [ ] "Fixing titles" / "rette titler" and the rename in C3's hero stay (owner, 2026-12-13):
       [task 057](057-rename-by-voice.md) builds renaming, and should be done before this page goes live
 - [x] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "See
       which months need more people than you have." Fixed in the live copy too
-- [ ] The vendor list leaves out Alunta until prices are public
-- [ ] Built in `site/` in both languages
+- [x] The vendor list leaves out Alunta until prices are public
+- [x] Built in `site/` in both languages (2026-12-13)
 
 ## Part D — founder note
 
 One short paragraph with a face and a name near the EU section or on the Features page: who builds Kupro and why.
 
-- [x] Photo: the owner's, in `notes/founder.jpg` (gitignored until the pick)
-- [x] Text approved by the owner (2026-12-13), ending "send me an email"; Danish when built. The photo shows only in the
-      review artifact; in the repo the prototypes fall back to initials
+- [x] Photo: the owner's, resized to 208 px in `site/src/assets/founder.jpg`
+- [x] Text approved by the owner (2026-12-13), ending "send me an email"; Danish written when built
 - [x] Placement: C3's closing letter on the landing page, and the end of the Features page

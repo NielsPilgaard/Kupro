@@ -1,0 +1,287 @@
+---
+// Every feature on one page (task 053, prototype B4): seven chapters, each led by something to look at or try, with the
+// full list under it. All copy is rendered here; public/features.js only moves and shows what the page already holds.
+import { appUrl, path, privateBeta, t, type Locale } from '../i18n';
+import { siteColour, siteMark, sources } from '../marks';
+import Founder from './Founder.astro';
+import SwitchStrip from './SwitchStrip.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const c = t(locale);
+const f = c.features;
+
+const last = f.track.columns.length - 1;
+const percent = Math.round((f.track.tasks.filter((x) => x.column === last).length / f.track.tasks.length) * 100);
+
+// The plan: each epic's grid columns, colour and share done, and the people each month needs.
+const bars = [
+  { cols: '2/6', colour: 'var(--acc)', done: '62%' },
+  { cols: '3/8', colour: 'var(--rev)', done: '20%' },
+  { cols: '5/8', colour: 'var(--prog)', done: '0%' },
+];
+const need = [2.4, 2.8, 3, 2.7, 4.5, 2];
+const people = 3;
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const needText = (n: number) =>
+  n > people ? f.plan.short.replace('{n}', number.format(n - people)) : f.plan.need.replace('{n}', number.format(n));
+
+const WAVE = 84;
+const wave = Array.from({ length: WAVE }, (_, i) => ({
+  height: Math.round(12 + 80 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.17 + 1))),
+  opacity: Math.max(0.04, (i / WAVE) ** 2.2).toFixed(2),
+}));
+const languages = [
+  { lang: 'en', name: 'English', talk: t('en').features.talk },
+  { lang: 'da', name: 'Dansk', talk: t('da').features.talk },
+] as const;
+
+const doors = [
+  { name: f.agents.web, code: undefined },
+  { name: 'CLI', code: '$ kupro issue update KUP-139 \\\n    --state inReview' },
+  { name: 'MCP', code: 'update_issues({ items: [{\n  key: "KUP-139",\n  changes: { state: "inReview" }\n}] })' },
+];
+// One line per door, newest first.
+const log = [
+  { door: 2, initial: '>_', who: 'triage-agent', via: 'MCP' },
+  { door: 1, initial: 'A', who: 'Anders', via: 'CLI' },
+  { door: 0, initial: 'M', who: 'Mette', via: 'web' },
+];
+
+const inPath = (i: number) => `M190 ${35 + i * 60} C 330 ${35 + i * 60}, 340 215, 460 215`;
+const outY = [120, 310];
+// Keys that travel along every other line.
+const packets = [
+  { line: 0, key: 'PROJ-12' },
+  { line: 2, key: 'PROJ-123' },
+  { line: 4, key: 'PROJ-7' },
+  { line: 6, key: 'PROJ-48' },
+];
+---
+
+<div class="ft" data-features>
+  <section class="wrap ft-intro">
+    <span class="eyebrow">{f.eyebrow}</span>
+    <h1>{f.title}</h1>
+    <p>{f.sub}</p>
+  </section>
+
+  <section class="ft-ch white" id="track" aria-labelledby="track-h">
+    <div class="wrap">
+      <div class="ft-lead"><div><span class="eyebrow">{f.track.eyebrow}</span><h2 id="track-h">{f.track.title}</h2></div><p class="ft-hint" data-js hidden>{f.track.hint}</p></div>
+      <div class="ft-stage ft-track" role="group" aria-label={f.track.label} data-mock>
+        <div class="ft-tree">
+          <div class="ft-node"><i style="--c:var(--rev)" /><b>{f.track.epic}</b><span class="ft-pct" aria-live="polite" data-percent>{percent}%</span></div>
+          <div class="ft-meter"><span style={`width:${percent}%`} data-meter /></div>
+          <div class="ft-node l2"><i style="--c:var(--acc)" /><b>{f.track.feature}</b></div>
+          {f.track.tasks.map((x, i) => <div class="ft-node l3" data-leaf={i} data-state={x.column}><i /><span>{x.title}</span></div>)}
+        </div>
+        <div class="ft-scroll">
+          <div class="ft-cols">
+            {f.track.columns.map((name, col) => (
+              <div data-col>
+                <h3>{name}</h3>
+                {f.track.tasks.map((x, i) => x.column === col && <button type="button" class="ft-task" data-task={i}><span class="key">{x.key}</span>{x.title}</button>)}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <ul class="ft-list">{f.track.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="ft-ch" id="plan" aria-labelledby="plan-h">
+    <div class="wrap">
+      <div class="ft-lead"><div><span class="eyebrow">{f.plan.eyebrow}</span><h2 id="plan-h">{f.plan.title}</h2></div><p class="ft-hint" data-js hidden>{f.plan.hint}</p></div>
+      <div class="ft-stage ft-plan" role="group" aria-label={f.plan.label} data-mock data-plan data-need={f.plan.need} data-short={f.plan.short} data-one={f.plan.one} data-many={f.plan.many}>
+        <div class="ft-plan-h">
+          <b>{f.plan.mockTitle}</b>
+          <div class="ft-step" role="group" aria-label={f.plan.peopleLabel}>
+            <button type="button" aria-label={f.plan.fewer} data-step="-1" data-js hidden>−</button>
+            <output data-people={people}>{f.plan.many.replace('{n}', String(people))}</output>
+            <button type="button" aria-label={f.plan.more} data-step="1" data-js hidden>+</button>
+          </div>
+        </div>
+        <div class="ft-scroll">
+          <div class="ft-gantt" style={`--have:${people}`} data-gantt>
+            <span />
+            {f.plan.months.map((m) => <span class="m">{m}</span>)}
+            {f.plan.rows.map((row, i) => (
+              <>
+                <b style={`grid-row:${i + 2}`}>{row.project}</b>
+                <span class="bar" style={`grid-row:${i + 2};grid-column:${bars[i]?.cols};--c:${bars[i]?.colour};--d:${bars[i]?.done}`}>{row.epic}</span>
+              </>
+            ))}
+            <b style="grid-row:5">{f.plan.needed}</b>
+            {need.map((n, i) => (
+              <div class:list={['ft-need', { over: n > people }]} style={`grid-column:${i + 2};--need:${n}`} data-month={n}>
+                <i /><span>{needText(n)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <ul class="ft-list">{f.plan.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="ft-ch dark" id="talk" aria-labelledby="talk-h">
+    <div class="wrap">
+      <div class="ft-lead">
+        <div><span class="eyebrow">{f.talk.eyebrow}</span><h2 id="talk-h">{f.talk.title}</h2></div>
+        <div class="ft-pills" role="group" aria-label={f.talk.languages} data-js hidden>
+          {languages.map((l) => <button type="button" lang={l.lang} aria-pressed={l.lang === locale ? 'true' : 'false'} data-speak={l.lang}>{l.name}</button>)}
+        </div>
+      </div>
+      <div class="ft-sound" role="img" aria-label={f.talk.soundLabel}>{wave.map((w) => <i style={`height:${w.height}%;opacity:${w.opacity}`} />)}</div>
+      <div class="ft-ages" aria-hidden="true"><span>{f.talk.past}</span><b>{f.talk.now}</b></div>
+      <div role="group" aria-label={f.talk.label} data-mock>
+        {languages.map((l) => (
+          <div lang={l.lang} data-lang={l.lang} hidden={l.lang !== locale}>
+            <div class="ft-says">
+              {l.talk.says.map((x, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-say={i}><small>{x.where}</small>{x.quote}</button>)}
+            </div>
+            <div class="ft-stage ft-got" aria-live="polite">
+              {l.talk.says.map((x, i) => (
+                <div data-got={i} hidden={i !== 0}><span class="key">{x.key}</span><span>{x.from} → <b>{x.to}</b></span><span class="btn pri sm" aria-hidden="true">{l.talk.approve}</span></div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <ul class="ft-list">{f.talk.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="ft-ch" id="agents" aria-labelledby="agents-h">
+    <div class="wrap">
+      <div class="ft-lead"><div><span class="eyebrow">{f.agents.eyebrow}</span><h2 id="agents-h">{f.agents.title}</h2></div><p class="ft-hint" data-js hidden>{f.agents.hint}</p></div>
+      <div role="group" aria-label={f.agents.label} data-mock>
+        <div class="ft-doors">
+          {doors.map((d, i) => (
+            <button type="button" aria-pressed="false" data-door={i}>
+              <b>{d.name}</b>
+              {d.code ? <code>{d.code}</code> : <span class="ft-web"><kbd>Ctrl K</kbd> {f.agents.palette}<br /><span>{f.agents.paletteMove}</span></span>}
+            </button>
+          ))}
+        </div>
+        <div class="ft-drop"></div>
+        <div class="ft-stage ft-log">
+          <span class="key">KUP-139</span> <b>{f.agents.issue}</b>
+          <ol aria-live="polite" data-log>
+            {log.map((x) => <li data-by={x.door}><span class:list={['ft-av', { bot: x.door === 2 }]} aria-hidden="true">{x.initial}</span><span><b>{x.who}</b> {f.agents.moved} <b>{f.agents.via} {x.via}</b></span></li>)}
+          </ol>
+        </div>
+      </div>
+      <ul class="ft-list">{f.agents.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+      <div class="ft-install">
+        <h3>{f.agents.install}</h3>
+        <pre class="term"><code>{`$ curl -fsSL ${new URL('install.sh', Astro.site)} | sh\n$ kupro install mcp`}</code></pre>
+        <p>{f.agents.installHint}</p>
+        <pre class="term"><code>{`irm ${new URL('install.ps1', Astro.site)} | iex`}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="ft-ch tint" id="move" aria-labelledby="move-h">
+    <div class="wrap">
+      <div class="ft-lead"><div><span class="eyebrow">{f.move.eyebrow}</span><h2 id="move-h">{f.move.title}</h2></div></div>
+      <div role="img" aria-label={f.move.label}>
+        <svg class="ft-flow" viewBox="0 0 1080 430" aria-hidden="true">
+          {sources.map((_, i) => <path class="ln" d={inPath(i)} />)}
+          {outY.map((y) => <path class="ln" d={`M660 215 C 740 215, 740 ${y}, 810 ${y}`} />)}
+          {sources.map(([, source], i) => {
+            const mark = siteMark(source);
+            return (
+              <>
+                <rect class="box" x="10" y={14 + i * 60} width="180" height="42" rx="8" />
+                {mark ? <image href={mark} x="24" y={27 + i * 60} width="16" height="16" /> : <circle cx="32" cy={35 + i * 60} r="6" fill={siteColour(source)} />}
+                <text x="50" y={41 + i * 60}>{c.switch.sources[source].name}</text>
+              </>
+            );
+          })}
+          {packets.map((p, i) => (
+            <g class="packet">
+              <rect x="-38" y="-11" width="76" height="22" rx="11" />
+              <text text-anchor="middle" y="4">{p.key}</text>
+              <animateMotion dur="4.8s" begin={`${i * 1.2}s`} repeatCount="indefinite" path={inPath(p.line)} />
+            </g>
+          ))}
+          <rect class="hub" x="460" y="150" width="200" height="130" rx="14" />
+          <text class="hub-t" x="560" y="203" text-anchor="middle">Kupro</text>
+          {f.move.same.map((line, i) => <text class="hub-s" x="560" y={230 + i * 20} text-anchor="middle">{line}</text>)}
+          {f.move.out.map((x, i) => (
+            <>
+              <rect class="box" x="810" y={(outY[i] ?? 0) - 36} width="260" height="72" rx="10" />
+              <text x="830" y={(outY[i] ?? 0) - 6}>{x.t}</text>
+              <text class="small" x="830" y={(outY[i] ?? 0) + 18}>{x.d}</text>
+            </>
+          ))}
+        </svg>
+        <div class="ft-flow-s" aria-hidden="true">
+          <div>{sources.map(([, source]) => {
+            const mark = siteMark(source);
+            return <span>{mark ? <img src={mark} alt="" width="14" height="14" /> : <i class="brand-dot" style={`--brand:${siteColour(source)}`} />}{c.switch.sources[source].name}</span>;
+          })}</div>
+          <i class="ft-drop" />
+          <div class="hub"><b>Kupro</b>{f.move.same.join(' ')}</div>
+          <i class="ft-drop" />
+          <div>{f.move.out.map((x) => <span>{x.t}</span>)}</div>
+        </div>
+      </div>
+      <ul class="ft-list">{f.move.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="ft-ch" id="trust" aria-labelledby="trust-h">
+    <div class="wrap">
+      <div class="ft-lead"><div><span class="eyebrow">{f.trust.eyebrow}</span><h2 id="trust-h">{f.trust.title}</h2></div></div>
+      <div class="ft-eu" role="img" aria-label={f.trust.label}>
+        <span class="ft-eu-tag">{f.trust.eu}</span>
+        {f.trust.hops.map((x) => <div class="ft-hop"><b>{x.t}</b><span>{x.d}</span></div>)}
+      </div>
+      <ul class="ft-out" aria-label={f.trust.outsideLabel}>{f.trust.outside.map((x) => <li><span aria-hidden="true">×</span>{x}</li>)}</ul>
+      <ul class="ft-list">{f.trust.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="ft-ch white" id="team" aria-labelledby="team-h">
+    <div class="wrap">
+      <div class="ft-lead">
+        <div><span class="eyebrow">{f.team.eyebrow}</span><h2 id="team-h">{f.team.title}</h2></div>
+        <div class="ft-pills" role="group" aria-label={f.team.filterLabel} data-js hidden>
+          <button type="button" aria-pressed="true" data-filter="">{f.team.filters.all}</button>
+          <button type="button" aria-pressed="false" data-filter="dev">{f.team.filters.dev}</button>
+          <button type="button" aria-pressed="false" data-filter="sales">{f.team.filters.sales}</button>
+        </div>
+      </div>
+      <div class="ft-stage ft-team" role="group" aria-label={f.team.label} data-mock>
+        {f.team.columns.map((name, col) => (
+          <div>
+            <h3>{name}</h3>
+            {f.team.cards.filter((x) => x.column === col).map((x) => (
+              <div class="ft-card" data-labels={x.labels.join(' ')}>{x.title}<span>{x.labels.map((l) => <i class:list={['ft-label', l]}>{f.team.labels[l]}</i>)}</span></div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <ul class="ft-list">{f.team.list.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="ft-ch" aria-label={c.founder.eyebrow}><div class="wrap"><Founder locale={locale} /></div></section>
+
+  <div class="wrap">
+    <section class="block" aria-labelledby="from-h"><SwitchStrip locale={locale} /></section>
+    <section class="block closing" aria-labelledby="close-h">
+      <h2 id="close-h">{c.closing.title}</h2>
+      <p>{c.closing.body}</p>
+      <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.closing.ctaBeta : c.closing.cta}</a>
+    </section>
+  </div>
+</div>
+<script is:inline src="/features.js" defer></script>
