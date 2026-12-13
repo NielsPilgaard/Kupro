@@ -18,19 +18,33 @@ const POLL_MS = 1000;
 const DEBOUNCE_MS = 600;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const saves = new Map<string, Promise<unknown>>();
+
+/** One save at a time per import, in the order asked, also after the wizard that asked is gone: the newest edit wins. */
+export function saveMapping(path: { workspace: string; id: string }, mapping: ImportMapping): Promise<unknown> {
+  const key = `${path.workspace}/${path.id}`;
+  const turn = (saves.get(key) ?? Promise.resolve()).catch(() => {}).then(() => setImportMapping({ path, body: mapping, throwOnError: true }));
+  saves.set(key, turn);
+  const done = () => {
+    if (saves.get(key) === turn) saves.delete(key);
+  };
+  turn.then(done, done);
+  return turn;
+}
+
 /**
  * The live dry run behind the wizard's rail: each edit saves the mapping as a draft, then plans over the stored
  * snapshot (ADR-019 Pipeline). Edits during a run queue up; only the newest mapping is saved and planned next. An edit
- * still waiting when the owner leaves the page is saved on the way out.
+ * still waiting when the owner leaves the page is saved on the way out. `onSaved` (stable) hears of each mapping the
+ * server has accepted.
  */
-export function usePlanner(workspace: string, importId: string | undefined) {
+export function usePlanner(workspace: string, importId: string | undefined, onSaved?: (mapping: ImportMapping) => void) {
   const [state, setState] = useState<PlannerState>({ planning: false, planRev: 0, askedRev: 0 });
   const pending = useRef<{ mapping: ImportMapping | null; rev: number; plan: boolean } | null>(null);
   // A mapping whose save failed: Retry saves it again unless a newer edit replaced it.
   const unsaved = useRef<ImportMapping | null>(null);
   const rev = useRef(0);
   const busy = useRef(false);
-  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const alive = useRef(true);
 
@@ -41,9 +55,13 @@ export function usePlanner(workspace: string, importId: string | undefined) {
       clearTimeout(timer.current);
       const left = pending.current?.mapping;
       pending.current = null;
-      if (left && importId) void saving.current.catch(() => {}).then(() => setImportMapping({ path: { workspace, id: importId }, body: left }));
+      if (left && importId)
+        saveMapping({ workspace, id: importId }, left).then(
+          () => onSaved?.(left),
+          () => {},
+        );
     };
-  }, [workspace, importId]);
+  }, [workspace, importId, onSaved]);
 
   const loop = useCallback(async () => {
     if (busy.current || !importId) return;
@@ -56,8 +74,8 @@ export function usePlanner(workspace: string, importId: string | undefined) {
         if (wanted) setState((s) => ({ ...s, planning: true, error: undefined }));
         if (mapping) {
           unsaved.current = mapping;
-          saving.current = setImportMapping({ path, body: mapping, throwOnError: true });
-          await saving.current;
+          await saveMapping(path, mapping);
+          onSaved?.(mapping);
           if (unsaved.current === mapping) unsaved.current = null;
           setState((s) => ({ ...s, savedAt: Date.now() }));
         }
@@ -92,7 +110,7 @@ export function usePlanner(workspace: string, importId: string | undefined) {
       // An edit that arrived while the last request failed still deserves a plan.
       if (pending.current && alive.current) timer.current = setTimeout(() => void loop(), DEBOUNCE_MS);
     }
-  }, [workspace, importId]);
+  }, [workspace, importId, onSaved]);
 
   /** Save this mapping (or just re-plan with null) after a short pause; the newest call wins. */
   const request = useCallback(

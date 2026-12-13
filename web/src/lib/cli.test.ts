@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { hostedApp, localImportCommands } from './cli';
+import { localImportCommands } from './cli';
 
-const ado = { shell: 'windows', origin: hostedApp, workspace: 'acme', kind: 'azure-devops', url: 'https://dev.azure.com/acme/' } as const;
+const ado = { shell: 'windows', origin: 'https://app.kupro.dk', workspace: 'acme', kind: 'azure-devops', url: 'https://dev.azure.com/acme/' } as const;
 
 describe('local import commands', () => {
   it('names the address and workspace, and leaves the token to the person', () => {
     expect(localImportCommands(ado).split('\n')).toEqual([
-      'kupro login',
+      'kupro login --url https://app.kupro.dk',
       "$env:KUPRO_IMPORT_TOKEN = '<token>'",
       'kupro import azure-devops --url "https://dev.azure.com/acme" --local --workspace acme',
     ]);
   });
 
-  it('signs in to a self-hosted server, and takes a Jira email with the token', () => {
-    const [login, token] = localImportCommands({ ...ado, shell: 'unix', origin: 'https://kupro.example.com', kind: 'jira', email: true }).split('\n');
-    expect(login).toBe('kupro login --url https://kupro.example.com');
-    expect(token).toBe("export KUPRO_IMPORT_TOKEN='<email>:<token>'");
+  it('takes an email with the token for Jira Cloud, and the token alone for Jira Data Center', () => {
+    const token = (url: string, email = '') => localImportCommands({ ...ado, shell: 'unix', kind: 'jira', url, email }).split('\n')[1];
+    for (const cloud of [token('https://acme.atlassian.net/'), token(''), token('https://jira.acme.com', 'a@acme.com')])
+      expect(cloud).toBe("export KUPRO_IMPORT_TOKEN='<email>:<token>'");
+    expect(token('https://jira.acme.com')).toBe("export KUPRO_IMPORT_TOKEN='<token>'");
   });
 
   it('never puts shell syntax from the address field into the command', () => {

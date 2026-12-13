@@ -50,4 +50,39 @@ describe('usePlanner', () => {
     expect(vi.mocked(setImportMapping).mock.lastCall?.[0].body).toEqual({ hoursPerPoint: 6 });
     expect(planImport).not.toHaveBeenCalled();
   });
+
+  it('keeps the newest edit when the wizard reopens before the last one has saved', async () => {
+    const answers: (() => void)[] = [];
+    vi.mocked(setImportMapping).mockImplementation((() => new Promise<void>((r) => answers.push(r))) as never);
+    const sent = () => vi.mocked(setImportMapping).mock.calls.map((c) => c[0].body?.hoursPerPoint);
+
+    const first = renderHook(() => usePlanner('acme', 'i1'));
+    act(() => first.result.current.request({ hoursPerPoint: 1 }, 0));
+    await act(() => vi.runAllTimersAsync());
+    act(() => first.result.current.request({ hoursPerPoint: 2 }));
+    first.unmount();
+    const second = renderHook(() => usePlanner('acme', 'i1'));
+    act(() => second.result.current.request({ hoursPerPoint: 3 }, 0));
+    await act(() => vi.runAllTimersAsync());
+    expect(sent()).toEqual([1]);
+
+    for (let i = 0; i < 3; i++) {
+      answers[i]!();
+      await act(() => vi.runAllTimersAsync());
+    }
+    expect(sent()).toEqual([1, 2, 3]);
+  });
+
+  it('reports a mapping as saved only when the server took it', async () => {
+    const onSaved = vi.fn();
+    vi.mocked(setImportMapping).mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() => usePlanner('acme', 'i1', onSaved));
+    act(() => result.current.request({ hoursPerPoint: 8 }, 0));
+    await act(() => vi.runAllTimersAsync());
+    expect(onSaved).not.toHaveBeenCalled();
+
+    act(() => result.current.request(null, 0));
+    await act(() => vi.runAllTimersAsync());
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith({ hoursPerPoint: 8 });
+  });
 });

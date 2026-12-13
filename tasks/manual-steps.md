@@ -48,6 +48,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 020 | Code signing: ask SignPath for a price for one project with CI signing from GitHub Actions, and whether the OV certificate is included; if it fits, order it in the company's name and set it up ([runbook](../docs/runbooks/deploy.md#cli-releases)). Then tag a new CLI version | Contract, company validation |
 | 020 | On the PC that blocked `kupro.exe`, find out which rule did it, with the command in [it-setup.md](../docs/it-setup.md#find-out-what-blocked-it) | That PC |
 | 022 | The CLA test from a second GitHub account | A second account |
+| 055 | Answer the [open questions](055-import-epics-as-projects.md#open-questions) OQ-1 to OQ-7 (each has a recommendation); then prototypes can start | Your decisions |
 | 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 025–027 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |

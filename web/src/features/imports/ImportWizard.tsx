@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,7 +23,7 @@ import {
   replaceImportTokenMutation,
   setImportAutoSyncMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
-import { createImport, getImportMapping, runImport, setImportMapping, uploadImportSource } from '../../api/gen/sdk.gen';
+import { createImport, getImportMapping, runImport, uploadImportSource } from '../../api/gen/sdk.gen';
 import type { CsvColumns, ImportMapping, ImportPlan, ImportUpload } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
 import { CopyText } from '../../components/CopyText';
@@ -48,7 +48,7 @@ import {
   TypesStep,
   type StepProps,
 } from './steps';
-import { usePlanner } from './usePlanner';
+import { saveMapping, usePlanner } from './usePlanner';
 import {
   blockerOf,
   decisionsOf,
@@ -100,7 +100,15 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   const { data: runs } = useQuery({ ...listImportRunsOptions({ path }), enabled });
   const { data: members = [] } = useQuery(listMembersOptions({ path: { workspace } }));
   const { data: projects = [] } = useQuery(listProjectsOptions({ path: { workspace } }));
-  const planner = usePlanner(workspace, importId);
+  // The cached mapping counts as saved only once the server has it; an older save says nothing about a newer edit.
+  const onSaved = useCallback(
+    (saved: ImportMapping) =>
+      qc.setQueryData(getImportMappingOptions({ path: { workspace, id: importId ?? '' } }).queryKey, (old) =>
+        old && hashKey([old.mapping]) === hashKey([saved]) ? { ...old, saved: true } : old,
+      ),
+    [qc, workspace, importId],
+  );
+  const planner = usePlanner(workspace, importId, onSaved);
 
   const [draft, setDraft] = useState<ImportMapping>();
   const mapping = draft ?? mappingQuery.data?.mapping;
@@ -127,9 +135,10 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   }, [mappingQuery.data, request]);
 
   // The cache too: leaving the wizard and coming back must open this mapping, not save the cached proposal over it.
+  // Not saved yet: if the save fails, coming back tries again.
   const keep = (next: ImportMapping) => {
     setDraft(next);
-    qc.setQueryData(getImportMappingOptions({ path }).queryKey, { mapping: next, saved: true });
+    qc.setQueryData(getImportMappingOptions({ path }).queryKey, { mapping: next, saved: false });
   };
   const update: StepProps['update'] = (fn, decisions) => {
     if (!mapping) return;
@@ -235,7 +244,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
     if (!importId || !mapping || !csvColumns) return true;
     setBusy(true);
     try {
-      await setImportMapping({ path, body: { ...mapping, csv: csvColumns }, throwOnError: true });
+      await saveMapping(path, { ...mapping, csv: csvColumns });
       const proposed = (await getImportMapping({ path, query: { propose: true }, throwOnError: true })).data.mapping;
       const merged = { ...mergeProposal(mapping, proposed), setup: { ...mapping.setup, step: target } };
       keep(merged);
@@ -271,7 +280,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
     setBusy(true);
     setError(undefined);
     try {
-      if (draft) await setImportMapping({ path, body: draft, throwOnError: true });
+      if (draft) await saveMapping(path, draft);
       const run = await runImport({ path, throwOnError: true });
       void qc.invalidateQueries({ queryKey: listProjectsQueryKey({ path: { workspace } }) });
       // The cached mapping is the first proposal; the run view needs the saved one (its project keys).
@@ -791,7 +800,7 @@ function Reconnect({ workspace, kind, baseUrl, form, onForm }: { workspace: stri
 type ConnectFields = { url: string; email: string; token: string; file: File | null };
 
 /** Reading a source Kupro can't reach: why, then every command to paste. */
-function LocalImport({ workspace, source, url }: { workspace: string; source: SourceInfo; url: string }) {
+function LocalImport({ workspace, source, url, email }: { workspace: string; source: SourceInfo; url: string; email: string }) {
   const { t } = useTranslation();
   const shell = shellHere();
   return (
@@ -802,7 +811,7 @@ function LocalImport({ workspace, source, url }: { workspace: string; source: So
         <span>{t('importWizard.local.install')}</span>
         <CopyText text={installCommands[shell]} />
         <span>{t('importWizard.local.run')}</span>
-        <CopyText text={localImportCommands({ shell, origin: window.location.origin, workspace, kind: source.kind, url, email: source.email })} />
+        <CopyText text={localImportCommands({ shell, origin: window.location.origin, workspace, kind: source.kind, url, email: source.email ? email : undefined })} />
         <p className="text-mute">{t('importWizard.local.after')}</p>
         <p className="text-mute">
           {t('importWizard.local.blocked')}{' '}
@@ -840,7 +849,7 @@ function ConnectForm({ workspace, source, form, onForm, fixedUrl }: { workspace:
         <small className="text-sm text-mute">{t('importWizard.tokenHint')}</small>
       </label>
       {source.authorize && <TrelloAuthorize workspace={workspace} />}
-      {source.local && <LocalImport workspace={workspace} source={source} url={form.url} />}
+      {source.local && <LocalImport workspace={workspace} source={source} url={form.url} email={form.email} />}
     </>
   );
 }

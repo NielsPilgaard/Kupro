@@ -15,14 +15,17 @@ export const itSetupUrl = 'https://github.com/NielsPilgaard/Kupro/blob/main/docs
 
 /**
  * The commands that read a source from this machine (`--local`), one per line. The address is left as a placeholder
- * unless it is safe to paste into a shell unquoted; the token is always one, so it never lands in the page.
+ * unless it is safe to paste into a shell unquoted; the token is always one, so it never lands in the page. `email` is
+ * the email field of a source that has one: Jira Cloud signs in with it, Jira Data Center with the token alone. Login
+ * always names this server, or the CLI would use the one it signed in to last.
  */
-export function localImportCommands({ shell, origin, workspace, kind, url, email }: { shell: Shell; origin: string; workspace: string; kind: string; url: string; email?: boolean }): string {
-  const token = email ? '<email>:<token>' : '<token>';
+export function localImportCommands({ shell, origin, workspace, kind, url, email }: { shell: Shell; origin: string; workspace: string; kind: string; url: string; email?: string }): string {
   const trimmed = url.trim().replace(/\/+$/, '');
+  const withEmail = email !== undefined && (!!email.trim() || !trimmed || /^https?:\/\/[^/]+\.atlassian\.net(\/|$)/i.test(trimmed));
+  const token = withEmail ? '<email>:<token>' : '<token>';
   const address = /^https?:\/\/[\w.:/%~-]+$/.test(trimmed) ? trimmed : '<https://...>';
   return [
-    origin === hostedApp ? 'kupro login' : `kupro login --url ${origin}`,
+    `kupro login --url ${origin}`,
     shell === 'windows' ? `$env:KUPRO_IMPORT_TOKEN = '${token}'` : `export KUPRO_IMPORT_TOKEN='${token}'`,
     `kupro import ${kind} --url "${address}" --local --workspace ${workspace}`,
   ].join('\n');
