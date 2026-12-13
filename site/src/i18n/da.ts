@@ -78,7 +78,7 @@ export const da: Copy = {
   meeting: {
     eyebrow: 'Mødeagent',
     title: 'Intet ændres, før nogen godkender det.',
-    sub: 'Hver ændring venter på et ja. Når I stoler på den, kan status- og sprintændringer gå igennem af sig selv, og de kan fortrydes. Lyden slettes efter få sekunder, og transskriptionen slettes, når mødet slutter.',
+    sub: 'Hver ændring venter på et ja. Når I stoler på den, kan status- og sprintændringer gå igennem af sig selv, og de kan fortrydes. Kupro sletter lyden efter få sekunder og transskriptionen, når mødet slutter.',
     more: 'Mere om at tale til Kupro',
     mockLabel: 'To foreslåede ændringer, der venter på godkendelse: KUP-212 fra I gang til Til review, og KUP-218 fra ingen ansvarlig til Mette',
     changes: [
@@ -183,7 +183,7 @@ export const da: Copy = {
     },
     talk: {
       eyebrow: 'Sig det',
-      title: 'Sig det én gang. Lyden bliver aldrig gemt.',
+      title: 'Sig det én gang. Vi gemmer ikke lyden.',
       languages: 'Sprog',
       soundLabel: 'En lydbølge, der toner ud mod venstre: lyden slettes efter få sekunder',
       past: 'For få sekunder siden: slettet',
@@ -199,7 +199,7 @@ export const da: Copy = {
         { t: 'Mødeagent', d: 'Lytter med til standup og foreslår de ændringer, folk nævner. I mødelokalet eller fra en fane med Teams, Meet eller Zoom.' },
         { t: 'Forslag først, så fuld automatik', d: 'Hvert forslag venter på godkendelse, indtil en admin lader status- og sprintændringer gå igennem af sig selv. De kan altid fortrydes.' },
         { t: 'Stemmestyring', d: 'Hold Ctrl+Mellemrum nede, og sig, hvad der er ændret, eller hvor du vil hen, eller diktér en beskrivelse. Dansk og engelsk.' },
-        { t: 'Intet gemmes', d: 'Lyden slettes efter få sekunder, og transskriptionen slutter med mødet. Ingen af delene bruges til at træne en model.' },
+        { t: 'Intet gemmes', d: 'Kupro sletter lyden efter få sekunder og transskriptionen, når mødet slutter. Ingen af delene bruges til at træne en model.' },
         { t: 'Jeres egen AI-nøgle', d: 'Brug en nøgle fra Scaleway eller jeres eget endpoint i EU, og få ubegrænset stemme.' },
       ],
     },

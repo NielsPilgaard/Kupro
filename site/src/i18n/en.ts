@@ -82,7 +82,7 @@ export const en = {
   meeting: {
     eyebrow: 'Meeting agent',
     title: 'Nothing changes until someone approves it.',
-    sub: 'Every change waits for a yes. Once you trust it, status and sprint changes can apply on their own, with undo. Audio is deleted within seconds, and the transcript is deleted when the meeting ends.',
+    sub: 'Every change waits for a yes. Once you trust it, status and sprint changes can apply on their own, with undo. Kupro deletes the audio within seconds, and the transcript when the meeting ends.',
     more: 'More about talking to Kupro',
     mockLabel: 'Two suggested changes waiting for approval: KUP-212 from In Progress to In Review, and KUP-218 from unassigned to Mette',
     changes: [
@@ -189,7 +189,7 @@ export const en = {
     },
     talk: {
       eyebrow: 'Talk',
-      title: 'Say it once. The audio is never saved.',
+      title: 'Say it once. We don’t keep the audio.',
       languages: 'Language',
       soundLabel: 'A sound wave that fades out towards the left: audio is deleted within seconds',
       past: 'A few seconds ago: deleted',
@@ -206,7 +206,7 @@ export const en = {
         { t: 'Meeting agent', d: 'Listens in standup and suggests the changes people mention. In the room, or from a Teams, Meet or Zoom tab.' },
         { t: 'Suggest mode, then full auto', d: 'Every suggestion waits for approval until an admin lets status and sprint changes apply on their own, with undo.' },
         { t: 'Voice control', d: 'Hold Ctrl+Space and say what changed or where to go, or dictate a description. Danish and English.' },
-        { t: 'Nothing kept', d: 'Audio is deleted within seconds, and transcripts end with the meeting. Neither is used to train a model.' },
+        { t: 'Nothing kept', d: 'Kupro deletes the audio within seconds, and the transcript when the meeting ends. Neither is used to train a model.' },
         { t: 'Your own AI key', d: 'Bring a Scaleway key or your own EU endpoint for unlimited voice.' },
       ],
     },
