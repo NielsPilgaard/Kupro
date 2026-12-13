@@ -5,13 +5,14 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Kupro.Cli.Commands;
 
-/// <summary>plan, capacity get|set, milestone list|create|update|delete.</summary>
+/// <summary>plan, capacity get|set, budget set|clear, milestone list|create|update|delete.</summary>
 internal static class PlanCommands
 {
     public static IEnumerable<Command> Build()
     {
         yield return Plan();
         yield return Capacity();
+        yield return Budget();
         yield return Milestones();
     }
 
@@ -42,6 +43,13 @@ internal static class PlanCommands
                         m.GapPeople > 0 ? $"short {Format(m.GapPeople)}" : m.GapPeople < 0 ? $"spare {Format(-m.GapPeople)}" : ""]);
                 foreach (var p in plan.Projects ?? [])
                 {
+                    if (p.Budget is { } b)
+                    {
+                        var logged = b.LoggedHours is { } l ? $", {Format(l)} h logged" : "";
+                        var pace = b.PaceHours is { } e ? $", even pace {Format(e)} h by today" : "";
+                        await c.Out.MessageAsync($"{p.Key}: budget {Describe(b.Hours, b.From, b.To)}: {Format(b.PlannedHours)} h planned{logged}{pace}");
+                    }
+
                     var flags = new List<string>();
                     if (p.Health?.NoDatedWork == true) flags.Add("no dated work in the horizon");
                     if (p.Health?.CardsWithoutDates > 0) flags.Add($"{p.Health.CardsWithoutDates} cards without dates");
@@ -83,6 +91,39 @@ internal static class PlanCommands
         }));
         return capacity;
     }
+
+    private static Command Budget()
+    {
+        var budget = new Command("budget", "A project's hour budget, e.g. 11000 hours over five years. Optional.");
+        var key = new Argument<string>("project") { Description = "Project key." };
+        var hours = new Argument<double>("hours") { Description = "Hours in all." };
+        var from = new Option<string?>("--from") { Description = "First day of the period, YYYY-MM-DD; needs --to." };
+        var to = new Option<string?>("--to") { Description = "Last day of the period, YYYY-MM-DD; needs --from." };
+        budget.Subcommands.Add(new ApiCommand("set", "Set or replace the budget, e.g. `budget set KUP 11000 --from 2027-01-01 --to 2031-12-31`.",
+            "setProjectBudget") { key, hours, from, to }.Handle(async (c, ct) =>
+        {
+            var project = c.Get(key)!.ToUpperInvariant();
+            var saved = await (await c.InWorkspaceAsync(ct)).Projects[project].Budget.PutAsync(new ProjectBudget
+            {
+                Hours = c.Get(hours),
+                From = c.Get(from) is { } f ? ParseDate(f) : null,
+                To = c.Get(to) is { } t ? ParseDate(t) : null,
+            }, cancellationToken: ct);
+            await c.Out.DoneAsync(saved!, $"Budget for {project}: {Describe(saved!.Hours, saved.From, saved.To)}.");
+        }));
+
+        budget.Subcommands.Add(new ApiCommand("clear", "Remove the budget.", "deleteProjectBudget") { key }.Handle(async (c, ct) =>
+        {
+            var project = c.Get(key)!.ToUpperInvariant();
+            await (await c.InWorkspaceAsync(ct)).Projects[project].Budget.DeleteAsync(cancellationToken: ct);
+            await c.Out.MessageAsync($"{project} has no budget now.");
+        }));
+        return budget;
+    }
+
+    /// <summary>"11000 h, 2027-01-01 to 2031-12-31".</summary>
+    internal static string Describe(double? hours, Date? from, Date? to) =>
+        $"{Format(hours)} h{(from is null ? "" : $", {from} to {to}")}";
 
     private static Command Milestones()
     {

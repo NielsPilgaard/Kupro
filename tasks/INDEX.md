@@ -51,6 +51,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
+| 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
@@ -79,6 +80,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
+| 058 | API, CLI, MCP, web (prototype 01, in the plan), tests and docs built. Left: the import of a Kupro export keeps the budget (`KuproExportConnector`, `SnapshotModel`, `ImportCommit`) | Nothing |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |

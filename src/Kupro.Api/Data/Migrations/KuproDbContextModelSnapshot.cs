@@ -2010,6 +2010,19 @@ namespace Kupro.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("BudgetFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("budget_from");
+
+                    b.Property<decimal?>("BudgetHours")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("budget_hours");
+
+                    b.Property<DateOnly?>("BudgetTo")
+                        .HasColumnType("date")
+                        .HasColumnName("budget_to");
+
                     b.Property<string>("Color")
                         .IsRequired()
                         .HasMaxLength(16)

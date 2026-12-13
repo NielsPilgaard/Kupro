@@ -42,3 +42,23 @@ test('the delivery plan shows a dated epic and takes a milestone', { tag: ['@flo
   await page.getByRole('button', { name: 'Add milestone' }).click();
   await expect(page.getByText(milestone).first()).toBeVisible();
 });
+
+// Task 058: an optional hour budget, set and removed in the project's row.
+test('a project takes an hour budget on the delivery plan', { tag: ['@flow:delivery-plan'] }, async ({ page }) => {
+  const { workspace, project } = await signInToProject(page);
+  await page.goto(`/w/${workspace}/plan?project=${project}`);
+  await page.getByRole('button', { name: 'Set hour budget' }).click();
+  const form = page.getByRole('form', { name: `Hour budget for ${project}` });
+  await form.getByLabel('Hour budget').fill('11,000');
+  await form.getByLabel('From (optional)').fill('2027-01-01');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(form.getByRole('alert')).toHaveText('Give both dates or neither.');
+  await form.getByLabel('To (optional)').fill('2031-12-31');
+  await form.getByRole('button', { name: 'Save' }).click();
+
+  const use = page.getByRole('button', { name: /of 11,000h planned/ });
+  await expect(use).toBeVisible();
+  await use.click();
+  await form.getByRole('button', { name: 'Remove budget' }).click();
+  await expect(page.getByRole('button', { name: 'Set hour budget' })).toBeVisible();
+});

@@ -27,7 +27,8 @@ internal static class ProjectCommands
         {
             var p = await (await c.InWorkspaceAsync(ct)).Projects[c.Get(key)].GetAsync(cancellationToken: ct);
             await c.Out.ItemAsync(p!, ("Key", p!.Key), ("Name", p.Name), ("Issues", p.IssueCount?.ToString()),
-                ("Colour", Cli.Dashed(p.Color.ToString()!)), ("Description", p.Description));
+                ("Colour", Cli.Dashed(p.Color.ToString()!)), ("Description", p.Description),
+                ("Budget", p.Budget is { } b ? PlanCommands.Describe(b.Hours, b.From, b.To) : null));
         }));
 
         var name = new Option<string?>("--name") { Description = "Project name." };

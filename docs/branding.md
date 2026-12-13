@@ -139,6 +139,7 @@ Mechanics of i18n: [ADR-011](adr/ADR-011-i18n.md). Domain definitions: [ADR-008]
 | Delivery plan | Leveranceplan | |
 | Milestone | Milepæl | |
 | Capacity | Kapacitet | "needs 4.5, has 3" → "behov 4,5, har 3" |
+| Hour budget · Planned · Logged | Timebudget · Planlagt · Registreret | Optional, per project |
 | Effort (hours) | Estimat (timer) | Unit: `h` / `t` |
 | Close sprint · Sprint report | Afslut sprint · Sprintrapport | The close review page; read-only report after close |
 | Carry · Split · Carried | Overfør · Del · Overført | Close outcomes |
