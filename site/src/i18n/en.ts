@@ -150,7 +150,7 @@ export const en = {
   plan: {
     eyebrow: 'Delivery plan',
     title: 'Plan the year. Ship the week.',
-    sub: 'Every project’s epics on one plan, with milestones and a capacity band that says each month “needs 4.5, has 3”. In January you can already see that May is short of people.',
+    sub: 'Every project’s epics on one plan, with milestones. See which months need more people than you have, while there is still time to do something about it.',
     /** A short note under the plan's text: time registration. */
     time: {
       title: 'Working time, logged where the work is.',
