@@ -38,6 +38,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
+| 57 | [057 Rename an issue by voice, in a command and in a meeting](057-rename-by-voice.md) | P1 | 2 | 015, 036, 048 | Todo: next up |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
@@ -48,19 +49,20 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
-| 55 | [055 Voice parity: say anything you can click](055-voice-parity.md) | P1 | 2 | 036, 048 | Todo: draft, grill before building |
+| 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
-understanding: D10 new-issue form built; D7 pages, D8 rename, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
+Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 057 (rename by
+voice and in meetings: the site already promises it). Then 048 (voice
+understanding: D10 new-issue form built; D7 pages, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the landing page
-is picked (C3 with C2's headline) and the Features page waits for the owner's OK on B4, then both are built together. 055 (voice parity) comes
-after 048's D7 to D9; its open questions need grilling first. Every other open row waits on a person.
+is picked (C3 with C2's headline) and so is the Features page (B4); both are built together once the owner settles the Danish headline. 056 (voice parity) comes
+after 057 and 048's D7 and D9; its open questions need grilling first. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 

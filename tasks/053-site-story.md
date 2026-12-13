@@ -64,12 +64,12 @@ by job, not by module:
 Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
 
 - [x] 3 prototypes in [prototypes/site-story/](../prototypes/site-story/index.html): B1 catalogue, B2 chapters, B3
-      parity table. The voice column matches the code on 2026-12-13; raising it is [task 055](055-voice-parity.md). Published as a private review
+      parity table. The voice column matches the code on 2026-12-13; raising it is [task 056](056-voice-parity.md). Published as a private review
       artifact with screenshots (2026-12-10)
 - [x] Owner's pick (2026-12-13): **B2 chapters**, but with more visualisation. Round two is
       [B4 live chapters](../prototypes/site-story/b4-live-chapters.html): the same chapters, each led by something to
       look at or try, and every feature listed under it
-- [ ] Owner approves B4
+- [x] Owner approves B4 (2026-12-13)
 - [ ] Built in `site/` in both languages; ADR-017 lists the page
 
 ## Part C — landing restructure
@@ -81,11 +81,16 @@ order when built.
 - [x] 3 prototypes: C1 one demo, C2 two halves ("Nobody updates the tracker. It's up to date anyway."), C3 the
       chores. Same review artifact
 - [x] Owner's pick (2026-12-13): **C3 the chores, with C2's headline** "Nobody updates the tracker. It's up to date
-      anyway." Danish, proposed: "Ingen opdaterer trackeren. Den er ajour alligevel."
+      anyway."
+- [ ] Danish headline: the owner turned down "ajour" (2026-12-13). Proposed: "Ingen opdaterer opgaverne. De er
+      opdateret alligevel." or "Ingen opdaterer trackeren. Den er opdateret alligevel."
 - [ ] The headline is the brand tagline: update branding.md, vision.md, the meta and alt texts, and re-render the social
       cards (`bun scripts/brand-images.ts`)
-- [ ] Copy matches what is built: voice and the meeting agent can't rename issues ([048](048-voice-understanding.md) D8),
-      so the meeting section's "fixing titles" / "rette titler" goes; the vendor list leaves out Alunta until prices are public
+- [ ] "Fixing titles" / "rette titler" and the rename in C3's hero stay (owner, 2026-12-13):
+      [task 057](057-rename-by-voice.md) builds renaming, and should be done before this page goes live
+- [ ] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "Each
+      month shows how many people the work needs and how many you have."
+- [ ] The vendor list leaves out Alunta until prices are public
 - [ ] Built in `site/` in both languages
 
 ## Part D — founder note

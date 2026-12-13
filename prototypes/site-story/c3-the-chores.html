@@ -114,7 +114,7 @@ section.block { padding: 72px 0; border-top: 1px solid var(--line); }
   <div>
     <span class="eyebrow">Issue tracker · made in Denmark</span>
     <h1>Nobody updates the tracker.<br>It’s up to date anyway.</h1>
-    <p class="sub">After every meeting someone moves the cards, adds the estimates and assigns the work. With Kupro, that list is done before the meeting ends. You approve; it does the bookkeeping.</p>
+    <p class="sub">After every meeting someone moves the cards, fixes the titles and assigns the work. With Kupro, that list is done before the meeting ends. You approve; it does the bookkeeping.</p>
     <div class="ctas"><a class="btn pri" href="#">Join the private beta</a><a class="btn sec" href="#">Switching from Jira?</a></div>
     <p class="fine" style="margin-top:14px">Free during the private beta, meeting agent included. Danish and English.</p>
   </div>
@@ -124,7 +124,7 @@ section.block { padding: 72px 0; border-top: 1px solid var(--line); }
     <ol>
       <li><span class="box"></span><span class="t">Move <span class="key">KUP-212</span> to In Review</span><span class="by">meeting agent</span></li>
       <li><span class="box"></span><span class="t">Give the VAT field to Mette</span><span class="by">meeting agent</span></li>
-      <li><span class="box"></span><span class="t">Estimate <span class="key">KUP-140</span> at 3 hours</span><span class="by">voice</span></li>
+      <li><span class="box"></span><span class="t">Rename <span class="key">KUP-140</span> to “Danish date formats”</span><span class="by">voice</span></li>
       <li><span class="box"></span><span class="t">Move <span class="key">KUP-139</span> to In Review</span><span class="by">triage-agent</span></li>
       <li><span class="box"></span><span class="t">Pull two bugs into the sprint</span><span class="by">meeting agent</span></li>
     </ol>
@@ -150,7 +150,7 @@ $ kupro issue update KUP-139 --state inReview</div>
   <div><span class="eyebrow">Delivery plan</span><p class="claim">See in January that May won’t fit.</p><p class="mute">Every project’s epics on one plan, with milestones and a capacity band per month. Plan the year. Ship the week.</p><a class="more" href="b4-live-chapters.html">All features →</a></div>
   <div class="panel" style="padding:18px"><div style="display:flex;gap:8px;align-items:end;height:90px">
     <span style="flex:1;height:60%;background:var(--ok);border-radius:4px"></span><span style="flex:1;height:70%;background:var(--ok);border-radius:4px"></span><span style="flex:1;height:78%;background:var(--ok);border-radius:4px"></span><span style="flex:1;height:72%;background:var(--ok);border-radius:4px"></span><span style="flex:1;height:100%;background:var(--bad);border-radius:4px"></span><span style="flex:1;height:55%;background:var(--ok);border-radius:4px"></span>
-  </div><p class="fine" style="margin:8px 0 0">Capacity, Jan–Jun · May: needs 4.5, has 3</p></div>
+  </div><p class="fine" style="margin:8px 0 0">Capacity, Jan–Jun · May needs 4.5 people and has 3</p></div>
 </div></section>
 
 <section class="block"><div class="wrap row flip">
@@ -194,7 +194,7 @@ $ kupro issue update KUP-139 --state inReview</div>
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const items = document.querySelectorAll('.chores li');
   const heard = document.getElementById('heard');
-  const said = ['Mette: “The login fix is in review now.”', 'Mette: “And I’ll take the VAT field tomorrow.”', 'You, Ctrl+Space: “KUP-140 takes three hours.”', 'triage-agent, via MCP: KUP-139 → In Review', 'Jonas: “Let’s pull the two invoice bugs into this sprint.”'];
+  const said = ['Mette: “The login fix is in review now.”', 'Mette: “And I’ll take the VAT field tomorrow.”', 'You, Ctrl+Space: “Rename KUP-140 to Danish date formats.”', 'triage-agent, via MCP: KUP-139 → In Review', 'Jonas: “Let’s pull the two invoice bugs into this sprint.”'];
   if (reduce) { items.forEach((li) => li.classList.add('done')); heard.textContent = 'All five done before the meeting ended.'; }
   else {
     let i = 0;

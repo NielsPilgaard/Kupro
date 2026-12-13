@@ -25,7 +25,7 @@ purpose: 'Implementation spec for task 048.'
   3. A semantic offline reader: intent and slots from lexicons, any word order, fillers and Whisper errors tolerated.
   4. A model path with richer context, few-shot examples and transcription hints.
 - **Where**: `Features/Voice/`, `tests/Kupro.Tests/Voice/` (corpus, eval, reader tests).
-- **Not**: new operations beyond D7 to D9 (those are [task 055](055-voice-parity.md)), a new UI, storing audio or utterances, changing the meeting agent's extractor (see D3).
+- **Not**: new operations beyond D7 to D9 (those are [task 056](056-voice-parity.md)), a new UI, storing audio or utterances, changing the meeting agent's extractor (see D3).
 
 ## Triage (2026-12-08)
 
@@ -91,7 +91,7 @@ Built 2026-12-10: `Voice:ModelTimeout` (3 s; the AI client's own cap is one 5 s 
 model hasn't answered by then uses the offline reading, counted as `why="timeout"`. Dictation's tidy keeps the client's
 5 s. The gap panel is on the Usage dashboard.
 
-Next, in order: D7 to D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+Next, in order: D8 ([task 057](057-rename-by-voice.md)), D7 and D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 
@@ -115,7 +115,7 @@ reasoning low vs none), then the transcription hint once the recordings exist.
   import, members, new project, time and team time.
   A how-to question goes to the page where it is done (owner's miss: "Hvordan importerer jeg et projekt?" →
   `/imports/new`); per D4 it still changes nothing.
-- **D8 (owner, 2026-12-08)**: renaming an issue is a voice operation. Real miss: 'Ændre titlen på "Fiks det
+- **D8 (owner, 2026-12-08)**: renaming an issue is a voice operation. Built in [task 057](057-rename-by-voice.md), next up, for meetings too. Real miss: 'Ændre titlen på "Fiks det
   ordentligt" til "Fiks det ordentligt 2 - Electric Boogaloo"'. A new `title` operation (the issue update already
   has the field in API, CLI and MCP), with the issue found by its old title and the new title kept word for word.
   Accept the common "ændre" for the imperative "ændr".
