@@ -25,7 +25,7 @@ purpose: 'Implementation spec for task 048.'
   3. A semantic offline reader: intent and slots from lexicons, any word order, fillers and Whisper errors tolerated.
   4. A model path with richer context, few-shot examples and transcription hints.
 - **Where**: `Features/Voice/`, `tests/Kupro.Tests/Voice/` (corpus, eval, reader tests).
-- **Not**: new operations, a new UI, storing audio or utterances, changing the meeting agent's extractor (see D3).
+- **Not**: new operations beyond D7 to D9 (those are [task 055](055-voice-parity.md)), a new UI, storing audio or utterances, changing the meeting agent's extractor (see D3).
 
 ## Triage (2026-12-08)
 

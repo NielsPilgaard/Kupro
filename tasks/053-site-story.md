@@ -4,7 +4,7 @@ description: >-
   The landing page sells seven things equally, so none of them stands out. This task gives it one spine ("the tracker
   updates itself": talk and agents do the bookkeeping), adds a Features page with everything Kupro does, and adds a
   short founder note. Copy fixes and the "Coming from…" row are done; the features page, the landing restructure and
-  the founder note wait on prototypes, reviewed as artifacts with screenshots.
+  the founder note are prototyped and picked; the Features page is in its second round.
 status: 'In progress'
 phase: 1
 depends_on: ['050']
@@ -64,9 +64,12 @@ by job, not by module:
 Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
 
 - [x] 3 prototypes in [prototypes/site-story/](../prototypes/site-story/index.html): B1 catalogue, B2 chapters, B3
-      parity table. Channel ticks are illustrative until checked against ADR-001. Published as a private review
+      parity table. The voice column matches the code on 2026-12-13; raising it is [task 055](055-voice-parity.md). Published as a private review
       artifact with screenshots (2026-12-10)
-- [ ] Owner's pick recorded here
+- [x] Owner's pick (2026-12-13): **B2 chapters**, but with more visualisation. Round two is
+      [B4 live chapters](../prototypes/site-story/b4-live-chapters.html): the same chapters, each led by something to
+      look at or try, and every feature listed under it
+- [ ] Owner approves B4
 - [ ] Built in `site/` in both languages; ADR-017 lists the page
 
 ## Part C — landing restructure
@@ -77,7 +80,12 @@ order when built.
 
 - [x] 3 prototypes: C1 one demo, C2 two halves ("Nobody updates the tracker. It's up to date anyway."), C3 the
       chores. Same review artifact
-- [ ] Owner's pick recorded here
+- [x] Owner's pick (2026-12-13): **C3 the chores, with C2's headline** "Nobody updates the tracker. It's up to date
+      anyway." Danish, proposed: "Ingen opdaterer trackeren. Den er ajour alligevel."
+- [ ] The headline is the brand tagline: update branding.md, vision.md, the meta and alt texts, and re-render the social
+      cards (`bun scripts/brand-images.ts`)
+- [ ] Copy matches what is built: voice and the meeting agent can't rename issues ([048](048-voice-understanding.md) D8),
+      so the meeting section's "fixing titles" / "rette titler" goes; the vendor list leaves out Alunta until prices are public
 - [ ] Built in `site/` in both languages
 
 ## Part D — founder note
@@ -85,7 +93,6 @@ order when built.
 One short paragraph with a face and a name near the EU section or on the Features page: who builds Kupro and why.
 
 - [x] Photo: the owner's, in `notes/founder.jpg` (gitignored until the pick)
-- [x] Draft text (English) in the prototypes, for the owner to rewrite; Danish when built. The photo shows only in the
+- [x] Text approved by the owner (2026-12-13), ending "send me an email"; Danish when built. The photo shows only in the
       review artifact; in the repo the prototypes fall back to initials
-- [ ] Placement picked with part B or C: C1 card before the price, C2 inside the trust band, C3 a closing letter, B2 at
-      the end of the Features page
+- [x] Placement: C3's closing letter on the landing page, and the end of the Features page

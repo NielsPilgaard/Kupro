@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B4 Live chapters · Site story prototype</title>
+<style>
+/* Tokens copied from web/src/styles/tokens.css (light). */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c; --warn: #a9801a; --bad: #b3393b;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.top { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.top-in { display: flex; align-items: center; gap: 24px; height: 60px; }
+.lockup { font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 14px; }
+.top nav a { color: var(--mute); text-decoration: none; }
+.top nav a.here { color: var(--ink); font-weight: 600; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r1); font: 600 15px var(--font-ui); text-decoration: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: var(--on-acc); }
+.btn.sec { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.sm { height: 32px; font-size: 13.5px; padding: 0 12px; }
+.ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+.eyebrow { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+h1 { font: 700 clamp(38px, 5.5vw, 58px)/1.04 var(--font-display); letter-spacing: -.02em; margin: 12px 0 18px; text-wrap: balance; }
+h2 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--font-display); letter-spacing: -.02em; margin: 8px 0 12px; text-wrap: balance; }
+h3 { font: 700 19px/1.25 var(--font-display); margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.sub { font-size: 19px; color: var(--mute); max-width: 36em; }
+.mute { color: var(--mute); }
+.fine { font-size: 13px; color: var(--mute); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.key { font: 13px var(--font-mono); color: var(--mute); white-space: nowrap; }
+.term { background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 14px 16px; font: 13px/1.7 var(--font-mono); white-space: pre; overflow-x: auto; }
+.term b { color: var(--on-acc); font-weight: 400; }
+.toast { display: inline-flex; gap: 10px; align-items: center; background: var(--side); color: var(--side-ink); border-radius: var(--r2); padding: 10px 14px; font-size: 14px; }
+.toast b { color: var(--on-acc); }
+section.block { padding: 72px 0; border-top: 1px solid var(--line); }
+.sec-h { max-width: 62ch; margin-bottom: 28px; }
+.sec-h p { color: var(--mute); font-size: 17px; }
+.more { font-weight: 600; color: var(--acc-ink); text-decoration: none; font-size: 15px; }
+.more:hover { text-decoration: underline; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.check li { display: flex; gap: 10px; }
+.check li::before { content: ''; flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: var(--sel); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 16px var(--acc); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 12px; font-size: 14px; display: flex; gap: 8px; align-items: center; transition: background .3s, border-color .3s, transform .3s var(--ease); }
+.card.hit { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); color: var(--on-acc); font: 600 11px/22px var(--font-ui); text-align: center; flex: none; margin-left: auto; }
+.av.none { background: var(--sunk); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+.strip { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 24px 26px; }
+.strip .big { font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; margin: 0 0 6px; }
+.strip p { color: var(--mute); margin: 0; max-width: 60ch; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.foot { border-top: 1px solid var(--line); padding: 28px 0 80px; font-size: 13px; color: var(--mute); }
+.face { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: var(--sunk); flex: none; display: grid; place-items: center; font: 700 22px var(--font-display); color: var(--mute); }
+.proto-note { position: fixed; bottom: 12px; right: 12px; background: var(--ink); color: var(--bg); font: 12px var(--font-mono); padding: 8px 12px; border-radius: var(--r1); z-index: 20; max-width: calc(100vw - 24px); }
+.proto-note a { color: var(--side-ink); }
+.wave { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.wave i { width: 3px; background: var(--acc); border-radius: 2px; height: 5px; animation: wv .8s var(--ease) infinite alternate; }
+.wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .25s } .wave i:nth-child(4) { animation-delay: .05s } .wave i:nth-child(5) { animation-delay: .3s }
+@keyframes wv { to { height: 18px; } }
+@media (max-width: 860px) { .grid3, .split { grid-template-columns: minmax(0, 1fr); gap: 24px; } .top nav { display: none; } section.block { padding: 52px 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+.intro { padding: 56px 24px 40px; }
+.chap { padding: 80px 0; }
+.chap.white { background: var(--panel); border-block: 1px solid var(--line); }
+.chap.dark { background: var(--side); color: var(--side-ink); }
+.chap.dark h2, .chap.dark b { color: var(--on-acc); }
+.chap.dark .eyebrow, .chap.dark .mute, .chap.dark .rest span { color: var(--side-ink); }
+.chap.tint { background: color-mix(in srgb, var(--acc) 12%, var(--bg)); }
+.lead { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.lead h2 { margin: 6px 0 0; max-width: 20ch; }
+.try { font-size: 14px; color: var(--mute); margin: 0; }
+.chap.dark .try { color: var(--side-ink); }
+.rest { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px 28px; }
+.rest b { display: block; font-size: 15px; }
+.rest span { color: var(--mute); font-size: 14px; line-height: 1.45; display: block; }
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-float); overflow: hidden; color: var(--ink); }
+.chap.dark .stage b { color: var(--ink); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* Track: the epic fills as its tasks move */
+.track { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+.tree { padding: 20px; border-right: 1px solid var(--line); font-size: 14px; }
+.node { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
+.node i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.node.l2 { padding-left: 18px; } .node.l3 { padding-left: 36px; }
+.node.l3 i { border-radius: 50%; background: var(--panel); border: 2px solid var(--line); transition: .3s; }
+.node.l3.s2 i, .node.l3.s3 i { border-color: var(--prog); } .node.l3.s4 i { background: var(--ok); border-color: var(--ok); }
+.node.l3.s4 span { color: var(--mute); text-decoration: line-through; }
+.meter { height: 8px; border-radius: 99px; background: var(--sunk); overflow: hidden; margin: 4px 0 14px; }
+.meter span { display: block; height: 100%; background: var(--acc); width: 0; transition: width .5s var(--ease); }
+.five { overflow-x: auto; background: var(--sunk); }
+.five > div { display: grid; grid-template-columns: repeat(5, minmax(128px, 1fr)); gap: 10px; padding: 18px; min-height: 320px; min-width: 690px; }
+.five h3 { font: 600 13px var(--font-ui); color: var(--mute); margin: 0 0 8px; }
+.tk { display: block; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 10px; margin-bottom: 8px; font-size: 13.5px; line-height: 1.35; cursor: pointer; transition: border-color .2s, transform .2s; }
+.tk:hover { border-color: var(--acc); transform: translateY(-2px); }
+.tk .key { display: block; font-size: 12px; }
+
+/* Plan: people change the capacity */
+.plan-v { padding: 20px 22px 18px; }
+.plan-h { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.step { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
+.step button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--sunk); font-size: 18px; cursor: pointer; }
+.step output { min-width: 84px; text-align: center; font-weight: 600; font-size: 14.5px; }
+.gx { overflow-x: auto; }
+.gantt { display: grid; grid-template-columns: 96px repeat(6, minmax(84px, 1fr)); min-width: 620px; font-size: 13px; row-gap: 8px; position: relative; }
+.gantt .m { color: var(--mute); padding: 4px 8px; border-left: 1px solid var(--line); }
+.bar { height: 32px; border-radius: 6px; border: 1.5px solid var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, var(--panel)) var(--d), color-mix(in srgb, var(--c) 10%, var(--panel)) var(--d)); padding: 5px 10px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.pn { align-self: center; font-weight: 600; }
+.capcell { height: 108px; display: flex; flex-direction: column; justify-content: end; border-left: 1px solid var(--line); padding: 0 8px; position: relative; }
+.capcell .fill { border-radius: 5px 5px 0 0; background: var(--ok); transition: background .3s; }
+.capcell.over .fill { background: var(--bad); }
+.have { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ink); transition: bottom .4s var(--ease); }
+.caplab { font-size: 12px; text-align: center; padding: 5px 2px; border-left: 1px solid var(--line); color: var(--mute); }
+.caplab.over { color: var(--bad); font-weight: 600; }
+
+/* Talk: sound that fades behind you */
+.sound { display: flex; align-items: center; gap: 4px; height: 170px; }
+.sound i { flex: 1; border-radius: 99px; background: var(--side-ink); height: calc(var(--h) * 1%); }
+.ages { display: flex; justify-content: space-between; font-size: 13px; margin: 6px 0 26px; }
+.says { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.say { text-align: left; background: transparent; border: 1px solid color-mix(in srgb, var(--side-ink) 35%, transparent); border-radius: 10px; padding: 18px; cursor: pointer; color: var(--on-acc); font: 600 18px/1.35 var(--font-display); transition: .2s; }
+.say small { display: block; font: 400 13px var(--font-ui); color: var(--side-ink); margin-bottom: 8px; }
+.say[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); }
+.say[aria-pressed="true"] small { color: var(--on-acc); }
+.got { margin-top: 16px; padding: 16px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 15px; }
+.langs { display: inline-flex; border: 1px solid color-mix(in srgb, var(--side-ink) 35%, transparent); border-radius: 99px; padding: 3px; }
+.langs button { border: 0; background: transparent; color: var(--side-ink); border-radius: 99px; height: 34px; padding: 0 14px; font: 600 14px var(--font-ui); cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--on-acc); color: var(--side); }
+
+/* Agents: three doors, one room */
+.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.door { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; transition: .2s; display: flex; flex-direction: column; }
+.door:hover, .door[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 3px var(--sel); }
+.door b { padding: 14px 16px 10px; font: 700 18px var(--font-display); }
+.door code { flex: 1; background: var(--side); color: var(--side-ink); padding: 14px 16px; font: 12.5px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.door code.web { background: var(--sunk); color: var(--ink); font: 14px/1.6 var(--font-ui); }
+.drop { width: 2px; height: 34px; background: var(--acc); margin: 0 auto; }
+.feed { padding: 18px 20px; max-width: 720px; margin: 0 auto; }
+.feed ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14.5px; }
+.feed li { display: flex; gap: 10px; align-items: center; }
+.feed li .av { margin: 0; }
+.feed li.new { animation: drop .4s var(--ease); }
+@keyframes drop { from { opacity: 0; transform: translateY(-10px); } }
+.bot { background: var(--side); }
+
+/* Move: seven ways in, two ways out */
+.flow { width: 100%; height: auto; display: block; }
+.flow text { font: 600 17px var(--font-ui); fill: var(--ink); }
+.flow .small { font-weight: 400; font-size: 14px; fill: var(--mute); }
+.flow .ln { fill: none; stroke: var(--line); stroke-width: 2.5; }
+.flow .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.flow .pk { font: 12px var(--font-mono); fill: var(--on-acc); }
+.flow-s { display: none; }
+
+/* Trust: a border with your data inside */
+.eu { border: 3px solid var(--acc); border-radius: 22px; padding: 34px 28px 28px; position: relative; background: var(--panel); }
+.eu > .tag { position: absolute; top: -15px; left: 26px; background: var(--acc); color: var(--on-acc); font: 600 14px var(--font-ui); padding: 4px 14px; border-radius: 99px; }
+.hops { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1.25fr) 44px minmax(0, 1.25fr); align-items: center; }
+.hop { border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--bg); min-height: 132px; }
+.hop b { display: block; font: 700 19px var(--font-display); }
+.hop span { font-size: 14px; color: var(--mute); }
+.wire { height: 2px; background: var(--acc); }
+.outside { display: flex; gap: 12px 28px; flex-wrap: wrap; margin: 22px 0 0; padding: 0 4px; list-style: none; color: var(--mute); font-size: 15px; }
+.outside li::before { content: '×'; color: var(--bad); font-weight: 700; margin-right: 8px; }
+
+/* One team: one board, your slice */
+.lens { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.lens button { height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); font: 600 14px var(--font-ui); cursor: pointer; }
+.lens button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 20px; background: var(--sunk); }
+.team h3 { font: 600 13px var(--font-ui); color: var(--mute); margin: 0 0 8px; }
+.tc { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px; margin-bottom: 10px; font-size: 14.5px; transition: opacity .3s, transform .3s; }
+.tc.off { opacity: .18; transform: scale(.97); }
+.lb { display: inline-block; margin-top: 6px; font-size: 12px; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--c); color: var(--c); }
+
+.founder { display: flex; gap: 22px; align-items: center; }
+.founder .face { width: 104px; height: 104px; }
+@media (max-width: 860px) {
+  .chap { padding: 52px 0; }
+  .track { grid-template-columns: minmax(0, 1fr); } .tree { border-right: 0; border-bottom: 1px solid var(--line); }
+  .says, .doors { grid-template-columns: minmax(0, 1fr); }
+  .sound { height: 110px; gap: 2px; } .sound i:nth-child(odd) { display: none; }
+  .flow { display: none; } .flow-s { display: grid; gap: 12px; }
+  .hops { grid-template-columns: minmax(0, 1fr); } .wire { width: 2px; height: 22px; margin: 0 auto; } .hop { min-height: 0; }
+  .team { grid-template-columns: minmax(0, 1fr); }
+  .founder { flex-direction: column; align-items: flex-start; }
+}
+</style>
+<header class="top"><div class="wrap top-in">
+  <a class="lockup" href="index.html">Kupro</a>
+  <nav aria-label="Main"><a href="c1-one-demo.html">Meeting agent</a><a href="b4-live-chapters.html" class=here>Features</a><a href="#">Pricing</a><a href="#">News</a></nav>
+  <span class="sp"></span><a class="btn sec sm" href="#">Sign in</a><a class="btn pri sm" href="#">Join the beta</a>
+</div></header>
+<main>
+<section class="wrap intro">
+  <span class="eyebrow">Features</span>
+  <h1>Everything in Kupro</h1>
+  <p class="sub">Seven chapters, and you can try most of them right here.</p>
+</section>
+
+<section class="chap white" id="track"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">Track</span><h2>Move a task. The epic follows.</h2></div><p class="try">Click a card to move it along.</p></div>
+  <div class="stage track">
+    <div class="tree">
+      <div class="node"><i style="background:var(--rev)"></i><b>Payments v2</b><span class="sp"></span><span class="mute" id="pct"></span></div>
+      <div class="meter"><span id="meter"></span></div>
+      <div class="node l2"><i style="background:var(--acc)"></i><b>Invoices</b></div>
+      <div id="leaves"></div>
+    </div>
+    <div class="five"><div id="five"></div></div>
+  </div>
+  <ul class="rest"><li><b>Epics, features and tasks</b><span>Three levels, so a year-long goal and a one-hour fix live in one tree.</span></li><li><b>One fixed workflow</b><span>Backlog, Todo, In Progress, In Review, Done. Every team reads the board the same way.</span></li><li><b>Sprints</b><span>Plan, run and close a sprint; carry or split what’s left, with a burndown and a report.</span></li><li><b>List and board</b><span>The same issues as a dense list or a board, with filters.</span></li><li><b>Labels, priority, effort, dates</b><span>Effort in hours, so capacity adds up without story points.</span></li><li><b>Relations</b><span>Link issues that block or relate to each other; the link shows on both.</span></li><li><b>Markdown, images, comments</b><span>Descriptions and comments in Markdown, with pasted images and files.</span></li><li><b>Search and Ctrl K</b><span>Find any issue and run any command from one box.</span></li><li><b>Keyboard first</b><span>C creates an issue; you can run the whole tracker without a mouse.</span></li><li><b>Live for everyone</b><span>Changes show up for the whole team as they happen, without reloading.</span></li><li><b>Activity log</b><span>Every change with who made it, when, and through which channel.</span></li><li><b>Fits your phone</b><span>The same tracker on a phone, with navigation made for one thumb.</span></li></ul>
+</div></section>
+
+<section class="chap" id="plan"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">Plan</span><h2>See in January that May won’t fit.</h2></div><p class="try">Add people and watch May.</p></div>
+  <div class="stage plan-v">
+    <div class="plan-h"><b>Delivery plan · 2027</b><span class="sp"></span><div class="step" role="group" aria-label="People on the projects"><button type="button" id="less" aria-label="One person fewer">−</button><output id="ppl">3 people</output><button type="button" id="plus" aria-label="One person more">+</button></div></div>
+    <div class="gx"><div class="gantt" id="gantt"></div></div>
+  </div>
+  <ul class="rest"><li><b>Delivery plan</b><span>Every project’s epics on one timeline. Draw an epic and it’s in the backlog.</span></li><li><b>Milestones</b><span>Dates that matter, on the plan and on the issues that lead to them.</span></li><li><b>Capacity band</b><span>Each month says “needs 4.5, has 3”, from effort and the people on the project.</span></li><li><b>Time registration</b><span>Log hours on the issue you worked on. Meets the Danish Working Time Act; owners export a month as CSV.</span></li></ul>
+</div></section>
+
+<section class="chap dark" id="talk"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">Talk</span><h2>Say it once. Then the sound is gone.</h2></div><div class="langs" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">English</button><button type="button" data-l="da" aria-pressed="false">Dansk</button></div></div>
+  <div class="sound" id="sound" role="img" aria-label="A sound wave that fades out towards the left: audio is dropped within seconds"></div>
+  <div class="ages"><span>A few seconds ago: dropped</span><b>Now</b></div>
+  <div class="says" id="says"></div>
+  <div class="stage got" id="got" aria-live="polite"></div>
+  <ul class="rest"><li><b>Meeting agent</b><span>Listens in standup and proposes the changes people mention. In the room or a Teams, Meet or Zoom tab.</span></li><li><b>Suggest mode, then full auto</b><span>Every proposal waits for approval until admins let status and sprint changes apply on their own, with undo.</span></li><li><b>Voice control</b><span>Hold Ctrl+Space and say what changed, where to go, or dictate a description. Danish and English.</span></li><li><b>Nothing kept</b><span>Audio is dropped within seconds; transcripts end with the meeting. Never used to train a model.</span></li><li><b>Your own AI key</b><span>Bring a Scaleway key or your own EU endpoint for unlimited voice.</span></li></ul>
+</div></section>
+
+<section class="chap" id="agents"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">Agents</span><h2>Three doors into the same tracker.</h2></div><p class="try">Pick a door. The log says who came in, and how.</p></div>
+  <div class="doors" id="doors">
+    <button type="button" class="door" data-d="0"><b>Web</b><code class="web">Ctrl K<br>KUP-139 in review<br><span class="mute">Move to In Review ↵</span></code></button>
+    <button type="button" class="door" data-d="1"><b>CLI</b><code>$ kupro issue update KUP-139 \
+    --state inReview</code></button>
+    <button type="button" class="door" data-d="2"><b>MCP</b><code>update_issues({ items: [{
+  key: "KUP-139",
+  changes: { state: "inReview" }
+}] })</code></button>
+  </div>
+  <div class="drop"></div>
+  <div class="stage feed"><span class="key">KUP-139</span> <b>Export to CSV</b><ol id="feed"></ol></div>
+  <ul class="rest"><li><b>REST API</b><span>Every operation the web app uses, documented with OpenAPI.</span></li><li><b>CLI</b><span>One-line install; scripts and agents use the same commands you do.</span></li><li><b>MCP server</b><span>`kupro install mcp` connects Claude Code, Claude Desktop, Cursor, VS Code and Codex.</span></li><li><b>An agent per seat</b><span>Each seat includes one agent with its own name and token.</span></li><li><b>Who did what, and how</b><span>Every change shows the person or agent and the channel: web, CLI, MCP, voice or meeting.</span></li></ul>
+</div></section>
+
+<section class="chap tint" id="move"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">Move in and out</span><h2>Seven ways in. Always a way out.</h2></div></div>
+  <svg class="flow" id="flow" viewBox="0 0 1080 430" role="img" aria-label="Seven trackers flow into Kupro with their keys; a full export and your own server lead out"></svg>
+  <div class="flow-s"><div class="panel" style="padding:16px"><b>In</b><ul class="chips" id="ins" style="margin-top:10px"></ul></div><div class="panel" style="padding:16px;border-color:var(--acc)"><b>Kupro</b><div class="key">PROJ-123 stays PROJ-123</div></div><div class="panel" style="padding:16px"><b>Out</b><div class="mute">Full export, any time · your own server</div></div></div>
+  <ul class="rest"><li><b>Import from seven trackers</b><span>Jira, Azure DevOps, Linear, Trello, GitHub Issues, Monday and YouTrack, with history and keys.</span></li><li><b>Rehearse, then switch</b><span>A dry run before anything is written; a connected import syncs hourly until you finish.</span></li><li><b>Old keys keep working</b><span>PROJ-123 stays PROJ-123, or answers as an alias.</span></li><li><b>CSV import</b><span>Any spreadsheet, with a column mapping you can check.</span></li><li><b>Full export, any time</b><span>Everything in the workspace, as files you can read.</span></li><li><b>Host it yourself</b><span>The license lets you run Kupro for your own company, free, with no seat limit.</span></li></ul>
+</div></section>
+
+<section class="chap" id="trust"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">Trust</span><h2>Kupro keeps your data inside this line.</h2></div></div>
+  <div class="eu"><span class="tag">European Union</span>
+    <div class="hops">
+      <div class="hop"><b>You</b><span>In the browser or on your phone</span></div><div class="wire"></div>
+      <div class="hop"><b>OVHcloud</b><span>France · servers, database, file storage</span></div><div class="wire"></div>
+      <div class="hop"><b>Scaleway</b><span>France · email, speech and the meeting agent’s AI</span></div>
+    </div>
+  </div>
+  <ul class="outside"><li>Ad trackers</li><li>Cookie banners</li><li>Training on your issues or meetings</li></ul>
+  <ul class="rest"><li><b>EU vendors only</b><span>OVHcloud and Scaleway, both in France. The list is short.</span></li><li><b>No tracking cookies</b><span>No advertising or tracking cookies, and no cookie banner.</span></li><li><b>Never trains a model</b><span>Your issues and meetings are never used for training.</span></li><li><b>Source available</b><span>Read the code. Each version becomes open source after two years.</span></li><li><b>Danish and English</b><span>The whole product in both languages, voice included.</span></li></ul>
+</div></section>
+
+<section class="chap white" id="team"><div class="wrap">
+  <div class="lead"><div><span class="eyebrow">One team</span><h2>One board. Everyone sees their part.</h2></div><div class="lens" id="lens" role="group" aria-label="Filter by label"><button type="button" data-f="" aria-pressed="true">Everyone</button><button type="button" data-f="dev" aria-pressed="false">Developers</button><button type="button" data-f="sales" aria-pressed="false">Sales</button></div></div>
+  <div class="stage team" id="team-b"></div>
+  <ul class="rest"><li><b>Owners, members and guests</b><span>Guests can read, comment and attach files, free for up to 5 per seat.</span></li><li><b>Sales in the same tool</b><span>Labels and views give sales its own board without a separate vocabulary.</span></li><li><b>Billing access</b><span>Give any person access to invoices without making them an owner.</span></li></ul>
+</div></section>
+
+<section class="chap"><div class="wrap"><div class="founder"><img class="face" src="founder.jpg" alt="Niels Pilgaard" onerror="this.outerHTML='<span class=face>NP</span>'"><div><span class="eyebrow">Who builds Kupro</span><p style="font-size:20px;margin:8px 0 10px;max-width:60ch">I build Kupro in Denmark, and the Kupro team plans its own work in it every day. I wanted a tracker that keeps up with the meeting, not one we update after it. Kupro is bootstrapped, its code is public, and it runs on European servers. If something is missing or slow, send me an email.</p><p class="fine" style="margin:0"><b style="color:var(--ink)">Niels Pilgaard</b> · founder · contact@kupro.dk</p></div></div></div></section>
+<section class="block"><div class="wrap"><div class="strip">
+  <div><h2 class="big">Coming from another tracker?</h2>
+  <p>Bring your issues, keys, sprints and history. Rehearse the import first, and switch when you’re ready. Jira Data Center support ends on 28 March 2029.</p></div>
+  <ul class="chips" style="max-width:420px">
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Jira</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0078D4"></span>Azure DevOps</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#5E6AD2"></span>Linear</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#0052CC"></span>Trello</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#16201d"></span>GitHub Issues</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#F62B54"></span>Monday</a></li>
+    <li><a class="btn sec sm" href="#"><span class="dot" style="background:#B03DF2"></span>YouTrack</a></li>
+  </ul>
+</div></div></section>
+<section class="block closing"><div class="wrap closing">
+  <h2>Try it in your next standup</h2>
+  <p class="mute">Set up a workspace in a minute, invite the team and turn on the meeting agent tomorrow morning.</p>
+  <a class="btn pri" href="#">Join the private beta</a>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">Kupro · Pilgaard Development · Built in Denmark, hosted in France</div></footer>
+<div class="proto-note">B4 Live chapters: B2 with one thing to try or look at per chapter · <a href="index.html">all directions</a></div>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const press = (group, on) => group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
+
+  // Track
+  const names = ['Backlog', 'Todo', 'In Progress', 'In Review', 'Done'];
+  const tasks = [['KUP-218', 'Show VAT on invoice PDF', 1], ['KUP-140', 'Danish date formats', 2], ['KUP-212', 'Fix rounding on totals', 3], ['KUP-207', 'Invoice email', 4], ['KUP-221', 'Credit notes', 0]];
+  const drawTrack = (focus) => {
+    $('five').innerHTML = names.map((n, i) => `<div><h3>${n}</h3>${tasks.map(([k, t, s], j) => s === i ? `<button type="button" class="tk" data-j="${j}"><span class="key">${k}</span>${t}</button>` : '').join('')}</div>`).join('');
+    $('leaves').innerHTML = tasks.map(([, t, s]) => `<div class="node l3 s${s}"><i></i><span>${t}</span></div>`).join('');
+    const pct = Math.round(tasks.filter((t) => t[2] === 4).length / tasks.length * 100);
+    $('meter').style.width = pct + '%'; $('pct').textContent = pct + '%';
+    if (focus != null) document.querySelector(`.tk[data-j="${focus}"]`).focus();
+  };
+  $('five').addEventListener('click', (e) => { const b = e.target.closest('.tk'); if (!b) return; const t = tasks[b.dataset.j]; t[2] = (t[2] + 1) % 5; drawTrack(b.dataset.j); });
+  drawTrack();
+
+  // Plan
+  const need = [2.4, 2.8, 3, 2.7, 4.5, 2];
+  let people = 3;
+  const bars = [['Checkout', 'Payments v2', '2/6', 'var(--acc)', '62%'], ['Mobile', 'iOS app', '3/8', 'var(--rev)', '20%'], ['Platform', 'Audit log', '5/8', 'var(--prog)', '0%']];
+  const drawPlan = () => {
+    $('gantt').innerHTML = '<span></span>' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((m) => `<span class="m">${m}</span>`).join('')
+      + bars.map(([p, t, col, c, d], i) => `<span class="pn" style="grid-row:${i + 2};grid-column:1">${p}</span><span class="bar" style="grid-row:${i + 2};grid-column:${col};--c:${c};--d:${d}">${t}</span>`).join('')
+      + '<span class="pn" style="grid-row:5;grid-column:1">Capacity</span>'
+      + need.map((n, i) => `<span class="capcell${n > people ? ' over' : ''}" style="grid-row:5;grid-column:${i + 2}"><span class="fill" style="height:${n * 17}px"></span><span class="have" style="bottom:${people * 17}px"></span></span><span class="caplab${n > people ? ' over' : ''}" style="grid-row:6;grid-column:${i + 2}">needs ${n}, has ${people}</span>`).join('');
+    $('ppl').textContent = people === 1 ? '1 person' : people + ' people';
+  };
+  $('less').onclick = () => { people = Math.max(1, people - 1); drawPlan(); };
+  $('plus').onclick = () => { people = Math.min(6, people + 1); drawPlan(); };
+  drawPlan();
+
+  // Talk
+  const N = 84;
+  $('sound').innerHTML = Array.from({ length: N }, (_, i) => { const h = 12 + 80 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.17 + 1)); return `<i style="--h:${h.toFixed(0)};opacity:${Math.max(0.04, (i / N) ** 2.2).toFixed(2)}"></i>`; }).join('');
+  const talk = {
+    en: [['In the meeting', '“The login fix is in review now.”', 'KUP-212', 'In Progress', 'In Review'], ['Ctrl+Space', '“Give the VAT field to Mette.”', 'KUP-218', 'Unassigned', 'Mette'], ['Ctrl+Space', '“KUP-140 takes three hours.”', 'KUP-140', 'No estimate', '3 h']],
+    da: [['På mødet', '"Login-fixet er i review nu."', 'KUP-212', 'I gang', 'Til review'], ['Ctrl+Mellemrum', '"Giv momsfeltet til Mette."', 'KUP-218', 'Ingen ansvarlig', 'Mette'], ['Ctrl+Mellemrum', '"KUP-140 tager tre timer."', 'KUP-140', 'Intet estimat', '3 t']],
+  };
+  let lang = 'en', said = 0;
+  const drawTalk = () => {
+    $('says').innerHTML = talk[lang].map(([w, q], i) => `<button type="button" class="say" data-i="${i}" aria-pressed="${i === said}"><small>${w}</small>${q}</button>`).join('');
+    const [, , k, a, b] = talk[lang][said];
+    $('got').innerHTML = `<span class="key">${k}</span><span>${a} → <b>${b}</b></span><span class="sp"></span><span class="btn pri sm">${lang === 'da' ? 'Godkend' : 'Approve'}</span>`;
+  };
+  $('says').addEventListener('click', (e) => { const b = e.target.closest('.say'); if (!b) return; said = +b.dataset.i; drawTalk(); document.querySelectorAll('.say')[said].focus(); });
+  document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; press(b.parentNode, b); drawTalk(); }));
+  drawTalk();
+
+  // Agents
+  const who = [['M', 'Mette', 'via web', ''], ['A', 'Anders', 'via CLI', ''], ['›_', 'triage-agent', 'via MCP', ' bot']];
+  const log = (d, fresh) => { const [a, n, v, c] = who[d]; const li = document.createElement('li'); li.className = fresh ? 'new' : ''; li.innerHTML = `<span class="av${c}">${a}</span><span><b>${n}</b> moved it to In Review <b>${v}</b></span>`; $('feed').prepend(li); while ($('feed').children.length > 3) $('feed').lastChild.remove(); };
+  [0, 1, 2].forEach((d) => log(d));
+  $('doors').addEventListener('click', (e) => { const b = e.target.closest('.door'); if (!b) return; press($('doors'), b); log(+b.dataset.d, true); });
+
+  // Move
+  const src = [['Jira', '#0052CC'], ['Azure DevOps', '#0078D4'], ['Linear', '#5E6AD2'], ['Trello', '#0052CC'], ['GitHub Issues', '#16201d'], ['Monday', '#F62B54'], ['YouTrack', '#B03DF2']];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const inPath = (i) => `M190 ${35 + i * 60} C 330 ${35 + i * 60}, 340 215, 470 215`;
+  $('flow').innerHTML = src.map((_, i) => `<path class="ln" d="${inPath(i)}"/>`).join('')
+    + '<path class="ln" d="M650 215 C 740 215, 740 120, 830 120"/><path class="ln" d="M650 215 C 740 215, 740 310, 830 310"/>'
+    + src.map(([n, c], i) => `<rect class="box" x="10" y="${14 + i * 60}" width="180" height="42" rx="8"/><circle cx="32" cy="${35 + i * 60}" r="6" fill="${c}"/><text x="50" y="${41 + i * 60}">${n}</text>`).join('')
+    + (still ? '' : [0, 2, 4, 6].map((i, j) => `<g><rect x="-38" y="-11" width="76" height="22" rx="11" fill="var(--acc)"/><text class="pk" text-anchor="middle" y="4">PROJ-${[12, 123, 7, 48][j]}</text><animateMotion dur="4.8s" begin="${j * 1.2}s" repeatCount="indefinite" path="${inPath(i)}"/></g>`).join(''))
+    + '<rect x="470" y="155" width="180" height="120" rx="14" fill="var(--acc)"/><text x="560" y="208" text-anchor="middle" style="fill:var(--on-acc);font:700 28px var(--font-display)">Kupro</text><text class="pk" x="560" y="236" text-anchor="middle">same keys, same history</text>'
+    + '<rect class="box" x="830" y="84" width="240" height="72" rx="10"/><text x="850" y="114">Full export</text><text class="small" x="850" y="138">Everything, any time</text><rect class="box" x="830" y="274" width="240" height="72" rx="10"/><text x="850" y="304">Your own server</text><text class="small" x="850" y="328">Free, with no seat limit</text>';
+  $('ins').innerHTML = src.map(([n, c]) => `<li class="btn sec sm"><span class="dot" style="background:${c}"></span>${n}</li>`).join('');
+
+  // One team
+  const cards = [['Todo', 'Offer for Nordhavn A/S', 'sales'], ['Todo', 'Show VAT on invoice PDF', 'dev'], ['In Progress', 'Follow up on the spring fair', 'sales'], ['In Progress', 'Fix login redirect loop', 'dev'], ['In Progress', 'CSV export for a customer demo', 'both'], ['In Review', 'Price page text', 'sales'], ['In Review', 'Export to CSV', 'dev']];
+  const tag = { sales: '<span class="lb" style="--c:var(--prog)">sales</span>', dev: '<span class="lb" style="--c:var(--rev)">dev</span>' };
+  $('team-b').innerHTML = ['Todo', 'In Progress', 'In Review'].map((col) => `<div><h3>${col}</h3>${cards.filter((c) => c[0] === col).map(([, t, l]) => `<div class="tc" data-l="${l}">${t}<br>${l === 'both' ? tag.sales + ' ' + tag.dev : tag[l]}</div>`).join('')}</div>`).join('');
+  $('lens').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; press($('lens'), b); document.querySelectorAll('.tc').forEach((c) => c.classList.toggle('off', !!b.dataset.f && c.dataset.l !== b.dataset.f && c.dataset.l !== 'both')); });
+}
+</script>
+</body>
+</html>
