@@ -24,9 +24,20 @@ test('join the waitlist, confirm, the operator invites, the invitee creates a wo
   await expect(op.getByText('1 invite sent.')).toBeVisible();
   await op.context().close();
 
-  // The worker's user opens the invite: it binds to them whatever email it went to.
   const invite = await linkIn(request, email, 'Your place in the Kupro beta', /https?:\/\/\S+\/beta\/invite\?token=\S+/);
   const url = new URL(invite);
+
+  // Someone without an account lands on registration, not sign-in.
+  const stranger = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const registration = await stranger.newPage();
+  await registration.goto(url.pathname + url.search, { waitUntil: 'commit' });
+  await expect(registration.locator('#password-confirm')).toBeVisible();
+  // Tab skips the "show password" eye.
+  await registration.locator('#password').press('Tab');
+  await expect(registration.locator('#password-confirm')).toBeFocused();
+  await stranger.close();
+
+  // The worker's user is signed in, so the invite opens straight away: it binds to them whatever email it went to.
   await page.goto(url.pathname + url.search);
   await expect(page.getByRole('heading', { name: 'Your place in the beta is ready' })).toBeVisible();
   await page.getByLabel('Workspace name').fill(`Beta ${crypto.randomUUID().slice(0, 8)}`);

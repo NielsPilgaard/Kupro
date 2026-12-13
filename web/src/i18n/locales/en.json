@@ -965,7 +965,22 @@
     "email": "Email",
     "emailHint": "Jira Cloud: the email of the account the API token belongs to. Data Center: leave empty and paste a personal access token.",
     "tokenHint": "Read access is enough. Kupro encrypts it and deletes it when you finish the migration.",
-    "behindVpn": "Behind a VPN or firewall: run kupro import {{kind}} --local and upload the snapshot.",
+    "local": {
+      "summary": "Can Kupro not reach your server? Run the import from your own PC",
+      "why": "Behind a VPN or firewall, Kupro can't reach {{source}}, but your PC can. The kupro command reads it there and uploads only the result. The token stays on your PC.",
+      "install": "1. Install the command, once",
+      "run": "2. Sign in and run the import. Replace what is in < >, and use the same kind of token as above",
+      "after": "It uploads by itself. Then choose Continue setup under Imports, on any PC.",
+      "blocked": "Does your PC or network block it?",
+      "itSetup": "What to ask IT for"
+    },
+    "draftsTitle": "Continue where you left off",
+    "draftsLede": "Your setup is saved, so you can finish it on any PC.",
+    "continueDraft": "Continue setup: {{name}}",
+    "allDrafts": "See all {{n}} drafts",
+    "reconnectTitle": "Reconnect {{source}}",
+    "reconnectLede": "Kupro couldn't read the source. Paste a new token, or leave it empty to try again. Your setup is kept.",
+    "otherSource": "Wrong address? Start a new import",
     "trelloAuthorize": "Get a token from Trello",
     "trelloAuthorizeHint": "Allow read access, then paste the token Trello shows. Once you finish the migration, you can revoke it in Trello.",
     "trelloNoKey": "This server isn't set up to read Trello. Run kupro import trello --local --key <your Trello API key> and upload the snapshot.",
@@ -981,7 +996,7 @@
     },
     "choose": "choose a file",
     "chosen": "{{name}} · {{size}}",
-    "noSource": "This import reads its source with a token. Start a new import to change it.",
+    "noSource": "This import's source can't be read. Start a new import.",
     "connectedLede": "Connected. Changing the source starts a new import; this one stays as a draft.",
     "changeSource": "Change source",
     "uploadAgain": "Upload another file",
@@ -1562,7 +1577,8 @@
     "inviteUsed": "A workspace was already created with this invite. One invite makes one workspace.",
     "inviteInvalidTitle": "This invite link doesn't work",
     "inviteInvalid": "It was voided, is older than 30 days, or another account opened it. Ask us for a new one by replying to the invite email.",
-    "toKupro": "Go to Kupro"
+    "toKupro": "Go to Kupro",
+    "signedInAs": "Signed in as {{email}}."
   },
   "operator": {
     "title": "Kupro operator",

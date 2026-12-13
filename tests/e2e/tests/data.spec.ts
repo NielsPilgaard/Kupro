@@ -77,6 +77,49 @@ test('import a snapshot', { tag: ['@flow:snapshot-import'] }, async ({ page }) =
   await found(page, workspace, word);
 });
 
+// Setup lives on the server: where it was left and what was answered show up in a browser that never saw it.
+test('an import setup continues in another browser', { tag: ['@flow:import-resume'] }, async ({ page, browser }, info) => {
+  const { workspace } = await signInToProject(page);
+  const other = `/w/${workspace}/imports/new`;
+  await page.goto(other);
+  await page.getByRole('button', { name: /^CSV file/ }).click();
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'issues.csv', mimeType: 'text/csv', buffer: Buffer.from('Title,Points\nOne,3\n') });
+  await page.getByRole('button', { name: 'Upload and continue' }).click();
+  await expect(page.getByRole('button', { name: /^Continue to / })).toBeEnabled({ timeout: 20_000 });
+  const id = /\/imports\/([^/]+)\/setup/.exec(page.url())![1]!;
+  await page.getByRole('button', { name: /^Step \d+, Effort/ }).click();
+  const noPoints = 'Import items with only story points without effort';
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/imports/${id}/mapping`) && !!r.request().postData()?.includes('"effort":true'));
+  await page.getByRole('checkbox', { name: noPoints }).check();
+  expect((await saved).ok()).toBe(true);
+
+  // Away and back in the same tab: the answer is not overwritten by the first proposal.
+  await page.getByRole('link', { name: 'My issues' }).first().click();
+  await page.goBack();
+  await expect(page.getByRole('checkbox', { name: noPoints })).toBeChecked();
+
+  const context = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, locale: 'en-US' });
+  const pc2 = await context.newPage();
+  await pc2.goto(other);
+  await pc2.locator(`a[href$="/imports/${id}/setup"]`).click();
+  await expect(pc2.getByRole('checkbox', { name: noPoints })).toBeChecked();
+  await context.close();
+});
+
+test('a source that refuses the connection can be reconnected', { tag: ['@flow:import-resume'] }, async ({ page }) => {
+  const { workspace } = await signInToProject(page);
+  await page.goto(`/w/${workspace}/imports/new`);
+  await page.getByRole('button', { name: /^Azure DevOps/ }).click();
+  await page.getByText('Run the import from your own PC').click();
+  await page.getByLabel('Address').fill('https://ado.invalid/acme');
+  await expect(page.getByText('kupro import azure-devops --url "https://ado.invalid/acme" --local')).toBeVisible();
+  await page.locator('input[type=password]').fill('not-a-token');
+  await page.getByRole('button', { name: 'Connect and continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Reconnect Azure DevOps' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('input[type=password]')).toBeEditable();
+});
+
 /** A ZIP with uncompressed entries: enough for a snapshot, no dependency. */
 function storedZip(files: Record<string, string>) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {

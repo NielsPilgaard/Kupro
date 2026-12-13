@@ -58,6 +58,7 @@ Kupro's shape, show the owner how before writing anything, and never silently lo
    an agent or a third-party script can produce a snapshot, and Kupro accepts one uploaded directly.
 2. **Mapping**: the owner's choices (people, projects, types, states, fields, effort factor, scope filter), with
    defaults the connector proposes. Saved on the import and reused on every run. Changing it applies from the next run.
+   The wizard's place (last step, which questions are answered) is saved with it, so setup continues on another machine.
 3. **Plan**: a dry run against current Kupro data: counts to create/update, re-parented items, conflicts, skipped
    items, attachment volume, plus up to 5 sample items per count so the owner sees real examples. It runs as an
    `import_run` of kind dry-run over the stored snapshot, so re-planning after a mapping edit doesn't read the source

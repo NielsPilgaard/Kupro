@@ -34,6 +34,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
 | 23 | [023 Import framework, CSV and snapshot import](023-import-framework.md) | P1 | 1 | 016 (013 to close) | In progress |
 | 25 | [025 Import from Azure DevOps (Services and Server)](025-import-azure-devops.md) | P1 | 1 | 023 | In progress |
+| 55 | [055 Import Epics as projects](055-import-epics-as-projects.md) | P1 | 1 | 023, 025 | Todo: draft, settle its open questions first |
 | 26 | [026 Import from Linear and Trello](026-import-linear-trello.md) | P2 | 1 | 023 | In progress |
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
@@ -58,7 +59,8 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 057 (rename by
 voice and in meetings: the site already promises it). Then 048 (voice
 understanding: D10 new-issue form built; D7 pages, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
-panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
+panel and the 3 s voice timeout are built, see its Progress). In parallel: 055 (import
+Epics as projects; needed before an Azure DevOps project with an Epic per product imports well), from its open questions and prototypes; 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the landing page
 is picked (C3 with C2's headline) and so is the Features page (B4), in both languages; next is building the two pages together. 056 (voice parity) comes
@@ -71,8 +73,9 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. VPS, Dokploy and GitHub are set up; the first deploy went live on 2026-12-09, ahead of the EU contract by the owner's choice. Left: go-live steps from 6 on in [manual-steps](manual-steps.md) | The owner: Keycloak admin (step 6) and the rest of go-live |
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
 | 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check on GitHub. The demo seed ran clean against a local stack on 2026-12-08 (after a CLI path fix) | The owner for the first two; any agent once the README is on `main` |
-| 020 | Code is in the repo; what is left needs the public bucket, a first release and the production realm | 013 Done and the bucket (manual steps) |
+| 020 | Code is in the repo and 0.1.0 is released, unsigned. Windows signing through Azure Artifact Signing is built but dormant until the owner buys the account; Windows blocked 0.1.0 on one PC | The checks on real PCs and, later, the signing account (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
+| 055 | Draft with recommendations (2026-12-13), from a trial of the Azure DevOps import | The owner's answers to OQ-1 to OQ-7, then any agent: prototypes |
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
@@ -133,6 +136,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 - **Import is P1** ([ADR-019](../docs/adr/ADR-019-import.md)): teams with history in another tool don't switch
   without it. 023 is built ahead of 013, but closes only after one run against production storage and jobs; Jira and Azure DevOps
   (024, 025) are the largest switcher pools. Linear, Trello and the rest (026, 027) are P2.
+- **055 is P1**: teams with one Azure DevOps project and an Epic per product can't get a useful first import without it.
 - **040 is P1**: hosted Kupro launches as a free private beta ([ADR-013](../docs/adr/ADR-013-seats-billing.md)), so
   the waitlist, invites and the workspace-creation gate must exist before the first external user.
 - **043 is P1**: beta testers who run out of AI hours need a way to tell us, and their requests and usage are what

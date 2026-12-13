@@ -3,6 +3,7 @@ import type { ImportMapping, ImportPlan, ImportRunResponse, MemberResponse, Sour
 import {
   blockerOf,
   columnFilter,
+  decisionsOf,
   delta,
   effortNeeded,
   formatBytes,
@@ -14,6 +15,7 @@ import {
   phaseOf,
   pickedColumns,
   sparkBars,
+  stepToOpen,
   stepsFor,
 } from './wizard';
 
@@ -51,6 +53,24 @@ describe('import wizard steps', () => {
     expect(blockerOf('effort', ctx)).toBe('effort');
     expect(openDecisions(stepsFor(ctx.plan), ctx)).toEqual(['hierarchy', 'effort']);
     expect(openDecisions(stepsFor(ctx.plan), { ...ctx, decided: { fold: true, effort: true } })).toEqual([]);
+  });
+
+  it('remembers the answers saved with the mapping, and asks nothing again after a commit', () => {
+    expect(decisionsOf({}, false)).toEqual(none);
+    expect(decisionsOf({ setup: { fold: true, effort: true } }, false)).toEqual({ fold: true, effort: true });
+    expect(decisionsOf({ hoursPerPoint: 6 }, false).effort).toBe(true);
+    expect(decisionsOf({ hoursPerPoint: null, setup: { effort: false } }, false).effort).toBe(false);
+    expect(decisionsOf({}, true)).toEqual({ fold: true, effort: true });
+  });
+
+  it('opens where setup was left, unless the URL names a step or the source fails', () => {
+    const steps = stepsFor(plan());
+    const ctx = { connected: true, failed: false, saved: 'people' };
+    expect(stepToOpen(steps, ctx)).toBe('people');
+    expect(stepToOpen(steps, { ...ctx, wanted: 'types' })).toBe('types');
+    expect(stepToOpen(steps, { ...ctx, saved: 'hierarchy' })).toBe('projects');
+    expect(stepToOpen(steps, { ...ctx, connected: false })).toBe('source');
+    expect(stepToOpen(steps, { ...ctx, connected: false, failed: true, wanted: 'projects' })).toBe('source');
   });
 
   it('needs no effort answer for a CSV without a points column', () => {
