@@ -61,7 +61,7 @@ understanding: D10 new-issue form built; D7 pages, D9 new sprint, then §5; corp
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the landing page
-is picked (C3 with C2's headline) and so is the Features page (B4); both are built together once the owner settles the Danish headline. 056 (voice parity) comes
+is picked (C3 with C2's headline) and so is the Features page (B4), in both languages; next is building the two pages together. 056 (voice parity) comes
 after 057 and 048's D7 and D9; its open questions need grilling first. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".

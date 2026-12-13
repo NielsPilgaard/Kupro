@@ -52,7 +52,6 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | 048 | Record the 71 voice commands in [the recording script](../tests/Kupro.Tests/Voice/corpus/recordings.md) (Danish and English) into `notes/voice-recordings/`; then ask an agent to transcribe them | Recordings |
-| 053 | Pick the Danish headline from the proposals in [the task](053-site-story.md#part-c--landing-restructure) | The owner's call |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
 ### Import sandboxes

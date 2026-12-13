@@ -82,14 +82,13 @@ order when built.
       chores. Same review artifact
 - [x] Owner's pick (2026-12-13): **C3 the chores, with C2's headline** "Nobody updates the tracker. It's up to date
       anyway."
-- [ ] Danish headline: the owner turned down "ajour" (2026-12-13). Proposed: "Ingen opdaterer opgaverne. De er
-      opdateret alligevel." or "Ingen opdaterer trackeren. Den er opdateret alligevel."
+- [x] Danish headline (owner, 2026-12-13): "Ingen opdaterer trackeren. Den er opdateret alligevel."
 - [ ] The headline is the brand tagline: update branding.md, vision.md, the meta and alt texts, and re-render the social
       cards (`bun scripts/brand-images.ts`)
 - [ ] "Fixing titles" / "rette titler" and the rename in C3's hero stay (owner, 2026-12-13):
       [task 057](057-rename-by-voice.md) builds renaming, and should be done before this page goes live
-- [ ] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "Each
-      month shows how many people the work needs and how many you have."
+- [x] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "See
+      which months need more people than you have." Fixed in the live copy too
 - [ ] The vendor list leaves out Alunta until prices are public
 - [ ] Built in `site/` in both languages
 
