@@ -74,6 +74,8 @@ public sealed class PlanCacheTests(PostgresFixture postgres) : ApiTestBase(postg
             }),
             ("remove a relation", () => _client.DeleteAsync($"{Ws}/issues/{epic.Key}/relations/{relationId}", Ct)),
             ("set capacity", () => _client.PutAsJsonAsync($"{Ws}/projects/ATL/capacity", new SetCapacityRequest([new(Jan, 2)]), Json.Options, Ct)),
+            ("set a budget", () => _client.PutAsJsonAsync($"{Ws}/projects/ATL/budget", new ProjectBudget(11_000), Json.Options, Ct)),
+            ("remove a budget", () => _client.DeleteAsync($"{Ws}/projects/ATL/budget", Ct)),
             ("create a milestone", async () =>
             {
                 var response = await _client.PostAsJsonAsync($"{Ws}/milestones", new CreateMilestoneRequest("Launch", Jun), Json.Options, Ct);

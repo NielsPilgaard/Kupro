@@ -114,6 +114,9 @@ public sealed class TenantIsolationTests(PostgresFixture postgres) : ApiTestBase
         await ShouldBeProblemAsync(await _alice.GetAsync($"{Mine}/projects/OTH/capacity", Ct), HttpStatusCode.NotFound, "project_not_found");
         await ShouldBeProblemAsync(await _alice.PutAsJsonAsync($"{Mine}/projects/OTH/capacity",
             new SetCapacityRequest([]), Json.Options, Ct), HttpStatusCode.NotFound, "project_not_found");
+        await ShouldBeProblemAsync(await _alice.PutAsJsonAsync($"{Mine}/projects/OTH/budget",
+            new ProjectBudget(100), Json.Options, Ct), HttpStatusCode.NotFound, "project_not_found");
+        await ShouldBeProblemAsync(await _alice.DeleteAsync($"{Mine}/projects/OTH/budget", Ct), HttpStatusCode.NotFound, "project_not_found");
         await ShouldBeProblemAsync(await _alice.PatchAsJsonAsync($"{Mine}/labels/secret",
             new UpdateLabelRequest(Name: "mine"), Json.Options, Ct), HttpStatusCode.NotFound, "label_not_found");
         await ShouldBeProblemAsync(await _alice.PostAsJsonAsync($"{Mine}/issues",

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project hour budgets: three directions</title>
+<meta name="claude:search" content="Clickable prototype of setting an hour budget on a project in Kupro, an issue tracker, and seeing planned and logged hours against it. An overview page that compares three places to put the budget and links to each.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  /* Densities follow the 1.25× type scale (task 046). */
+  --row: 41px;
+  --nav-item: 34px;
+  --topbar: 54px;
+  --control: 36px;
+  --sidebar: 240px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+} }
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/22px var(--font-ui); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 1px; }
+h1 { font: 700 25px/32px var(--font-display); margin: 0 0 4px; } h2 { font-size: 17px; margin: 0; }
+p { margin: 0; } a { color: var(--acc-ink); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 16px; background: var(--side); color: var(--side-ink); font-size: 14px; }
+.bar a { color: var(--side-ink); } .bar .sp { margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--side-ink); border-radius: var(--r1); overflow: hidden; }
+.seg button, .bar .th { background: none; border: 0; padding: 4px 10px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--side-sel); font-weight: 600; }
+.bar .th { border: 1px solid var(--side-ink); border-radius: var(--r1); }
+main { max-width: 1120px; margin: 24px auto 64px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.lede { color: var(--mute); max-width: 68ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.scroll { overflow-x: auto; }
+.mute { color: var(--mute); } .sm { font-size: 13px; line-height: 18px; } .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bad { color: var(--bad); } .warn { color: var(--warn); } .b { font-weight: 600; }
+.sq { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.btn { height: var(--control); border-radius: var(--r1); border: 1px solid var(--line); background: var(--panel); padding: 0 12px; cursor: pointer; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.btn.ghost { border-color: transparent; background: none; } .btn.ghost:hover { background: var(--sel); }
+.link { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: var(--r1); } .link:hover { text-decoration: underline; }
+input, select { height: var(--control); border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); padding: 0 8px; width: 100%; }
+form { display: flex; flex-direction: column; gap: 10px; } label span { display: block; font-size: 13px; font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .end { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.end .rm { margin-right: auto; color: var(--bad); }
+/* The meter: the track is the budget, the pale fill is planned, the solid fill is logged, the tick is an even pace. */
+.meter { position: relative; height: 8px; border-radius: 3px; background: var(--line); }
+.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.meter .pl { background: color-mix(in srgb, var(--acc) 45%, var(--panel)); } .meter .lo { background: var(--acc); }
+.meter.over .pl { background: color-mix(in srgb, var(--bad) 50%, var(--panel)); } .meter.lover .lo { background: var(--bad); }
+.meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.ask { border-left: 3px solid var(--acc); background: var(--sunk); padding: 10px 14px; border-radius: var(--r1); max-width: 76ch; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; } .opts a { color: inherit; text-decoration: none; padding: 16px; display: flex; flex-direction: column; gap: 8px; } .opts a:hover { border-color: var(--acc); } .opts h2 { color: var(--acc-ink); }
+</style>
+</head>
+<body>
+<div class="bar"><span>Kupro prototype, sample data</span></div>
+<main>
+<div><h1>Where does a project's hour budget live?</h1><p class="lede">Some projects have a fixed number of hours, such as 11,000 over five years. All three directions set the same thing: the hours, and optionally a first and last day. They differ in where you set it and where you see it.</p></div>
+<div class="opts">
+<a class="card" href="01-in-the-plan.html"><h2>01 In the plan</h2><p>A line and a meter in each project row of the delivery plan, edited in place like capacity.</p><p class="sm mute"><b>For:</b> no new page, and the plan already lists every project. <b>Against:</b> project rows get about 45 px taller, and the numbers stay short.</p><p class="sm b">Recommended</p></a>
+<a class="card" href="02-budgets-page.html"><h2>02 A budgets page</h2><p>A table of every budget, the tightest first, with its own entry in the sidebar.</p><p class="sm mute"><b>For:</b> best for comparing many contracts. <b>Against:</b> one more page in the menu, also for teams with no budgets unless it is hidden.</p></a>
+<a class="card" href="03-project-settings.html"><h2>03 Project settings</h2><p>A settings page per project with its name, key and budget.</p><p class="sm mute"><b>For:</b> where people look to edit a project, which the web can't do today. <b>Against:</b> one project at a time, so no overview.</p></a>
+</div>
+<div class="ask"><p class="b">The same in all three</p><p>Everyone sees the budget and the planned hours, which are the estimates on the project's issues. Only Owners see logged hours, because members don't see each other's time. Switch between Owner and Member at the top of each page. A project without a budget looks almost as it does today.</p></div>
+</main>
+</body>
+</html>

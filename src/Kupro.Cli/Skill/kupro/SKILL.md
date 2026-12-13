@@ -63,6 +63,9 @@ issue is locked until the issue is reopened.
   the unfinished work. `get_sprint_burndown` (CLI: `kupro sprint burndown`) shows progress.
 - `get_plan` (CLI: `kupro plan`) compares demand with supply per month. `set_capacity` (CLI: `kupro capacity set`) and
   `manage_milestone` (CLI: `kupro milestone create`) change what it shows.
+- A project can have an hour budget, such as 11,000 hours over five years. Set it with `set_capacity` and `budget` (CLI:
+  `kupro budget set <project> <hours> --from <date> --to <date>`). `get_plan` compares it with the planned hours, and
+  with the logged hours when the user is an Owner.
 
 ## Meeting proposals
 

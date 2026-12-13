@@ -2,6 +2,7 @@ using System.Net;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Time;
 using Kupro.Api.Features.Tokens;
@@ -236,6 +237,26 @@ public sealed class TimeTests(PostgresFixture postgres) : ApiTestBase(postgres)
         history.ShouldNotContain(c => c.EntryId == old.Id);
         history.ShouldContain(c => c.EntryId == kept.Id);
     }
+
+    [Fact]
+    public async Task Only_owners_see_the_hours_logged_on_a_budget()
+    {
+        var (member, _) = await JoinAsync(WorkspaceRole.Member);
+        await ReadAsync<ProjectBudget>(await member.PutAsJsonAsync($"{Ws}/projects/KUP/budget",
+            new ProjectBudget(100, Yesterday, Yesterday.AddDays(30)), Json.Options, Ct));
+        (await BudgetAsync(_owner)).LoggedHours.ShouldBeNull(); // time registration is off
+
+        await TurnOnAsync();
+        await ReadAsync<TimeEntryResponse>(await LogAsync(_owner, new LogTimeRequest("KUP-1", 90, Yesterday)), HttpStatusCode.Created);
+        await ReadAsync<TimeEntryResponse>(await LogAsync(member, new LogTimeRequest("KUP-2", 60, Yesterday)), HttpStatusCode.Created);
+        await ReadAsync<TimeEntryResponse>(await LogAsync(member, new LogTimeRequest("KUP-2", 240, Yesterday.AddDays(-1))), HttpStatusCode.Created);
+
+        (await BudgetAsync(_owner)).LoggedHours.ShouldBe(2.5m); // everyone's, inside the period
+        (await BudgetAsync(member)).LoggedHours.ShouldBeNull(); // also when an Owner's read came first
+    }
+
+    private async Task<PlanBudget> BudgetAsync(HttpClient client) =>
+        (await GetAsync<PlanResponse>(client, $"{Ws}/plan")).Projects.ShouldHaveSingleItem().Budget.ShouldNotBeNull();
 
     private async Task TurnOnAsync() =>
         (await _owner.PatchAsJsonAsync(Ws, new UpdateWorkspaceRequest(TimeRegistration: true), Json.Options, Ct)).EnsureSuccessStatusCode();
