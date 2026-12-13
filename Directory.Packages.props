@@ -8,7 +8,7 @@
     <AspNetCoreVersion>11.0.0</AspNetCoreVersion>
     <!-- EF Core stays on 10 until Npgsql.EntityFrameworkCore.PostgreSQL and EFCore.NamingConventions ship a stable 11.
          Keep dotnet-ef in .config/dotnet-tools.json on the same version. -->
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
   </PropertyGroup>
   <ItemGroup Label="Aspire">
@@ -33,7 +33,7 @@
          Drop once IdentityModel/JwtBearer pull 10.0.16 or later. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="Npgsql" Version="10.0.4" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
