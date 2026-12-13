@@ -1,0 +1,81 @@
+---
+title: 'Task 057: Rename an issue by voice, in a command and in a meeting'
+description: >-
+  The site says Kupro ends "fixing titles by hand", but neither voice control nor the meeting agent can rename an
+  issue. This task adds one `title` operation to both, from what was said to the diff, the undo and the activity log.
+  Next up: the owner chose to build the promise instead of taking it off the site.
+status: 'Todo'
+phase: 2
+depends_on: ['015', '036', '048']
+purpose: 'Implementation spec for task 057.'
+---
+
+# Task 057: Rename an issue by voice, in a command and in a meeting
+
+## TL;DR
+
+- **Why**: the landing page promises "No more moving issues, fixing titles or assigning work by hand" in the meeting
+  section, and the picked landing page (C3, [task 053](053-site-story.md)) shows a rename by voice in its hero. Neither
+  works today. The owner decided (2026-12-13) to build it rather than change the promise.
+- **What**: a `title` value in `ProposalOperation`, read by voice control and by the meeting agent.
+- **Where**: `Features/Meetings/` (`Meeting.cs`, `ProposalValues.cs`, `MeetingAgent.cs`, `MeetingService.cs`),
+  `Features/Voice/` (`VoiceInterpreter.cs`, `VoiceReader.cs`, `VoiceService.cs`), the voice card and the meeting panel
+  in `web/`, `kupro say` and the `kupro meeting` commands.
+- **Not**: any other new operation ([task 056](056-voice-parity.md)), or editing descriptions.
+
+This is [task 048](048-voice-understanding.md)'s D8, moved here and extended to meetings.
+
+## Scope
+
+### 1. The operation
+
+- `ProposalOperation.Title`, added last. It is stored as text, so no migration is expected.
+- `ProposalValues`: trim the new title and cap it at 500 characters like `CreateIssue`; `CurrentAsync` returns the
+  present title; `Change` builds `UpdateIssueRequest(Title: …)`. A title equal to the present one proposes nothing.
+- Undo restores the old title. The existing `changed_since_applied` check covers a rename someone else made meanwhile.
+- Issue update already takes a title in the API, CLI and MCP, so parity needs nothing new there. The enum is in the API
+  contract: regenerate the web and CLI clients.
+
+### 2. Voice control
+
+- Offline reader: "omdøb X til Y", "ændr/ændre titlen på X til Y", "kald X for Y", "rename X to Y", "change the title
+  of X to Y", "call X Y". The issue is found by key, by "den her/this one", or by its old title.
+- Everything after "til/to" is the new title, kept word for word. It must not be split at "og/and", and state or sprint
+  words inside it are not commands: "omdøb KUP-3 til Flyt fakturaer til arkiv" is one rename.
+- Model path: `title` in the JSON schema, the prompt's list of operations and one example per language.
+
+### 3. Meeting agent
+
+- Model path: `title` in the extractor's schema and prompt. Propose it only when someone says what the new title should
+  be. "That title is misleading" is not a rename.
+- Keyword extractor: only the strict form, a key and an explicit verb ("omdøb KUP-12 til …", "rename KUP-12 to …").
+- Two proposals for the same issue with almost the same title count as one (`SameAction`, like new issue titles).
+
+### 4. Web and CLI
+
+- The voice card and the meeting panel show old title → new title, and the new title can be edited before approval, like
+  other text values. EN and DA strings ([ADR-011](../docs/adr/ADR-011-i18n.md)).
+- `kupro say` applies it; the meeting commands print it.
+
+## Decisions
+
+- **D1 (owner, 2026-12-08)**: renaming is a voice operation (048 D8).
+- **D2 (owner, 2026-12-13)**: build it next, and keep "fixing titles" / "rette titler" on the site.
+- **D3 (proposed)**: in a meeting a rename always waits for approval, like a new issue, so it can't be chosen for full
+  auto. The title is free text from a transcript, and one misheard word would end up on the board.
+- **D4 (proposed)**: in voice control it follows the person's "apply without asking" switch, since it can be undone in
+  one click. An uncertain match still waits for a tap.
+
+## Testing
+
+- Corpus: untag the `title-op` cases in `pending.jsonl`, and grow them to at least 30 per language, with negatives
+  ("titlen på KUP-3 er dårlig", "don't rename KUP-3") and titles that contain command words. The 048 gates stay.
+- `VoiceReaderTests` per phrasing; `ProposalExtractorTests` for the strict rule and what it must ignore.
+- `VoiceTests` and `MeetingTests`: propose, edit, approve, undo, undo after someone else's rename, a guest who may not,
+  and full-auto settings that refuse `title`.
+- One model run of `scripts/voice-eval.ps1`, since the prompt changes.
+
+## Done when
+
+- [ ] "Omdøb KUP-12 til …" and "Rename KUP-12 to …" work in voice control and in a meeting, with undo
+- [ ] 048's D8 is marked built, and 056's table of what voice can do is updated

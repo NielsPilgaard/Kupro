@@ -4,7 +4,7 @@ description: >-
   The landing page sells seven things equally, so none of them stands out. This task gives it one spine ("the tracker
   updates itself": talk and agents do the bookkeeping), adds a Features page with everything Kupro does, and adds a
   short founder note. Copy fixes and the "Coming from…" row are done; the features page, the landing restructure and
-  the founder note wait on prototypes, reviewed as artifacts with screenshots.
+  the founder note are prototyped and picked; the Features page is in its second round.
 status: 'In progress'
 phase: 1
 depends_on: ['050']
@@ -63,8 +63,13 @@ by job, not by module:
 
 Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
 
-- [ ] 2–3 prototypes, published as artifacts with screenshots
-- [ ] Owner's pick recorded here
+- [x] 3 prototypes in [prototypes/site-story/](../prototypes/site-story/index.html): B1 catalogue, B2 chapters, B3
+      parity table. The voice column matches the code on 2026-12-13; raising it is [task 056](056-voice-parity.md). Published as a private review
+      artifact with screenshots (2026-12-10)
+- [x] Owner's pick (2026-12-13): **B2 chapters**, but with more visualisation. Round two is
+      [B4 live chapters](../prototypes/site-story/b4-live-chapters.html): the same chapters, each led by something to
+      look at or try, and every feature listed under it
+- [x] Owner approves B4 (2026-12-13)
 - [ ] Built in `site/` in both languages; ADR-017 lists the page
 
 ## Part C — landing restructure
@@ -73,8 +78,18 @@ Order: hero (one promise) → meeting agent and privacy → agents as the same p
 to configure, EU) → coming from… → price. The hero's four tabs become two or three, or one demo. Update ADR-017's story
 order when built.
 
-- [ ] 2–3 prototypes, published as artifacts with screenshots
-- [ ] Owner's pick recorded here
+- [x] 3 prototypes: C1 one demo, C2 two halves ("Nobody updates the tracker. It's up to date anyway."), C3 the
+      chores. Same review artifact
+- [x] Owner's pick (2026-12-13): **C3 the chores, with C2's headline** "Nobody updates the tracker. It's up to date
+      anyway."
+- [x] Danish headline (owner, 2026-12-13): "Ingen opdaterer trackeren. Den er opdateret alligevel."
+- [ ] The headline is the brand tagline: update branding.md, vision.md, the meta and alt texts, and re-render the social
+      cards (`bun scripts/brand-images.ts`)
+- [ ] "Fixing titles" / "rette titler" and the rename in C3's hero stay (owner, 2026-12-13):
+      [task 057](057-rename-by-voice.md) builds renaming, and should be done before this page goes live
+- [x] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "See
+      which months need more people than you have." Fixed in the live copy too
+- [ ] The vendor list leaves out Alunta until prices are public
 - [ ] Built in `site/` in both languages
 
 ## Part D — founder note
@@ -82,5 +97,6 @@ order when built.
 One short paragraph with a face and a name near the EU section or on the Features page: who builds Kupro and why.
 
 - [x] Photo: the owner's, in `notes/founder.jpg` (gitignored until the pick)
-- [ ] Draft text in both languages
-- [ ] Placement picked with part B or C
+- [x] Text approved by the owner (2026-12-13), ending "send me an email"; Danish when built. The photo shows only in the
+      review artifact; in the repo the prototypes fall back to initials
+- [x] Placement: C3's closing letter on the landing page, and the end of the Features page

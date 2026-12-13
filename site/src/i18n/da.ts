@@ -147,7 +147,7 @@ export const da: Copy = {
   plan: {
     eyebrow: 'Leveranceplan',
     title: 'Planlæg året. Levér ugen.',
-    sub: 'Alle projekters epics på én plan, med milepæle og et kapacitetsbånd, der for hver måned siger "behov 4,5, har 3". I januar kan I allerede se, at der ikke er folk nok i maj.',
+    sub: 'Alle projekters epics på én plan, med milepæle. Se, hvilke måneder der kræver flere folk, end I har, mens I stadig kan nå at gøre noget ved det.',
     time: {
       title: 'Arbejdstidsloven, klaret i trackeren.',
       body: 'Siden 1. juli 2024 skal arbejdsgivere registrere medarbejdernes daglige arbejdstid. Slå tidsregistrering til, så registrerer alle deres timer på de opgaver, de har arbejdet på, i appen, CLI’en eller via en agent. Hver rettelse gemmes, og ejere eksporterer en måned som CSV.',
