@@ -39,6 +39,8 @@ public static class McpSetup
         json.Converters.Insert(0, new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         // Output is JSON in a text block, never HTML, and the default encoder turns æ, ø, å and + into costly \uXXXX.
         json.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+        // The SDK writes nulls by default; they only cost tokens (ADR-001 IMP-003).
+        json.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 
         builder.Services
             .AddMcpServer(options =>

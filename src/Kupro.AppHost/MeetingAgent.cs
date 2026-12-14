@@ -1,3 +1,5 @@
+using Aspire.Hosting.Dotnet;
+
 namespace Aspire.Hosting;
 
 /// <summary>Meeting agent models (task 015): Scaleway Generative APIs, OpenAI-compatible (ADR-015).</summary>
@@ -27,7 +29,7 @@ internal static class MeetingAgent
     /// <c>MeetingAgent__{Transcription|Extraction}__Languages__&lt;lang&gt;__{Endpoint|Model|ApiKey|ReasoningEffort}</c>
     /// (ADR-015 decision 4).
     /// </summary>
-    public static IResourceBuilder<ProjectResource> WithMeetingAgent(this IResourceBuilder<ProjectResource> api)
+    public static IResourceBuilder<DotnetProjectResource> WithMeetingAgent(this IResourceBuilder<DotnetProjectResource> api)
     {
         var key = api.ApplicationBuilder.AddParameter("scaleway-ai-key", secret: true);
         foreach (var (seam, model) in new[] { ("Transcription", TranscriptionModel), ("Extraction", ExtractionModel) })
