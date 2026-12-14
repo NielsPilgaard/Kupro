@@ -163,6 +163,40 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
     }
 
     [Fact]
+    public async Task A_rename_waits_for_approval_can_be_edited_and_is_undone_unless_someone_renamed_since()
+    {
+        await EnableFullAutoAsync();
+        var meeting = await StartAsync(MeetingMode.FullAuto);
+
+        var proposal = (await SayAsync(meeting, "Let's rename KUP-1 to Render the plan faster.")).Proposals.ShouldHaveSingleItem();
+
+        proposal.Operation.ShouldBe(ProposalOperation.Title);
+        (proposal.BeforeDisplay, proposal.ValueDisplay).ShouldBe(("Render delivery plan", "Render the plan faster"));
+        proposal.Status.ShouldBe(ProposalStatus.Pending, "free text from a transcript never applies on its own (task 057 D3)");
+        (await SayAsync(meeting, "Rename KUP-1 to Render the plan even faster.")).Proposals.ShouldBeEmpty("almost the same title");
+        (await SayAsync(meeting, "Rename KUP-1 to Render delivery plan.")).Proposals.ShouldBeEmpty("it is called that already");
+
+        await ReviewAsync(meeting, new ProposalReview(proposal.Id, ReviewDecision.Approve, Value: " Render plans faster "));
+        (await IssueAsync("KUP-1")).Title.ShouldBe("Render plans faster");
+        await UndoAsync(meeting, proposal, HttpStatusCode.OK);
+        (await IssueAsync("KUP-1")).Title.ShouldBe("Render delivery plan");
+
+        var second = (await SayAsync(meeting, "Omdøb KUP-2 til Safari-login.")).Proposals.ShouldHaveSingleItem();
+        await ReviewAsync(meeting, new ProposalReview(second.Id, ReviewDecision.Approve));
+        (await _client.PatchAsJsonAsync($"{Ws}/issues/KUP-2", new UpdateIssueRequest(Title: "Mine"), Json.Options, Ct)).EnsureSuccessStatusCode();
+        await ShouldBeProblemAsync(await UndoAsync(meeting, second, HttpStatusCode.Conflict), HttpStatusCode.Conflict, "changed_since_applied");
+        (await IssueAsync("KUP-2")).Title.ShouldBe("Mine");
+    }
+
+    [Theory]
+    [InlineData(ProposalOperation.Title)]
+    [InlineData(ProposalOperation.CreateIssue)]
+    public async Task Full_auto_cannot_be_allowed_to_write_titles(ProposalOperation operation) =>
+        await ShouldBeProblemAsync(await _client.PatchAsJsonAsync($"{Ws}/meeting-settings",
+            new UpdateMeetingSettingsRequest(FullAutoOperations: [ProposalOperation.State, operation]), Json.Options, Ct),
+            HttpStatusCode.BadRequest, "invalid_operation");
+
+    [Fact]
     public async Task Only_owners_enable_full_auto_and_the_settings_show_suggest_mode_stats()
     {
         await ShouldBeProblemAsync(await _client.PostAsJsonAsync($"{Ws}/meetings", new StartMeetingRequest("KUP", Mode: MeetingMode.FullAuto), Json.Options, Ct),
@@ -343,6 +377,13 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
     private async Task<List<ProposalReviewResult>> ReviewAsync(MeetingResponse meeting, params ProposalReview[] items) =>
         await ReadAsync<List<ProposalReviewResult>>(await _client.PostAsJsonAsync($"{Ws}/meetings/{meeting.Id}/proposals/review",
             new ReviewProposalsRequest(items), Json.Options, Ct));
+
+    private async Task<HttpResponseMessage> UndoAsync(MeetingResponse meeting, ProposalResponse proposal, HttpStatusCode expected)
+    {
+        var response = await _client.PostAsync($"{Ws}/meetings/{meeting.Id}/proposals/{proposal.Id}/undo", null, Ct);
+        response.StatusCode.ShouldBe(expected);
+        return response;
+    }
 
     private async Task EnableFullAutoAsync() =>
         await ReadAsync<MeetingSettingsResponse>(await _client.PatchAsJsonAsync($"{Ws}/meeting-settings",

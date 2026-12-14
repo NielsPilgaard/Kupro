@@ -17,6 +17,8 @@ internal static partial class ProposalValues
 {
     public const int MaxCandidates = 3;
 
+    private const int MaxTitle = 500;
+
     /// <summary>An exact key wins; otherwise search the project (or every project). Several matches become candidates, never a guess.</summary>
     public static async Task<(Guid? Id, List<string> Candidates)> ResolveIssueAsync(
         KuproDbContext db, IssueService issues, string? projectKey, string reference, CancellationToken ct)
@@ -75,7 +77,10 @@ internal static partial class ProposalValues
             case ProposalOperation.Comment:
                 return Truncate(value, 4000);
             case ProposalOperation.CreateIssue:
-                return Truncate(value, 500);
+                return Truncate(value, MaxTitle);
+            case ProposalOperation.Title:
+                // Trimmed again: the issue update trims too, and undo compares with what it stored.
+                return Truncate(Unquote(value), MaxTitle).Trim() is { Length: > 0 } title ? title : null;
             case ProposalOperation.Sprint:
                 if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
                 {
@@ -133,13 +138,14 @@ internal static partial class ProposalValues
     public static async Task<string?> CurrentAsync(KuproDbContext db, Guid issueId, ProposalOperation operation, CancellationToken ct)
     {
         var issue = await db.Issues.AsNoTracking().Where(i => i.Id == issueId)
-            .Select(i => new { i.State, i.SprintId, i.AssigneeId, i.Effort }).SingleOrDefaultAsync(ct);
+            .Select(i => new { i.State, i.SprintId, i.AssigneeId, i.Effort, i.Title }).SingleOrDefaultAsync(ct);
         return issue is null ? null : operation switch
         {
             ProposalOperation.State => Camel(issue.State),
             ProposalOperation.Sprint => issue.SprintId?.ToString() ?? "none",
             ProposalOperation.Assignee => issue.AssigneeId?.ToString() ?? "none",
             ProposalOperation.Estimate => issue.Effort?.ToString(CultureInfo.InvariantCulture) ?? "none",
+            ProposalOperation.Title => issue.Title,
             _ => null,
         };
     }
@@ -154,6 +160,7 @@ internal static partial class ProposalValues
         ProposalOperation.Assignee => new UpdateIssueRequest(Assignee: value),
         ProposalOperation.Estimate when value == "none" => new UpdateIssueRequest(Clear: [IssueField.Effort]),
         ProposalOperation.Estimate => new UpdateIssueRequest(Effort: decimal.Parse(value, CultureInfo.InvariantCulture)),
+        ProposalOperation.Title => new UpdateIssueRequest(Title: value),
         _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Not a field change."),
     };
 
@@ -173,12 +180,19 @@ internal static partial class ProposalValues
 
     public static bool IsIssueKey(string text) => IssueKey().IsMatch(text);
 
+    /// <summary>Quotes around the whole text off; quotes inside it ("Fjern “beta”") stay.</summary>
+    public static string Unquote(string value) =>
+        Quoted().Match(value.Trim()) is { Success: true } quoted ? quoted.Groups["text"].Value.Trim() : value.Trim();
+
     public static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 
     public static string Camel<T>(T value) where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
 
     [GeneratedRegex(@"^[A-Z][A-Z0-9]{1,9}-\d+$")]
     private static partial Regex IssueKey();
+
+    [GeneratedRegex(@"^[""“”„«»'‘’‚](?<text>[^""“”„«»]+)[""“”«»'‘’]$")]
+    private static partial Regex Quoted();
 
     [GeneratedRegex(@"^(?:the|den|det)\s+|\s+(?:issue|ticket|task|opgave|sag)$", RegexOptions.IgnoreCase)]
     private static partial Regex Article();

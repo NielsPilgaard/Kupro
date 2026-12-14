@@ -68,6 +68,41 @@ public sealed class ProposalExtractorTests
         action.Value.ShouldBe("done");
     }
 
+    [Fact]
+    public async Task The_model_may_propose_a_title_and_quotes_inside_it_stay()
+    {
+        var model = new FakeModel("""{"actions":[{"confidence":0.9,"issue":"KUP-15","operation":"title","snippet":"rename","value":"Remove \"beta\""}]}""");
+
+        var action = (await Extractor(model).ExtractAsync(Context, Ct)).Actions.ShouldHaveSingleItem();
+
+        (action.Operation, action.Value).ShouldBe((ProposalOperation.Title, "Remove \"beta\""));
+        model.Request!["response_format"]!.ToJsonString().ShouldContain("\"title\"");
+    }
+
+    [Theory]
+    [InlineData("Omdøb KUP-12 til Mørk tilstand på mobilen.", "Mørk tilstand på mobilen")]
+    [InlineData("Okay, vi omdøber KUP-12 til Opdater til .NET 11. Og så videre.", "Opdater til .NET 11")]
+    [InlineData("Let's rename KUP-12 to Dark mode, please", "Dark mode, please")]
+    [InlineData("rename kup-12 to Move KUP-4 to done", "Move KUP-4 to done")]
+    public async Task Keywords_rename_by_key_and_verb_and_read_nothing_else_in_the_title(string said, string title)
+    {
+        var action = (await new KeywordProposalExtractor().ExtractAsync(Context with { Utterance = said }, Ct)).Actions.ShouldHaveSingleItem();
+
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.Title, "KUP-12", title));
+    }
+
+    [Theory]
+    [InlineData("That title is misleading")]
+    [InlineData("Titlen på KUP-12 er dårlig")]
+    [InlineData("Rename the login bug to Safari login")]
+    [InlineData("Don't rename KUP-12 to Dark mode")]
+    [InlineData("Should we rename KUP-12 to Dark mode")]
+    [InlineData("Rename KUP-12 to Dark mode?")]
+    [InlineData("Skal vi omdøbe KUP-12 til Mørk tilstand")]
+    [InlineData("KUP-12 should be called Dark mode")]
+    public async Task Keywords_ignore_talk_about_titles(string said) =>
+        (await new KeywordProposalExtractor().ExtractAsync(Context with { Utterance = said }, Ct)).Actions.ShouldBeEmpty();
+
     private static BoundExtractor Extractor(FakeModel model, ModelRoute? route = null) =>
         new(new OpenAiProposalExtractor(new OneClient(model)),
             route ?? new ModelRoute { Endpoint = "https://llm.test/v1", Model = "test-model", ApiKey = "test" });

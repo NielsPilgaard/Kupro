@@ -79,7 +79,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
                 "additionalProperties": false,
                 "required": ["operation", "issue", "value", "confidence", "snippet"],
                 "properties": {
-                  "operation": { "type": "string", "enum": ["state", "sprint", "assignee", "estimate", "comment", "createIssue"] },
+                  "operation": { "type": "string", "enum": ["state", "sprint", "assignee", "estimate", "comment", "createIssue", "title"] },
                   "issue": { "type": "string" },
                   "value": { "type": "string" },
                   "confidence": { "type": "number" },
@@ -133,7 +133,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
                 .Select(x => new ExtractedAction(
                     x.Op!.Value,
                     x.A["issue"]?.GetValue<string>() ?? "",
-                    x.A["value"]?.GetValue<string>().Trim().Trim('"'),
+                    x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Unquote(value) : null,
                     Math.Clamp(x.A["confidence"]?.GetValue<double>() ?? 0, 0, 1),
                     x.A["snippet"]?.GetValue<string>() ?? ""))
                 .ToList()
@@ -222,6 +222,8 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
           - estimate: hours, e.g. "16" (a day is 8 hours, a week 40)
           - comment: the note to add, word for word, in the utterance's language
           - createIssue: the new issue's title, word for word with a capital first letter
+          - title: an existing issue's new title ("omdøb", "rename", "skal hedde"), word for word: everything after
+            "til"/"to", also "og"/"and" and words that would be a command on their own. Only when the new title is said.
           "issue" is the issue key when one is said or meant ("this one" is the issue on screen; "it"/"den" after an
           earlier change is that change's issue), otherwise the words used for it ("login-fejlen"); for createIssue it is
           the project key when another project than the one on screen is named, else "". "snippet" quotes the words
@@ -244,6 +246,9 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
         - "estimér WEB-4 til en halv dag" → operations: estimate WEB-4 "4"
         - "skriv på WEB-9: vi venter på kunden" → operations: comment WEB-9 "vi venter på kunden"
         - "new bug in the mobile app: the upload button is gone" → operations: createIssue issue "APP" value "The upload button is gone"
+        - "omdøb WEB-5 til Flyt fakturaer til arkiv" → operations: title WEB-5 "Flyt fakturaer til arkiv" (nothing else)
+        - "change the title of the export bug to Export fails on large files" → operations: title "the export bug" "Export fails on large files"
+        - "titlen på WEB-5 er dårlig" → none
         - "vis Idas opgaver på boardet" → navigate: board WEB, assignee "Ida Holm"
         - "er WEB-3 færdig?" → navigate: issue WEB-3
         - "lad være med at lukke WEB-3" → none

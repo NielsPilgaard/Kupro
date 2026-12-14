@@ -639,7 +639,7 @@
     },
     "modeHelp": {
       "suggest": "Nothing changes until you approve it.",
-      "fullAuto": "Clear changes apply at once and can be undone. New issues, unclear matches and cancelling still wait for you."
+      "fullAuto": "Clear changes apply at once and can be undone. New issues, new titles, unclear matches and cancelling still wait for you."
     },
     "allowFullAuto": "Allow full auto in this workspace ({{ops}})",
     "modelUntested": "Proposals come from {{model}}, which Kupro hasn't tested. The numbers below are for that model only.",
@@ -651,7 +651,8 @@
       "assignee": "Assignee",
       "estimate": "Estimate",
       "comment": "Comment",
-      "createIssue": "New issue"
+      "createIssue": "New issue",
+      "title": "Title"
     },
     "micOn": "Listen with microphone",
     "micOff": "Stop microphone",
@@ -1382,6 +1383,7 @@
     "autoApply": "From now on, apply sure changes without asking",
     "pick": "Which issue?",
     "newIssue": "New issue",
+    "newTitle": "New title",
     "typeLabel": "Or type it",
     "typePlaceholder": "Move KUP-12 to next sprint",
     "send": "Send",

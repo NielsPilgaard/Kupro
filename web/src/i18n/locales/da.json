@@ -639,7 +639,7 @@
     },
     "modeHelp": {
       "suggest": "Intet ændres, før du godkender det.",
-      "fullAuto": "Klare ændringer sker med det samme og kan fortrydes. Nye opgaver, uklare match og annulleringer venter stadig på dig."
+      "fullAuto": "Klare ændringer sker med det samme og kan fortrydes. Nye opgaver, nye titler, uklare match og annulleringer venter stadig på dig."
     },
     "allowFullAuto": "Tillad fuld auto i dette arbejdsområde ({{ops}})",
     "modelUntested": "Forslagene kommer fra {{model}}, som Kupro ikke har testet. Tallene herunder gælder kun den model.",
@@ -651,7 +651,8 @@
       "assignee": "Ansvarlig",
       "estimate": "Estimat",
       "comment": "Kommentar",
-      "createIssue": "Ny opgave"
+      "createIssue": "Ny opgave",
+      "title": "Titel"
     },
     "micOn": "Lyt med mikrofonen",
     "micOff": "Stop mikrofonen",
@@ -1382,6 +1383,7 @@
     "autoApply": "Udfør sikre ændringer uden at spørge fremover",
     "pick": "Hvilken opgave?",
     "newIssue": "Ny opgave",
+    "newTitle": "Ny titel",
     "typeLabel": "Eller skriv det",
     "typePlaceholder": "Flyt KUP-12 til næste sprint",
     "send": "Send",

@@ -356,6 +356,11 @@ public sealed partial class VoiceService(
         }
 
         var before = issueId is { } id ? await ProposalValues.CurrentAsync(db, id, action.Operation, ct) : null;
+        if (action.Operation == ProposalOperation.Title && before == value)
+        {
+            return null;
+        }
+
         var confidence = issueId is null && action.Operation != ProposalOperation.CreateIssue ? Math.Min(action.Confidence, 0.5) : action.Confidence;
         var held = new List<VoiceHold>();
         if (confidence < SureConfidence)
@@ -520,6 +525,11 @@ public sealed partial class VoiceService(
     /// <summary>A value as people read it: sprint and member names; null for "none".</summary>
     private static async Task<string?> DisplayAsync(KuproDbContext db, ProposalOperation operation, string? value, CancellationToken ct)
     {
+        if (operation == ProposalOperation.Title)
+        {
+            return value;
+        }
+
         if (value is null or "none")
         {
             return null;

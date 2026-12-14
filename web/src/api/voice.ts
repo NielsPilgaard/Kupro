@@ -109,6 +109,8 @@ export function undoFrom(
       return issue.effort != null
         ? { effort: issue.effort }
         : { clear: ["effort"] };
+    case "title":
+      return { title: issue.title };
     default:
       return null;
   }

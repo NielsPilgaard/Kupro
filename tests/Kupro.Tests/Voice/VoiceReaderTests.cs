@@ -166,6 +166,98 @@ public sealed class VoiceReaderTests
         (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.CreateIssue, project, title));
     }
 
+    [Theory]
+    [InlineData("omdøb KUP-3 til Login virker ikke i Safari", "KUP-3", "Login virker ikke i Safari")]
+    [InlineData("omdøb lige opgaven KUP-3 til Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("ændre titlen på KUP-3 til Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("ret titlen på KUP-3: Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("kald KUP-3 for Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("KUP-3 skal hedde Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("omdøb KUP-3, den skal hedde Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("rename KUP-3 to Safari login", "KUP-3", "Safari login")]
+    [InlineData("change the title of KUP-3 to Safari login", "KUP-3", "Safari login")]
+    [InlineData("call KUP-3 Safari login", "KUP-3", "Safari login")]
+    [InlineData("give KUP-3 a new title: Safari login", "KUP-3", "Safari login")]
+    [InlineData("omdøb den her til Safari-login", "KUP-30", "Safari-login")]
+    [InlineData("rename this one to Safari login", "KUP-30", "Safari login")]
+    [InlineData("omdøb login-fejlen til Safari-login", "KUP-3", "Safari-login")]
+    [InlineData("omdøb \"Slow board on Firefox\" til \"Boardet er langsomt\"", "KUP-26", "Boardet er langsomt")]
+    public void Renames_find_the_issue_by_key_screen_or_old_title(string said, string issue, string title)
+    {
+        var action = One(said, "KUP-30");
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.Title, issue, title));
+    }
+
+    [Theory]
+    [InlineData("omdøb KUP-3 til Flyt fakturaer til arkiv", "Flyt fakturaer til arkiv")]
+    [InlineData("omdøb KUP-3 til Luk KUP-4 og flyt KUP-5 til næste sprint", "Luk KUP-4 og flyt KUP-5 til næste sprint")]
+    [InlineData("rename KUP-3 to Create a new sprint, then close it", "Create a new sprint, then close it")]
+    [InlineData("rename KUP-3 to Comment on this: the API", "Comment on this: the API")]
+    [InlineData("omdøb KUP-3 til Opret en opgave om moms", "Opret en opgave om moms")]
+    [InlineData("omdøb KUP-3 til Hvorfor er login langsomt?", "Hvorfor er login langsomt?")]
+    [InlineData("omdøb KUP-3 til Opdater til .NET 11.", "Opdater til .NET 11")]
+    [InlineData("rename KUP-3 to Remove the \"beta\" label", "Remove the \"beta\" label")]
+    [InlineData("omdøb KUP-3 til Login virker, tak", "Login virker")]
+    public void A_new_title_is_kept_word_for_word_and_its_words_are_no_commands(string said, string title)
+    {
+        var action = One(said);
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.Title, "KUP-3", title));
+    }
+
+    [Fact]
+    public void An_old_title_holding_the_word_to_is_matched_whole()
+    {
+        var action = One("omdøb Eksport af issues til CSV til Eksport til Excel");
+
+        (action.IssueReference, action.Value).ShouldBe(("KUP-7", "Eksport til Excel"));
+    }
+
+    [Fact]
+    public void A_rename_after_another_change_keeps_both_and_the_issue()
+    {
+        var actions = Read("luk KUP-3 og omdøb den til Safari-login").Actions;
+
+        actions.Select(a => (a.Operation, a.IssueReference, a.Value)).ShouldBe(
+            [(ProposalOperation.State, "KUP-3", "done"), (ProposalOperation.Title, "KUP-3", "Safari-login")]);
+    }
+
+    [Fact]
+    public void Words_after_a_quoted_title_are_not_read_so_the_reader_is_unsure()
+    {
+        var reading = Read("omdøb KUP-3 til \"Safari-login\" og luk den");
+
+        reading.Actions.ShouldHaveSingleItem().Value.ShouldBe("Safari-login");
+        reading.Unsure.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("opret en opgave: omdøb filerne til små bogstaver", ProposalOperation.CreateIssue)]
+    [InlineData("skriv på KUP-3: den skal hedde noget andet", ProposalOperation.Comment)]
+    [InlineData("call KUP-3 done", ProposalOperation.State)]
+    public void What_was_said_first_owns_the_words(string said, ProposalOperation operation) => One(said, "KUP-30").Operation.ShouldBe(operation);
+
+    [Theory]
+    [InlineData("titlen på KUP-3 er dårlig")]
+    [InlineData("don't rename KUP-3")]
+    [InlineData("don't rename KUP-3 to Login")]
+    [InlineData("omdøb ikke KUP-3 til Login")]
+    [InlineData("lad være med at omdøbe KUP-3 til Login")]
+    [InlineData("skal vi omdøbe KUP-3 til Login?")]
+    [InlineData("KUP-3 was renamed to Login")]
+    [InlineData("KUP-3 skal ikke hedde Login")]
+    [InlineData("omdøb KUP-3")]
+    [InlineData("let's call it a day")]
+    [InlineData("barnet skal hedde Ida")]
+    public void Talk_about_a_title_renames_nothing(string said) => Read(said, "KUP-30").Actions.ShouldBeEmpty();
+
+    [Fact]
+    public void A_rename_that_was_negated_leaves_the_other_change()
+    {
+        var action = One("luk KUP-7, men omdøb ikke KUP-3 til Login");
+
+        (action.Operation, action.IssueReference).ShouldBe((ProposalOperation.State, "KUP-7"));
+    }
+
     [Fact]
     public void Two_changes_in_one_breath_carry_the_issue_over()
     {

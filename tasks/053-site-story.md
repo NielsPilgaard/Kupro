@@ -86,7 +86,7 @@ order when built.
 - [ ] The headline is the brand tagline: update branding.md, vision.md, the meta and alt texts, and re-render the social
       cards (`bun scripts/brand-images.ts`)
 - [ ] "Fixing titles" / "rette titler" and the rename in C3's hero stay (owner, 2026-12-13):
-      [task 057](057-rename-by-voice.md) builds renaming, and should be done before this page goes live
+      [task 057](completed/057-rename-by-voice.md) built renaming, so the hero may show it
 - [x] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "See
       which months need more people than you have." Fixed in the live copy too
 - [ ] The vendor list leaves out Alunta until prices are public
