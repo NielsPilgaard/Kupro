@@ -1,0 +1,35 @@
+---
+// "Coming from another tracker?": links to the switch pages, on the landing and Features pages. The section around it
+// is labelled by #from-h.
+import { path, t, type Locale } from '../i18n';
+import { siteColour, siteMark, sources } from '../marks';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const c = t(locale);
+---
+
+<div class="strip from">
+  <div>
+    <h2 class="big" id="from-h">{c.from.title}</h2>
+    <p>{c.from.body} {c.from.deadline}</p>
+    <p class="owners">{c.switch.owners}</p>
+  </div>
+  <ul>
+    {sources.map(([page, source]) => {
+      const mark = siteMark(source);
+      const colour = siteColour(source);
+      return (
+        <li>
+          <a class="btn sec sm" href={path(locale, page)}>
+            {mark ? <img src={mark} alt="" width="16" height="16" /> : colour && <span class="brand-dot" style={`--brand:${colour}`} />}
+            {c.switch.sources[source].name}
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</div>

@@ -52,6 +52,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
 | 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
+| 60 | [060 Delete an issue](060-delete-issue.md) | P2 | 1 | 004, 010, 034 | Todo |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
@@ -61,9 +62,9 @@ Checked 2026-12-08. The build order above is not the same as what is buildable. 
 understanding: D10 new-issue form, D8 renaming (057) and D7 pages built; D9 new sprint (with a delete for planned, empty sprints, for its Undo), then §5; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
-050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the landing page
-is picked (C3 with C2's headline) and so is the Features page (B4), in both languages; next is building the two pages together. 056 (voice parity) comes
-after 048's D9; its open questions need grilling first. Every other open row waits on a person.
+050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 is built (landing page C3,
+Features page B4, founder note) and waits for the owner's review of PR #105. 056 (voice parity) comes
+after 048's D7 and D9; its open questions need grilling first. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -86,6 +87,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
 | 048 | Corpus (723 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 99.1 % on the 109-case sample (2026-12-14) | Any agent: D9 (cases tagged `pending`) and §5. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 059 | Spec drafted 2026-12-14; decisions D1 to D8 proposed | The owner's answers to D1 to D8 and the open questions; then any agent can make the prototypes (`prototypes/voice-report/`). Shipping waits on the legal review (manual step) |
+| 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 
 ## Completed

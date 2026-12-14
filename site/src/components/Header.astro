@@ -18,9 +18,9 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${home}#${id}`);
     <a class="lockup" href={home} aria-label={c.nav.home}><svg aria-hidden="true"><use href="#mark"></use></svg>kupro</a>
     <nav aria-label={c.nav.label}>
       <a href={anchor('meeting')}>{c.nav.meeting}</a>
-      <a href={anchor('fast')}>{c.nav.fast}</a>
-      <a href={anchor('plan')}>{c.nav.plan}</a>
+      <a href={path(locale, 'features')} aria-current={page === 'features' ? 'page' : undefined}>{c.nav.features}</a>
       <a href={path(locale, 'pricing')} aria-current={page === 'pricing' ? 'page' : undefined}>{c.nav.pricing}</a>
+      <a href={path(locale, 'news')} aria-current={page === 'news' ? 'page' : undefined}>{c.nav.news}</a>
     </nav>
     <span class="sp"></span>
     <div class="actions">

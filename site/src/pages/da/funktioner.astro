@@ -1,0 +1,11 @@
+---
+import Features from '../../components/Features.astro';
+import Base from '../../layouts/Base.astro';
+import { t } from '../../i18n';
+
+const c = t('da');
+---
+
+<Base locale="da" page="features" title={c.meta.featuresTitle} description={c.meta.featuresDescription}>
+  <Features locale="da" />
+</Base>

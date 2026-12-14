@@ -1,8 +1,9 @@
 ---
-// Landing page, same structure in both languages (ADR-017): the four standout features, meeting agent, speed,
-// delivery plan, agents, EU, price.
+// Landing page, same structure in both languages (ADR-017, prototype C3): the chores that do themselves, then one claim
+// per section, each linking to its chapter on the Features page.
 import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
-import { siteColour, siteMark } from '../marks';
+import Founder from './Founder.astro';
+import SwitchStrip from './SwitchStrip.astro';
 
 interface Props {
   locale: Locale;
@@ -10,306 +11,82 @@ interface Props {
 
 const { locale } = Astro.props;
 const c = t(locale);
-const p = c.pitch;
-
-// Plan mock layout: grid columns are half-months (1-13); colours are project tokens.
-const rowColours = ['var(--acc)', 'var(--rev)', 'var(--prog)'];
-type CardLayout = { cols: string; done?: string; epic?: boolean; late?: boolean };
-const cardLayout: CardLayout[][] = [
-  [
-    { cols: '1/8', done: '62%', epic: true },
-    { cols: '2/6', done: '80%' },
-    { cols: '6/10', done: '10%' },
-  ],
-  [
-    { cols: '3/12', done: '20%', epic: true },
-    { cols: '5/9', late: true },
-  ],
-  [
-    { cols: '1/5', done: '100%' },
-    { cols: '7/13', done: '0%' },
-  ],
-];
-const capacity = [
-  { need: 60, have: 80 },
-  { need: 72, have: 80 },
-  { need: 78, have: 80 },
-  { need: 70, have: 80 },
-  { need: 96, have: 68 },
-  { need: 52, have: 80 },
-];
-const s = c.switch.sources;
-const switchSources = [
-  ['switchJira', s.jira.name, 'jira'],
-  ['switchAzureDevOps', s.azureDevOps.name, 'azureDevOps'],
-  ['switchLinear', s.linear.name, 'linear'],
-  ['switchTrello', s.trello.name, 'trello'],
-  ['switchGithub', s.github.name, 'github'],
-  ['switchMonday', s.monday.name, 'monday'],
-  ['switchYoutrack', s.youtrack.name, 'youtrack'],
-] as const;
+const chapter = (id: string) => `${path(locale, 'features')}#${id}`;
+const start = privateBeta
+  ? { href: path(locale, 'beta'), label: c.hero.ctaBeta }
+  : { href: appUrl, label: c.hero.ctaPrimary };
+// People needed per month against the three there are.
+const need = [2.4, 2.8, 3, 2.7, 4.5, 2];
+const have = 3;
 const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title, body: c.strip.body } : c.strip.launch;
 ---
 
 <div class="wrap">
-  {/* Without JavaScript every caption shows and the board stays still; public/hero.js adds the tabs and the demos. */}
-  <section
-    class="pitch"
-    aria-labelledby="hero-h"
-    data-pitch
-    data-said={p.said}
-    data-latency={p.latency}
-  >
-    <span class="eyebrow">{c.hero.eyebrow}</span>
-    <h1 id="hero-h">{c.hero.title}</h1>
-    <p class="sub">{c.hero.sub}</p>
-    <div class="ctas">
-      <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.hero.ctaBeta : c.hero.ctaPrimary}</a>
-      {privateBeta
-        ? <a class="btn sec" href={path(locale, 'switchJira')}>{c.hero.ctaSwitch}</a>
-        : <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>}
-    </div>
-    <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
-    <div class="pb-tabs" role="tablist" aria-label={p.tabsLabel} hidden>
-      {p.tabs.map((tab, i) => <button class="pb-tab" type="button" role="tab" id={`pb-tab-${i}`} aria-controls="pb-panel">{tab.name}<span class="pb-run" /></button>)}
-    </div>
-    <div class="pb-caps" id="pb-panel">
-      {p.tabs.map((tab) => <p data-cap><b>{tab.name}.</b> {tab.caption}{tab.hint && <span class="pb-hint"> {tab.hint}</span>}</p>)}
-    </div>
-    <div class="pb-app" role="group" aria-label={p.boardLabel}>
-      <div class="pb-top"><b>{p.sprint}</b><span class="pb-meta">{p.sprintMeta}</span><span class="pb-agent" data-agent>&gt;_ {p.agentBusy}</span><span class="pb-agent pb-lat" data-lat></span></div>
-      <div class="pb-board">
-        {
-          p.columns.map((col, i) => (
-            <div class="pb-col" data-col={i}>
-              <span class="pb-colh">{col}</span>
-              {p.cards
-                .filter((card) => card.column === i)
-                .map((card) => (
-                  <button class="pb-card" type="button" data-card={card.key} data-start={i} data-who={card.who ?? ''}>
-                    <span class="key">{card.key}</span><span class="pb-t">{card.title}</span><span class:list={['pb-who', { set: card.who }]}>{card.who}</span>
-                  </button>
-                ))}
-            </div>
-          ))
-        }
+  <section class="hero" aria-labelledby="hero-h">
+    <div>
+      <span class="eyebrow">{c.hero.eyebrow}</span>
+      {/* One sentence a line: the second is the point. */}
+      <h1 id="hero-h">{c.hero.title.split(/(?<=\.) /).map((line) => <span>{line} </span>)}</h1>
+      <p class="sub">{c.hero.sub}</p>
+      <div class="ctas">
+        <a class="btn pri" href={start.href}>{start.label}</a>
+        {privateBeta
+          ? <a class="btn sec" href={path(locale, 'switchJira')}>{c.hero.ctaSwitch}</a>
+          : <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>}
       </div>
-      <div class="pb-voice" data-voice><span class="pb-wave"><i /><i /><i /><i /><i /><i /></span><span data-said-out></span></div>
-      <div class="pb-pop" data-pop="voice"><span class="toast">{p.applied} <b>{p.undo}</b></span></div>
-      <div class="pb-pop" data-pop="agent"><span class="toast"><span class="av-agent">&gt;_</span><span><b>triage-agent</b> {p.agentMoved}</span></span></div>
-      <div class="pb-eu" data-eu>
-        <h3>{p.euTitle}</h3>
-        <table>
-          <thead><tr><th>{c.eu.who}</th><th>{c.eu.what}</th><th>{c.eu.where}</th></tr></thead>
-          <tbody>{c.eu.vendors.filter((v) => pricesPublic || !v.paid).map((v) => <tr><td>{v.who}</td><td>{v.what}</td><td>{v.where}</td></tr>)}</tbody>
-        </table>
-        <p>{p.euNote}</p>
-      </div>
+      <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
+    </div>
+    {/* Finished as rendered, so it reads right without JavaScript; public/hero.js plays it once. */}
+    <div class="chores" role="img" aria-label={c.chores.label} data-chores>
+      <b class="chores-h">{c.chores.title}</b>
+      <span class="chores-on"><span class="wave"><i /><i /><i /><i /><i /></span>{c.chores.listening}</span>
+      <ol>
+        {c.chores.items.map((item) => (
+          <li class="done" data-said={item.said}>
+            <span class="box" />
+            <span class="t">{item.before}{item.key && <span class="key">{item.key}</span>}{item.after}</span>
+            <span class="by">{item.by}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="heard" data-heard>{c.chores.done}</p>
     </div>
   </section>
   <script is:inline src="/hero.js" defer></script>
 
-  <section class="block split" id="meeting" aria-labelledby="meeting-h">
-    <div class="sec-h">
-      <span class="eyebrow">{c.meeting.eyebrow}</span>
-      <h2 id="meeting-h">{c.meeting.title}</h2>
-      <p>{c.meeting.sub}</p>
-    </div>
-    <div class="room" role="img" aria-label={c.mock.label}>
-      <div class="listen">
-        <span class="dot" aria-hidden="true"></span><span><b>{c.mock.listening}</b> · {c.mock.session}</span>
-        <span class="sp"></span><span class="btn sec sm">{c.mock.pause}</span>
-      </div>
-      <p class="utt">
-        <b>{c.mock.speaker}</b> · {c.mock.quoteBefore}<mark>{c.mock.quoteKey}</mark>{c.mock.quoteMiddle}<mark>{c.mock.quoteMark}</mark>{c.mock.quoteAfter}
-      </p>
-      <div class="prop lead">
-        <div class="prop-h">
-          <svg class="ring"><use href="#r-rev"></use></svg><span class="key">KUP-212</span><span>{c.mock.p1Title}</span><span class="conf">0.94</span>
-        </div>
-        <div class="diff">
-          <span class="chip"><svg class="ring"><use href="#r-prog"></use></svg>{c.mock.p1From}</span><span aria-hidden="true">→</span>
-          <span class="chip"><svg class="ring"><use href="#r-rev"></use></svg>{c.mock.p1To}</span>
-        </div>
-        <div class="acts">
-          <span class="btn pri sm">{c.mock.approve}</span><span class="btn sec sm">{c.mock.edit}</span><span class="btn ghost sm">{c.mock.reject}</span>
-        </div>
-      </div>
-      <div class="prop">
-        <div class="prop-h"><span class="key">KUP-218</span><span>{c.mock.p2Title}</span><span class="conf">0.81</span></div>
-        <div class="diff"><span class="chip">{c.mock.p2From}</span><span aria-hidden="true">→</span><span class="chip">{c.mock.p2To}</span></div>
-      </div>
+  <section class="block claim" id="meeting" aria-labelledby="meeting-h">
+    <div class="sec-h"><span class="eyebrow">{c.meeting.eyebrow}</span><h2 id="meeting-h">{c.meeting.title}</h2><p>{c.meeting.sub}</p><a href={chapter('talk')}>{c.meeting.more}</a></div>
+    <div class="side pad" role="img" aria-label={c.meeting.mockLabel}>
+      {c.meeting.changes.map((x) => (
+        <div class="change"><span class="key">{x.key}</span><span>{x.from} → <b>{x.to}</b></span><span class="btn pri sm">{c.meeting.approve}</span></div>
+      ))}
     </div>
   </section>
 
-  <div class="band">
-    {
-      c.privacy.map((p) => (
-        <div>
-          <b>{p.title}</b>
-          <span>{p.body}</span>
-        </div>
-      ))
-    }
-  </div>
+  <section class="block claim flip" id="agents" aria-labelledby="agents-h">
+    <div class="sec-h"><span class="eyebrow">{c.agents.eyebrow}</span><h2 id="agents-h">{c.agents.title}</h2><p>{c.agents.sub}</p><a href={chapter('agents')}>{c.agents.more}</a></div>
+    <pre class="term"><code>{'$ kupro install mcp\n$ kupro issue update KUP-139 --state inReview'}</code></pre>
+  </section>
 
-  <section class="block" aria-labelledby="how-h">
-    <div class="sec-h"><span class="eyebrow">{c.how.eyebrow}</span><h2 id="how-h">{c.how.title}</h2></div>
-    <div class="grid3">
-      {
-        c.how.items.map((i) => (
-          <div class="feat">
-            <h3>{i.title}</h3>
-            <p>{i.body}</p>
-          </div>
-        ))
-      }
+  <section class="block claim" id="plan" aria-labelledby="plan-h">
+    <div class="sec-h"><span class="eyebrow">{c.plan.eyebrow}</span><h2 id="plan-h">{c.plan.title}</h2><p>{c.plan.sub}</p><a href={chapter('plan')}>{c.plan.more}</a></div>
+    <div class="side pad" role="img" aria-label={c.plan.mockLabel}>
+      <b>{c.plan.mockTitle}</b>
+      <div class="needs" style={`--have:${have}`}>
+        {need.map((n, i) => <div class:list={[{ over: n > have }]}><i style={`--need:${n}`} /><span>{c.plan.months[i]}</span></div>)}
+      </div>
+      <span class="needs-short">{c.plan.short}</span>
     </div>
   </section>
 
-  <section class="block" id="fast" aria-labelledby="fast-h">
-    <div class="sec-h"><span class="eyebrow">{c.fast.eyebrow}</span><h2 id="fast-h">{c.fast.title}</h2><p>{c.fast.sub}</p></div>
-    <div class="stats">
-      {
-        c.fast.stats.map((s) => (
-          <div class="stat">
-            <b class="mono">{s.value}</b>
-            <span>{s.label}</span>
-          </div>
-        ))
-      }
-    </div>
-    <div class="grid3">
-      {
-        c.fast.items.map((i) => (
-          <div class="feat">
-            <h3>{i.title}</h3>
-            <p>{i.body}</p>
-          </div>
-        ))
-      }
-    </div>
+  <section class="block claim flip" id="eu" aria-labelledby="eu-h">
+    <div class="sec-h"><span class="eyebrow">{c.calm.eyebrow}</span><h2 id="eu-h">{c.calm.title}</h2><p>{c.calm.sub}</p><a href={chapter('trust')}>{c.calm.more}</a></div>
+    <ul class="side vendors">
+      {c.calm.vendors.map((v) => <li><b>{v.who}</b> <span>{v.what}</span></li>)}
+    </ul>
   </section>
 
-  <section class="block split" id="plan" aria-labelledby="plan-h">
-    <div class="sec-h"><span class="eyebrow">{c.plan.eyebrow}</span><h2 id="plan-h">{c.plan.title}</h2><p>{c.plan.sub}</p><p class="plan-time"><b>{c.plan.time.title}</b> {c.plan.time.body}</p></div>
-    <div class="plan" role="img" aria-label={c.plan.mockLabel}>
-      <div class="plan-top">
-        <b>{c.plan.mockTitle}</b>
-        <div class="seg"><span>{c.plan.viewList}</span><span>{c.plan.viewBoard}</span><span class="on">{c.plan.viewPlan}</span></div>
-      </div>
-      <div class="pgrid">
-        <div class="mh"></div>
-        {c.plan.months.map((m) => <div class="mh">{m}</div>)}
-        {
-          c.plan.rows.map((row, r) => (
-            <>
-              <div class="rh" style={`--pc:${rowColours[r]}`}>
-                <b>
-                  <i class="sq" />
-                  {row.name}
-                </b>
-                <small>{c.plan.people(row.people)}</small>
-              </div>
-              <div class="track" style={`--pc:${rowColours[r]}`}>
-                {row.cards.map((name, i) => {
-                  const l = cardLayout[r]?.[i];
-                  return (
-                    <div class:list={['card', { epic: l?.epic, late: l?.late }]} style={`grid-column:${l?.cols};--done:${l?.done ?? '0%'}`}>
-                      {name}
-                      {l?.late && <span class="bang">!</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          ))
-        }
-        <div class="caplab">{c.plan.capacity}</div>
-        <div class="cap" aria-hidden="true">
-          {
-            capacity.map((m) => (
-              <div>
-                <i class:list={['d', { over: m.need > m.have }]} style={`height:${m.need}%`} />
-                <i class="s" style={`height:${m.have}%`} />
-              </div>
-            ))
-          }
-        </div>
-        <div class="ms"><span>{c.plan.milestone}</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="agents" aria-labelledby="agents-h">
-    <div class="sec-h"><span class="eyebrow">{c.agents.eyebrow}</span><h2 id="agents-h">{c.agents.title}</h2><p>{c.agents.sub}</p></div>
-    <div class="parity">
-      <div class="par">
-        <span class="eyebrow">{c.agents.web}</span>
-        <div class="palette">
-          <div class="q">{c.agents.paletteQuery}</div>
-          <div class="it on"><span>{c.agents.paletteMove}</span><kbd>S</kbd></div>
-          <div class="it"><span>{c.agents.paletteRemove}</span></div>
-        </div>
-      </div>
-      <div class="par">
-        <span class="eyebrow">{c.agents.cli}</span>
-        <code>{'kupro issue update KUP-12 \\\n  --sprint active'}</code>
-      </div>
-      <div class="par">
-        <span class="eyebrow">{c.agents.mcp}</span>
-        <code
-          >{'update_issues({ items: [{\n  key: "KUP-12",\n  changes: { sprint: "active" }\n}] })'}</code
-        >
-      </div>
-    </div>
-    <div class="toast"><span class="av-agent" aria-hidden="true">&gt;_</span><span><b>triage-agent</b> {c.agents.toast}</span></div>
-    <div class="par install">
-      <span class="eyebrow">{c.agents.install}</span>
-      <code>{`curl -fsSL ${new URL('install.sh', Astro.site)} | sh\nkupro install mcp`}</code>
-      <p>{c.agents.installHint}</p>
-      <code>{`irm ${new URL('install.ps1', Astro.site)} | iex`}</code>
-    </div>
-  </section>
-
-  <section class="block" aria-labelledby="eu-h">
-    <div class="eu">
-      <div class="sec-h" style="margin:0"><span class="eyebrow">{c.eu.eyebrow}</span><h2 id="eu-h">{c.eu.title}</h2><p>{c.eu.sub}</p></div>
-      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-        <div class="tbl">
-          <table>
-            <thead><tr><th>{c.eu.who}</th><th>{c.eu.what}</th><th>{c.eu.where}</th></tr></thead>
-            <tbody>{c.eu.vendors.filter((v) => pricesPublic || !v.paid).map((v) => <tr><td>{v.who}</td><td>{v.what}</td><td>{v.where}</td></tr>)}</tbody>
-          </table>
-        </div>
-        <ul>{c.eu.points.map((p) => <li><svg aria-hidden="true"><use href="#i-check" /></svg>{p}</li>)}</ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" aria-labelledby="from-h">
-    <div class="strip from">
-      <div>
-        <h2 class="big" id="from-h">{c.from.title}</h2>
-        <p>{c.from.body} {c.from.deadline}</p>
-        <p class="owners">{c.switch.owners}</p>
-      </div>
-      <ul>
-        {switchSources.map(([page, name, source]) => {
-          const mark = siteMark(source);
-          const colour = siteColour(source);
-          return (
-            <li>
-              <a class="btn sec sm" href={path(locale, page)}>
-                {mark ? <img src={mark} alt="" width="16" height="16" /> : colour && <span class="brand-dot" style={`--brand:${colour}`} />}
-                {name}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  </section>
+  <section class="block" aria-labelledby="from-h"><SwitchStrip locale={locale} /></section>
 
   <section class="block" aria-label={c.nav.pricing}>
     <div class="strip">
@@ -318,9 +95,7 @@ const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title
     </div>
   </section>
 
-  <section class="block closing" aria-labelledby="close-h">
-    <h2 id="close-h">{c.closing.title}</h2>
-    <p>{c.closing.body}</p>
-    <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.closing.ctaBeta : c.closing.cta}</a>
+  <section class="block" aria-label={c.founder.noteEyebrow}>
+    <Founder locale={locale} letter />
   </section>
 </div>
