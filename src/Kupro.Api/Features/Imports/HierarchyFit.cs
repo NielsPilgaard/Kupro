@@ -5,8 +5,11 @@ namespace Kupro.Api.Features.Imports;
 /// <summary>
 /// An item as the fit sees it: the mapped type and the source parent. <see cref="Level"/> is the source type's.
 /// <see cref="Fixed"/> means it is already imported: it keeps its Kupro type, and only the source can still move it.
+/// <see cref="Epic"/> is the top-level item whose own project the item is in, itself included, and <see cref="Rank"/> how
+/// many levels below that item it is.
 /// </summary>
-public sealed record FitInput(string Id, IssueType Type, string? Parent, int? Level = null, bool Checklist = false, bool Fixed = false);
+public sealed record FitInput(
+    string Id, IssueType Type, string? Parent, int? Level = null, bool Checklist = false, bool Fixed = false, string? Epic = null, int Rank = 0);
 
 /// <summary>An item's place in Kupro.</summary>
 public sealed record FittedItem(string Id, IssueType Type, string? Parent);
@@ -26,6 +29,7 @@ public sealed class FitResult(
     IReadOnlyList<OldParent> oldParents,
     IReadOnlyList<FoldedChecklist> checklists,
     IReadOnlyList<FoldedTop> foldedTops,
+    IReadOnlyList<string> epicChildren,
     IReadOnlyList<string> promoted,
     IReadOnlyList<string> cycles,
     bool fourLevels)
@@ -34,12 +38,21 @@ public sealed class FitResult(
     public IReadOnlyList<OldParent> OldParents { get; } = oldParents;
     public IReadOnlyList<FoldedChecklist> Checklists { get; } = checklists;
     public IReadOnlyList<FoldedTop> FoldedTops { get; } = foldedTops;
+
+    /// <summary>Items right under an Epic that became a project: the project groups them now, so they have no parent.</summary>
+    public IReadOnlyList<string> EpicChildren { get; } = epicChildren;
+
     public IReadOnlyList<string> Promoted { get; } = promoted;
     public IReadOnlyList<string> Cycles { get; } = cycles;
+
+    /// <summary>Whether what is not in an Epic's own project still has four levels, so a fold has to be picked.</summary>
     public bool FourLevels { get; } = fourLevels;
 
-    /// <summary>Items that ended up under a different parent, or none. A folded top's children are counted in <see cref="FoldedTops"/>.</summary>
-    public IReadOnlyList<string> Reparented => [.. OldParents.Select(p => p.Item).Except(FoldedTops.Select(t => t.Item)).Distinct()];
+    /// <summary>
+    /// Items that ended up under a different parent, or none. A folded top's children are counted in
+    /// <see cref="FoldedTops"/>, and those of an Epic that became a project aren't moved: their project is the grouping.
+    /// </summary>
+    public IReadOnlyList<string> Reparented => [.. OldParents.Select(p => p.Item).Except(FoldedTops.Select(t => t.Item)).Except(EpicChildren).Distinct()];
 
     private readonly Dictionary<string, string> _holders = checklists.ToDictionary(c => c.Item, c => c.Parent, StringComparer.Ordinal);
 
@@ -74,8 +87,11 @@ public static class HierarchyFit
         }
 
         var (order, depth, cycles) = Walk(all);
-        var height = depth.Count == 0 ? 0 : depth.Values.Max() + 1;
-        var levels = all.Values.Where(i => i.Level is not null).Select(i => i.Level!.Value).Distinct().OrderDescending().ToList();
+
+        // What is in an Epic's own project fits as it is; only the rest can have a level too many.
+        var rest = all.Values.Where(i => i.Epic is null).ToList();
+        var height = rest.Select(i => depth[i.Id] + 1).DefaultIfEmpty(0).Max();
+        var levels = rest.Where(i => i.Level is not null).Select(i => i.Level!.Value).Distinct().OrderDescending().ToList();
         var fourLevels = height >= FourLevelHeight || levels.Count >= FourLevelHeight;
 
         var types = all.Values.ToDictionary(i => i.Id, i => i.Type, StringComparer.Ordinal);
@@ -84,10 +100,11 @@ public static class HierarchyFit
         var foldedTops = new List<FoldedTop>();
         if (fold == FoldEnd.Top && fourLevels)
         {
-            FoldTop(all, levels, depth, types, parents, oldParents, foldedTops);
+            FoldTop(rest, all, levels, depth, types, parents, oldParents, foldedTops);
         }
 
-        return Fit(all, order, types, parents, oldParents, foldedTops, checklists, cycles, fourLevels);
+        var epicChildren = RaiseUnderEpics(all, types, parents, oldParents);
+        return Fit(all, order, types, parents, oldParents, foldedTops, epicChildren, checklists, cycles, fourLevels);
     }
 
     /// <summary>Roots first. An item in a parent loop (only a hand-made snapshot has one) becomes a root, and is reported.</summary>
@@ -135,23 +152,18 @@ public static class HierarchyFit
     /// Epic; the ranks below move up one Kupro level.
     /// </summary>
     private static void FoldTop(
-        Dictionary<string, FitInput> all, List<int> levels, Dictionary<string, int> depth, Dictionary<string, IssueType> types,
+        List<FitInput> rest, Dictionary<string, FitInput> all, List<int> levels, Dictionary<string, int> depth, Dictionary<string, IssueType> types,
         Dictionary<string, string?> parents, List<OldParent> oldParents, List<FoldedTop> foldedTops)
     {
-        var byLevel = all.Values.All(i => i.Level is not null);
+        var byLevel = rest.All(i => i.Level is not null);
         int Rank(FitInput item) => byLevel ? levels.IndexOf(item.Level!.Value) : depth[item.Id];
 
-        foreach (var item in all.Values.Where(i => !i.Fixed))
+        foreach (var item in rest.Where(i => !i.Fixed))
         {
-            types[item.Id] = Rank(item) switch
-            {
-                0 or 1 => IssueType.Epic,
-                2 => IssueType.Feature,
-                _ => IssueType.Task,
-            };
+            types[item.Id] = LevelUp(Rank(item));
         }
 
-        foreach (var item in all.Values.Where(i => !i.Fixed && Rank(i) > 0 && parents[i.Id] is { } parent && Rank(all[parent]) == 0))
+        foreach (var item in rest.Where(i => !i.Fixed && Rank(i) > 0 && parents[i.Id] is { } parent && all[parent].Epic is null && Rank(all[parent]) == 0))
         {
             var top = parents[item.Id]!;
             oldParents.Add(new OldParent(item.Id, top));
@@ -160,9 +172,52 @@ public static class HierarchyFit
         }
     }
 
+    /// <summary>The Kupro type at a rank below the top-level item, when that item makes room for the ranks below it.</summary>
+    private static IssueType LevelUp(int rank) => rank switch
+    {
+        0 or 1 => IssueType.Epic,
+        2 => IssueType.Feature,
+        _ => IssueType.Task,
+    };
+
+    /// <summary>
+    /// In an Epic's own project the ranks below it move up one Kupro level. The Epic itself comes along as an Epic with
+    /// no children, related to the ones it had, so its description, comments and history aren't lost.
+    /// </summary>
+    private static List<string> RaiseUnderEpics(
+        Dictionary<string, FitInput> all, Dictionary<string, IssueType> types, Dictionary<string, string?> parents, List<OldParent> oldParents)
+    {
+        var children = new List<string>();
+        foreach (var item in all.Values)
+        {
+            if (item.Epic is not null && !item.Fixed)
+            {
+                types[item.Id] = LevelUp(item.Rank);
+            }
+
+            // An item right under an Epic's own project's Epic, or that Epic under something else. An Epic made a project
+            // after it was imported stays where it is (it has no Epic of its own here), and only its new children leave it.
+            var leaves = item.Epic == item.Id;
+            if (parents[item.Id] is not { } parent || !(leaves || parent == item.Epic || all[parent].Epic == parent))
+            {
+                continue;
+            }
+
+            oldParents.Add(new OldParent(item.Id, parent));
+            parents[item.Id] = null;
+            if (!leaves)
+            {
+                children.Add(item.Id);
+            }
+        }
+
+        return children;
+    }
+
     private static FitResult Fit(
         Dictionary<string, FitInput> all, List<string> order, Dictionary<string, IssueType> types, Dictionary<string, string?> parents,
-        List<OldParent> oldParents, List<FoldedTop> foldedTops, List<FoldedChecklist> checklists, HashSet<string> cycles, bool fourLevels)
+        List<OldParent> oldParents, List<FoldedTop> foldedTops, List<string> epicChildren, List<FoldedChecklist> checklists, HashSet<string> cycles,
+        bool fourLevels)
     {
         var hasChildren = parents.Values.OfType<string>().ToHashSet(StringComparer.Ordinal);
         var fitted = new Dictionary<string, FittedItem>(all.Count, StringComparer.Ordinal);
@@ -194,7 +249,7 @@ public static class HierarchyFit
             fitted[id] = new FittedItem(id, type, place?.Id);
         }
 
-        return new FitResult(fitted, oldParents, checklists, foldedTops, promoted, [.. cycles], fourLevels);
+        return new FitResult(fitted, oldParents, checklists, foldedTops, epicChildren, promoted, [.. cycles], fourLevels);
     }
 
     /// <summary>The nearest ancestor that isn't a checklist item itself; null if the chain ends or loops first.</summary>

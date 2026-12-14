@@ -46,6 +46,12 @@ public sealed record ImportScope
     /// <summary>Source types left out entirely, such as Azure DevOps test plans and cases.</summary>
     public IReadOnlyList<string> SkipTypes { get; init; } = [];
 
+    /// <summary>
+    /// Top-level items left out with everything under them, such as a finished "legacy" Epic. Like
+    /// <see cref="ImportMapping.EpicProjects"/>, only ones with no other top-level item above them.
+    /// </summary>
+    public IReadOnlyList<string> SkipEpics { get; init; } = [];
+
     /// <summary>A board whose status, sprint and effort fields refine the items (a GitHub project); null uses none.</summary>
     public string? Board { get; init; }
 
@@ -78,6 +84,13 @@ public sealed record ImportMapping
     };
 
     public IReadOnlyDictionary<string, ProjectTarget> Projects { get; init; } = new Dictionary<string, ProjectTarget>();
+
+    /// <summary>
+    /// Top-level items (Azure DevOps Epics, Jira Initiatives) that become projects of their own, by source item ID: what
+    /// is under one lands in its project, a level up (ADR-019 Epics as projects). The plan's <see cref="ImportPlan.Epics"/> lists them.
+    /// </summary>
+    public IReadOnlyDictionary<string, ProjectTarget> EpicProjects { get; init; } = new Dictionary<string, ProjectTarget>();
+
     public IReadOnlyDictionary<string, PersonTarget> People { get; init; } = new Dictionary<string, PersonTarget>();
     public IReadOnlyDictionary<string, TypeTarget> Types { get; init; } = new Dictionary<string, TypeTarget>();
     public IReadOnlyDictionary<string, IssueState> States { get; init; } = new Dictionary<string, IssueState>();

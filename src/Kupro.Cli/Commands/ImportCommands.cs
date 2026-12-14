@@ -378,7 +378,7 @@ internal static class ImportCommands
         var id = Id();
         var set = new Option<string?>("--set") { Description = "Save this mapping file (JSON; - for stdin). Without it, prints the mapping in force, or the proposed one." };
         var propose = new Option<bool>("--propose") { Description = "Print the proposed mapping even when one is saved: after changing a CSV's columns, its types and states change too." };
-        return new ApiCommand("mapping", "Print or save the mapping: people, projects, types, states, fields and effort.", "getImportMapping", "setImportMapping") { id, set, propose }
+        return new ApiCommand("mapping", "Print or save the mapping: people, projects, Epics that become projects (epicProjects) or stay out (scope.skipEpics) by the IDs `import plan` lists, types, states, fields and effort.", "getImportMapping", "setImportMapping") { id, set, propose }
             .Handle(async (c, ct) =>
             {
                 var api = (await c.InWorkspaceAsync(ct)).Imports[c.Get(id)].Mapping;
@@ -600,7 +600,10 @@ internal static class ImportCommands
                 ("Comments", plan.Comments?.ToString(CultureInfo.InvariantCulture)), ("Attachments", plan.Attachments?.ToString(CultureInfo.InvariantCulture)),
                 ("Time entries", plan.Worklogs is > 0 ? plan.Worklogs.Value.ToString(CultureInfo.InvariantCulture) : null),
                 ("Worklogs summed", plan.WorklogsSummed is > 0 ? $"{plan.WorklogsSummed} (by someone skipped, or time registration is off)" : null),
-                ("Days over 24 h", Count(plan.LongDays)));
+                ("Days over 24 h", Count(plan.LongDays)), ("New Epics", Count(plan.NewEpics)), ("Moved to another Epic", Count(plan.MovedProject)),
+                ("Epics", plan.Epics is { Count: > 0 } epics
+                    ? string.Concat(epics.Select(e => $"\n  {e.SourceId}  {e.Title} ({string.Join(", ", new[] { e.Status, $"{e.Items} items" }.OfType<string>())})"))
+                    : null));
             return;
         }
 
@@ -612,7 +615,8 @@ internal static class ImportCommands
             ("Conflicts", Count(detail.Report?.Conflicts)), ("Deleted there", Count(detail.Report?.DeletedInSource)),
             ("Per project", detail.Report?.Projects is { Count: > 0 } projects
                 ? string.Join("; ", projects.Select(p => $"{p.Project}: {p.Imported} imported, {p.Reparented} re-parented, {p.Conflicts} conflicts"))
-                : null));
+                : null),
+            ("New Epics", Count(detail.Report?.NewEpics)), ("Moved to another Epic", Count(detail.Report?.MovedProject)));
     }
 
     private static async Task Checked(CommandContext c, ImportUndoCheck check) =>
