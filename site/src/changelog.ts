@@ -16,6 +16,31 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    en: {
+      title: 'Rename issues by voice, and give a project an hour budget',
+      items: [
+        'Say “Rename KUP-12 to …” by voice or in a meeting. Kupro shows the new title word for word, and you can edit it before it applies.',
+        'Give a project an hour budget, such as 11,000 hours over five years. The plan compares it with the planned hours and an even pace, and Owners also see the logged hours. Set it on the plan, with `kupro budget set` or through an agent.',
+        'When you import, an Epic can become a project of its own or be left out, and `kupro import plan` lists the Epics. An unfinished import is saved as you go, so you can continue it on another computer.',
+        'Say “New issue” without a title, and the new-issue form opens. A switch on the voice card lets Kupro apply changes it’s sure of without asking, and “Ask first” turns that off again.',
+        'Text is larger across the app. The issue panel shows status and fields before activity, and the new-issue dialog shows type, priority, status and assignee with their icons.',
+        'A beta invite opens sign-up when you aren’t signed in, and shows which account will accept it.',
+      ],
+    },
+    da: {
+      title: 'Omdøb opgaver med stemmen, og giv et projekt et timebudget',
+      items: [
+        'Sig "Omdøb KUP-12 til …" med stemmen eller på et møde. Kupro viser den nye titel ord for ord, og du kan rette den, før den bliver udført.',
+        'Giv et projekt et timebudget, fx 11.000 timer over fem år. Planen sammenligner det med de planlagte timer og et jævnt tempo, og ejere ser også de registrerede timer. Sæt det på planen, med `kupro budget set` eller gennem en agent.',
+        'Når du importerer, kan en Epic blive sit eget projekt eller blive udeladt, og `kupro import plan` viser dine Epics. En import, du ikke er færdig med, bliver gemt undervejs, så du kan fortsætte på en anden computer.',
+        'Sig "Ny opgave" uden en titel, så åbner formularen til en ny opgave. En knap på stemmekortet lader Kupro udføre ændringer, den er sikker på, uden at spørge, og "Spørg først" slår det fra igen.',
+        'Teksten er større i hele appen. Opgavepanelet viser status og felter før aktivitet, og dialogen til en ny opgave viser type, prioritet, status og ansvarlig med deres ikoner.',
+        'En betainvitation åbner oprettelsen af en konto, når du ikke er logget ind, og viser, hvilken konto der tager imod den.',
+      ],
+    },
+  },
+  {
     date: '2026-12-07',
     en: {
       title: 'Kupro fits your phone',
