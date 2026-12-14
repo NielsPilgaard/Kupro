@@ -2,7 +2,7 @@ import { da } from './da';
 import { en, type Copy } from './en';
 
 export type Locale = 'en' | 'da';
-export type Page = 'home' | 'pricing' | 'beta' | 'news' | 'privacy' | 'terms' | 'dpa' | 'subprocessors' | 'cookies' | 'switchJira' | 'switchAzureDevOps' | 'switchLinear' | 'switchTrello' | 'switchGithub' | 'switchMonday' | 'switchYoutrack';
+export type Page = 'home' | 'features' | 'pricing' | 'beta' | 'news' | 'privacy' | 'terms' | 'dpa' | 'subprocessors' | 'cookies' | 'switchJira' | 'switchAzureDevOps' | 'switchLinear' | 'switchTrello' | 'switchGithub' | 'switchMonday' | 'switchYoutrack';
 
 const copy: Record<Locale, Copy> = { en, da };
 
@@ -10,6 +10,7 @@ const copy: Record<Locale, Copy> = { en, da };
 const paths: Record<Locale, Record<Page, string>> = {
   en: {
     home: '/',
+    features: '/features',
     pricing: '/pricing',
     beta: '/beta',
     news: '/news',
@@ -28,6 +29,7 @@ const paths: Record<Locale, Record<Page, string>> = {
   },
   da: {
     home: '/da',
+    features: '/da/funktioner',
     pricing: '/da/priser',
     beta: '/da/beta',
     news: '/da/nyheder',

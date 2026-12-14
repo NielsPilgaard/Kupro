@@ -1,0 +1,25 @@
+---
+// Who builds Kupro and why (task 053 part D): a closing letter on the landing page, a row on the Features page.
+import photo from '../assets/founder.jpg?url';
+import { appUrl, path, privateBeta, t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+  /** The landing page's version: the note first, then the photo, then the call to action. */
+  letter?: boolean;
+}
+
+const { locale, letter = false } = Astro.props;
+const c = t(locale);
+const email = c.pricing.contact;
+---
+
+<div class:list={['founder', { letter }]}>
+  <img src={photo} alt={c.founder.name} width="104" height="104" loading="lazy" />
+  <div class="founder-t">
+    <span class="eyebrow">{letter ? c.founder.noteEyebrow : c.founder.eyebrow}</span>
+    <p>{c.founder.text}</p>
+  </div>
+  <p class="founder-by"><b>{c.founder.name}</b> {c.founder.role} · <a href={`mailto:${email}`}>{email}</a></p>
+  {letter && <a class="btn pri" href={privateBeta ? path(locale, 'beta') : appUrl}>{privateBeta ? c.closing.ctaBeta : c.closing.cta}</a>}
+</div>

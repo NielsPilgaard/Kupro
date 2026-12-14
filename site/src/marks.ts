@@ -8,6 +8,7 @@ import linear from '../../web/src/assets/marks/linear.svg?url';
 import monday from '../../web/src/assets/marks/monday.png?url';
 import trello from '../../web/src/assets/marks/trello.svg?url';
 import youtrack from '../../web/src/assets/marks/youtrack.svg?url';
+import type { Page } from './i18n';
 import type { Copy } from './i18n/en';
 
 type Source = keyof Copy['switch']['sources'];
@@ -21,6 +22,17 @@ export const marks: Record<Source, { src: string; site: boolean; colour?: string
   monday: { src: monday, site: true },
   youtrack: { src: youtrack, site: true },
 };
+
+/** Every tracker Kupro imports from, with its switch page, in the order the site lists them. */
+export const sources: [Page, Source][] = [
+  ['switchJira', 'jira'],
+  ['switchAzureDevOps', 'azureDevOps'],
+  ['switchLinear', 'linear'],
+  ['switchTrello', 'trello'],
+  ['switchGithub', 'github'],
+  ['switchMonday', 'monday'],
+  ['switchYoutrack', 'youtrack'],
+];
 
 /** The mark's URL when the site may show it. */
 export const siteMark = (source: Source): string | undefined => (marks[source].site ? marks[source].src : undefined);

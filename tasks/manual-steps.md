@@ -55,6 +55,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | 048 | Record the 71 voice commands in [the recording script](../tests/Kupro.Tests/Voice/corpus/recordings.md) (Danish and English) into `notes/voice-recordings/`; then ask an agent to transcribe them | Recordings |
+| 053 | Once the new landing page is live, upload the new [LinkedIn cover](../docs/images/linkedin-banner.png) on the company page | Sign-in; after PR #105 |
 | 059 | Legal review of voice reports: the consent text (EN, DA), the privacy page changes, and that Kupro is controller on consent and the recordings aren't biometric data ([task 059](059-voice-reports.md) D3) | Sign-off |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
