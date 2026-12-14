@@ -494,6 +494,7 @@
     "violated": "Starts before its blocker is done",
     "capacity": "Capacity",
     "needsHas": "needs {{needs}}, has {{has}}",
+    "needsShort": "needs {{needs}}, has {{has}}: {{short}} short",
     "total": "All projects",
     "shortMonths_one": "Short of people in {{count}} month",
     "shortMonths_other": "Short of people in {{count}} months",

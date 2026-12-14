@@ -56,7 +56,7 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 - **Dependencies**: not drawn. Cross-epic blocks are rare and the plan is about when, not what waits on what; a card
   that starts before its blocker ends gets a small warning mark. Relations live on the issue.
 - **Capacity band**: per month, **demand** (card effort in hours, spread evenly over each card's span) vs. **supply**
-  (project capacity, see [ADR-008](adr/ADR-008-work-item-model.md) Planning). Shown as people: "needs 4.5, has 3".
+  (project capacity, see [ADR-008](adr/ADR-008-work-item-model.md) Planning). Shown as people: "needs 4.5, has 3: 1.5 short".
   Colour deficits. Per project and workspace total. No double counting: an epic's own estimate only counts when none
   of its features are estimated.
 - **Capacity editing**: set people per project from a month onward, right in the row header ("3 from Jan, 5 from Jul").
