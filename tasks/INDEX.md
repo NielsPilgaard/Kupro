@@ -58,7 +58,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 ## What an agent can pick up
 
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
-understanding: D10 new-issue form, D8 renaming (057) and D7 pages built; D9 new sprint (settle its undo question first), then §5; corpus, eval, reader, OfflineFirst, the gap metric and
+understanding: D10 new-issue form, D8 renaming (057) and D7 pages built; D9 new sprint (with a delete for planned, empty sprints, for its Undo), then §5; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the landing page
@@ -84,7 +84,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 048 | Corpus (713 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: D9 (cases tagged `pending`; its open question on undo) and §5. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 048 | Corpus (715 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: D9 (cases tagged `pending`) and §5. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 059 | Spec drafted 2026-12-14; decisions D1 to D8 proposed | The owner's answers to D1 to D8 and the open questions; then any agent can make the prototypes (`prototypes/voice-report/`). Shipping waits on the legal review (manual step) |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 

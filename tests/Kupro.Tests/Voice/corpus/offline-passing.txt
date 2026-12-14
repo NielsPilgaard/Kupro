@@ -253,6 +253,7 @@ da-page-037
 da-page-038
 da-page-050
 da-page-051
+da-page-052
 da-pending-005
 da-pending-011
 da-sprint-001
@@ -599,6 +600,7 @@ en-page-036
 en-page-037
 en-page-038
 en-page-050
+en-page-051
 en-pending-003
 en-pending-010
 en-sprint-001

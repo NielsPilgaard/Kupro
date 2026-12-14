@@ -632,7 +632,8 @@ internal static partial class VoiceReader
             first++;
         }
 
-        var view = Place(t, used, question);
+        // "How do I import?" is the wizard; "where are the imports?" is the list.
+        var view = Place(t, used, how: t.Any(x => x.Word is "hvordan" or "how"));
         Consume(t, used, Here);
         return view is not null && (asked || question || (first >= 0 && first < t.Count && used[first]))
             && t.Where((x, i) => !used[i]).All(x => Stop.Contains(x.Word))
@@ -640,7 +641,7 @@ internal static partial class VoiceReader
                 : null;
     }
 
-    private static VoiceView? Place(List<Token> t, bool[] used, bool question)
+    private static VoiceView? Place(List<Token> t, bool[] used, bool how)
     {
         foreach (var (phrases, view) in Pages)
         {
@@ -663,7 +664,7 @@ internal static partial class VoiceReader
         if (verb || Consume(t, used, ImportWords))
         {
             var what = Consume(t, used, ImportObjects) | Consume(t, used, CreateVerbs) | Consume(t, used, NewWords);
-            return verb || what || question ? Importing() : VoiceView.Imports;
+            return verb || what || how ? Importing() : VoiceView.Imports;
         }
 
         if (Consume(t, used, MemberWords))

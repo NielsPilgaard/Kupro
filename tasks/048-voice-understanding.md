@@ -94,7 +94,7 @@ model hasn't answered by then uses the offline reading, counted as `why="timeout
 
 Built 2026-12-13: D8, renaming, in [task 057](completed/057-rename-by-voice.md).
 
-Built 2026-12-14: D7, every page (corpus now 713 cases). Choices made, to check:
+Built 2026-12-14: D7, every page (corpus now 715 cases). Choices made, to check:
 
 - A page opens only when every word is accounted for, so "Åbn oversæt indstillinger til dansk" is still that issue, and
   "vi har nye medlemmer" is chat.
@@ -136,6 +136,8 @@ reasoning low vs none), then the transcription hint once the recordings exist.
   A new `createSprint` operation for the project on screen: dates from what was said (a year means its first Monday,
   2027-01-04), the project's usual sprint length when none is said, the next name in the series. Like a new issue it
   always waits for a tap. Needs the operation in API, CLI and MCP if the sprint create lacks any of it (ADR-001).
+  Undo (owner, 2026-12-14): a sprint can't be deleted today, so D9 adds a delete to the API, CLI and MCP that only takes
+  a planned sprint with no issues in it, and the card's Undo uses it.
 - **D10 (owner, 2026-12-10)**: a new issue said without a title opens the new-issue form. Real miss: "Ny opgave".
   `VoiceView` gains `newIssue`, with the project that was said preselected ("opret en opgave i kundeportalen"); the
   web opens the dialog over the current view, and the CLI points at `kupro issue create`. Built.
@@ -254,9 +256,6 @@ any key in them is a real one from the workspace, preferably the issue on screen
 
 ## Open questions
 
-- **D9, undo**: a sprint can't be deleted today (no endpoint, CLI command or MCP action), so a sprint made by voice
-  can't be undone, while every other voice change can. Recommended: a delete that only takes a planned sprint with no
-  issues in it, in API, CLI and MCP, used by the card's Undo. The alternative is no Undo for this one operation.
 - A second AI provider as a fallback or waterfall (Corti, TensorX, or a self-hosted model on Hetzner GPUs)? See [052](052-ai-fallback.md). The
   2026-12-09 run hit Scaleway's 10 s client timeout on over 60 calls, mostly the model thinking (with reasoning off p95
   was 1.3 s). But on 2026-12-10 a bare "say ok" took 4 to 9 s, so Scaleway's latency itself varies a lot. Moved to

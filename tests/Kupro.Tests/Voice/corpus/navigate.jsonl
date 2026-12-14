@@ -125,3 +125,5 @@
 {"id": "da-page-050", "lang": "da", "said": "Åbn oversæt indstillinger til dansk", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-10"}, "tags": ["navigate", "issue", "title", "page-word", "clear"]}
 {"id": "da-page-051", "lang": "da", "said": "Vis tidsregistrering per opgave", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-32"}, "tags": ["navigate", "issue", "title", "page-word", "clear"]}
 {"id": "en-page-050", "lang": "en", "said": "Open import from Trello loses labels", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-16"}, "tags": ["navigate", "issue", "title", "page-word", "clear"]}
+{"id": "da-page-052", "lang": "da", "said": "Hvor finder jeg importerne?", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["navigate", "page", "question", "clear"]}
+{"id": "en-page-051", "lang": "en", "said": "Where do I find the imports?", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["navigate", "page", "question", "clear"]}

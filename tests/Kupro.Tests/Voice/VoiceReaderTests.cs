@@ -369,6 +369,8 @@ public sealed class VoiceReaderTests
     [InlineData("how do I import?", VoiceView.NewImport)]
     [InlineData("gå til importer", VoiceView.Imports)]
     [InlineData("go to imports", VoiceView.Imports)]
+    [InlineData("where do I find the imports?", VoiceView.Imports)]
+    [InlineData("hvor er importerne?", VoiceView.Imports)]
     [InlineData("vis medlemmerne", VoiceView.Members)]
     [InlineData("How do I add someone to the workspace?", VoiceView.Members)]
     [InlineData("invitér en kollega", VoiceView.Members)]
@@ -392,6 +394,7 @@ public sealed class VoiceReaderTests
     [InlineData("fjern et medlem")]
     [InlineData("slet projektet")]
     [InlineData("er importen færdig?")]
+    [InlineData("are the settings broken?")]
     [InlineData("invitér Søren")]
     public void Talk_about_a_page_opens_nothing(string said) => Read(said).Kind.ShouldBe(VoiceKind.None, said);
 

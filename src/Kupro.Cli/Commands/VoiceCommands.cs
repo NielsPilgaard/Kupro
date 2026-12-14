@@ -112,6 +112,7 @@ internal static class VoiceCommands
     {
         VoiceView.Issue => $"That opens {target.Issue} in the web app. Here: `kupro issue show {target.Issue}`.",
         VoiceView.NewIssue => $"That opens the new-issue form in the web app. Here: `kupro issue create --project {target.Project ?? "<KEY>"} --title \"...\"`.",
+        VoiceView.Settings => "That opens the workspace settings in the web app. Here: `kupro workspace update`.",
         VoiceView.AiSettings => "That opens the AI settings in the web app. Here: `kupro ai status`.",
         VoiceView.Imports => "That opens the imports in the web app. Here: `kupro import list`.",
         VoiceView.NewImport => "That opens the import wizard in the web app. Here: `kupro import create <source> --url <url>`.",
