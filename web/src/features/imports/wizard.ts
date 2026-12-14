@@ -1,4 +1,5 @@
-import type { ImportMapping, ImportPlan, ImportRunResponse, MemberResponse, PersonTarget, SourceColumn, SourceDescription, SourcePerson } from '../../api/gen/types.gen';
+import type { ImportMapping, ImportPlan, ImportRunResponse, MemberResponse, PersonTarget, PlanEpic, ProjectTarget, SourceColumn, SourceDescription, SourcePerson } from '../../api/gen/types.gen';
+import { keyOf } from '../../lib/format';
 
 /** The guided steps of a new import (task 023, prototype 11). Hierarchy shows only for four-level sources. */
 export type StepId = 'source' | 'projects' | 'columns' | 'hierarchy' | 'types' | 'states' | 'people' | 'fields' | 'effort' | 'review';
@@ -54,6 +55,52 @@ export function columnFilter(description: SourceDescription | undefined, mapping
     status: (id: string) => !listed.has(id) || labels.has(id),
     field: (id: string) => !columnFields.has(id) || fields.has(id),
   };
+}
+
+/** What the owner decided for an Epic: `epic` leaves it one, `out` leaves it and everything under it behind. */
+export type EpicChoice = 'epic' | 'project' | 'out';
+
+export function epicChoice(mapping: ImportMapping, id: string): EpicChoice {
+  return mapping.epicProjects?.[id] ? 'project' : mapping.scope?.skipEpics?.includes(id) ? 'out' : 'epic';
+}
+
+/** The mapping with one Epic decided. `target` is its project; only the `project` choice has one. */
+export function decideEpic(mapping: ImportMapping, id: string, choice: EpicChoice, target?: ProjectTarget): ImportMapping {
+  const projects = { ...mapping.epicProjects };
+  delete projects[id];
+  const skipped = (mapping.scope?.skipEpics ?? []).filter((x) => x !== id);
+  return {
+    ...mapping,
+    epicProjects: choice === 'project' && target ? { ...projects, [id]: target } : projects,
+    scope: { ...mapping.scope, skipEpics: choice === 'out' ? [...skipped, id] : skipped },
+  };
+}
+
+/** A new project for an Epic: its title, and a key from it that neither the workspace nor the import uses yet. */
+export function proposeEpicProject(mapping: ImportMapping, epic: Pick<PlanEpic, 'title'>, taken: string[]): ProjectTarget {
+  const used = new Set([...taken, ...Object.values(mapping.projects ?? {}).map((p) => p.key), ...Object.values(mapping.epicProjects ?? {}).map((p) => p.key)]);
+  const letters = keyOf(epic.title);
+  const base = letters.length > 1 ? letters : 'EPIC';
+  let key = base;
+  for (let n = 2; used.has(key); n++) key = `${base}${n}`;
+  return { key, name: epic.title };
+}
+
+/** Every open Epic nobody decided on yet becomes a project. Imported ones wait for the owner: their items stay where they are. */
+export function openEpicsToProjects(mapping: ImportMapping, epics: PlanEpic[], taken: string[]): ImportMapping {
+  return epics
+    .filter((e) => e.open && !e.imported && epicChoice(mapping, e.sourceId) === 'epic')
+    .reduce((m, e) => decideEpic(m, e.sourceId, 'project', proposeEpicProject(m, e, taken)), mapping);
+}
+
+/** The plan's Epics by source project. One whose project the source no longer says goes with the first. */
+export function epicsByProject(plan: ImportPlan | undefined, projects: string[]): Map<string, PlanEpic[]> {
+  const rows = new Map<string, PlanEpic[]>();
+  for (const epic of plan?.epics ?? []) {
+    const project = epic.project && projects.includes(epic.project) ? epic.project : projects[0];
+    if (project) rows.set(project, [...(rows.get(project) ?? []), epic]);
+  }
+  return rows;
 }
 
 /** Choices with no default: the owner made them in the wizard (saved in the mapping's `setup`), or before the first run. */

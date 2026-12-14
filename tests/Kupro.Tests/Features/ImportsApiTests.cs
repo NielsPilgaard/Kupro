@@ -33,6 +33,17 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
         var mapping = proposed.Mapping with { Projects = new Dictionary<string, ProjectTarget> { ["csv"] = new("CSV", "Spreadsheet") } };
         await ShouldBeProblemAsync(await client.PutAsJsonAsync($"{url}/{import.Id}/mapping",
             mapping with { Projects = new Dictionary<string, ProjectTarget> { ["csv"] = new("x", "Bad") } }, Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_mapping");
+
+        // An Epic's project: a key like any project's, not the source project's own, and not left out as well.
+        foreach (var bad in new[]
+        {
+            mapping with { EpicProjects = new Dictionary<string, ProjectTarget> { ["1"] = new("x", "Bad") } },
+            mapping with { EpicProjects = new Dictionary<string, ProjectTarget> { ["1"] = new("CSV", "Same key") } },
+            mapping with { EpicProjects = new Dictionary<string, ProjectTarget> { ["1"] = new("ONE", "One") }, Scope = mapping.Scope with { SkipEpics = ["1"] } },
+        })
+        {
+            await ShouldBeProblemAsync(await client.PutAsJsonAsync($"{url}/{import.Id}/mapping", bad, Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_mapping");
+        }
         var halfway = new ImportSetup("people", Effort: true);
         await ReadAsync<ImportMapping>(await client.PutAsJsonAsync($"{url}/{import.Id}/mapping", mapping with { Setup = halfway }, Json.Options, Ct));
         var saved = await GetAsync<ImportMappingResponse>(client, $"{url}/{import.Id}/mapping");
@@ -154,6 +165,44 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
             (exit, _, error) = await CliAsync(token, workspace.Slug, "secret-from-stdin", "import", "create", "asana");
             exit.ShouldNotBe(0);
             error.ShouldContain("source_unsupported");
+        }
+        finally
+        {
+            File.Delete(csv);
+            File.Delete(mappingFile);
+        }
+    }
+
+    [Fact]
+    public async Task The_cli_lists_epics_with_the_ids_the_mapping_takes_and_makes_them_projects()
+    {
+        var (client, workspace, _) = await NewWorkspaceAsync("CliEpics");
+        var token = (await NewTokenAsync(client, new CreateApiTokenRequest("laptop", ApiTokenKind.Personal))).Secret;
+        var csv = Path.GetTempFileName();
+        var mappingFile = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(csv, "Key,Title,Status,Parent\nC-1,Webshop,To Do,\nC-2,Checkout,To Do,C-1\nC-3,Pay by card,To Do,C-2\nC-4,Call the bank,To Do,C-3\n", Ct);
+            var (exit, output, error) = await CliAsync(token, workspace.Slug, null, "import", "csv", csv);
+            exit.ShouldBe(0, error);
+            var id = (await GetAsync<List<ImportResponse>>(client, $"/api/v1/workspaces/{workspace.Slug}/imports")).Single().Id.ToString();
+
+            (_, output, _) = await CliAsync(token, workspace.Slug, null, "import", "mapping", id);
+            var mapping = System.Text.Json.Nodes.JsonNode.Parse(output)!;
+            await File.WriteAllTextAsync(mappingFile, output, Ct);
+            (exit, _, error) = await CliAsync(token, workspace.Slug, null, "import", "mapping", id, "--set", mappingFile);
+            exit.ShouldBe(0, error);
+            (exit, output, error) = await CliAsync(token, workspace.Slug, null, "import", "plan", id);
+            exit.ShouldBe(0, error);
+            output.ShouldContain("C-1  Webshop (To Do, 3 items)");
+
+            mapping["epicProjects"] = System.Text.Json.Nodes.JsonNode.Parse("""{ "C-1": { "key": "SHOP", "name": "Webshop" } }""");
+            await File.WriteAllTextAsync(mappingFile, mapping.ToJsonString(), Ct);
+            (exit, _, error) = await CliAsync(token, workspace.Slug, null, "import", "mapping", id, "--set", mappingFile);
+            exit.ShouldBe(0, error);
+            (exit, output, error) = await CliAsync(token, workspace.Slug, null, "import", "run", id);
+            exit.ShouldBe(0, error);
+            output.ShouldContain("SHOP: 4 imported, 0 re-parented");
         }
         finally
         {

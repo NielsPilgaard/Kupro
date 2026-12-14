@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import Epics as projects</title>
+<meta name="claude:search" content="Clickable prototype of a step in an import wizard, where Azure DevOps Epics can become projects in Kupro, an issue tracker. An overview page that compares three directions and links to each.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  /* Densities follow the 1.25× type scale (task 046). */
+  --row: 41px;
+  --nav-item: 34px;
+  --topbar: 54px;
+  --control: 36px;
+  --sidebar: 240px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+} }
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/22px var(--font-ui); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 1px; }
+h1 { font: 700 25px/32px var(--font-display); margin: 0; } h2 { font-size: 17px; margin: 0; } p { margin: 0; } a { color: var(--acc-ink); }
+.bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 16px; background: var(--side); color: var(--side-ink); font-size: 14px; }
+.bar a { color: var(--side-ink); } .bar a[aria-current] { font-weight: 700; text-decoration: none; }
+.bar button { margin-left: auto; background: none; border: 1px solid var(--side-ink); border-radius: var(--r1); padding: 3px 10px; cursor: pointer; }
+.steps { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+.steps span { padding: 4px 10px; border-radius: 99px; color: var(--mute); flex: none; } .steps .on { background: var(--sel); color: var(--ink); font-weight: 600; }
+.wrap { display: grid; grid-template-columns: minmax(0,1fr) 300px; align-items: start; }
+main { padding: 16px 20px 48px; display: flex; flex-direction: column; gap: 14px; }
+aside { border-left: 1px solid var(--line); background: var(--panel); padding: 16px; min-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); } .scroll { overflow-x: auto; }
+.mute { color: var(--mute); } .sm { font-size: 13px; line-height: 18px; } .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.btn { height: var(--control); border-radius: var(--r1); border: 1px solid var(--line); background: var(--panel); padding: 0 12px; cursor: pointer; } .btn:hover { background: var(--sel); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .sp { margin-left: auto; }
+input:not([type]), select { height: 32px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); padding: 0 8px; } input.key { width: 92px; font-family: var(--font-mono); } input.name { width: 100%; min-width: 130px; }
+input[type=checkbox], input[type=radio] { accent-color: var(--acc); width: 16px; height: 16px; margin: 0; }
+table { width: 100%; border-collapse: collapse; } th { text-align: left; font-size: 13px; color: var(--mute); background: var(--sunk); height: 32px; padding: 0 10px; white-space: nowrap; } td { height: 44px; padding: 0 10px; border-top: 1px solid var(--line); } th.num { font-family: inherit; }
+tr.out td { color: var(--mute); } tr.out .ti { text-decoration: line-through; } tr.in td { background: color-mix(in srgb, var(--acc) 5%, transparent); }
+.tag { font-size: 13px; font-weight: 600; padding: 0 5px; border-radius: var(--r1); color: var(--rev); background: color-mix(in srgb, var(--rev) 14%, transparent); flex: none; } .tag.f { color: var(--acc-ink); background: var(--sel); } .tag.t { color: var(--mute); background: var(--sunk); }
+.sq { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; } .opt { padding: 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; } .opt:has(:checked) { border-color: var(--acc-ink); box-shadow: inset 0 0 0 1px var(--acc-ink); }
+.map { display: grid; grid-template-columns: auto 16px 1fr; gap: 0 4px; font-size: 13px; } .map b { color: var(--rev); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; } .note { background: var(--sunk); border-radius: var(--r1); padding: 8px 12px; font-size: 14px; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; align-items: start; } .cols section { background: var(--sunk); border-radius: var(--r2); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 260px; }
+.ep { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; } .mv { display: flex; gap: 4px; } .mv button { border: 1px solid var(--line); background: none; border-radius: var(--r1); font-size: 13px; padding: 1px 8px; cursor: pointer; } .mv button:hover { background: var(--sel); }
+.sub td:first-child { padding-left: 34px; } .exp { border: 0; background: none; cursor: pointer; padding: 0 4px; }
+@media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } aside { border-left: 0; border-top: 1px solid var(--line); min-height: 0; } }
+@media (max-width: 760px) { .opts, .cols { grid-template-columns: 1fr; } main { padding: 14px 12px 32px; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>Kupro prototype, sample data</span><a href="index.html">All three</a><a href="01-third-choice.html">01 Third choice</a><a href="02-sort-epics.html">02 Sort the Epics</a><a href="03-in-projects.html">03 In the Projects step</a><button onclick="const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Theme</button></div>
+<main style="max-width:1120px;margin:0 auto"><div><h1>Where do Epics become projects?</h1><p class="mute">All three do the same thing: each Epic becomes a project, stays an Epic or is left out. They differ in where the import asks.</p></div><div class="opts"><a class="card opt" style="color:inherit;text-decoration:none" href="01-third-choice.html"><h2>01 Third choice</h2><p>"Epics become projects" sits next to the two folds in the Hierarchy step. Pick it, and a table of Epics opens below.</p><p class="sm mute"><b>For:</b> the team answers one question once, and sees all three outcomes side by side.</p><p class="sm mute"><b>Against:</b> a long list sits under the choice.</p></a><a class="card opt" style="color:inherit;text-decoration:none" href="02-sort-epics.html"><h2>02 Sort the Epics</h2><p>A step of its own. Every Epic is a card in one of three columns: project, stays an Epic, left out.</p><p class="sm mute"><b>For:</b> the clearest picture of where each Epic goes.</p><p class="sm mute"><b>Against:</b> one more step, and 40 Epics make long columns.</p></a><a class="card opt" style="color:inherit;text-decoration:none" href="03-in-projects.html"><h2>03 In the Projects step</h2><p>Open a source project to see its Epics, and make some of them projects.</p><p class="sm mute"><b>For:</b> everything about projects and keys is in one table.</p><p class="sm mute"><b>Against:</b> easy to miss, and the Hierarchy step still asks about the rest.</p></a></div></main>
+</body>
+</html>

@@ -2,9 +2,9 @@
 title: 'Task 055: Import Epics as projects'
 description: >-
   A third answer to the import's hierarchy question: the owner ticks which top-level items (Azure DevOps Epics, Jira
-  Initiatives) become Kupro projects of their own, so the levels under them fit without folding. Draft: settle the open
-  questions and pick a prototype before building.
-status: 'Todo'
+  Initiatives) become Kupro projects of their own, so the levels under them fit without folding. Built; one live run
+  against a real organisation is left.
+status: 'In Progress'
 phase: 1
 depends_on: ['023', '025']
 purpose: 'Implementation spec for task 055.'
@@ -21,7 +21,26 @@ purpose: 'Implementation spec for task 055.'
   ticked Epic, Feature → Epic, Story → Feature and Task → Task, which is exactly Kupro's three levels.
 - **Seen in a real organisation** (counted 2026-12-12): one Scrum project with about 4,200 items. 18 Epics, 83 % of the items under
   one, 17 % under none, 47 % of them four levels deep. One finished Epic holds more than half of all items.
-- **Status**: draft. Changes ADR-019, so the open questions come first, then a prototype (AGENTS.md rule 11).
+- **Status**: built 2026-12-14, see [Progress](#progress). The decisions are in
+  [ADR-019 Epics as projects](../docs/adr/ADR-019-import.md#epics-as-projects). Left: one live run.
+
+## Progress
+
+- **Prototype**: the owner picked [03 In the Projects step](../prototypes/import-epics/03-in-projects.html) on
+  2026-12-14. Runners-up: 01 Third choice (next to the two folds) and 02 Sort the Epics (a step of its own).
+- **Built**: mapping, plan, commit and re-runs in the API; the Projects step, Review and the run report in the web app;
+  the Epics with their IDs and item counts in `kupro import plan`; the plan in MCP (the first 50 Epics); the
+  `/switch/azure-devops` copy in both languages.
+- **Different from the Scope below**, because of the pick: `fold` has no third value. Epics are decided one by one under
+  their project, and `fold` still applies to whatever isn't in an Epic's project. Leaving an Epic out is
+  `scope.skipEpics`.
+- **Choices made while building**: the plan lists at most 500 Epics, those already decided first; an item's project is
+  worked out in memory after one pass over the snapshot, not in two passes; a ticked Epic's children get no label with its
+  name, since the project already groups them.
+- **Known limit**: with a cutoff for closed items, the source doesn't send old closed parents, so an item whose only
+  path to its Epic runs through one lands in the source project's own project.
+- **Plan time**, 25,000 items, in memory, median of 10: 277–289 ms before, 305–315 ms after.
+- **Next**: the live run ([manual steps](manual-steps.md)), then close this task.
 
 ## Scope
 
@@ -54,33 +73,19 @@ purpose: 'Implementation spec for task 055.'
 
 ## Open questions
 
-Each has a recommendation. Settle them in ADR-019 before building.
-
-- **OQ-1: items under no Epic.** Recommended: the source project's own Kupro project, as today. It is made only if
-  something lands in it.
-- **OQ-2: an item moves to another Epic between two runs.** Recommended: the issue keeps its project and key, and the run report
-  lists it. Moving it would change a key people may have used already.
-- **OQ-3: the Epic's own content.** A project has a name and a description of up to 2,000 characters, but no comments, attachments, state or
-  history. Recommended: also import the Epic as a childless Epic in its project, related to its children like a folded top, so nothing is lost.
-  The project gets the Epic's title as its name.
-- **OQ-4: an Epic under another item.** It happens in real data (an Epic under a Feature or a Story). Recommended: only
-  Epics with no Epic above them can be ticked, and the item above is kept as a `relates` relation.
-- **OQ-5: a new Epic after the first run.** Recommended: it goes to the source project's own project, and the plan
-  says there is a new Epic to decide on. A run never makes a project nobody asked for.
-- **OQ-6: other sources.** Recommended: offer it for any four-level source, since the rule is about levels, not names.
-  Test on Azure DevOps and Jira Initiatives first.
-- **OQ-7: which Epics are ticked at first.** Recommended: none, like the folds, with a "tick all open Epics" button.
+None. The owner answered OQ-1 to OQ-7 on 2026-12-14, all as recommended; the answers are in
+[ADR-019 Epics as projects](../docs/adr/ADR-019-import.md#epics-as-projects).
 
 ## Acceptance criteria
 
-- [ ] The open questions are answered in ADR-019.
-- [ ] A prototype in `prototypes/import-epics/` is picked by the owner and recorded here.
-- [ ] A four-level source with ticked Epics imports with no folded or re-parented items under them; plan and commit agree.
-- [ ] Items under no Epic, and under an Epic that isn't ticked, land in the source project's own project.
-- [ ] A left-out Epic brings nothing over, and the plan counts what it skipped.
-- [ ] A delta run puts a changed item whose parents didn't change in the right project.
-- [ ] An item moved to another Epic, and an Epic added after the first run, do what OQ-2 and OQ-5 say.
-- [ ] 25,000 items plan within the time a plan takes today, plus 20 %.
+- [x] The open questions are answered in ADR-019.
+- [x] A prototype in `prototypes/import-epics/` is picked by the owner and recorded here.
+- [x] A four-level source with ticked Epics imports with no folded or re-parented items under them; plan and commit agree.
+- [x] Items under no Epic, and under an Epic that isn't ticked, land in the source project's own project.
+- [x] A left-out Epic brings nothing over, and the plan counts what it skipped.
+- [x] A delta run puts a changed item whose parents didn't change in the right project.
+- [x] An item moved to another Epic, and an Epic added after the first run, do what ADR-019 says.
+- [x] 25,000 items plan within the time a plan takes today, plus 20 %.
 - [ ] One live run against a real organisation, with the result checked by its owner.
 
 ## Out of scope

@@ -49,6 +49,7 @@ export const flows: Flow[] = [
   { id: 'workspace-export', area: 'Data', name: 'Workspace export' },
   { id: 'csv-import', area: 'Data', name: 'CSV import' },
   { id: 'snapshot-import', area: 'Data', name: 'Snapshot import' },
+  { id: 'epics-import', area: 'Data', name: 'Import Epics as projects' },
   { id: 'import-resume', area: 'Data', name: 'Continue an import setup in another browser, reconnect a source' },
 
   { id: 'meeting', area: 'Meeting', name: 'Meeting agent' },
