@@ -19,7 +19,7 @@ purpose: 'Implementation spec for task 060.'
 - **What**: a permanent delete of an issue and its sub-issues, after a confirmation that says what goes. Refused, with
   the reason, when it would erase time records or a closed sprint's report.
 - **Where**: `Features/Issues/` (rule, service, endpoints), `IssueCommands.cs`, `KuproTools.cs`,
-  `web/src/features/issues/IssuePanel.tsx`, and the import's re-run (§3).
+  `web/src/features/issues/IssuePanel.tsx`, the import's re-run (§3) and meeting undo (§4).
 - **Not**: a trash or restore, bulk delete from the list or board, deleting by voice
   ([task 056](056-voice-parity.md) D2), deleting projects or sprints, changing what Canceled does.
 
@@ -36,12 +36,17 @@ purpose: 'Implementation spec for task 060.'
   ledger rows go with the issue. Deleting one would change a finished sprint's numbers. In an active sprint the rows
   go too, as if the issue had never been in it.
 - **D5: Members delete what they created, Owners anything.** "Created" includes issues made by an agent acting for that
-  member; an agent deletes only issues it created itself. The rule holds for every sub-issue. Guests can't delete.
+  member, and issues the meeting agent created from a proposal that member approved; an agent deletes only issues it
+  created itself. The rule holds for every sub-issue. Guests can't delete.
 - **D6: A trace stays.** Workspace, key, who, when and from which surface; never the title or text, which may be the
   reason for the delete. Opening `KUP-12` afterwards says it was deleted, and by whom.
 - **D7: MCP gets its own tool, `delete_issue`.** Not an option in `update_issues`: whoever has pre-approved that tool
   would have pre-approved deletes too. MCP is at its budget of 20 tools
-  ([ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003), so the two read-only sprint tools merge to make room (§5).
+  ([ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003), so the two read-only sprint tools merge to make room (§6).
+
+- **D8: No setting for who may delete.** D5 already limits Members to their own issues.
+- **D9: Undoing a meeting's "create issue" deletes the issue** instead of canceling it, as long as nobody has worked on
+  it since (§4). Otherwise it is canceled, as today.
 
 ## Scope
 
@@ -90,12 +95,25 @@ with a failing test, then:
 - Source items under a deleted parent come in without a parent, and the report lists them.
 - Undo still works after some of the import's issues have been deleted.
 
-### 4. CLI
+### 4. Meetings
+
+`MeetingService.RevertAsync` sets the issue to Canceled today, for one proposal and for "undo whole meeting".
+
+- It deletes the issue when all of its activity comes from that meeting, and it has no comments, files, sub-issues,
+  relations or time from anyone else, and nothing in §1 blocks it. Otherwise it cancels the issue, and the meeting says
+  so: "KUP-12 was changed since, so it was canceled instead of deleted".
+- The undo acts as the meeting agent, which created the issue, so D5 holds whoever presses Undo.
+- **The proposal has to survive.** `MeetingProposal.IssueId` cascades, so deleting the issue would take the proposal, and
+  its Undone status, with it. Clear `IssueId` on this meeting's proposals for the issue and save their status in the
+  same transaction as the delete. The meeting still lists them, without a link to the issue.
+- No extra confirmation: the issue is minutes old and untouched.
+
+### 5. CLI
 
 `kupro issue delete <key> [--with-sub-issues] [--dry-run] [--yes]`. In a terminal it shows what goes and asks; without
 one it needs `--yes`. A refusal prints the blocking keys and suggests `kupro issue close <key> --canceled`.
 
-### 5. MCP
+### 6. MCP
 
 - `delete_issue` (`Destructive = true`): `key`, `withSubIssues`, `dryRun`. One issue per call. `dryRun` returns the
   counts and blockers from §1; the description tells the agent to run it first and to prefer `state=canceled` for work
@@ -106,7 +124,7 @@ one it needs `--yes`. A refusal prints the blocking keys and suggests `kupro iss
   its byte limit.
 - Update the `kupro` skill (`src/Kupro.Cli/Skill/kupro/SKILL.md`): the merged sprint tool, and when to delete or cancel.
 
-### 6. Web
+### 7. Web
 
 A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 
@@ -120,7 +138,7 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
   and the plan drop it without a reload.
 - EN and DA.
 
-### 7. Docs
+### 8. Docs
 
 - [ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003: `delete_issue` in, the two sprint tools merged, still 20.
 - [ADR-008](../docs/adr/ADR-008-work-item-model.md): record the decisions (what a delete takes, what blocks it, who may,
@@ -129,6 +147,7 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
   issue, and never in a closed sprint.
 - [ADR-021](../docs/adr/ADR-021-time-registration.md): "Deleting an issue is not possible" becomes a link to ADR-008.
 - [ADR-019](../docs/adr/ADR-019-import.md): what a re-run does with an issue deleted in Kupro.
+- [Task 015](015-meeting-agent.md), "Audit and undo": undoing a created issue deletes it, or cancels it if it was changed.
 - [Task 039](039-safe-delivery.md): drop issue delete from "Not in the product".
 
 ## Acceptance criteria
@@ -142,6 +161,8 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 - [ ] The next issue in the project gets a new number, also after the newest one is deleted.
 - [ ] Opening a deleted key says who deleted it and when, without the title.
 - [ ] An import re-run doesn't bring a deleted issue back and doesn't fail; Undo still works.
+- [ ] Undoing a meeting's created issue deletes it when untouched and cancels it when someone has worked on it; the
+      meeting still shows the proposal as undone.
 - [ ] The parity test passes without an opt-out, MCP has at most 20 tools, and `get_sprint_review` still gives the
       burndown, also per assignee.
 
@@ -152,14 +173,9 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
   and on others' issues; another workspace's key is a 404; the trace holds no title.
 - Sprints: ledger totals for an active sprint after a delete; a closed sprint's review unchanged.
 - Imports: a re-run with a deleted issue, with a deleted parent, and Undo after a delete.
+- Meetings (`MeetingTests.cs`): undo of a created issue, untouched and after an edit, a comment, a sub-issue and logged
+  time; undo of a whole meeting that created an issue and then changed it; the approving Member deletes it directly.
 - MCP (`McpTests.cs`): `dryRun` deletes nothing; a delete, a refusal and an agent on someone else's issue; the merged
   sprint tool with and without the burndown; the tool count and byte limits.
 - Web (`IssuePanel.test.tsx`): the dialog's counts, the blocked state, focus on Cancel, the remote-delete toast.
 - E2E: `@flow:issue-delete` in `flows.ts`, desktop and the `mobile` project; the CLI delete in `cli-issues`.
-
-## Open questions
-
-- **OQ-1**: Should a workspace be able to limit deleting to Owners? Proposed: not in v1; D5 already limits Members to
-  their own issues.
-- **OQ-2**: Undoing a meeting's "create issue" cancels the issue today. Should it delete it instead? Proposed: no,
-  keep Canceled, so a meeting never destroys anything.
