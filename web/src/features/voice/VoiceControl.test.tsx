@@ -10,9 +10,11 @@ import { ToastProvider } from '../../components/Toasts';
 import i18n from '../../i18n';
 import { VoiceProvider } from './VoiceControl';
 
+const navigate = vi.hoisted(() => vi.fn());
+
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<object>()),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   useParams: () => ({}),
   useSearch: () => ({}),
 }));
@@ -156,5 +158,40 @@ describe('Ask first', () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(autoApply(qc)).toBe(true));
     expect(toggle).toBeChecked();
+  });
+});
+
+describe('pages (task 048 D7)', () => {
+  const none: VoiceInterpretation = { kind: 'none', text: 'x', operations: [], navigate: null, reason: null, extractor: 'keyword', budgetSpent: false };
+  beforeEach(() => {
+    void i18n.changeLanguage('en');
+    navigate.mockClear();
+  });
+  afterEach(cleanup);
+
+  it('opens the page and says which', async () => {
+    vi.mocked(interpretAudio).mockResolvedValue({
+      ...none,
+      kind: 'navigate',
+      navigate: { view: 'newImport', issue: null, project: null, assignee: null, sprint: null, sprintName: null },
+      reason: null,
+    });
+    await show();
+    await speak();
+
+    expect((await screen.findAllByText('Opened New import')).length).toBeGreaterThan(0);
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: '/w/$workspace/imports/new', params: { workspace: 'fjord' } });
+  });
+
+  it.each([
+    ['ownersOnly', 'Only workspace Owners can open that page.'],
+    ['timeOff', 'Time registration is off in this workspace. An Owner can turn it on in Settings.'],
+  ] as const)('stays and says why: %s', async (reason, text) => {
+    vi.mocked(interpretAudio).mockResolvedValue({ ...none, reason });
+    await show();
+    await speak();
+
+    expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

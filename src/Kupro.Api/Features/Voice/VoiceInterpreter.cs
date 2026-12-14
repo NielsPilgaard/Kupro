@@ -92,7 +92,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
               "additionalProperties": false,
               "required": ["view", "issue", "project", "assignee", "sprint"],
               "properties": {
-                "view": { "type": "string", "enum": ["none", "issue", "myIssues", "list", "board", "sprints", "plan", "newIssue"] },
+                "view": { "type": "string", "enum": ["none", "issue", "myIssues", "list", "board", "sprints", "plan", "newIssue", "settings", "aiSettings", "imports", "newImport", "members", "newProject", "time", "teamTime"] },
                 "issue": { "type": "string" },
                 "project": { "type": "string" },
                 "assignee": { "type": "string" },
@@ -228,10 +228,15 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
           earlier change is that change's issue), otherwise the words used for it ("login-fejlen"); for createIssue it is
           the project key when another project than the one on screen is named, else "". "snippet" quotes the words
           that triggered the action. "confidence" is 0-1: below 0.8 when the issue or the change is not certain.
-        - "navigate": open a place. view: issue (with its key), myIssues, list or board (with a project key, and
-          optionally a person's full name as assignee), sprints (optionally sprint: next or current), plan, newIssue
+        - "navigate": open a place. view: issue (with its key), myIssues (only the speaker's own), list or board (with a
+          project key, and optionally a person's full name as assignee; board only when a board is said, so "vis Idas
+          opgaver" and "filter by Ida" are list with assignee "Ida Holm"), sprints (optionally sprint: next or current), plan, newIssue
           (a new issue asked for without a title, "opret en opgave i kundeportalen": opens the empty form, with the
-          project key when another project than the one on screen is named).
+          project key when another project than the one on screen is named), settings (the workspace's), aiSettings (AI
+          hours and key), imports (the list), newImport (bring in a project from Jira, Trello, a CSV file or the like,
+          also "gå til importér projekt"),
+          members (who is here, inviting people), newProject (the empty form), time (the person's own hours), teamTime
+          (everyone's hours). "How do I ...?" opens the page where that is done.
         - "none": anything else: chat, things the tracker can't do, a change for an issue not in this workspace.
         A question or a negation never changes anything: "er WEB-3 færdig?", "should we close WEB-3?", "WEB-3 er ikke
         færdig", "don't close WEB-3" are none (a question about one issue may navigate to it).
@@ -251,6 +256,8 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
         - "titlen på WEB-5 er dårlig" → none
         - "vis Idas opgaver på boardet" → navigate: board WEB, assignee "Ida Holm"
         - "er WEB-3 færdig?" → navigate: issue WEB-3
+        - "hvordan får jeg vores Trello-board herind?" → navigate: newImport
+        - "where do I invite a colleague?" → navigate: members
         - "lad være med at lukke WEB-3" → none
         """;
 

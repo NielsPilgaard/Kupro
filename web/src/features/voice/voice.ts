@@ -94,6 +94,22 @@ export function routeFor(workspace: string, target: VoiceTarget) {
       return { to: '/w/$workspace/sprints', params: { workspace }, search: target.project ? { project: target.project } : {} } as const;
     case 'plan':
       return { to: '/w/$workspace/plan', params: { workspace }, search: target.project ? { project: target.project } : {} } as const;
+    case 'settings':
+      return { to: '/w/$workspace/settings', params: { workspace } } as const;
+    case 'aiSettings':
+      return { to: '/w/$workspace/settings/ai', params: { workspace } } as const;
+    case 'imports':
+      return { to: '/w/$workspace/imports', params: { workspace } } as const;
+    case 'newImport':
+      return { to: '/w/$workspace/imports/new', params: { workspace } } as const;
+    case 'members':
+      return { to: '/w/$workspace/members', params: { workspace } } as const;
+    case 'newProject':
+      return { to: '/w/$workspace/new-project', params: { workspace } } as const;
+    case 'time':
+      return { to: '/w/$workspace/time', params: { workspace } } as const;
+    case 'teamTime':
+      return { to: '/w/$workspace/team-time', params: { workspace } } as const;
     case 'newIssue':
       // Not a route: VoiceControl opens the new-issue dialog over the current view.
       return { to: '.' } as const;

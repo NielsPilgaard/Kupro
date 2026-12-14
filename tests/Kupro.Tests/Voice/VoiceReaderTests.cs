@@ -359,6 +359,43 @@ public sealed class VoiceReaderTests
     }
 
     [Theory]
+    [InlineData("Naviger til AI-indstillinger", VoiceView.AiSettings)]
+    [InlineData("open the AI settings", VoiceView.AiSettings)]
+    [InlineData("åbn indstillingerne", VoiceView.Settings)]
+    [InlineData("settings", VoiceView.Settings)]
+    [InlineData("Navigér til Importerer projekt", VoiceView.NewImport)]
+    [InlineData("Hvordan importerer jeg et projekt?", VoiceView.NewImport)]
+    [InlineData("I want to import a project from Jira", VoiceView.NewImport)]
+    [InlineData("how do I import?", VoiceView.NewImport)]
+    [InlineData("gå til importer", VoiceView.Imports)]
+    [InlineData("go to imports", VoiceView.Imports)]
+    [InlineData("vis medlemmerne", VoiceView.Members)]
+    [InlineData("How do I add someone to the workspace?", VoiceView.Members)]
+    [InlineData("invitér en kollega", VoiceView.Members)]
+    [InlineData("opret et nyt projekt", VoiceView.NewProject)]
+    [InlineData("create a new project", VoiceView.NewProject)]
+    [InlineData("gå til tidsregistrering", VoiceView.Time)]
+    [InlineData("show my time", VoiceView.Time)]
+    [InlineData("vis teamets tid", VoiceView.TeamTime)]
+    [InlineData("show the team's hours", VoiceView.TeamTime)]
+    public void Pages_and_how_to_questions_open_the_page_where_it_is_done(string said, VoiceView view)
+    {
+        var reading = Read(said);
+        (reading.Kind, reading.Navigate, reading.Unsure).ShouldBe((VoiceKind.Navigate, new HeardTarget(view, "", "", "", ""), false), said);
+    }
+
+    [Theory]
+    [InlineData("vi har nye medlemmer")]
+    [InlineData("vi har medlemmer")]
+    [InlineData("the settings are ugly")]
+    [InlineData("gå ikke til indstillingerne")]
+    [InlineData("fjern et medlem")]
+    [InlineData("slet projektet")]
+    [InlineData("er importen færdig?")]
+    [InlineData("invitér Søren")]
+    public void Talk_about_a_page_opens_nothing(string said) => Read(said).Kind.ShouldBe(VoiceKind.None, said);
+
+    [Theory]
     [InlineData("vis den her opgave")]
     [InlineData("vis fejl i kundeportalen")]
     public void A_bare_issue_word_is_no_new_issue_form(string said) =>

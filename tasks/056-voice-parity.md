@@ -38,7 +38,7 @@ Checked against `VoiceDtos.cs`, `Meeting.cs` (`ProposalOperation`) and `VoiceSer
 | Sprints | Open one | Create (048 D9), rename and move dates, start, close |
 | Plan | Open it | Milestones, capacity, an epic's dates |
 | Meetings | — | Start, pause, end |
-| Open a page | Issue, my issues, list, board, sprints, plan, new issue | Every other page (048 D7) |
+| Open a page | Issue, my issues, list, board, sprints, plan, new issue, settings, AI settings, imports, new import, members, new project, time, team time (048 D7) | The personal settings pages (profile, agents, voice, exports) |
 | Filter | Project, person, sprint | State, label, type, priority |
 | Any text field | Dictation | — |
 

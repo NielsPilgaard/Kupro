@@ -1433,6 +1433,14 @@
       "sprints": "Sprints",
       "plan": "Leveranceplan",
       "newIssue": "Ny opgave",
+      "settings": "Indstillinger for arbejdsområdet",
+      "aiSettings": "AI-indstillinger",
+      "imports": "Importer",
+      "newImport": "Ny import",
+      "members": "Medlemmer",
+      "newProject": "Nyt projekt",
+      "time": "Min tid",
+      "teamTime": "Teamets tid",
       "for": "{{place}} for {{name}}"
     },
     "none": {
@@ -1440,7 +1448,9 @@
       "notUnderstood": "Jeg fangede hverken en ændring eller et sted, du ville hen. Prøv \"flyt KUP-12 til næste sprint\" eller \"åbn KUP-12\".",
       "notFound": "Jeg kunne ikke finde opgaven, personen eller sprintet i dette arbejdsområde.",
       "projectNeeded": "Sig, hvilket projekt, fx \"tavlen for Kupro\".",
-      "unchanged": "Intet at ændre: opgaven har allerede den titel."
+      "unchanged": "Intet at ændre: opgaven har allerede den titel.",
+      "ownersOnly": "Kun arbejdsområdets ejere kan åbne den side.",
+      "timeOff": "Tidsregistrering er slået fra i dette arbejdsområde. En ejer kan slå den til under Indstillinger."
     },
     "keyword": "Månedens AI-timer er brugt op, så kun tydelige kommandoer virker.",
     "blocked": {

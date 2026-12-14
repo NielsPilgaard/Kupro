@@ -1433,6 +1433,14 @@
       "sprints": "Sprints",
       "plan": "Delivery plan",
       "newIssue": "New issue",
+      "settings": "Workspace settings",
+      "aiSettings": "AI settings",
+      "imports": "Imports",
+      "newImport": "New import",
+      "members": "Members",
+      "newProject": "New project",
+      "time": "My time",
+      "teamTime": "Team time",
       "for": "{{place}} for {{name}}"
     },
     "none": {
@@ -1440,7 +1448,9 @@
       "notUnderstood": "I didn’t catch a change or a place to go. Try “move KUP-12 to next sprint” or “open KUP-12”.",
       "notFound": "I couldn’t find that issue, person or sprint in this workspace.",
       "projectNeeded": "Say which project, for example “board for Kupro”.",
-      "unchanged": "Nothing to change: the issue already has that title."
+      "unchanged": "Nothing to change: the issue already has that title.",
+      "ownersOnly": "Only workspace Owners can open that page.",
+      "timeOff": "Time registration is off in this workspace. An Owner can turn it on in Settings."
     },
     "keyword": "This month’s AI hours are used up, so only clear commands work.",
     "blocked": {

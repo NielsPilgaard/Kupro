@@ -104,4 +104,17 @@ test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Esc
   await expect(page).toHaveURL(new RegExp(`issue=${key}`));
   await expect(live).toHaveText(`Opened ${key}`);
   await expect(page.getByRole('complementary').getByLabel('Title')).toHaveValue(/^E2E voice keys/);
+
+  // A page, asked for as a question (task 048 D7).
+  await talkLongEnough(page, async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Space');
+  });
+  await page.keyboard.up('Space');
+  await page.keyboard.up('Control');
+  await expect(card.getByLabel('Or type it')).toBeFocused();
+  await page.keyboard.type('how do I add someone to the workspace?');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`/w/${workspace}/members`));
+  await expect(live).toHaveText('Opened Members');
 });

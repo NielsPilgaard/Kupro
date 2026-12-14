@@ -113,6 +113,9 @@ describe('navigation', () => {
       params: { workspace: 'acme', project: 'KUP' },
       search: { view: 'board', assignee: 'm1' },
     });
+    const pages = { settings: 'settings', aiSettings: 'settings/ai', imports: 'imports', newImport: 'imports/new', members: 'members', newProject: 'new-project', time: 'time', teamTime: 'team-time' } as const;
+    for (const [view, path] of Object.entries(pages))
+      expect(routeFor('acme', { ...target, view: view as keyof typeof pages })).toEqual({ to: `/w/$workspace/${path}`, params: { workspace: 'acme' } });
     const issue = routeFor('acme', { ...target, view: 'issue', issue: 'KUP-12' });
     expect(issue.to).toBe('.');
     expect((issue.search as (prev: Record<string, unknown>) => Record<string, unknown>)({ view: 'list' })).toEqual({ view: 'list', issue: 'KUP-12' });

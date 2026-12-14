@@ -85,7 +85,7 @@ The loop that makes the offline reader take over what the model does today:
 Step 4 must not send captured text to a vendor outside the EU (ADR-006): run it on the reviewed corpus lines only,
 after a person has removed names and anything personal, or on an EU-hosted model.
 
-Cases tagged `pending` wait for D7 (pages) and D9 (`createSprint`); remove the tag when each is built.
+Cases tagged `pending` wait for D9 (`createSprint`); remove the tag when it is built.
 Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
 
 Built 2026-12-10: `Voice:ModelTimeout` (3 s; the AI client's own cap is one 5 s attempt since #93): a command the
@@ -94,7 +94,17 @@ model hasn't answered by then uses the offline reading, counted as `why="timeout
 
 Built 2026-12-13: D8, renaming, in [task 057](completed/057-rename-by-voice.md).
 
-Next, in order: D7 and D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+Built 2026-12-14: D7, every page (corpus now 713 cases). Choices made, to check:
+
+- A page opens only when every word is accounted for, so "Åbn oversæt indstillinger til dansk" is still that issue, and
+  "vi har nye medlemmer" is chat.
+- "Settings" opens Members for a Member, as the app's Settings link does. Imports and team time answer `ownersOnly` to a
+  Member; the time pages answer `timeOff` while time registration is off.
+- The prompt also says that another person's issues are a list, not `myIssues`: with reasoning off the model had been
+  wrong on 6 of the 9 `person` cases (5 with the page views added); now 9 of 9. Runs of 2026-12-14: Model 99.1 %,
+  OfflineFirst 99.1 % on the 109-case sample (€0.33 per 1,000), 55 of 55 page cases, all negatives unchanged.
+
+Next, in order: D9 (a new operation, API/CLI/MCP parity, the card), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 
@@ -244,6 +254,9 @@ any key in them is a real one from the workspace, preferably the issue on screen
 
 ## Open questions
 
+- **D9, undo**: a sprint can't be deleted today (no endpoint, CLI command or MCP action), so a sprint made by voice
+  can't be undone, while every other voice change can. Recommended: a delete that only takes a planned sprint with no
+  issues in it, in API, CLI and MCP, used by the card's Undo. The alternative is no Undo for this one operation.
 - A second AI provider as a fallback or waterfall (Corti, TensorX, or a self-hosted model on Hetzner GPUs)? See [052](052-ai-fallback.md). The
   2026-12-09 run hit Scaleway's 10 s client timeout on over 60 calls, mostly the model thinking (with reasoning off p95
   was 1.3 s). But on 2026-12-10 a bare "say ok" took 4 to 9 s, so Scaleway's latency itself varies a lot. Moved to

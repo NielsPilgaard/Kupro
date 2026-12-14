@@ -444,7 +444,7 @@ public sealed partial class VoiceService(
     }
 
     /// <summary>A heard place checked against this workspace. Anything not found here is never returned.</summary>
-    private static async Task<(VoiceTarget? Target, VoiceReason Reason)> TargetAsync(KuproDbContext db, HeardTarget? heard,
+    private async Task<(VoiceTarget? Target, VoiceReason Reason)> TargetAsync(KuproDbContext db, HeardTarget? heard,
         string? currentKey, Guid? projectId, string? projectKey, IReadOnlyList<(Guid Id, string Key, string Name)> projects,
         IReadOnlyList<MemberRef> people, CancellationToken ct)
     {
@@ -493,10 +493,24 @@ public sealed partial class VoiceService(
                 return (new VoiceTarget(VoiceView.Sprints, null, pkey, null, sprint?.Id, sprint?.Name), default);
             case VoiceView.Plan or VoiceView.NewIssue:
                 return (new VoiceTarget(heard.View, null, pkey, null, null, null), default);
+            case VoiceView.Settings:
+                return Page(Owner ? VoiceView.Settings : VoiceView.Members);
+            case VoiceView.AiSettings or VoiceView.Members or VoiceView.NewProject:
+                return Page(heard.View);
+            case VoiceView.Imports or VoiceView.NewImport:
+                return Owner ? Page(heard.View) : (null, VoiceReason.OwnersOnly);
+            case VoiceView.Time or VoiceView.TeamTime:
+                return heard.View == VoiceView.TeamTime && !Owner ? (null, VoiceReason.OwnersOnly)
+                    : await db.Workspaces.Where(w => w.Id == db.CurrentWorkspaceId).Select(w => w.TimeRegistration).SingleAsync(ct) ? Page(heard.View)
+                    : (null, VoiceReason.TimeOff);
             default:
                 return (null, VoiceReason.NotUnderstood);
         }
     }
+
+    private bool Owner => workspace.Role == WorkspaceRole.Owner;
+
+    private static (VoiceTarget?, VoiceReason) Page(VoiceView view) => (new VoiceTarget(view, null, null, null, null, null), default);
 
     private static async Task<VoiceContext> ContextAsync(KuproDbContext db, string language, IReadOnlyList<string> projects,
         IReadOnlyList<MemberRef> people, Guid? projectId, string? projectKey, IssueHint? current, string utterance, CancellationToken ct)

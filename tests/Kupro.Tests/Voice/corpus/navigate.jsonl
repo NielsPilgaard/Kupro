@@ -67,3 +67,61 @@
 {"id": "en-nav-031", "lang": "en", "said": "New issue", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}
 {"id": "en-nav-032", "lang": "en", "said": "Open the new issue form", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}
 {"id": "en-nav-033", "lang": "en", "said": "Create a task", "expect": {"kind": "navigate", "view": "newIssue", "project": "KUP"}, "tags": ["navigate", "new-issue", "clear"]}
+{"id": "da-page-001", "lang": "da", "said": "Naviger til AI-indstillinger", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["navigate", "page", "real", "clear"]}
+{"id": "da-page-002", "lang": "da", "said": "Navigér til importér projekt", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-003", "lang": "da", "said": "Navigér til Importerer projekt", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "whisper", "real", "clear"]}
+{"id": "da-page-004", "lang": "da", "said": "Hvordan importerer jeg et projekt?", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "how-to", "question", "real", "clear"]}
+{"id": "da-page-007", "lang": "da", "said": "Åbn indstillingerne", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-008", "lang": "da", "said": "Vis medlemmerne", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-009", "lang": "da", "said": "Gå til tidsregistrering", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-010", "lang": "da", "said": "Opret et nyt projekt", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-012", "lang": "da", "said": "Vis teamets tid", "expect": {"kind": "navigate", "view": "teamTime"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-013", "lang": "da", "said": "Gå til importer", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-001", "lang": "en", "said": "Open the AI settings", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-002", "lang": "en", "said": "I want to import a project from Jira", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-005", "lang": "en", "said": "How do I add someone to the workspace?", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "en-page-006", "lang": "en", "said": "Open settings", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-007", "lang": "en", "said": "Show my time", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-008", "lang": "en", "said": "Go to imports", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-009", "lang": "en", "said": "Create a new project", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-020", "lang": "da", "said": "Vis AI-indstillingerne", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-021", "lang": "da", "said": "Hvor ser jeg vores AI-timer?", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "da-page-022", "lang": "da", "said": "Gå til arbejdsområdets indstillinger", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-023", "lang": "da", "said": "Indstillinger", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-024", "lang": "da", "said": "Importér et projekt fra Jira", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-025", "lang": "da", "said": "Jeg vil gerne importere vores opgaver fra Trello", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-026", "lang": "da", "said": "Ny import", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-027", "lang": "da", "said": "Vis importerne", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-028", "lang": "da", "said": "Hvordan inviterer jeg en kollega?", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "da-page-029", "lang": "da", "said": "Inviter et nyt medlem", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-030", "lang": "da", "said": "Åbn medlemslisten", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-031", "lang": "da", "said": "Hvor finder jeg medlemmerne?", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "da-page-032", "lang": "da", "said": "Nyt projekt", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-033", "lang": "da", "said": "Hvordan opretter jeg et projekt?", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "da-page-034", "lang": "da", "said": "Vis min tid", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-035", "lang": "da", "said": "Hvordan registrerer jeg tid?", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "da-page-036", "lang": "da", "said": "Åbn mine timer", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-037", "lang": "da", "said": "Kan du vise teamets timer?", "expect": {"kind": "navigate", "view": "teamTime"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-038", "lang": "da", "said": "Gå til teamets tidsregistrering", "expect": {"kind": "navigate", "view": "teamTime"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-020", "lang": "en", "said": "Take me to the AI settings", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-021", "lang": "en", "said": "Where do I see our AI hours?", "expect": {"kind": "navigate", "view": "aiSettings"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "en-page-022", "lang": "en", "said": "Go to the workspace settings", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-023", "lang": "en", "said": "Settings please", "expect": {"kind": "navigate", "view": "settings"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-024", "lang": "en", "said": "Import a project", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-025", "lang": "en", "said": "How do I import issues from Linear?", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "en-page-026", "lang": "en", "said": "New import", "expect": {"kind": "navigate", "view": "newImport"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-027", "lang": "en", "said": "Show the imports", "expect": {"kind": "navigate", "view": "imports"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-028", "lang": "en", "said": "Invite a colleague", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-029", "lang": "en", "said": "Show the members", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-030", "lang": "en", "said": "Where can I find the members?", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "en-page-031", "lang": "en", "said": "Add a new user", "expect": {"kind": "navigate", "view": "members"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-032", "lang": "en", "said": "New project", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-033", "lang": "en", "said": "How do I create a project?", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "en-page-034", "lang": "en", "said": "Let's add a new project", "expect": {"kind": "navigate", "view": "newProject"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-035", "lang": "en", "said": "Open my timesheet", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-036", "lang": "en", "said": "How do I log my hours?", "expect": {"kind": "navigate", "view": "time"}, "tags": ["navigate", "page", "how-to", "question", "clear"]}
+{"id": "en-page-037", "lang": "en", "said": "Show the team time", "expect": {"kind": "navigate", "view": "teamTime"}, "tags": ["navigate", "page", "clear"]}
+{"id": "en-page-038", "lang": "en", "said": "Open the team's hours", "expect": {"kind": "navigate", "view": "teamTime"}, "tags": ["navigate", "page", "clear"]}
+{"id": "da-page-050", "lang": "da", "said": "Åbn oversæt indstillinger til dansk", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-10"}, "tags": ["navigate", "issue", "title", "page-word", "clear"]}
+{"id": "da-page-051", "lang": "da", "said": "Vis tidsregistrering per opgave", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-32"}, "tags": ["navigate", "issue", "title", "page-word", "clear"]}
+{"id": "en-page-050", "lang": "en", "said": "Open import from Trello loses labels", "expect": {"kind": "navigate", "view": "issue", "issue": "KUP-16"}, "tags": ["navigate", "issue", "title", "page-word", "clear"]}
