@@ -8,7 +8,8 @@ supersedes: ''
 superseded_by: ''
 description: >-
   All vendors, infrastructure and data processors must be EU-headquartered and under EU jurisdiction. Open-source
-  libraries and frameworks of any origin are allowed. GitHub is allowed for source hosting and CI only.
+  libraries and frameworks of any origin are allowed. Exceptions, none with customer data: GitHub for
+  source hosting and CI, Microsoft for signing the Windows CLI.
 ---
 
 # ADR-006: EU Vendor Policy
@@ -18,6 +19,7 @@ description: >-
 - Anything that processes customer data or runs production = EU company, EU jurisdiction.
 - OSS libraries/frameworks: any origin (React, .NET, Keycloak, …).
 - Exception: GitHub for source code + Actions (no customer data), and CI tooling that only sees the public source, such as Claude drafting the changelog.
+- Exception: Microsoft for signing the Windows CLI, a public binary (no customer data).
 - Vendor register below is the source of truth; add a row before adopting a vendor.
 - Trackers a customer imports from are not vendors: Kupro only reads from the customer's own account ([ADR-019](ADR-019-import.md)).
 - An AI provider a workspace connects with its own key is the customer's processor, not Kupro's vendor. Named
@@ -42,6 +44,7 @@ Sovereignty is a core selling point. Customers will ask for a sub-processor list
 | Mailbox (`contact@`, replies to the app's emails) | OVHcloud Zimbra Starter | FR | Chosen 2026-12-02, Zimbra instead of MX Plan 2026-12-03: already our hosting vendor, so the sub-processor list stays as it is. Zoho is out (IN) |
 | Speech-to-text, LLM (meeting agent) | Scaleway Generative APIs | FR | Chosen, see [ADR-015](ADR-015-meeting-agent-vendors.md) |
 | Speech-to-text, Danish (alternative) | syv.ai (Hviske) | DK | Candidate — no public streaming API; per-language routing in [ADR-015](ADR-015-meeting-agent-vendors.md) |
+| Code signing (Windows CLI) | Microsoft Azure Artifact Signing | US | Exception (no customer data), not bought yet: gets a hash of the public CLI binary and the company's registration details, see [ADR-018](ADR-018-cli-distribution.md) |
 | Source + CI | GitHub | US | Exception (no customer data) |
 | Logs, traces, metrics | Grafana, Loki, Tempo, Prometheus (self-hosted OSS) | — | Chosen, see [ADR-014](ADR-014-observability.md) |
 | External uptime monitoring | PingPuffin | DK | Chosen — probes a public health endpoint only, see [ADR-014](ADR-014-observability.md) |

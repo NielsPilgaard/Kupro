@@ -3,6 +3,8 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Realtime;
+using Kupro.Api.Features.Time;
+using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,6 +65,17 @@ public sealed record PlanMonth(DateOnly Month, decimal DemandHours, decimal Supp
 /// <param name="CardsWithoutDates">Epics/features missing a start or due date.</param>
 public sealed record PlanHealth(bool NoDatedWork, int CardsWithoutEffort, int CardsWithoutDates);
 
+/// <summary>A project's hour budget and what it has used. Covers the whole project, not only the plan's horizon.</summary>
+/// <param name="Hours">The budget.</param>
+/// <param name="From">First day of its period; null when it has none.</param>
+/// <param name="To">Last day of its period.</param>
+/// <param name="PlannedHours">Estimates on the project's issues, canceled ones left out and nothing counted twice.</param>
+/// <param name="PaceHours">What an even pace through the period would have used by today; null without a period.</param>
+/// <param name="LoggedHours">Time logged in the period. Only for Owners, and only when time registration is on (ADR-021).</param>
+public sealed record PlanBudget(
+    decimal Hours, DateOnly? From, DateOnly? To, decimal PlannedHours, decimal? PaceHours, decimal? LoggedHours = null);
+
+/// <param name="Budget">Hour budget and its use; null when the project has none.</param>
 public sealed record PlanProject(
     string Key,
     string Name,
@@ -70,7 +83,8 @@ public sealed record PlanProject(
     IReadOnlyList<CapacityEntry> Capacity,
     IReadOnlyList<PlanMonth> Months,
     IReadOnlyList<PlanCard> Cards,
-    PlanHealth Health);
+    PlanHealth Health,
+    PlanBudget? Budget = null);
 
 /// <param name="Blocker">Issue that blocks.</param>
 /// <param name="Blocked">Issue that waits.</param>
@@ -107,7 +121,8 @@ public enum PlanView
 /// which this service owns. Demand is spread evenly over each card's days (OQ-3).
 /// </summary>
 public sealed class PlanService(
-    IDbContextFactory<KuproDbContext> dbFactory, WorkspaceContext workspace, RealtimeEvents realtime, WorkspaceCache cache, TimeProvider clock)
+    IDbContextFactory<KuproDbContext> dbFactory, WorkspaceContext workspace, RealtimeEvents realtime, WorkspaceCache cache, TimeService time,
+    TimeProvider clock)
 {
     /// <summary>A source version that becomes a milestone, in the caller's context so it commits with what the import recorded about it.</summary>
     internal Milestone AddImportedMilestone(KuproDbContext db, Guid projectId, string name, DateOnly date)
@@ -144,9 +159,22 @@ public sealed class PlanService(
             static built => 1 + (built.Projects.Sum(p => p.Cards.Count) / 4),
             ct);
 
+        // Logged time never goes in the cached plan, which every role shares: only Owners see other people's (ADR-021).
+        if (workspace.Role == WorkspaceRole.Owner && plan.Projects.Any(p => p.Budget is not null))
+        {
+            plan = WithLogged(plan, await time.LoggedOnBudgetsAsync(ct));
+        }
+
         // The cached plan is shared between requests: `with` copies, nothing here may change it.
         return view == PlanView.Summary ? Summarize(plan, named: keys.Length > 0) : plan;
     }
+
+    private static PlanResponse WithLogged(PlanResponse plan, IReadOnlyDictionary<string, int>? minutes) => minutes is null ? plan : plan with
+    {
+        Projects = plan.Projects.Select(p => p.Budget is { } budget
+            ? p with { Budget = budget with { LoggedHours = Round(minutes.GetValueOrDefault(p.Key) / 60m) } }
+            : p).ToList(),
+    };
 
     private static PlanResponse Summarize(PlanResponse plan, bool named) => plan with
     {
@@ -168,7 +196,7 @@ public sealed class PlanService(
             projectQuery = projectQuery.Where(p => keys.Contains(p.Key));
         }
 
-        var projects = await projectQuery.OrderBy(p => p.Name).Select(p => new { p.Id, p.Key, p.Name, p.Color }).ToListAsync(ct);
+        var projects = await projectQuery.OrderBy(p => p.Name).Select(p => new { p.Id, p.Key, p.Name, p.Color, p.BudgetHours, p.BudgetFrom, p.BudgetTo }).ToListAsync(ct);
         var projectIds = projects.Select(p => p.Id).ToList();
 
         var cards = await db.Issues.AsNoTracking()
@@ -187,8 +215,18 @@ public sealed class PlanService(
                 Total = g.Count(),
                 Done = g.Count(i => i.State == IssueState.Done),
                 TaskEffort = g.Where(i => i.Type == IssueType.Task).Sum(i => i.Effort) ?? 0,
+                LiveTaskEffort = g.Where(i => i.Type == IssueType.Task && i.State != IssueState.Canceled).Sum(i => i.Effort) ?? 0,
             })
             .ToDictionaryAsync(c => c.ParentId, ct);
+
+        // Tasks on their own aren't cards, but their hours come out of the budget too.
+        var budgeted = projects.Where(p => p.BudgetHours is not null).Select(p => p.Id).ToList();
+        var looseEffort = budgeted.Count == 0 ? [] : await db.Issues.AsNoTracking()
+            .Where(i => budgeted.Contains(i.ProjectId) && i.Type == IssueType.Task && i.ParentId == null && i.State != IssueState.Canceled)
+            .GroupBy(i => i.ProjectId)
+            .Select(g => new { g.Key, Hours = g.Sum(i => i.Effort) ?? 0 })
+            .ToDictionaryAsync(g => g.Key, g => g.Hours, ct);
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 
         var capacity = await db.ProjectCapacity.AsNoTracking().Where(c => projectIds.Contains(c.ProjectId))
             .OrderBy(c => c.FromMonth).Select(c => new { c.ProjectId, c.FromMonth, c.People }).ToListAsync(ct);
@@ -227,6 +265,14 @@ public sealed class PlanService(
                 c.StartDate, c.DueDate, c.Effort, counted, ch?.Done ?? 0, ch?.Total ?? 0);
         }).ToList();
 
+        // What a budget is measured against: counted like demand, as if the canceled issues weren't there.
+        var live = cards.Where(c => c.State != IssueState.Canceled).ToList();
+        decimal LiveEffort(Guid id, decimal? own) => own ?? children.GetValueOrDefault(id)?.LiveTaskEffort ?? 0;
+        var liveCovered = live.Where(c => c.Type == IssueType.Feature && c.ParentId is not null && LiveEffort(c.Id, c.Effort) > 0)
+            .Select(c => c.ParentId!.Value).ToHashSet();
+        decimal PlannedHours(Guid projectId) => looseEffort.GetValueOrDefault(projectId)
+            + live.Where(c => c.ProjectId == projectId && !liveCovered.Contains(c.Id)).Sum(c => LiveEffort(c.Id, c.Effort));
+
         var planProjects = projects.Select(p =>
         {
             var projectCards = planCards.Where(c => c.ProjectKey == p.Key).OrderBy(c => c.StartDate ?? DateOnly.MaxValue).ThenBy(c => c.Key, StringComparer.Ordinal).ToList();
@@ -236,7 +282,9 @@ public sealed class PlanService(
                 NoDatedWork: !projectCards.Any(c => c.StartDate <= horizonEnd && c.DueDate >= start),
                 CardsWithoutEffort: projectCards.Count(c => c.CountedEffort == 0 && !coveredEpics.Contains(c.Key)),
                 CardsWithoutDates: projectCards.Count(c => c.StartDate is null || c.DueDate is null));
-            return new PlanProject(p.Key, p.Name, p.Color, steps, projectMonths, projectCards, health);
+            var budget = p.BudgetHours is not { } hours ? null : new PlanBudget(hours, p.BudgetFrom, p.BudgetTo,
+                Round(PlannedHours(p.Id)), PaceHours(hours, p.BudgetFrom, p.BudgetTo, today));
+            return new PlanProject(p.Key, p.Name, p.Color, steps, projectMonths, projectCards, health, budget);
         }).ToList();
 
         var totals = months.Select((m, i) =>
@@ -403,6 +451,18 @@ public sealed class PlanService(
     /// <summary>Hours one person gives in a month: hours per week × days in month / 7 (ADR-008).</summary>
     private static decimal HoursPerPerson(DateOnly month, decimal hoursPerWeek) =>
         hoursPerWeek * DateTime.DaysInMonth(month.Year, month.Month) / 7m;
+
+    /// <summary>The budget's share for the days of its period up to and including <paramref name="today"/>.</summary>
+    internal static decimal? PaceHours(decimal hours, DateOnly? from, DateOnly? to, DateOnly today)
+    {
+        if (from is not { } first || to is not { } last)
+        {
+            return null;
+        }
+
+        var days = last.DayNumber - first.DayNumber + 1;
+        return Round(hours * Math.Clamp(today.DayNumber - first.DayNumber + 1, 0, days) / days);
+    }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 

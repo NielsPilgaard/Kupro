@@ -56,10 +56,13 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 - **Dependencies**: not drawn. Cross-epic blocks are rare and the plan is about when, not what waits on what; a card
   that starts before its blocker ends gets a small warning mark. Relations live on the issue.
 - **Capacity band**: per month, **demand** (card effort in hours, spread evenly over each card's span) vs. **supply**
-  (project capacity, see [ADR-008](adr/ADR-008-work-item-model.md) Planning). Shown as people: "needs 4.5, has 3".
+  (project capacity, see [ADR-008](adr/ADR-008-work-item-model.md) Planning). Shown as people: "needs 4.5, has 3: 1.5 short".
   Colour deficits. Per project and workspace total. No double counting: an epic's own estimate only counts when none
   of its features are estimated.
 - **Capacity editing**: set people per project from a month onward, right in the row header ("3 from Jan, 5 from Jul").
+- **Hour budget** (optional): a project's fixed number of hours, such as 11,000 over five years, against what is planned
+  and logged. What counts: [ADR-008](adr/ADR-008-work-item-model.md) Planning. Set
+  in the project's row ([task 058](../tasks/058-project-hour-budget.md)).
 - **Plan health**: flag projects with no dated work in the horizon, cards without effort, cards without dates,
   target dates past their milestone.
 - **Create inline**: drag on empty space in a project row → new epic, in an epic row → new feature under it, dates
@@ -75,7 +78,7 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 
 - Per-person scheduling, per-person load, task-level bars.
 - Automatic scheduling / levelling.
-- Budget and cost (people and hours only, no salaries).
+- Money: prices, salaries and cost (people and hours only).
 - Teams as an entity — projects are the rows.
 
 ## Resolved questions

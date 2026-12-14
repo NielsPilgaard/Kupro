@@ -77,9 +77,17 @@ Data the [delivery plan](../delivery-plan.md) needs beyond issues. Kept delibera
 |---|---|---|
 | Milestone | name, date, project (optional) | No project = workspace-wide |
 | Project capacity | project, from month, people | Step function: "3 from Jan 2027, 5 from Jul 2027". Latest entry ≤ month applies |
+| Project hour budget | hours, from day, to day | Optional, at most one per project: "11,000 hours, 2027 to 2031". Both days or neither |
 | Workspace setting | hours per person per week | Default 37 (Danish full-time). Lower it to account for meetings and vacation |
 
 Supply per month = people × hours per week × weeks in month. No per-person capacity, absence or holidays in v1.
+
+An hour budget caps nothing: work can be planned and logged past it, and the plan shows by how much. It is compared with:
+
+- **Planned**: the estimates on the project's issues, whatever their dates, counted as the plan counts demand. Tasks
+  without a parent are in, canceled issues are out.
+- **Logged**: everyone's time in the budget's period. Only Owners see it ([ADR-021](ADR-021-time-registration.md)).
+- **Even pace**: the budget's share for the days of the period so far. Only with a period.
 
 ## Resolved questions
 

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useParams } from '@tanstack/react-router';
-import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ExportResponse, WorkspaceSummary } from '../../api/gen/types.gen';
@@ -17,8 +16,10 @@ import {
   revokeApiTokenMutation,
   updateMeMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
+import { CopyText } from '../../components/CopyText';
 import { Button } from '../../components/ui';
 import { VoiceSettings } from '../voice/VoiceSettings';
+import { hostedApp, installCommands, shellHere, type Shell } from '../../lib/cli';
 import { useDate, useDateTime } from '../../lib/format';
 import { SettingsArea } from './SettingsArea';
 
@@ -139,12 +140,12 @@ function Profile() {
 function ConnectAgent() {
   const { t } = useTranslation();
   const origin = window.location.origin;
-  const [os, setOs] = useState<'windows' | 'unix'>(navigator.userAgent.includes('Windows') ? 'windows' : 'unix');
+  const [os, setOs] = useState<Shell>(shellHere);
   const shells = [
-    { id: 'windows', label: t('settings.installWindows'), command: 'irm https://kupro.dk/install.ps1 | iex' },
-    { id: 'unix', label: t('settings.installUnix'), command: 'curl -fsSL https://kupro.dk/install.sh | sh' },
+    { id: 'windows', label: t('settings.installWindows'), command: installCommands.windows },
+    { id: 'unix', label: t('settings.installUnix'), command: installCommands.unix },
   ] as const;
-  const connect = origin === 'https://app.kupro.dk' ? 'kupro install mcp' : `kupro install mcp --url ${origin}`;
+  const connect = origin === hostedApp ? 'kupro install mcp' : `kupro install mcp --url ${origin}`;
 
   return (
     <section className="flex flex-col gap-3">
@@ -190,25 +191,6 @@ function ConnectAgent() {
         </div>
       </details>
     </section>
-  );
-}
-
-/** A command or secret in a box, with a button that copies it. */
-function CopyText({ text, plain = false }: { text: string; plain?: boolean }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-  return (
-    <div className={`flex items-start gap-2 ${plain ? '' : 'rounded-r1 border border-line bg-panel p-2'}`}>
-      <code className="min-w-0 flex-1 font-mono text-sm break-all select-all">{text}</code>
-      <Button variant="ghost" className="h-6 shrink-0 px-1.5" aria-label={copied ? t('settings.copied') : t('settings.copy')} title={t('settings.copy')} onClick={() => void copy()}>
-        {copied ? <Check size={14} strokeWidth={2} aria-hidden="true" className="text-acc-ink" /> : <Copy size={14} strokeWidth={1.5} aria-hidden="true" />}
-      </Button>
-    </div>
   );
 }
 

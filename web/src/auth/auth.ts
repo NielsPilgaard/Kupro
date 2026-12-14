@@ -1,4 +1,4 @@
-import { UserManager, type User } from 'oidc-client-ts';
+import { ErrorResponse, UserManager, type User } from 'oidc-client-ts';
 import i18n from '../i18n';
 
 // Keycloak OIDC, authorization code + PKCE (ADR-005). VITE_KEYCLOAK_URL is set by Aspire in dev and baked into the
@@ -29,10 +29,18 @@ export async function getAccessToken(): Promise<string | undefined> {
 
 /** Sends the browser to Keycloak; resolves never, since the page unloads. */
 export async function signIn(returnTo: string = currentPath()): Promise<never> {
+  // A beta invite usually goes to someone without an account. Keycloak's `prompt=create` shows registration even to
+  // someone signed in, so first ask for an existing session only; completeSignIn registers when there is none.
+  return toKeycloak(returnTo, isBetaInvite(returnTo) ? 'none' : undefined);
+}
+
+async function toKeycloak(returnTo: string, prompt?: 'none' | 'create'): Promise<never> {
   // Keycloak's pages show no language picker; they follow the app's language.
-  await userManager.signinRedirect({ state: { returnTo }, ui_locales: i18n.language });
+  await userManager.signinRedirect({ state: { returnTo }, ui_locales: i18n.language, prompt });
   return new Promise<never>(() => {});
 }
+
+export const isBetaInvite = (path: string) => path.startsWith('/beta/invite');
 
 export async function signOut(): Promise<void> {
   await userManager.signoutRedirect();
@@ -40,9 +48,18 @@ export async function signOut(): Promise<void> {
 
 /** Completes the redirect back from Keycloak and returns where the user was going. */
 export async function completeSignIn(): Promise<string> {
-  const user = await userManager.signinRedirectCallback();
-  const state = user.state as { returnTo?: string } | undefined;
-  return state?.returnTo?.startsWith('/') ? state.returnTo : '/';
+  try {
+    return returnToOf((await userManager.signinRedirectCallback()).state);
+  } catch (e) {
+    // No session for a beta invite: its registration page, which links to sign-in for someone who has an account.
+    if (e instanceof ErrorResponse && e.error === 'login_required' && isBetaInvite(returnToOf(e.state))) return toKeycloak(returnToOf(e.state), 'create');
+    throw e;
+  }
+}
+
+function returnToOf(state: unknown) {
+  const { returnTo } = (state ?? {}) as { returnTo?: string };
+  return returnTo?.startsWith('/') ? returnTo : '/';
 }
 
 function currentPath() {

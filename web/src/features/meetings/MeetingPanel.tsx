@@ -779,6 +779,16 @@ function ValueEditor({
           className={field}
         />
       );
+    case "title":
+      return (
+        <input
+          aria-label={label}
+          maxLength={500}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={field}
+        />
+      );
     default:
       return (
         <textarea

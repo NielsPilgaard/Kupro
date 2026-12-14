@@ -24,22 +24,24 @@ internal static partial class VoiceReader
     {
         var projects = context.Projects.Select(ParseProject).ToList();
         var (text, polite) = Opening(context.Utterance);
-        if (text.Length == 0 || NotYet().IsMatch(text))
+        // A new title is cut off first: its words are no command and no question ("omdøb KUP-3 til Hvorfor er login langsomt?").
+        var rename = Rename(text, context);
+        if (text.Length == 0 || (NotYet().Match(text) is { Success: true } notYet && !(rename?.Index < notYet.Index)))
         {
             return Nothing;
         }
 
-        var question = !polite && IsQuestion(text);
+        var question = !polite && IsQuestion(rename is not null && IsOrder(text[..rename.Index]) ? text[..rename.Index] : text);
         var negated = false;
         var unsure = false;
-        List<ExtractedAction> actions = question ? [] : Changes(text, context, projects, out negated, out unsure);
+        List<ExtractedAction> actions = question ? [] : Changes(text, rename, context, projects, out negated, out unsure);
         if (actions.Count > 0)
         {
             return new VoiceReading(VoiceKind.Operations, actions, null, null, unsure || actions.Any(a => a.Confidence < TitleConfidence));
         }
 
-        // A change that was said and negated is not a place either.
-        if (!question && negated)
+        // A change that was said and negated is not a place either, nor is talk about a title ("titlen på KUP-3 er dårlig").
+        if (!question && (negated || (TitleTalk().Match(text) is { Success: true } talk && !OpensPlace(text[..talk.Index]))))
         {
             return Nothing;
         }
@@ -51,13 +53,23 @@ internal static partial class VoiceReader
 
     // ---------------------------------------------------------------- changes
 
-    private static List<ExtractedAction> Changes(string text, VoiceContext context, List<(string Key, string Name)> projects, out bool negated,
+    private static List<ExtractedAction> Changes(string text, RenameSaid? rename, VoiceContext context, List<(string Key, string Name)> projects, out bool negated,
         out bool unsure)
     {
         var actions = new List<ExtractedAction>();
         var (head, said) = TextOperation(text, projects);
+        // Whichever was said first owns the words after it: a comment may mention a rename, a title may be "Kommentarer …".
+        if (rename is not null && (said is null || rename.Index <= head.Length))
+        {
+            (head, said) = (text[..rename.Index], null);
+        }
+        else
+        {
+            rename = null;
+        }
+
         var clauses = Clauses(head, context).Select(c => Analyze(c, context)).ToList();
-        negated = clauses.Any(c => c.Negated && c.Ops.Count > 0);
+        negated = clauses.Any(c => c.Negated && c.Ops.Count > 0) || rename is { Negated: true };
 
         // Keys said apart from any change ("KUP-3, yeah, that's resolved") are what "that" means.
         var floating = clauses.Where(c => c.Ops.Count == 0).SelectMany(c => c.Keys).ToList();
@@ -96,6 +108,12 @@ internal static partial class VoiceReader
             }
         }
 
+        if (rename is { Negated: false } && RenamedIssue(rename.Reference, rename.Quoted, last ?? floating.FirstOrDefault(), context) is { } renamed)
+        {
+            actions.Add(new ExtractedAction(ProposalOperation.Title, renamed.Issue, rename.Title, renamed.Confidence, rename.Snippet));
+            unsure |= rename.Unsure;
+        }
+
         if (said is { } textual)
         {
             var issue = textual.Reference switch
@@ -114,6 +132,170 @@ internal static partial class VoiceReader
 
         return actions;
     }
+
+    // ---------------------------------------------------------------- renames
+
+    /// <param name="Index">Where the rename starts; what comes before it is read as usual.</param>
+    /// <param name="Reference">The issue as said; empty for the one being talked about.</param>
+    /// <param name="Unsure">Something was said after a quoted title, and it isn't read.</param>
+    /// <param name="Quoted">The issue was named by its old title in quotes: a title, even when it reads "This one".</param>
+    private sealed record RenameSaid(int Index, string Reference, string Title, bool Negated, string Snippet, bool Unsure, bool Quoted);
+
+    /// <summary>
+    /// "Omdøb X til Y", "change the title of X to Y", "kald X for Y", "X skal hedde Y" (task 057). Y is kept word for word
+    /// to the end of the utterance. Null when no new title was said.
+    /// </summary>
+    private static RenameSaid? Rename(string text, VoiceContext context)
+    {
+        var found = new List<RenameSaid>();
+        if (RenameCue().Match(text) is { Success: true } cue && SplitRename(text[(cue.Index + cue.Length)..], context) is var (reference, title))
+        {
+            found.Add(Said(cue.Index, reference, title));
+        }
+
+        if (CallCue().Match(text) is { Success: true } call && !IsState(call.Groups["title"].Value, context))
+        {
+            found.Add(Said(call.Index, call.Groups["ref"].Value, call.Groups["title"].Value));
+        }
+
+        // "X skal hedde Y" has no verb in front, so X must be an issue here: "barnet skal hedde Ida" is chat.
+        if (ShallBeCalled().Match(text) is { Success: true } shall)
+        {
+            var group = shall.Groups["ref"];
+            var start = group.Index + LastClause(group.Value);
+            var subject = text[start..(group.Index + group.Length)];
+            var said = TitleOf().Replace(subject, "").Trim();
+            if (said.Length == 0 || ReferenceKey(said) is not null || PointsAtIssue(said) || TitledIssue(said, context) is { Confidence: >= TitleConfidence })
+            {
+                found.Add(Said(start, said, shall.Groups["title"].Value));
+            }
+        }
+
+        return found.Where(r => r.Title.Length > 0).MinBy(r => r.Index);
+
+        RenameSaid Said(int index, string reference, string title)
+        {
+            var before = Tokenize(text[LastClause(text[..index])..index]);
+            var unquoted = ProposalValues.Unquote(reference);
+            var quoted = unquoted != reference.Trim();
+            // "omdøb ikke KUP-3 til …"; a quoted old title ("Never lose data") is no negation.
+            var negated = !quoted && Tokenize(reference) is [var first, ..] && Negations.Contains(first.Word)
+                || before.Any(x => Negations.Contains(x.Word)) || Consume(before, new bool[before.Count], NegationPhrases);
+            title = ProposalValues.WithoutThanks(title);
+            var tail = QuotedTitle().Match(title);
+            title = tail.Success ? tail.Groups["title"].Value.Trim() : ProposalValues.Unquote(title.EndsWith("..", StringComparison.Ordinal) ? title : title.TrimEnd('.'));
+            return new RenameSaid(index, unquoted, title, negated, text[index..].Trim(), tail.Success, quoted);
+        }
+    }
+
+    /// <summary>
+    /// The rename is an order of its own: nothing before it, another clause, or only "og så". Then a "?" at the end belongs
+    /// to the title; after "vi kunne" it makes the whole thing a question.
+    /// </summary>
+    private static bool IsOrder(string before)
+    {
+        var t = Tokenize(before[LastClause(before)..]);
+        var used = new bool[t.Count];
+        Consume(t, used, Fillers);
+        return t.Where((x, i) => !used[i]).All(x => x.Word is "og" or "ogsa" or "and" or "then" or "also");
+    }
+
+    /// <summary>"Åbn opgaven der hedder …": a place, told by the verb it starts with.</summary>
+    private static bool OpensPlace(string before)
+    {
+        var t = Tokenize(before);
+        var used = new bool[t.Count];
+        Consume(t, used, Fillers);
+        var first = Array.IndexOf(used, false);
+        return first >= 0 && Consume(t, used, NavVerbs) && used[first];
+    }
+
+    private const int MaxSplits = 8;
+
+    /// <summary>
+    /// Both the old and the new title may hold "til/to", so every split is tried: a key or "this one" wins, then a whole
+    /// title ("Eksport af issues til CSV"), then the first words that mean one issue.
+    /// </summary>
+    private static (string Reference, string Title)? SplitRename(string rest, VoiceContext context)
+    {
+        var splits = RenameTo().Matches(rest).Select(m => (Reference: rest[..m.Index].Trim(' ', ','), Title: rest[(m.Index + m.Length)..]))
+            .Where(s => s.Title.Trim().Length > 0).Take(MaxSplits).ToList();
+        if (splits.Count == 0)
+        {
+            return null;
+        }
+
+        var first = splits[0].Reference;
+        if (first.Length == 0 || ReferenceKey(first) is not null || PointsAtIssue(first))
+        {
+            return splits[0];
+        }
+
+        bool Sure(string reference, double confidence) => TitledIssue(ProposalValues.Unquote(reference), context) is { } issue && issue.Confidence >= confidence;
+        return splits.Where(s => Sure(s.Reference, KeyConfidence)).Concat(splits.Where(s => Sure(s.Reference, TitleConfidence))).Append(splits[0]).First();
+    }
+
+    /// <summary>The issue a rename is about, or null when none was said and none is on screen.</summary>
+    private static Ref? RenamedIssue(string reference, bool quoted, string? last, VoiceContext context)
+    {
+        if (quoted)
+        {
+            return TitledIssue(reference, context) ?? new Ref(reference, WordsConfidence);
+        }
+
+        if (ReferenceKey(reference) is { } key)
+        {
+            return new Ref(key, KeyConfidence);
+        }
+
+        if (reference.Length == 0 || PointsAtIssue(reference))
+        {
+            // "This one" is the issue on screen; "it" is the one the earlier change was about.
+            return PointsAtScreen(reference) && context.CurrentIssue is { } shown ? new Ref(shown.Key, ScreenConfidence)
+                : last is not null ? new Ref(last, KeyConfidence)
+                : context.CurrentIssue is { } current ? new Ref(current.Key, ScreenConfidence)
+                : null;
+        }
+
+        return TitledIssue(reference, context) ?? new Ref(reference, WordsConfidence);
+    }
+
+    /// <summary>The one issue whose title this is, whole or in part; null when several or none match.</summary>
+    private static Ref? TitledIssue(string reference, VoiceContext context)
+    {
+        var said = Tokenize(reference).Select(x => x.Word).ToList();
+        if (said.Count > 0 && context.Issues.Where(i => Tokenize(i.Title).Select(x => x.Word).SequenceEqual(said)).ToList() is [var whole])
+        {
+            return new Ref(whole.Key, KeyConfidence);
+        }
+
+        return MatchTitles(reference, context.Issues, out var complete) is [var one] ? new Ref(one, complete ? TitleConfidence : PartialConfidence) : null;
+    }
+
+    /// <summary>"KUP-3", "opgaven KUP-3": the key, when nothing else names an issue.</summary>
+    private static string? ReferenceKey(string reference)
+    {
+        var t = Tokenize(reference);
+        return t.Where(x => x.IsKey).ToList() is [var key] && t.All(x => x.IsKey || Generic.Contains(x.Word) || Stop.Contains(x.Word))
+            ? key.Raw.ToUpperInvariant()
+            : null;
+    }
+
+    /// <summary>"den her", "this one", "opgaven".</summary>
+    private static bool PointsAtIssue(string reference) => Tokenize(reference) is { Count: > 0 } t
+        && t.All(x => Pronouns.Contains(x.Word) || PronounTails.Contains(x.Word) || Generic.Contains(x.Word));
+
+    /// <summary>"this one", "den her", "denne": the issue on screen, unlike "it" or "den".</summary>
+    private static bool PointsAtScreen(string reference) => Tokenize(reference).Any(x => x.Word is "this" or "denne" or "dette" or "her");
+
+    /// <summary>"Call KUP-3 done" closes it.</summary>
+    private static bool IsState(string words, VoiceContext context) => Analyze(words, context) is { Ops: [(ProposalOperation.State, _)], Content.Count: 0 };
+
+    /// <summary>Where the last clause of a text starts.</summary>
+    private static int LastClause(string text) =>
+        Punctuation().Matches(text).Concat(Conjunction().Matches(text)).Select(m => m.Index + m.Length).DefaultIfEmpty(0).Max();
+
+    // ---------------------------------------------------------------- comments and new issues
 
     /// <param name="Unsure">A project was named that isn't one here ("on the customer portal").</param>
     private sealed record Said(ProposalOperation Op, string Reference, string Value, string Snippet, bool Unsure = false);
@@ -390,7 +572,10 @@ internal static partial class VoiceReader
             return Found(new HeardTarget(VoiceView.Issue, current.Key, "", "", ""));
         }
 
-        var words = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)).Select(x => x.Raw).ToList();
+        // "The issue called X": "called" is no word of X. Last, it is one: "open Title" finds the issue titled "Title".
+        var left = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)).ToList();
+        var words = left.Where((x, i) => i == left.Count - 1
+            || x.Word is not ("hedder" or "titlen" or "title" or "called" or "named" or "titled")).Select(x => x.Raw).ToList();
         return verb && words.Count > 0 && MatchTitles(string.Join(' ', words), context.Issues, out var complete) is [var one] && complete
             ? (new HeardTarget(VoiceView.Issue, one, "", "", ""), false)
             : (null, false);
@@ -894,7 +1079,8 @@ internal static partial class VoiceReader
         "øh", "øhm", "øhh", "æh", "æhm", "hmm", "hm", "um", "umm", "uh", "uhm", "okay", "ok", "altså", "ja", "jo", "yeah", "yes",
         "yep", "nå", "well", "hey", "hej", "please", "venligst", "tak", "thanks", "thank you", "lige", "bare", "just", "nu", "now",
         "kan du", "kunne du", "vil du", "gider du", "can you", "could you", "would you", "will you", "godt", "så", "so",
-        "sgu", "jo", "faktisk", "actually", "cirka", "ca", "omkring", "about", "around", "roughly", "approximately", "maybe", "måske");
+        "sgu", "jo", "faktisk", "actually", "cirka", "ca", "omkring", "about", "around", "roughly", "approximately", "maybe", "måske",
+        "call it a day");
 
     private static readonly (string[] Words, string Value)[] States = Valued(
         ("færdig*", "done"), ("luk", "done"), ("lukke", "done"), ("lukker", "done"), ("lukket", "done"), ("lukkes", "done"),
@@ -1112,8 +1298,38 @@ internal static partial class VoiceReader
     [GeneratedRegex(@"[\s,]*\b(?:tak|please|thanks|venligst)[.!]*$", Options, 200)]
     private static partial Regex PoliteEnd();
 
-    /// <summary>Renaming an issue and creating a sprint (task 048 D8, D9) are not voice operations yet: read as nothing, not as a move.</summary>
-    [GeneratedRegex(@"\b(?:omdøb\w*|rename\w*|(?:ændr|ændre|skift|change)\s+(?:titlen|navnet|the\s+title|the\s+name)|(?:opret\w*|lav\w*|create|make|start|add|planlæg\w*|plan)\s+(?:et\s+|a\s+|an\s+)?(?:nyt|new)\s+sprint)", Options, 200)]
+    private const string RenameFillers = @"(?:\s+(?:lige|bare|venligst|nu|just|please|now))*";
+    private const string ThisIssue = @"den\s+her(?:\s+(?:opgave|sag|issue))?|denne(?:\s+(?:opgave|sag|issue))?|opgaven|sagen|this\s+(?:one|issue|task|ticket|bug)|the\s+(?:issue|task|ticket)";
+    private const string Quotation = @"[""“”„«»][^""“”„«»]+[""“”«»]";
+
+    /// <summary>Before "X til Y". Not "omdøbt/renamed": that tells what was done.</summary>
+    [GeneratedRegex(@"\b(?:(?:omdøb(?:e|er)?|rename|retitle)|(?:ændre?|ændrer|skifte?|skifter|ret|rette|retter|opdatere?|sæt|sætte|sætter|change|update|set|edit|fix)" + RenameFillers + @"\s+(?:titlen|navnet|overskriften|the\s+(?:title|name)|its\s+(?:title|name)))" + RenameFillers + @"(?:\s+(?:på|for|af|of|on|for))?(?=[\s:])", Options, 200)]
+    private static partial Regex RenameCue();
+
+    [GeneratedRegex(@"(?:^|\s)(?:til\s+at\s+(?:være|hedde)|til|to\s+be|to)\s*:?\s+|\s*:\s+", Options, 200)]
+    private static partial Regex RenameTo();
+
+    /// <summary>"Kald KUP-3 for Y", "call this one Y", "giv KUP-3 titlen Y". A bare "it" needs quotes: "call it a day" is chat.</summary>
+    [GeneratedRegex(@"\b(?:(?:kald(?:e|er)?|call)" + RenameFillers + @"\s+(?:(?<ref>[A-Z][A-Z0-9]{1,9}-\d+|" + ThisIssue + "|" + Quotation + @")(?:\s+for)?\s*:?\s+(?<title>\S.*)|(?<ref>den|det|it|this)\s+(?:for\s+)?(?<title>" + Quotation + @".*)|(?<ref>den)\s+for\s+(?<title>\S.*))|(?:giv(?:e|er)?|give)" + RenameFillers + @"\s+(?<ref>[A-Z][A-Z0-9]{1,9}-\d+|" + ThisIssue + "|" + Quotation + @"|den|it)\s+(?:titlen|navnet|en\s+ny\s+titel|a\s+new\s+title|the\s+(?:title|name))\s*:?\s+(?<title>\S.*))$", Options, 200)]
+    private static partial Regex CallCue();
+
+    [GeneratedRegex(@"^(?<ref>.*?)\s*\b(?:skal|bør|should|must|needs\s+to|has\s+to)\s+(?:(?:nu|lige|bare|hellere|i\s+stedet|now|rather|instead|just)\s+)*(?:hedde|omdøbes\s+til|kaldes(?:\s+for)?|be\s+(?:called|named|titled|renamed\s+to)|(?<=\b(?:titlen|navnet|title|name)\b.*)(?:være|be))\s*:?\s+(?<title>\S.*)$", Options, 200)]
+    private static partial Regex ShallBeCalled();
+
+    /// <summary>"titlen på KUP-3 (skal være …)".</summary>
+    [GeneratedRegex(@"^\s*(?:titlen|navnet|the\s+(?:title|name))(?:\s+(?:på|for|af|of|on))?\s*", Options, 200)]
+    private static partial Regex TitleOf();
+
+    /// <summary>A quoted title with more said after it: "til “Søgning” og luk den".</summary>
+    [GeneratedRegex(@"^[""“”„«»](?<title>[^""“”„«»]+)[""“”«»]\s*(?:,|\.\s|(?:og|and|then|så)\b)", Options, 200)]
+    private static partial Regex QuotedTitle();
+
+    /// <summary>About a title or a name, without a new one.</summary>
+    [GeneratedRegex(@"\b(?:omdøb\w*|renam\w*|retitle|titlen|hedde|hedder|the\s+title\s+(?:of|on|is)|(?:be|is|was)\s+(?:called|named|titled))\b", Options, 200)]
+    private static partial Regex TitleTalk();
+
+    /// <summary>Creating a sprint (task 048 D9) is not a voice operation yet: read as nothing, not as a move.</summary>
+    [GeneratedRegex(@"\b(?:(?:opret\w*|lav\w*|create|make|start|add|planlæg\w*|plan)\s+(?:et\s+|a\s+|an\s+)?(?:nyt|new)\s+sprint)", Options, 200)]
     private static partial Regex NotYet();
 
     [GeneratedRegex(@"\b(?:skriv(?:e)?(?:\s+en\s+(?:kommentar|note))?|kommentér|kommenter|kommentar|tilføj\s+(?:en\s+)?(?:kommentar|note)|lav\s+en\s+(?:kommentar|note)|notér|noter|comment|add\s+(?:a\s+)?(?:comment|note)|leave\s+a\s+(?:comment|note)|write(?:\s+a\s+(?:comment|note))?|note)\b", Options, 200)]

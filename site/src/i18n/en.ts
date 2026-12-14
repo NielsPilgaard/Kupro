@@ -367,7 +367,7 @@ export const en = {
         sub: 'Kupro imports Boards from Azure DevOps Services and Server 2019 or later: work items, iterations, comments, attachments and every revision. Rehearse it on real data, keep working in Azure DevOps, and switch on the day that suits you.',
         comes: [
           { t: 'Work item IDs', d: 'You pick a project key, and #4567 becomes WEB-4567. The old #4567 and the work item URL still open the same issue.' },
-          { t: 'Four levels, folded to three', d: 'Kupro has Epic > Feature > Task. You choose which end folds and see both results side by side before you import. Basic’s three levels fit as they are.' },
+          { t: 'Four levels, your choice', d: 'Kupro has Epic > Feature > Task. Make an Epic a project of its own and the levels under it fit as they are. Or choose which end folds, and see both results side by side before you import. Basic’s three levels fit as they are.' },
           { t: 'Every process', d: 'Basic, Agile, Scrum, CMMI and inherited processes each have their own default mapping. Bugs, impediments and risks keep a label.' },
           { t: 'States and priorities', d: 'Each state maps by its category into Kupro’s workflow. Priority 1 to 4 becomes High, Medium or Low; a critical bug becomes Urgent.' },
           { t: 'Iterations', d: 'Iterations with dates become sprints and keep those dates.' },

@@ -81,6 +81,86 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Budget_is_compared_with_the_whole_projects_estimates()
+    {
+        var created = await CreateAsync(
+            new("ATL", "Atlas 1.0", IssueType.Epic, Effort: 500),
+            new("ATL", "Search", IssueType.Feature, Parent: "#0", Effort: 60, StartDate: Jan, DueDate: Feb),
+            new("ATL", "Dropped", IssueType.Feature, Effort: 40),
+            new("ATL", "On its own", IssueType.Task, Effort: 8));
+        await ReadAsync<IssueDetail>(await _client.PatchAsJsonAsync($"{Ws}/issues/{created[2].Key}", new UpdateIssueRequest(State: IssueState.Canceled), Json.Options, Ct));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await SetBudgetAsync("atl", new(11_000, today.AddDays(-9), today.AddDays(10)));
+
+        // A horizon long after the work: the budget isn't about the horizon.
+        var plan = await PlanAsync("?from=2035-01-01&to=2035-02-01");
+
+        var budget = plan.Projects.Single(p => p.Key == "ATL").Budget.ShouldNotBeNull();
+        budget.Hours.ShouldBe(11_000m);
+        budget.PlannedHours.ShouldBe(68m);  // the epic's feature carries its estimate, the canceled one is out, the loose task is in
+        budget.PaceHours.ShouldNotBeNull().ShouldBe(5_500m, 550m); // day 10 of 20; the tolerance is one day, for a run across midnight
+        budget.LoggedHours.ShouldBeNull();  // time registration is off
+        plan.Projects.Single(p => p.Key == "BOR").Budget.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Budget_counts_as_if_canceled_issues_were_not_there()
+    {
+        var created = await CreateAsync(
+            new("ATL", "Half its tasks dropped", IssueType.Feature),
+            new("ATL", "Kept", IssueType.Task, Parent: "#0", Effort: 100),
+            new("ATL", "Dropped", IssueType.Task, Parent: "#0", Effort: 30),
+            new("ATL", "Estimated itself again", IssueType.Epic, Effort: 500),
+            new("ATL", "Dropped feature", IssueType.Feature, Parent: "#3", Effort: 60));
+        foreach (var dropped in new[] { created[2], created[4] })
+        {
+            await ReadAsync<IssueDetail>(await _client.PatchAsJsonAsync($"{Ws}/issues/{dropped.Key}", new UpdateIssueRequest(State: IssueState.Canceled), Json.Options, Ct));
+        }
+
+        await SetBudgetAsync("ATL", new(1_000));
+
+        (await PlanAsync("?project=ATL")).Projects[0].Budget.ShouldNotBeNull().PlannedHours.ShouldBe(600m);
+    }
+
+    [Fact]
+    public async Task Budget_is_optional_replaceable_and_removable()
+    {
+        (await GetAsync<ProjectResponse>(_client, $"{Ws}/projects/ATL")).Budget.ShouldBeNull();
+
+        await SetBudgetAsync("ATL", new(11_000));
+        (await GetAsync<ProjectResponse>(_client, $"{Ws}/projects/ATL")).Budget.ShouldBe(new ProjectBudget(11_000));
+        (await PlanAsync("?project=ATL")).Projects[0].Budget.ShouldNotBeNull().PaceHours.ShouldBeNull();
+
+        var fiveYears = new ProjectBudget(12_000.5m, Jan, new DateOnly(2031, 12, 31));
+        await SetBudgetAsync("ATL", fiveYears);
+        (await GetAsync<List<ProjectResponse>>(_client, $"{Ws}/projects")).Single(p => p.Key == "ATL").Budget.ShouldBe(fiveYears);
+
+        (await _client.DeleteAsync($"{Ws}/projects/ATL/budget", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await GetAsync<ProjectResponse>(_client, $"{Ws}/projects/ATL")).Budget.ShouldBeNull();
+        await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/projects/NONE/budget", Ct), HttpStatusCode.NotFound, "project_not_found");
+    }
+
+    [Fact]
+    public async Task Budget_period_needs_both_days_in_order()
+    {
+        foreach (var budget in new ProjectBudget[] { new(100, Jan), new(100, null, Jan), new(100, Feb, Jan) })
+        {
+            await ShouldBeProblemAsync(await _client.PutAsJsonAsync($"{Ws}/projects/ATL/budget", budget, Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_budget");
+        }
+
+        (await _client.PutAsJsonAsync($"{Ws}/projects/ATL/budget", new ProjectBudget(0), Json.Options, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public void Even_pace_stays_inside_the_budget()
+    {
+        var (from, to) = (new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 10));
+        PlanService.PaceHours(100, from, to, from.AddDays(-1)).ShouldBe(0m);
+        PlanService.PaceHours(100, from, to, from).ShouldBe(10m);
+        PlanService.PaceHours(100, from, to, to.AddDays(30)).ShouldBe(100m);
+    }
+
+    [Fact]
     public async Task Horizon_must_run_forward()
     {
         await ShouldBeProblemAsync(await _client.GetAsync($"{Ws}/plan?from=2027-05-01&to=2027-01-01", Ct), HttpStatusCode.BadRequest, "invalid_horizon");
@@ -89,6 +169,9 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
     private async Task<List<IssueSummary>> CreateAsync(params CreateIssueRequest[] issues) =>
         await ReadAsync<List<IssueSummary>>(await _client.PostAsJsonAsync($"{Ws}/issues/bulk", new CreateIssuesRequest(issues), Json.Options, Ct),
             HttpStatusCode.Created);
+
+    private async Task SetBudgetAsync(string project, ProjectBudget budget) =>
+        (await ReadAsync<ProjectBudget>(await _client.PutAsJsonAsync($"{Ws}/projects/{project}/budget", budget, Json.Options, Ct))).ShouldBe(budget);
 
     private Task<PlanResponse> PlanAsync(string query) => GetAsync<PlanResponse>(_client, $"{Ws}/plan{query}");
 }

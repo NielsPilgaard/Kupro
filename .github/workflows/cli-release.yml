@@ -83,9 +83,78 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # Company PCs block unknown unsigned programs (ADR-018 Signing). Dormant until the environment's variables are set
+  # (docs/runbooks/deploy.md, CLI releases): the job warns and the release goes out unsigned. Once AZURE_SIGNING_ACCOUNT
+  # is set, a release that can't be signed fails. Its own job, so only these steps can ask Azure for a signature.
+  sign:
+    name: Sign the Windows exe
+    needs: [build]
+    runs-on: windows-latest
+    environment: cli-signing
+    permissions:
+      id-token: write
+    steps:
+      - name: Unsigned
+        if: vars.AZURE_SIGNING_ACCOUNT == ''
+        shell: bash
+        run: echo "::warning::kupro-win-x64.exe is not signed. AZURE_SIGNING_ACCOUNT is unset (docs/runbooks/deploy.md, CLI releases)."
+
+      - uses: actions/download-artifact@v8
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        with:
+          name: kupro-win-x64
+          path: dist
+
+      # Both actions are pinned: they handle the binary every customer runs.
+      - name: Sign in to Azure
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\dist\kupro-win-x64.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          # Only the sign-in above counts: a runner is an Azure VM, where the others can answer first.
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+
+      - name: Check the signature
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature dist/kupro-win-x64.exe
+          $signature | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
+          if ($signature.Status -ne 'Valid') { throw "The signature is $($signature.Status)" }
+          # The certificate lives for three days; the timestamp is what keeps the signature valid after that.
+          if (-not $signature.TimeStamperCertificate) { throw 'The signature has no timestamp' }
+
+      - name: Replace the unsigned exe
+        if: vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: kupro-win-x64
+          path: dist/kupro-win-x64.exe
+          if-no-files-found: error
+          overwrite: true
+
   upload:
     name: Upload to the bucket
-    needs: [version, build]
+    needs: [version, build, sign]
     runs-on: ubuntu-latest
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.CLI_STORAGE_ACCESS_KEY }}
@@ -93,6 +162,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: kupro-*
           path: dist
           merge-multiple: true
 

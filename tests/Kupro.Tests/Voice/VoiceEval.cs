@@ -261,6 +261,8 @@ public static class VoiceEval
         return want.Op switch
         {
             "state" => got.Value == want.Value,
+            // A new title is kept word for word (task 057), so case and punctuation count.
+            "title" => got.Value == want.Value,
             "sprint" or "assignee" when want.Value == "none" => got.Value == "none",
             "assignee" when want.Value == "me" => got.ValueDisplay == Me,
             "sprint" or "assignee" => Same(got.ValueDisplay, want.Value),

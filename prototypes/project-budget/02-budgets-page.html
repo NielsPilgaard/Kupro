@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hour budget · 02 A budgets page</title>
+<meta name="claude:search" content="Clickable prototype of setting an hour budget on a project in Kupro, an issue tracker, and seeing planned and logged hours against it. A table page lists every project with its budget, period, planned and logged hours and what is left.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  /* Densities follow the 1.25× type scale (task 046). */
+  --row: 41px;
+  --nav-item: 34px;
+  --topbar: 54px;
+  --control: 36px;
+  --sidebar: 240px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+} }
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/22px var(--font-ui); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 1px; }
+h1 { font: 700 25px/32px var(--font-display); margin: 0 0 4px; } h2 { font-size: 17px; margin: 0; }
+p { margin: 0; } a { color: var(--acc-ink); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 16px; background: var(--side); color: var(--side-ink); font-size: 14px; }
+.bar a { color: var(--side-ink); } .bar .sp { margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--side-ink); border-radius: var(--r1); overflow: hidden; }
+.seg button, .bar .th { background: none; border: 0; padding: 4px 10px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--side-sel); font-weight: 600; }
+.bar .th { border: 1px solid var(--side-ink); border-radius: var(--r1); }
+main { max-width: 1120px; margin: 24px auto 64px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.lede { color: var(--mute); max-width: 68ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); }
+.scroll { overflow-x: auto; }
+.mute { color: var(--mute); } .sm { font-size: 13px; line-height: 18px; } .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bad { color: var(--bad); } .warn { color: var(--warn); } .b { font-weight: 600; }
+.sq { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.btn { height: var(--control); border-radius: var(--r1); border: 1px solid var(--line); background: var(--panel); padding: 0 12px; cursor: pointer; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.btn.ghost { border-color: transparent; background: none; } .btn.ghost:hover { background: var(--sel); }
+.link { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: var(--r1); } .link:hover { text-decoration: underline; }
+input, select { height: var(--control); border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); padding: 0 8px; width: 100%; }
+form { display: flex; flex-direction: column; gap: 10px; } label span { display: block; font-size: 13px; font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .end { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.end .rm { margin-right: auto; color: var(--bad); }
+/* The meter: the track is the budget, the pale fill is planned, the solid fill is logged, the tick is an even pace. */
+.meter { position: relative; height: 8px; border-radius: 3px; background: var(--line); }
+.meter i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.meter .pl { background: color-mix(in srgb, var(--acc) 45%, var(--panel)); } .meter .lo { background: var(--acc); }
+.meter.over .pl { background: color-mix(in srgb, var(--bad) 50%, var(--panel)); } .meter.lover .lo { background: var(--bad); }
+.meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.ask { border-left: 3px solid var(--acc); background: var(--sunk); padding: 10px 14px; border-radius: var(--r1); max-width: 76ch; }
+
+table { border-collapse: collapse; width: 100%; min-width: 860px; } th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; } tr:last-child td { border: 0; }
+th { font-size: 13px; color: var(--mute); background: var(--sunk); font-weight: 600; } .rt { text-align: right; white-space: nowrap; } td form { max-width: 420px; } .mt { width: 200px; }
+.none { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="bar"><a href="index.html">Hour budgets</a><span>02 · A budgets page</span><span>Prototype, sample data</span>
+<span class="seg sp" role="group" aria-label="View as"><button data-role="owner">Owner</button><button data-role="member">Member</button></span><button class="th">Theme</button></div>
+<main>
+<div><h1>Budgets</h1><p class="lede">A page of its own in the sidebar: every project with a budget, the tightest first. For someone who follows many contracts at once.</p></div>
+<div id="app"></div>
+</main>
+<script>
+{
+// Sample data. "Today" in the prototype is 15 June 2028.
+const TODAY = '2028-06-15';
+const store = [
+  { key: 'ATL', name: 'Atlas', color: 'verdigris', people: '3 people from Jan 27', budget: { hours: 11000, from: '2027-01-01', to: '2031-12-31' }, planned: 7940, logged: 3610, bars: [[0,30],[34,28]] },
+  { key: 'BOR', name: 'Borealis', color: 'copper', people: '1 person from Mar 28', budget: { hours: 1800, from: '2028-03-01', to: '2029-02-28' }, planned: 1950, logged: 610, bars: [[12,40]] },
+  { key: 'CIR', name: 'Cirrus support', color: 'plum', people: 'Set capacity', budget: { hours: 600, from: '', to: '' }, planned: 240, logged: 180, bars: [[5,18]] },
+  { key: 'DEL', name: 'Delta internal', color: 'moss', people: '2 people from Jan 28', budget: null, planned: 520, logged: 95, bars: [[20,50]] },
+];
+let role = 'owner', editing = null;
+const $ = (q, e = document) => e.querySelector(q);
+const n = (v) => Math.round(v).toLocaleString('en-GB');
+const day = (d) => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const pace = (b) => (b.from ? b.hours * Math.min(1, Math.max(0, (days(b.from, TODAY) + 1) / (days(b.from, b.to) + 1))) : null);
+const period = (b) => (b.from ? `${day(b.from)} – ${day(b.to)}` : 'No end date');
+const pct = (v, b) => Math.min(100, (v / b.hours) * 100);
+const sq = (p) => `<span class="sq" style="background:var(--proj-${p.color})"></span>`;
+function meter(p) {
+  const b = p.budget, e = pace(b), own = role === 'owner';
+  const says = `${n(p.planned)} of ${n(b.hours)} hours planned${own ? `, ${n(p.logged)} logged` : ''}${e === null ? '' : `, an even pace is ${n(e)} by today`}`;
+  return `<div class="meter ${p.planned > b.hours ? 'over' : ''} ${p.logged > b.hours ? 'lover' : ''}" role="img" aria-label="${says}" title="${says}">
+    <i class="pl" style="width:${pct(p.planned, b)}%"></i>${own ? `<i class="lo" style="width:${pct(p.logged, b)}%"></i>` : ''}${e === null ? '' : `<u style="left:${pct(e, b)}%"></u>`}</div>`;
+}
+function form(p) {
+  const b = p.budget ?? { hours: '', from: '', to: '' };
+  return `<form data-save="${p.key}" aria-label="Hour budget for ${p.name}">
+    <label><span>Hour budget</span><input name="hours" inputmode="numeric" placeholder="e.g. 11000" value="${b.hours}"></label>
+    <div class="two"><label><span>From (optional)</span><input type="date" name="from" value="${b.from}"></label>
+    <label><span>To (optional)</span><input type="date" name="to" value="${b.to}"></label></div>
+    <p class="sm bad" data-err role="alert"></p>
+    <div class="end">${p.budget ? `<button type="button" class="btn ghost rm" data-rm="${p.key}">Remove budget</button>` : ''}
+    <button type="button" class="btn ghost" data-cancel>Cancel</button><button class="btn primary">Save</button></div></form>`;
+}
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target, hours = Number(f.hours.value.replace(/[ .,]/g, '')), from = f.from.value, to = f.to.value;
+  const err = !(hours > 0) ? 'Write the hours as a number above 0.' : !from !== !to ? 'Give both dates or neither.' : to < from ? 'The last day is before the first.' : '';
+  if (err) return void ($('[data-err]', f).textContent = err);
+  store.find((p) => p.key === f.dataset.save).budget = { hours, from, to };
+  editing = null; draw();
+});
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.edit) { editing = t.dataset.edit; draw(); $('form input')?.focus(); }
+  else if (t.dataset.rm) { store.find((p) => p.key === t.dataset.rm).budget = null; editing = null; draw(); }
+  else if ('cancel' in t.dataset) { editing = null; draw(); }
+  else if (t.dataset.role) { role = t.dataset.role; draw(); }
+  else if (t.classList.contains('th')) { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editing) { editing = null; draw(); } });
+function draw() {
+  for (const b of document.querySelectorAll('[data-role]')) b.setAttribute('aria-pressed', b.dataset.role === role);
+  $('#app').innerHTML = view();
+}
+
+const view = () => {
+  const own = role === 'owner', left = (p) => p.budget.hours - p.planned;
+  const has = store.filter((p) => p.budget).sort((a, b) => b.planned / b.budget.hours - a.planned / a.budget.hours), none = store.filter((p) => !p.budget);
+  const cols = own ? 8 : 6;
+  return `<div class="card scroll"><table><thead><tr><th>Project</th><th>Period</th><th class="rt">Budget</th><th class="rt">Planned</th>${own ? '<th class="rt">Logged</th><th class="rt">Even pace</th>' : ''}<th class="mt">Use</th><th class="rt">Not planned yet</th></tr></thead><tbody>
+  ${has.map((p) => `<tr><td><button class="link b" data-edit="${p.key}" title="Edit hour budget">${sq(p)} ${p.name}</button></td><td class="sm mute">${period(p.budget)}</td><td class="rt num">${n(p.budget.hours)}</td><td class="rt num">${n(p.planned)}</td>
+    ${own ? `<td class="rt num">${n(p.logged)}</td><td class="rt num mute">${p.budget.from ? n(pace(p.budget)) : '–'}</td>` : ''}<td class="mt">${meter(p)}</td><td class="rt num ${left(p) < 0 ? 'bad' : ''}">${left(p) < 0 ? `${n(-left(p))} over` : n(left(p))}</td></tr>
+    ${editing === p.key ? `<tr><td colspan="${cols}">${form(p)}</td></tr>` : ''}`).join('') || `<tr><td colspan="${cols}" class="mute">No project has a budget.</td></tr>`}</tbody></table></div>
+  ${none.length ? `<div class="none"><span class="mute">Without a budget:</span>${none.map((p) => `<button class="btn" data-edit="${p.key}">${sq(p)} ${p.name}: set budget</button>`).join('')}</div>
+  ${none.filter((p) => p.key === editing).map((p) => `<div class="card" style="padding:14px;margin-top:12px;max-width:440px">${form(p)}</div>`).join('')}` : ''}`;
+};
+
+draw();
+}
+</script>
+</body>
+</html>

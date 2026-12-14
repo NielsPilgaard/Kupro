@@ -355,7 +355,7 @@ export const da: Copy = {
         sub: 'Kupro importerer Boards fra Azure DevOps Services og Server 2019 eller nyere: work items, iterationer, kommentarer, filer og hver revision. Prøv det på rigtige data, arbejd videre i Azure DevOps imens, og skift den dag, det passer jer.',
         comes: [
           { t: 'Work item-id’er', d: 'I vælger en projektnøgle, og #4567 bliver til WEB-4567. Det gamle #4567 og work item-adressen åbner stadig den samme opgave.' },
-          { t: 'Fire niveauer bliver til tre', d: 'Kupro har Epic > Feature > Task. I vælger, hvilken ende der foldes, og ser begge resultater side om side, før I importerer. Basic-processens tre niveauer passer, som de er.' },
+          { t: 'Fire niveauer, I vælger', d: 'Kupro har Epic > Feature > Task. Gør en Epic til sit eget projekt, så passer niveauerne under den, som de er. Eller vælg, hvilken ende der foldes, og se begge resultater side om side, før I importerer. Basic-processens tre niveauer passer, som de er.' },
           { t: 'Alle processer', d: 'Basic, Agile, Scrum, CMMI og nedarvede processer har hver deres standardmapping. Bugs, impediments og risici beholder en label.' },
           { t: 'Statusser og prioriteter', d: 'Hver status placeres i Kupros workflow ud fra sin kategori. Prioritet 1 til 4 bliver Høj, Middel eller Lav, og en kritisk bug bliver Akut.' },
           { t: 'Iterationer', d: 'Iterationer med datoer bliver sprints og beholder datoerne.' },

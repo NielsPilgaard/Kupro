@@ -51,6 +51,12 @@ public sealed partial class KuproTools
         };
     }
 
-    /// <summary>The Hierarchy step's sample trees are for the wizard; an agent has the counts (ADR-001 token budget).</summary>
-    private static ImportRunDetail WithoutTrees(ImportRunDetail run) => run.Plan is null ? run : run with { Plan = run.Plan with { Sample = null } };
+    private const int MaxEpics = 50;
+
+    /// <summary>
+    /// The Hierarchy step's sample trees are for the wizard; an agent has the counts, and the Epics that matter most
+    /// (ADR-001 token budget).
+    /// </summary>
+    private static ImportRunDetail WithoutTrees(ImportRunDetail run) =>
+        run.Plan is null ? run : run with { Plan = run.Plan with { Sample = null, Epics = [.. run.Plan.Epics.Take(MaxEpics)] } };
 }

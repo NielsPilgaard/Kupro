@@ -2556,6 +2556,143 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/projects/{key}/budget": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Set a project's hour budget, e.g. 11,000 hours over five years. Replaces the one it had.",
+        "operationId": "setProjectBudget",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBudget"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBudget"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBudget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBudget"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Remove a project's hour budget.",
+        "operationId": "deleteProjectBudget",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/plan": {
       "get": {
         "tags": [
@@ -10599,6 +10736,13 @@
               "$ref": "#/components/schemas/ProjectTarget"
             }
           },
+          "epicProjects": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProjectTarget"
+            },
+            "description": "Top-level items (Azure DevOps Epics, Jira Initiatives) that become projects of their own, by source item ID: what\nis under one lands in its project, a level up (ADR-019 Epics as projects). The plan's IReadOnlyList&lt;PlanEpic&gt; ImportPlan.Epics lists them."
+          },
           "people": {
             "type": "object",
             "additionalProperties": {
@@ -10693,6 +10837,16 @@
               {
                 "description": "For a CSV import: which column holds what. Null until saved; a run then uses the proposed one.",
                 "$ref": "#/components/schemas/CsvColumns"
+              }
+            ]
+          },
+          "setup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportSetup"
               }
             ]
           }
@@ -10838,6 +10992,21 @@
                 "$ref": "#/components/schemas/HierarchySample"
               }
             ]
+          },
+          "epics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanEpic"
+            },
+            "description": "Only for a four-level source, also when no four levels are left once Epics become projects: what the owner can\ndecide on, open ones first, then the largest; at most int ImportPlanner.MaxEpics."
+          },
+          "newEpics": {
+            "description": "Epics that appeared since the last run and nobody decided on. They go to the source project's own project.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "movedProject": {
+            "description": "Imported items the source moved to another project's Epic since the last run. They keep their project and key.",
+            "$ref": "#/components/schemas/PlanCount"
           },
           "conflicts": {
             "description": "Fields both sides changed, carried over or new. The source's string PlanSample.SourceId is the field here.",
@@ -11184,6 +11353,14 @@
           "deletedInSource": {
             "$ref": "#/components/schemas/PlanCount"
           },
+          "movedProject": {
+            "description": "Imported items the source moved to another project's Epic since the run before. They kept their project and key.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "newEpics": {
+            "description": "Epics that appeared since the run before and nobody decided on. They went to the source project's own project.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
           "projects": {
             "type": "array",
             "items": {
@@ -11286,6 +11463,13 @@
             },
             "description": "Source types left out entirely, such as Azure DevOps test plans and cases."
           },
+          "skipEpics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Top-level items left out with everything under them, such as a finished \"legacy\" Epic. Like\nIReadOnlyDictionary&lt;string, ProjectTarget&gt; ImportMapping.EpicProjects, only ones with no other top-level item above them."
+          },
           "board": {
             "type": [
               "null",
@@ -11305,6 +11489,33 @@
           }
         },
         "description": "What to read and keep. Empty IReadOnlyList&lt;string&gt; ImportScope.Projects means every project."
+      },
+      "ImportSetup": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The wizard step last opened."
+          },
+          "fold": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The owner picked FoldEnd ImportMapping.Fold themselves."
+          },
+          "effort": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The owner answered the effort question: a factor, or no effort from points."
+          }
+        },
+        "description": "Where the owner is in the wizard, so setup continues on another machine. Plans and commits ignore it. Null is not\nanswered yet: fold and effort have no default the owner could overlook."
       },
       "ImportState": {
         "enum": [
@@ -13978,6 +14189,61 @@
         },
         "description": "What happens to a source user. Guid? PersonTarget.MemberId is set for PersonAction.Member."
       },
+      "PlanBudget": {
+        "required": [
+          "hours",
+          "from",
+          "to",
+          "plannedHours",
+          "paceHours"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "description": "The budget.",
+            "format": "double"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "First day of its period; null when it has none.",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last day of its period.",
+            "format": "date"
+          },
+          "plannedHours": {
+            "type": "number",
+            "description": "Estimates on the project's issues, canceled ones left out and nothing counted twice.",
+            "format": "double"
+          },
+          "paceHours": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "What an even pace through the period would have used by today; null without a period.",
+            "format": "double"
+          },
+          "loggedHours": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Time logged in the period. Only for Owners, and only when time registration is on (ADR-021).",
+            "format": "double"
+          }
+        },
+        "description": "A project's hour budget and what it has used. Covers the whole project, not only the plan's horizon."
+      },
       "PlanCard": {
         "required": [
           "key",
@@ -14096,6 +14362,62 @@
           }
         }
       },
+      "PlanEpic": {
+        "required": [
+          "sourceId",
+          "key",
+          "title",
+          "project",
+          "status",
+          "open",
+          "items",
+          "imported"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source's key; null for one this snapshot doesn't list."
+          },
+          "title": {
+            "type": "string"
+          },
+          "project": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source project it is in; null when not known any more."
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source's status name."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Listed, and its mapped state isn't Done or Canceled."
+          },
+          "items": {
+            "type": "integer",
+            "description": "Items under it that the import reads, at any depth.",
+            "format": "int32"
+          },
+          "imported": {
+            "type": "boolean",
+            "description": "Already in Kupro: what is under it keeps its project, and a choice made now counts for new items."
+          }
+        },
+        "description": "A top-level item of a four-level source that can become a project of its own (IReadOnlyDictionary&lt;string, ProjectTarget&gt; ImportMapping.EpicProjects)\nor be left out (IReadOnlyList&lt;string&gt; ImportScope.SkipEpics): Azure DevOps Epics, Jira Initiatives."
+      },
       "PlanHealth": {
         "required": [
           "noDatedWork",
@@ -14203,6 +14525,17 @@
           },
           "health": {
             "$ref": "#/components/schemas/PlanHealth"
+          },
+          "budget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Hour budget and its use; null when the project has none.",
+                "$ref": "#/components/schemas/PlanBudget"
+              }
+            ]
           }
         }
       },
@@ -14356,6 +14689,36 @@
           }
         }
       },
+      "ProjectBudget": {
+        "required": [
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "description": "Hours in all, above 0.",
+            "format": "double"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "First day of the period; give both dates or neither.",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last day of the period.",
+            "format": "date"
+          }
+        },
+        "description": "Hours a project may use, e.g. 11,000 over five years. Optional: most projects have none."
+      },
       "ProjectColor": {
         "enum": [
           "verdigris",
@@ -14377,7 +14740,8 @@
           "description",
           "color",
           "issueCount",
-          "createdAt"
+          "createdAt",
+          "budget"
         ],
         "type": "object",
         "properties": {
@@ -14414,6 +14778,17 @@
             "type": "string",
             "description": "Creation time.",
             "format": "date-time"
+          },
+          "budget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Hour budget; null when the project has none. What it has used is in the plan.",
+                "$ref": "#/components/schemas/ProjectBudget"
+              }
+            ]
           }
         }
       },
@@ -14461,7 +14836,8 @@
           "assignee",
           "estimate",
           "comment",
-          "createIssue"
+          "createIssue",
+          "title"
         ],
         "description": "What a proposal does; the same operations the MCP tools offer."
       },
@@ -14522,7 +14898,7 @@
               "null",
               "string"
             ],
-            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or new issue title."
+            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or title."
           },
           "valueDisplay": {
             "type": [
@@ -16286,7 +16662,7 @@
             "items": {
               "$ref": "#/components/schemas/ProposalOperation"
             },
-            "description": "Operations full auto may apply. Creating issues always waits for approval."
+            "description": "Operations full auto may apply. Creating and renaming issues always wait for approval."
           },
           "transcriptRetentionDays": {
             "type": [
@@ -16677,7 +17053,7 @@
           },
           "value": {
             "type": "string",
-            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or new issue title."
+            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or title."
           },
           "valueDisplay": {
             "type": [
@@ -16764,7 +17140,8 @@
           "nothingHeard",
           "notUnderstood",
           "notFound",
-          "projectNeeded"
+          "projectNeeded",
+          "unchanged"
         ]
       },
       "VoiceTarget": {

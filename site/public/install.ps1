@@ -60,6 +60,14 @@ function Install-Kupro {
             $env:Path = "$env:Path;$dir"
         }
 
+        # Company PCs can block programs they don't know. Say so here, not at the first command.
+        try {
+            & $target --version | Out-Null
+        }
+        catch {
+            throw "kupro install: installed $target, but this PC won't run it: $($_.Exception.Message -replace '(?s)\.?\s*At line:.*'). What to ask IT for: https://github.com/NielsPilgaard/Kupro/blob/main/docs/it-setup.md"
+        }
+
         Write-Host "Installed $target"
         Write-Host 'Next step: kupro install mcp'
     }

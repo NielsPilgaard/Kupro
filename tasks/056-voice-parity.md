@@ -1,7 +1,7 @@
 ---
 title: 'Task 056: Voice parity — say anything you can click'
 description: >-
-  Voice can change six things today: state, sprint, assignee, estimate, comment, and a new issue with only a title.
+  Voice can change seven things today: state, sprint, assignee, estimate, title, comment, and a new issue with only a title.
   This task brings it close to what the web app, CLI and MCP can do: the other issue fields, a new issue with details,
   logging time, relations, sprints and the plan. Each operation gets voice or a written reason why not, checked in CI
   like the CLI and MCP. Draft: grill the open questions before building.
@@ -30,7 +30,7 @@ Checked against `VoiceDtos.cs`, `Meeting.cs` (`ProposalOperation`) and `VoiceSer
 
 | Area | By voice today | Missing |
 |---|---|---|
-| Issue fields | State, sprint (one that exists), assignee, estimate | Title ([task 057](057-rename-by-voice.md), next up), type, priority, labels, parent, start and due date, description |
+| Issue fields | State, sprint (one that exists), assignee, estimate, title | Type, priority, labels, parent, start and due date, description |
 | New issue | Title and project; always lands in Todo | Type, parent, assignee, estimate, priority, labels, dates, sprint |
 | Comments | Add | Edit and delete (leave out, see tier 4) |
 | Time | — | Log time, change or delete an entry |
@@ -101,7 +101,7 @@ Do this before adding operations, so the list of gaps lives in code and not in t
 - **D1 (owner, 2026-12-13)**: voice parity should be higher.
 - **D2 (proposed)**: voice never deletes and never changes access, secrets or money.
 - **D3 (proposed)**: the new operations are for voice only at first. Renaming
-  ([task 057](057-rename-by-voice.md)) is the one exception. The meeting agent shares `ProposalOperation`, but its
+  ([task 057](completed/057-rename-by-voice.md)) is the one exception. The meeting agent shares `ProposalOperation`, but its
   transcripts are long and nobody is addressing Kupro, so each operation is switched on there separately, after its
   own eval (048 D3).
 - **D4 (proposed)**: voice operations get their own enum in `Features/Voice/`, so a voice-only operation can't turn up
