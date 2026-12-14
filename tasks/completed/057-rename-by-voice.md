@@ -75,7 +75,8 @@ This is [task 048](../048-voice-understanding.md)'s D8, moved here and extended 
   `ProposalOperation` and fails to list a meeting's proposals once one is stored, which a rollback must not do
   ([ADR-023](../../docs/adr/ADR-023-safe-delivery.md) §3). So `MeetingAgent:TitleProposals` is off in production (the
   E2E stack turns it on), and the first release after this one is in production makes `true` the default. Voice
-  renames store nothing and ship now.
+  renames store nothing and ship now. Done 2026-12-14, once 057 was in production: `true` is the default and the E2E
+  override is gone.
 
 ## Testing
 

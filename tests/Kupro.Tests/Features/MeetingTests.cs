@@ -18,8 +18,7 @@ namespace Kupro.Tests.Features;
 /// Task 015: the meeting agent. No model is configured in tests, so the offline keyword extractor turns clear commands
 /// into proposals; matching, approval, full auto and undo are the real code paths.
 /// </summary>
-public sealed class MeetingTests(PostgresFixture postgres)
-    : ApiTestBase(postgres, new Dictionary<string, string?> { ["MeetingAgent:TitleProposals"] = "true" })
+public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgres)
 {
     private HttpClient _client = null!;
     private WorkspaceSummary _workspace = null!;
@@ -407,8 +406,9 @@ public sealed class MeetingTests(PostgresFixture postgres)
     private Task<IssueDetail> IssueAsync(string key) => GetAsync<IssueDetail>(_client, $"{Ws}/issues/{key}");
 }
 
-/// <summary>Without <see cref="MeetingAgentOptions.TitleProposals"/> a meeting stores no rename (task 057, ADR-023 rollback).</summary>
-public sealed class MeetingRenameOffTests(PostgresFixture postgres) : ApiTestBase(postgres)
+/// <summary>With <see cref="MeetingAgentOptions.TitleProposals"/> turned off a meeting stores no rename (task 057 D8).</summary>
+public sealed class MeetingRenameOffTests(PostgresFixture postgres)
+    : ApiTestBase(postgres, new Dictionary<string, string?> { ["MeetingAgent:TitleProposals"] = "false" })
 {
     [Fact]
     public async Task A_meeting_proposes_no_rename_while_the_switch_is_off()
