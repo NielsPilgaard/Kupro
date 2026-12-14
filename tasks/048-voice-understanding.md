@@ -41,12 +41,15 @@ gang" rules; the offline reader now also runs when the model reads nothing (a fl
 tells the model to use a said key even when it isn't listed. Tests cover these. This task replaces the stopgap with
 the work below.
 
-## Progress (2026-12-10)
+## Progress
 
-Built: the corpus (587 cases, 303 Danish, in `tests/Kupro.Tests/Voice/corpus/*.jsonl`, fixture as in `recordings.md`),
+Now (2026-12-14): 723 cases, 372 Danish; offline 100 % of the 714 `clear` cases and of the negatives. The figures in the
+next two paragraphs are those of 2026-12-10, when this was first built.
+
+Built: the corpus (then 587 cases, 303 Danish, in `tests/Kupro.Tests/Voice/corpus/*.jsonl`, fixture as in `recordings.md`),
 the eval (`VoiceEvalTests` offline in CI, `VoiceModelEvalTests` with `KUPRO_VOICE_EVAL_*`), the semantic offline reader
 (`VoiceReader`, D4 to D6 included), reader table tests (`VoiceReaderTests`), and §4's said-key lookup, prompt (rules,
-neutral few-shot examples) and reconcile. Offline: 100 % of the 557 `clear` cases, 100 % of negatives with no change;
+neutral few-shot examples) and reconcile. Offline: 100 % of the then 557 `clear` cases, 100 % of negatives with no change;
 the passing ids are pinned in `corpus/offline-passing.txt` (rewrite with `KUPRO_VOICE_EVAL_PIN=1`). Model runs are in
 `artifacts/voice-eval/`. First run (deepseek-v4.1-flash, no reasoning setting): 99.3 % of `clear` cases, 94.7 % overall
 (offline 94.9 %), 3 of 7 `model` cases, all negatives; p50 4.4 s, p95 17.7 s, about 960 output tokens a command
@@ -85,7 +88,7 @@ The loop that makes the offline reader take over what the model does today:
 Step 4 must not send captured text to a vendor outside the EU (ADR-006): run it on the reviewed corpus lines only,
 after a person has removed names and anything personal, or on an EU-hosted model.
 
-Cases tagged `pending` wait for D7 (pages) and D9 (`createSprint`); remove the tag when each is built.
+Cases tagged `pending` wait for D9 (`createSprint`); remove the tag when it is built.
 Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
 
 Built 2026-12-10: `Voice:ModelTimeout` (3 s; the AI client's own cap is one 5 s attempt since #93): a command the
@@ -94,7 +97,24 @@ model hasn't answered by then uses the offline reading, counted as `why="timeout
 
 Built 2026-12-13: D8, renaming, in [task 057](completed/057-rename-by-voice.md).
 
-Next, in order: D7 and D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+Built 2026-12-14: D7, every page (corpus now 723 cases). Choices made, to check:
+
+- A page opens only when every word is accounted for, so "Åbn oversæt indstillinger til dansk" is still that issue, and
+  "vi har nye medlemmer" is chat. So is a remark made of small words only ("medlemmerne er her").
+- An issue titled exactly what was said wins over the page: with an issue "Indstillinger", "åbn indstillinger" opens the
+  issue; "åbn indstillingerne" and "indstillinger" still open the page.
+- "How do I import?" is the wizard; "how do I find (or see, open) the imports?" is the list.
+- "Settings" opens Members for a Member, as the app's Settings link does. Imports and team time answer `ownersOnly` to a
+  Member; the time pages answer `timeOff` while time registration is off.
+- The prompt also says that another person's issues are a list, not `myIssues`: with reasoning off the model had been
+  wrong on 6 of the 9 `person` cases (5 with the page views added); now
+  [9 of 9](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-9.md). Runs of 2026-12-14, before the last 8
+  cases were added: [Model 99.1 %](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-109.md) and
+  [OfflineFirst 99.1 %](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-OfflineFirst-109.md) on the 109-case
+  sample (€0.33 per 1,000), [55 of 55 page cases](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-55.md),
+  all negatives unchanged.
+
+Next, in order: D9 (a new operation, API/CLI/MCP parity, the card), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 
@@ -126,6 +146,8 @@ reasoning low vs none), then the transcription hint once the recordings exist.
   A new `createSprint` operation for the project on screen: dates from what was said (a year means its first Monday,
   2027-01-04), the project's usual sprint length when none is said, the next name in the series. Like a new issue it
   always waits for a tap. Needs the operation in API, CLI and MCP if the sprint create lacks any of it (ADR-001).
+  Undo (owner, 2026-12-14): a sprint can't be deleted today, so D9 adds a delete to the API, CLI and MCP that only takes
+  a planned sprint with no issues in it, and the card's Undo uses it.
 - **D10 (owner, 2026-12-10)**: a new issue said without a title opens the new-issue form. Real miss: "Ny opgave".
   `VoiceView` gains `newIssue`, with the project that was said preselected ("opret en opgave i kundeportalen"); the
   web opens the dialog over the current view, and the CLI points at `kupro issue create`. Built.

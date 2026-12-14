@@ -112,6 +112,14 @@ internal static class VoiceCommands
     {
         VoiceView.Issue => $"That opens {target.Issue} in the web app. Here: `kupro issue show {target.Issue}`.",
         VoiceView.NewIssue => $"That opens the new-issue form in the web app. Here: `kupro issue create --project {target.Project ?? "<KEY>"} --title \"...\"`.",
+        VoiceView.Settings => "That opens the workspace settings in the web app. Here: `kupro workspace update`.",
+        VoiceView.AiSettings => "That opens the AI settings in the web app. Here: `kupro ai status`.",
+        VoiceView.Imports => "That opens the imports in the web app. Here: `kupro import list`.",
+        VoiceView.NewImport => "That opens the import wizard in the web app. Here: `kupro import create <source> --url <url>`.",
+        VoiceView.Members => "That opens the members in the web app. Here: `kupro member list`.",
+        VoiceView.NewProject => "That opens the new-project form in the web app. Here: `kupro project create <KEY> --name \"...\"`.",
+        VoiceView.Time => "That opens your time in the web app. Here: `kupro time week`.",
+        VoiceView.TeamTime => "That opens the team's time in the web app. Here: `kupro time list --from <date> --to <date>`.",
         _ => "That opens a view in the web app; the CLI only applies changes.",
     };
 
@@ -120,6 +128,8 @@ internal static class VoiceCommands
         VoiceReason.NothingHeard => "Nothing to read.",
         VoiceReason.NotFound => "Couldn't find that issue, person or sprint in this workspace.",
         VoiceReason.ProjectNeeded => "Say which project, or pass --project.",
+        VoiceReason.OwnersOnly => "Only Owners can open that page.",
+        VoiceReason.TimeOff => "Time registration is off in this workspace. An Owner can turn it on.",
         VoiceReason.Unchanged => "Nothing to change: the issue already has that title.",
         _ => "Didn't catch a change. Try e.g. \"move KUP-12 to next sprint\" or \"assign KUP-3 to Anna\".",
     };

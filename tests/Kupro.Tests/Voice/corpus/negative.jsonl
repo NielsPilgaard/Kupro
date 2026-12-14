@@ -83,3 +83,17 @@
 {"id": "en-neg-038", "lang": "en", "said": "Did Mette finish KUP-5?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
 {"id": "en-neg-039", "lang": "en", "said": "Don't take KUP-5 out of the sprint", "expect": {"kind": "none"}, "tags": ["negative", "negation", "clear"]}
 {"id": "en-neg-040", "lang": "en", "said": "Was KUP-30 reviewed?", "expect": {"kind": "none"}, "tags": ["negative", "question", "clear"]}
+{"id": "da-neg-page-001", "lang": "da", "said": "Vi har fået nye medlemmer", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-002", "lang": "da", "said": "Importen gik i stykker i går", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-003", "lang": "da", "said": "Indstillingerne er alt for svære at forstå", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-004", "lang": "da", "said": "Vi har et nyt projekt på vej hos kunden", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-005", "lang": "da", "said": "Slet projektet", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-001", "lang": "en", "said": "We have new members", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-002", "lang": "en", "said": "The import broke yesterday", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-003", "lang": "en", "said": "The settings are too hard to understand", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-004", "lang": "en", "said": "Remove a member", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-005", "lang": "en", "said": "Delete the project", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-006", "lang": "da", "said": "Medlemmerne er her", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-007", "lang": "da", "said": "Importen skal med", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-006", "lang": "en", "said": "The members are here", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-007", "lang": "en", "said": "The settings are on", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}

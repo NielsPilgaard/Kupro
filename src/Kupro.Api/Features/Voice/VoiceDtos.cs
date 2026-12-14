@@ -57,6 +57,30 @@ public enum VoiceView
 
     /// <summary>The new-issue form, for <c>project</c> when known: a new issue said without its title.</summary>
     NewIssue,
+
+    /// <summary>The workspace's settings, for Owners; everyone else gets <c>members</c>, as the app's Settings link does.</summary>
+    Settings,
+
+    /// <summary>AI hours and the workspace's own AI key.</summary>
+    AiSettings,
+
+    /// <summary>The workspace's imports. Owners only.</summary>
+    Imports,
+
+    /// <summary>The import wizard. Owners only.</summary>
+    NewImport,
+
+    /// <summary>Who is in the workspace, and inviting more.</summary>
+    Members,
+
+    /// <summary>The new-project form.</summary>
+    NewProject,
+
+    /// <summary>The caller's own time; needs time registration on.</summary>
+    Time,
+
+    /// <summary>Everyone's time, for Owners; needs time registration on.</summary>
+    TeamTime,
 }
 
 /// <summary>Why an utterance did nothing.</summary>
@@ -76,6 +100,12 @@ public enum VoiceReason
 
     /// <summary>The change is already so: the issue has the title it was to be renamed to.</summary>
     Unchanged,
+
+    /// <summary>The page asked for is for Owners.</summary>
+    OwnersOnly,
+
+    /// <summary>The page asked for needs time registration, and it is off in this workspace.</summary>
+    TimeOff,
 }
 
 /// <param name="Text">What was said or typed: one utterance.</param>

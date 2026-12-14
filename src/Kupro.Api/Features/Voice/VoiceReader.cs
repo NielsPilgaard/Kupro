@@ -505,6 +505,13 @@ internal static partial class VoiceReader
             return (form, false);
         }
 
+        if (Page(text, question) is { } page)
+        {
+            return !question && Titled(text, context.Issues) is { } titled
+                ? (new HeardTarget(VoiceView.Issue, titled, "", "", ""), false)
+                : (new HeardTarget(page, "", "", "", ""), false);
+        }
+
         var t = Tokenize(text);
         var used = new bool[t.Count];
         (HeardTarget?, bool) Found(HeardTarget target) =>
@@ -602,6 +609,122 @@ internal static partial class VoiceReader
         Consume(after, afterUsed, Fillers);
         bool Left(List<Token> t, bool[] used) => t.Where((x, i) => !used[i] && !Stop.Contains(x.Word) && !Generic.Contains(x.Word)).Any();
         return Left(before, beforeUsed) || Left(after, afterUsed) ? null : new HeardTarget(VoiceView.NewIssue, "", project, "", "");
+    }
+
+    /// <summary>
+    /// A page that is no issue, board, sprint or plan (task 048 D7): named ("åbn indstillingerne"), or by what is done there
+    /// ("importér et projekt", "how do I invite someone?"). Every word must be accounted for, so an issue's title
+    /// ("Oversæt indstillinger til dansk") and chat are left alone.
+    /// </summary>
+    private static VoiceView? Page(string text, bool question)
+    {
+        var t = Tokenize(text);
+        if (t.Any(x => x.IsKey))
+        {
+            return null;
+        }
+
+        var used = new bool[t.Count];
+        Consume(t, used, Fillers);
+        var asked = Consume(t, used, HowTo) | Consume(t, used, Wishes) | Consume(t, used, NavVerbs);
+        // "Vi har medlemmer" is chat; "medlemmer" and "et nyt projekt" on their own are the page.
+        var first = Array.IndexOf(used, false);
+        while (first >= 0 && first < t.Count && (used[first] || Articles.Contains(t[first].Word)))
+        {
+            first++;
+        }
+
+        // "How do I import?" is the wizard; "where are the imports?" and "how do I find the imports?" are the list.
+        var how = t.FindIndex(x => x.Word is "hvordan" or "how");
+        var view = Place(t, used, how: how >= 0 && !t.Skip(how + 1).Any(x => Looking.Contains(x.Word)));
+        Consume(t, used, Here);
+        // Nothing asked: a verb makes it a remark ("the members are here"), not the page's name.
+        var named = first >= 0 && first < t.Count && used[first] && !t.Where((x, i) => !used[i]).Any(x => Remarks.Contains(x.Word));
+        return view is not null && (asked || question || named) && t.Where((x, i) => !used[i]).All(x => Stop.Contains(x.Word))
+            ? view
+            : null;
+    }
+
+    /// <summary>
+    /// The one issue titled exactly what was asked to open: "åbn indstillinger" is the issue "Indstillinger" when there is
+    /// one. "Åbn indstillingerne" and "indstillinger" are still the page.
+    /// </summary>
+    private static string? Titled(string text, IReadOnlyList<IssueHint> hints)
+    {
+        var t = Tokenize(text);
+        var keys = hints.Where(h => IsSaid(Tokenize(h.Title))).Select(h => h.Key).Take(2).ToList();
+        return keys is [var one] ? one : null;
+
+        bool IsSaid(List<Token> title)
+        {
+            for (var at = 1; title.Count > 0 && at + title.Count <= t.Count; at++)
+            {
+                if (t.Skip(at).Take(title.Count).Select(x => x.Word).SequenceEqual(title.Select(x => x.Word))
+                    && Only(t[..at], NavVerbs) && (at + title.Count == t.Count || Only(t[(at + title.Count)..], Fillers)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Nothing but fillers and these phrases, one of them at least.
+        static bool Only(List<Token> words, string[][] phrases)
+        {
+            var used = new bool[words.Count];
+            var any = Consume(words, used, phrases);
+            Consume(words, used, Fillers);
+            return any && used.All(u => u);
+        }
+    }
+
+    private static VoiceView? Place(List<Token> t, bool[] used, bool how)
+    {
+        foreach (var (phrases, view) in Pages)
+        {
+            if (Consume(t, used, phrases))
+            {
+                return view;
+            }
+        }
+
+        if (Consume(t, used, ProjectWords))
+        {
+            // "Importér projekt" before "nyt projekt": "importér et nyt projekt" is an import.
+            return Consume(t, used, ImportVerbs) | Consume(t, used, ImportWords) ? Importing()
+                : Consume(t, used, CreateVerbs) | Consume(t, used, NewWords) ? VoiceView.NewProject
+                : null;
+        }
+
+        // "Importer" is both "import it" and "the imports": with something to import, or asked how, it is the wizard.
+        var verb = Consume(t, used, ImportVerbs);
+        if (verb || Consume(t, used, ImportWords))
+        {
+            var what = Consume(t, used, ImportObjects) | Consume(t, used, CreateVerbs) | Consume(t, used, NewWords);
+            return verb || what || how ? Importing() : VoiceView.Imports;
+        }
+
+        if (Consume(t, used, MemberWords))
+        {
+            // "Add someone", "opret en bruger" and "a new member" are done on the page itself.
+            _ = Consume(t, used, CreateVerbs) | Consume(t, used, InviteVerbs) | Consume(t, used, NewWords);
+            return VoiceView.Members;
+        }
+
+        if (Consume(t, used, InviteVerbs) || (Consume(t, used, CreateVerbs) && Consume(t, used, Someone)))
+        {
+            Consume(t, used, Someone);
+            return VoiceView.Members;
+        }
+
+        return null;
+
+        VoiceView Importing()
+        {
+            _ = Consume(t, used, ImportObjects) | Consume(t, used, CreateVerbs) | Consume(t, used, NewWords);
+            return VoiceView.NewImport;
+        }
     }
 
     /// <summary>"project Foo" that is no project here: kept as said, so the place is not found rather than guessed.</summary>
@@ -1161,6 +1284,70 @@ internal static partial class VoiceReader
 
     private static readonly string[][] ListWords = Phrases(
         "liste", "listen", "list", "issue list", "issues", "opgaver", "opgaverne", "sager", "sagerne", "oversigt*", "backlog*", "tasks", "tickets");
+
+    /// <summary>Pages with a name of their own, the longer names first: "AI settings" before "settings".</summary>
+    private static readonly (string[][] Phrases, VoiceView View)[] Pages =
+    [
+        (Phrases("ai-indstilling*", "ai indstilling*", "ai-settings", "ai settings", "ai-timer", "ai timer", "ai hours", "ai-nøgle*", "ai nøgle*",
+            "ai key", "indstilling* for ai", "indstilling* til ai", "settings for ai"), VoiceView.AiSettings),
+        (Phrases("teamets tid", "teamets timer", "teamets tidsregistrering*", "holdets tid", "holdets timer", "alles tid", "alles timer", "teamtid",
+            "team time", "team-time", "team hours", "team's time", "team's hours", "everyone's time", "everyone's hours", "everybody's time"), VoiceView.TeamTime),
+        (Phrases("tidsregistrering*", "min tid", "mine timer", "timeseddel", "timesedlen", "registrér tid", "registrere tid", "registrerer jeg tid", "registrerer vi tid", "logger jeg tid",
+            "registrér timer", "registrere timer", "my time", "my hours", "timesheet*", "time sheet", "time tracking", "time registration", "log time",
+            "log my time", "log hours", "log my hours", "track time", "track my time"), VoiceView.Time),
+        (Phrases("generelle indstilling*", "indstilling*", "general settings", "settings", "preferences"), VoiceView.Settings),
+    ];
+
+    private static readonly string[][] ProjectWords = Phrases("projekt", "projektet", "projekter", "projekterne", "project", "projects");
+
+    private static readonly string[][] ImportVerbs = Phrases("importere", "importerer", "importing", "hente ind", "bring in");
+
+    private static readonly string[][] ImportWords = Phrases("importér", "import", "imports", "importen", "importerne", "importeringer", "importeringerne");
+
+    private static readonly string[][] ImportObjects = Phrases(
+        "opgaver", "opgaverne", "sager", "sagerne", "issues", "tasks", "tickets", "data", "jira", "trello", "linear", "azure devops", "devops", "github",
+        "monday", "youtrack", "csv", "csv-fil*", "fil", "file");
+
+    private static readonly string[][] CreateVerbs = Phrases(
+        "opret", "oprette", "opretter", "lav", "lave", "laver", "tilføj", "tilføje", "tilføjer", "create", "creating", "make", "add", "adding");
+
+    private static readonly string[][] NewWords = Phrases("ny", "nyt", "nye", "new", "another", "endnu et", "endnu en");
+
+    private static readonly string[][] MemberWords = Phrases(
+        "medlem", "medlemmer", "medlemmerne", "medlemsliste*", "member", "members", "member list", "bruger", "brugere", "brugerne", "user", "users");
+
+    private static readonly string[][] InviteVerbs = Phrases("invitér", "invitere", "inviterer", "invite", "inviting");
+
+    private static readonly string[][] Someone = Phrases(
+        "nogen", "en person", "personer", "folk", "kollega", "kollegaer", "kolleger", "someone", "somebody", "people", "a person", "colleague", "colleagues",
+        "teammate", "teammates");
+
+    /// <summary>"How do I", "where do I find": asks for the page where it is done.</summary>
+    private static readonly string[][] HowTo = Phrases(
+        "hvordan", "hvordan gør", "hvor", "hvor finder", "hvor ser", "how do", "how does", "how can", "how to", "how", "where do", "where can", "where", "where's", "how does one", "find", "finder",
+        "see", "hvordan ser", "hvordan åbner", "hvordan viser");
+
+    /// <summary>After "how do I": the page is looked for, not the thing done there.</summary>
+    private static readonly HashSet<string> Looking = new(new[]
+    {
+        "find", "finde", "finder", "see", "se", "ser", "view", "show", "vise", "viser", "open", "åbne", "åbner",
+    }.Select(Fold));
+
+    /// <summary>Stop words that make a sentence about a page: "medlemmerne er her", "the settings are on".</summary>
+    private static readonly HashSet<string> Remarks = new(new[]
+    {
+        "is", "are", "was", "be", "been", "being", "will", "would", "should", "can", "need", "needs", "have", "it's", "that's", "i'm", "we're",
+        "er", "var", "bliver", "blev", "har", "skal", "kan", "vil", "må",
+    }.Select(Fold));
+
+    private static readonly string[][] Wishes = Phrases(
+        "jeg vil gerne", "jeg vil", "jeg skal", "vi vil gerne", "vi vil", "vi skal", "lad os", "i want to", "i'd like to", "i would like to", "i need to", "we want to",
+        "we need to", "let's", "help me");
+
+    /// <summary>Where the page is, said for good measure: "into Kupro", "arbejdsområdets indstillinger".</summary>
+    private static readonly string[][] Here = Phrases("kupro", "kupros", "kupro's", "workspace", "workspace's", "arbejdsområde*", "side", "siden", "page");
+
+    private static readonly HashSet<string> Articles = ["en", "et", "den", "det", "de", "the", "a", "an"];
 
     private static readonly HashSet<string> Negations =
         ["ikke", "ik", "aldrig", "not", "never", "don't", "dont", "doesn't", "isn't", "isnt", "aren't", "wasn't", "won't", "wont",

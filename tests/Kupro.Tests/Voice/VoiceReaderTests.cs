@@ -359,6 +359,78 @@ public sealed class VoiceReaderTests
     }
 
     [Theory]
+    [InlineData("Naviger til AI-indstillinger", VoiceView.AiSettings)]
+    [InlineData("open the AI settings", VoiceView.AiSettings)]
+    [InlineData("åbn indstillingerne", VoiceView.Settings)]
+    [InlineData("settings", VoiceView.Settings)]
+    [InlineData("Navigér til Importerer projekt", VoiceView.NewImport)]
+    [InlineData("Hvordan importerer jeg et projekt?", VoiceView.NewImport)]
+    [InlineData("I want to import a project from Jira", VoiceView.NewImport)]
+    [InlineData("how do I import?", VoiceView.NewImport)]
+    [InlineData("gå til importer", VoiceView.Imports)]
+    [InlineData("go to imports", VoiceView.Imports)]
+    [InlineData("where do I find the imports?", VoiceView.Imports)]
+    [InlineData("hvor er importerne?", VoiceView.Imports)]
+    [InlineData("How do I find the imports?", VoiceView.Imports)]
+    [InlineData("how do I open the imports?", VoiceView.Imports)]
+    [InlineData("Hvordan ser jeg importerne?", VoiceView.Imports)]
+    [InlineData("hvordan finder jeg importerne?", VoiceView.Imports)]
+    [InlineData("show me how to import", VoiceView.NewImport)]
+    [InlineData("vis medlemmerne", VoiceView.Members)]
+    [InlineData("How do I add someone to the workspace?", VoiceView.Members)]
+    [InlineData("invitér en kollega", VoiceView.Members)]
+    [InlineData("opret et nyt projekt", VoiceView.NewProject)]
+    [InlineData("create a new project", VoiceView.NewProject)]
+    [InlineData("gå til tidsregistrering", VoiceView.Time)]
+    [InlineData("show my time", VoiceView.Time)]
+    [InlineData("vis teamets tid", VoiceView.TeamTime)]
+    [InlineData("show the team's hours", VoiceView.TeamTime)]
+    public void Pages_and_how_to_questions_open_the_page_where_it_is_done(string said, VoiceView view)
+    {
+        var reading = Read(said);
+        (reading.Kind, reading.Navigate, reading.Unsure).ShouldBe((VoiceKind.Navigate, new HeardTarget(view, "", "", "", ""), false), said);
+    }
+
+    [Theory]
+    [InlineData("vi har nye medlemmer")]
+    [InlineData("vi har medlemmer")]
+    [InlineData("the settings are ugly")]
+    [InlineData("gå ikke til indstillingerne")]
+    [InlineData("fjern et medlem")]
+    [InlineData("slet projektet")]
+    [InlineData("er importen færdig?")]
+    [InlineData("are the settings broken?")]
+    [InlineData("invitér Søren")]
+    [InlineData("The members are here")]
+    [InlineData("medlemmerne er her")]
+    [InlineData("the settings are on")]
+    [InlineData("importen skal med")]
+    public void Talk_about_a_page_opens_nothing(string said) => Read(said).Kind.ShouldBe(VoiceKind.None, said);
+
+    [Theory]
+    [InlineData("åbn indstillinger", "KUP-40")]
+    [InlineData("kan du vise indstillinger, tak", "KUP-40")]
+    [InlineData("open import please", "KUP-41")]
+    [InlineData("vis vis medlemmer", "KUP-42")]
+    [InlineData("åbn indstillingerne", null)]
+    [InlineData("indstillinger", null)]
+    [InlineData("go to imports", null)]
+    [InlineData("where do I find import?", null)]
+    [InlineData("show my time", null)]
+    public void An_issue_titled_like_a_page_opens_by_its_exact_title(string said, string? issue)
+    {
+        IssueHint[] issues =
+        [
+            new("KUP-40", "Indstillinger", "todo", null), new("KUP-41", "Import", "todo", null), new("KUP-42", "Vis medlemmer", "todo", null),
+            new("KUP-43", "My time", "todo", null), new("KUP-44", "My time", "todo", null),
+        ];
+        var reading = VoiceReader.Read(new VoiceContext("da", ["KUP: Kupro"], [], [], issues, "KUP", null, said));
+
+        reading.Kind.ShouldBe(VoiceKind.Navigate, said);
+        (reading.Navigate!.View == VoiceView.Issue, reading.Navigate.Issue).ShouldBe((issue is not null, issue ?? ""), said);
+    }
+
+    [Theory]
     [InlineData("vis den her opgave")]
     [InlineData("vis fejl i kundeportalen")]
     public void A_bare_issue_word_is_no_new_issue_form(string said) =>

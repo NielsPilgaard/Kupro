@@ -17141,7 +17141,9 @@
           "notUnderstood",
           "notFound",
           "projectNeeded",
-          "unchanged"
+          "unchanged",
+          "ownersOnly",
+          "timeOff"
         ]
       },
       "VoiceTarget": {
@@ -17229,7 +17231,15 @@
           "board",
           "sprints",
           "plan",
-          "newIssue"
+          "newIssue",
+          "settings",
+          "aiSettings",
+          "imports",
+          "newImport",
+          "members",
+          "newProject",
+          "time",
+          "teamTime"
         ],
         "description": "Where a navigation goes. Every view is in the person's own workspace."
       },

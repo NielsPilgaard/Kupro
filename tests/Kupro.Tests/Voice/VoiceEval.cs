@@ -133,6 +133,7 @@ public static class VoiceEval
         var slug = "voice-" + Guid.NewGuid().ToString("N")[..10];
         await Ok(await client.PostAsJsonAsync("/api/v1/workspaces", new CreateWorkspaceRequest("Voice eval", slug), Json.Options, ct), ct);
         var url = $"/api/v1/workspaces/{slug}";
+        await Ok(await client.PatchAsJsonAsync(url, new UpdateWorkspaceRequest(TimeRegistration: true), Json.Options, ct), ct);
 
         var members = new Dictionary<string, string> { [Me] = "me" };
         foreach (var name in People)

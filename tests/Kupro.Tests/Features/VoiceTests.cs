@@ -278,6 +278,41 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task Pages_open_only_for_those_who_may_see_them()
+    {
+        var w = await WorkspaceAsync();
+        var mia = TestUser.New("Mia");
+        var invited = await ReadAsync<MemberResponse>(await w.Client.PostAsJsonAsync($"/api/v1/workspaces/{w.Slug}/members",
+            new InviteMemberRequest(mia.Email, WorkspaceRole.Member), Json.Options, Ct), HttpStatusCode.Created);
+        var client = _app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = Factory.CreateUserClient(mia).DefaultRequestHeaders.Authorization;
+        (await client.PostAsync($"/api/v1/invites/{invited.Id}/accept", null, Ct)).EnsureSuccessStatusCode();
+        var member = w with { Client = client };
+
+        async Task<(VoiceView?, VoiceReason?)> Said(Ws who, string text)
+        {
+            var reading = await InterpretAsync(who, new VoiceInterpretRequest(text));
+            return (reading.Navigate?.View, reading.Reason);
+        }
+
+        (await Said(w, "open settings")).ShouldBe((VoiceView.Settings, null));
+        (await Said(w, "go to imports")).ShouldBe((VoiceView.Imports, null));
+        (await Said(w, "how do I import a project?")).ShouldBe((VoiceView.NewImport, null));
+        (await Said(member, "open settings")).ShouldBe((VoiceView.Members, null), "the app's Settings link opens Members for a Member");
+        (await Said(member, "go to imports")).ShouldBe((null, VoiceReason.OwnersOnly));
+        (await Said(member, "how do I import a project?")).ShouldBe((null, VoiceReason.OwnersOnly));
+        (await Said(member, "open the AI settings")).ShouldBe((VoiceView.AiSettings, null));
+        (await Said(member, "create a new project")).ShouldBe((VoiceView.NewProject, null));
+
+        (await Said(w, "show my time")).ShouldBe((null, VoiceReason.TimeOff));
+        (await Said(member, "show the team time")).ShouldBe((null, VoiceReason.OwnersOnly));
+        (await w.Client.PatchAsJsonAsync($"/api/v1/workspaces/{w.Slug}", new UpdateWorkspaceRequest(TimeRegistration: true), Json.Options, Ct)).EnsureSuccessStatusCode();
+        (await Said(w, "show the team time")).ShouldBe((VoiceView.TeamTime, null));
+        (await Said(member, "show my time")).ShouldBe((VoiceView.Time, null));
+        (await Said(member, "show the team time")).ShouldBe((null, VoiceReason.OwnersOnly));
+    }
+
+    [Fact]
     public async Task Audio_draws_on_the_shared_budget_and_stops_at_it_while_text_falls_back_to_keywords()
     {
         var w = await WorkspaceAsync();
