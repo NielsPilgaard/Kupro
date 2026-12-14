@@ -11,7 +11,8 @@ test('export the workspace', { tag: ['@flow:workspace-export'] }, async ({ page 
 });
 
 // Task 023: the wizard from a file to issues. Every step that needs no decision is continued as it stands.
-async function importFile(page: Page, source: string, file: { name: string; mimeType: string; buffer: Buffer }) {
+// `onProjects` answers what the Projects step offers beyond the project's key.
+async function importFile(page: Page, source: string, file: { name: string; mimeType: string; buffer: Buffer }, onProjects?: () => Promise<void>) {
   const { workspace } = await signInToProject(page);
   await page.goto(`/w/${workspace}/imports/new`);
   await page.getByRole('button', { name: new RegExp(`^${source}`) }).click();
@@ -24,7 +25,11 @@ async function importFile(page: Page, source: string, file: { name: string; mime
   const noPoints = page.getByRole('checkbox', { name: 'Import items with only story points without effort' });
   // A CSV's project key comes from the source (CSVIMPORT), so a second import into the worker's workspace would take
   // a key that is in use: give the new project a key of its own, as every test gets its own project (ADR-023).
-  const key = page.getByRole('textbox', { name: /^Key for / });
+  const key = page.getByRole('textbox', { name: /^Key for / }).first();
+  if (onProjects) {
+    await expect(key).toBeVisible({ timeout: 20_000 });
+    await onProjects();
+  }
   for (let step = 0; step < 10 && !(await run.isVisible()); step++) {
     await expect(next.or(run)).toBeVisible({ timeout: 20_000 });
     if (await key.isVisible()) await key.fill(`${projectName().slice(0, 4)}IMP`);
@@ -75,6 +80,92 @@ test('import a snapshot', { tag: ['@flow:snapshot-import'] }, async ({ page }) =
   });
   const workspace = await importFile(page, 'Snapshot', { name: 'snapshot.zip', mimeType: 'application/zip', buffer: zip });
   await found(page, workspace, word);
+});
+
+// Task 055: one source project with an Epic per product. The levels under an Epic that becomes a project fit as they are.
+test('Epics become projects', { tag: ['@flow:epics-import'] }, async ({ page }) => {
+  const at = new Date().toISOString();
+  const shop = projectName();
+  const legacy = projectName();
+  const item = (id: string, type: string, title: string, parent?: string) =>
+    JSON.stringify({ id, key: `#${id}`, project: 'p1', type, status: 'todo', title, parent, created: at, updated: at });
+  const types = ['Task', 'Story', 'Feature', 'Epic'];
+  const zip = storedZip({
+    'snapshot.json': JSON.stringify({
+      format: 1,
+      source: { kind: 'e2e-script' },
+      createdAt: at,
+      projects: [{ id: 'p1', name: 'Everything' }],
+      itemTypes: types.map((name, level) => ({ id: name, name, level })),
+      statuses: [{ id: 'todo', name: 'To Do', category: 'todo' }],
+    }),
+    'items/000001.ndjson': [
+      item('1', 'Epic', shop),
+      item('2', 'Feature', 'Checkout', '1'),
+      item('3', 'Story', 'Pay by card', '2'),
+      item('4', 'Task', 'Call the bank', '3'),
+      item('5', 'Epic', legacy),
+      item('6', 'Feature', 'Old reports', '5'),
+      item('7', 'Task', 'Loose end'),
+    ].join('\n'),
+  });
+  const workspace = await importFile(page, 'Snapshot', { name: 'snapshot.zip', mimeType: 'application/zip', buffer: zip }, async () => {
+    await page.getByRole('button', { name: 'Make all open ones projects' }).click();
+    await page.getByRole('row', { name: legacy }).getByRole('combobox').selectOption({ label: 'Leave out' });
+  });
+
+  // Imported, re-parented, conflicts.
+  await expect(page.getByRole('row', { name: `${shop.slice(0, 4)} 4 0 0` })).toBeVisible({ timeout: 40_000 });
+  await page.goto(`/w/${workspace}/p/${shop.slice(0, 4)}`);
+  const main = page.getByRole('main');
+  for (const [n, title] of [shop, 'Checkout', 'Pay by card', 'Call the bank'].entries()) {
+    await expect(main.getByText(`${shop.slice(0, 4)}-${n + 1}`, { exact: true })).toBeVisible();
+    await expect(main.getByText(title, { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByText(legacy)).toHaveCount(0);
+});
+
+// Setup lives on the server: where it was left and what was answered show up in a browser that never saw it.
+test('an import setup continues in another browser', { tag: ['@flow:import-resume'] }, async ({ page, browser }, info) => {
+  const { workspace } = await signInToProject(page);
+  const other = `/w/${workspace}/imports/new`;
+  await page.goto(other);
+  await page.getByRole('button', { name: /^CSV file/ }).click();
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'issues.csv', mimeType: 'text/csv', buffer: Buffer.from('Title,Points\nOne,3\n') });
+  await page.getByRole('button', { name: 'Upload and continue' }).click();
+  await expect(page.getByRole('button', { name: /^Continue to / })).toBeEnabled({ timeout: 20_000 });
+  const id = /\/imports\/([^/]+)\/setup/.exec(page.url())![1]!;
+  await page.getByRole('button', { name: /^Step \d+, Effort/ }).click();
+  const noPoints = 'Import items with only story points without effort';
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/imports/${id}/mapping`) && !!r.request().postData()?.includes('"effort":true'));
+  await page.getByRole('checkbox', { name: noPoints }).check();
+  expect((await saved).ok()).toBe(true);
+
+  // Away and back in the same tab: the answer is not overwritten by the first proposal.
+  await page.getByRole('link', { name: 'My issues' }).first().click();
+  await page.goBack();
+  await expect(page.getByRole('checkbox', { name: noPoints })).toBeChecked();
+
+  const context = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, locale: 'en-US' });
+  const pc2 = await context.newPage();
+  await pc2.goto(other);
+  await pc2.locator(`a[href$="/imports/${id}/setup"]`).click();
+  await expect(pc2.getByRole('checkbox', { name: noPoints })).toBeChecked();
+  await context.close();
+});
+
+test('a source that refuses the connection can be reconnected', { tag: ['@flow:import-resume'] }, async ({ page }) => {
+  const { workspace } = await signInToProject(page);
+  await page.goto(`/w/${workspace}/imports/new`);
+  await page.getByRole('button', { name: /^Azure DevOps/ }).click();
+  await page.getByText('Run the import from your own PC').click();
+  await page.getByLabel('Address').fill('https://ado.invalid/acme');
+  await expect(page.getByText('kupro import azure-devops --url "https://ado.invalid/acme" --local')).toBeVisible();
+  await page.locator('input[type=password]').fill('not-a-token');
+  await page.getByRole('button', { name: 'Connect and continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Reconnect Azure DevOps' })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('input[type=password]')).toBeEditable();
 });
 
 /** A ZIP with uncompressed entries: enough for a snapshot, no dependency. */

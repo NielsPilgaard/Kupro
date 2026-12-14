@@ -306,15 +306,13 @@ public sealed partial class KuproTools(
     }
 
     [McpServerTool(Name = "get_plan", ReadOnly = true), Description(
-        "The delivery plan: per month, demand (hours of dated epic/feature effort spread evenly over each card's days) " +
-        "vs supply (people x hours per week), as hours and people; gapPeople > 0 means short of people. Also capacity, " +
-        "milestones, plan-health counts and how many dependencies are violated (blocker due after the blocked card " +
-        "starts). Use it to answer 'do we need to hire for Q2 2027?'. Pass `project` to get months per project. " +
-        "view=full adds every card and dependency, which is large: ask for it only when you need individual cards, and " +
-        "narrow it by `project`.")]
+        "The delivery plan: per month, demand (dated epic/feature hours, spread over each card's days) vs supply " +
+        "(people x hours per week); gapPeople > 0: short of people. Also capacity, milestones, hour budgets (planned; " +
+        "logged for Owners), health counts and violated dependencies. Answers 'do we need to hire for Q2?'. " +
+        "`project` adds months per project. view=full adds every card: large, so narrow by `project`.")]
     [CoversOperations("getPlan", "listMilestones", "getProjectCapacity")]
     public async Task<PlanResponse> GetPlan(
-        [Description("First month, YYYY-MM-DD (any day). Default: this month.")] DateOnly? from = null,
+        [Description("First month, YYYY-MM-DD. Default: this month.")] DateOnly? from = null,
         [Description("Last month. Default: December next year.")] DateOnly? to = null,
         [Description("Project keys; all when omitted.")] string[]? project = null,
         [Description("summary (default) or full.")] PlanView? view = null,
@@ -326,17 +324,36 @@ public sealed partial class KuproTools(
     }
 
     [McpServerTool(Name = "set_capacity"), Description(
-        "Set how many people work on a project from which month: the full step function, e.g. " +
-        "[{fromMonth: 2027-01-01, people: 3}, {fromMonth: 2027-07-01, people: 5}]. Replaces existing steps.")]
-    [CoversOperations("setProjectCapacity")]
-    public async Task<IReadOnlyList<CapacityEntry>> SetCapacity(
+        "Set a project's people as steps, e.g. [{fromMonth: 2027-01-01, people: 3}], and/or its hour budget, e.g. " +
+        "{hours: 11000, from: 2027-01-01, to: 2031-12-31}. Each replaces the old.")]
+    [CoversOperations("setProjectCapacity", "setProjectBudget", "deleteProjectBudget")]
+    public async Task<object> SetCapacity(
         [Description("Project key.")] string project,
-        [Description("Steps: fromMonth (first of month) and people.")] CapacityEntry[] entries,
+        CapacityEntry[]? entries = null,
+        [Description("Both dates or neither; hours 0 removes it.")] ProjectBudget? budget = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
         await scope.EnterAsync(workspace, WorkspaceRole.Member, ct);
-        return Unwrap(await plan.SetCapacityAsync(project, new SetCapacityRequest(entries), ct));
+        if (entries is null && budget is null)
+        {
+            throw new McpException("invalid_arguments: pass entries, budget or both.");
+        }
+
+        // Both are checked before either is saved: a refused call changes nothing.
+        if (budget is { Hours: not 0 } && ProjectService.BudgetError(budget) is { } error)
+        {
+            throw new McpException(Message(error));
+        }
+
+        var steps = entries is null ? null : Unwrap(await plan.SetCapacityAsync(project, new SetCapacityRequest(entries), ct));
+        var savedBudget = budget switch
+        {
+            null => null,
+            { Hours: 0 } => await projects.ClearBudgetAsync(project, ct) ? null : throw new McpException($"project_not_found: No project {project}."),
+            _ => Unwrap(await projects.SetBudgetAsync(project, budget, ct)),
+        };
+        return new { entries = steps, budget = savedBudget };
     }
 
     [McpServerTool(Name = "manage_milestone"), Description(

@@ -1,4 +1,5 @@
-# Public site image (ADR-017). Build context = repo root: the site imports web/src/styles/tokens.css.
+# Public site image (ADR-017). Build context = repo root: the site imports web/src/styles/tokens.css and the import
+# sources' marks in web/src/assets/marks/.
 # Bun tag pinned to "packageManager" in site/package.json.
 FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app/site
@@ -7,6 +8,7 @@ COPY site/package.json site/bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY web/src/styles/tokens.css ../web/src/styles/tokens.css
+COPY web/src/assets/marks/ ../web/src/assets/marks/
 COPY site/ .
 # Canonical URLs and the app link; set by the AppHost from the deploy parameters.
 ARG SITE_URL=http://localhost:4321

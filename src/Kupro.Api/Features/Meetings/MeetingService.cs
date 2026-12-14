@@ -12,6 +12,7 @@ using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Polly.Timeout;
 
 namespace Kupro.Api.Features.Meetings;
@@ -34,6 +35,7 @@ public sealed partial class MeetingService(
     MeetingBudget budget,
     RealtimeEvents realtime,
     TimeProvider clock,
+    IOptions<MeetingAgentOptions> options,
     ILogger<MeetingService> logger)
 {
     public const string AgentName = "meeting-agent";
@@ -286,7 +288,7 @@ public sealed partial class MeetingService(
         var (extracted, model, spent) = await ExtractAsync(context, ct);
         var kind = model is null ? ExtractorKind.Keyword : ExtractorKind.Model;
         var heard = new List<MeetingProposal>();
-        foreach (var action in extracted)
+        foreach (var action in extracted.Where(a => a.Operation != ProposalOperation.Title || options.Value.TitleProposals))
         {
             if (await ProposeAsync(db, meeting, segment, projectKey, action, model, ct) is { } proposal)
             {
@@ -309,6 +311,16 @@ public sealed partial class MeetingService(
                 .Where(p => p.SessionId == id && p.CreatedAt >= since
                     && (p.Status == ProposalStatus.Pending || p.Status == ProposalStatus.Applied))
                 .ToListAsync(ct);
+            // An applied rename only stands for a repeat while the issue still has that title: renamed since, the
+            // meeting's request is new.
+            var renamed = open.Where(AppliedRename).Select(o => o.IssueId!.Value).Distinct().ToList();
+            if (renamed.Count > 0)
+            {
+                var titles = await db.Issues.AsNoTracking().Where(i => renamed.Contains(i.Id))
+                    .ToDictionaryAsync(i => i.Id, i => i.Title, ct);
+                open.RemoveAll(o => AppliedRename(o) && titles.GetValueOrDefault(o.IssueId!.Value) != o.Value);
+            }
+
             proposals.AddRange(heard.Where(h => !open.Any(o => SameAction(o, h))));
 
             db.TranscriptSegments.Add(segment);
@@ -497,12 +509,12 @@ public sealed partial class MeetingService(
     /// <summary>This month's meeting hours; null when the server sets no AI budget.</summary>
     public Task<MeetingUsageResponse?> UsageAsync(CancellationToken ct) => budget.UsageAsync(ct);
 
-    /// <summary>Owners only (controller). Creating issues never applies without approval, so it can't be allowed.</summary>
+    /// <summary>Owners only (controller). What <see cref="AlwaysWaits"/> can't be allowed.</summary>
     public async Task<IssueResult<MeetingSettingsResponse>> UpdateSettingsAsync(UpdateMeetingSettingsRequest request, CancellationToken ct)
     {
-        if (request.FullAutoOperations?.Contains(ProposalOperation.CreateIssue) == true)
+        if (request.FullAutoOperations?.Any(AlwaysWaits) == true)
         {
-            return new IssueError("invalid_operation", "Creating issues always waits for approval.");
+            return new IssueError("invalid_operation", "Creating and renaming issues always wait for approval.");
         }
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))
@@ -719,17 +731,23 @@ public sealed partial class MeetingService(
 
     private static UpdateIssueRequest Change(ProposalOperation operation, string value) => ProposalValues.Change(operation, value);
 
+    /// <summary>
+    /// Never applies without approval: the title is free text from a transcript, and one misheard word would end up on
+    /// the board (task 057 D3).
+    /// </summary>
+    private static bool AlwaysWaits(ProposalOperation operation) => operation is ProposalOperation.CreateIssue or ProposalOperation.Title;
+
     private static bool AutoApplies(MeetingSession meeting, MeetingSettings settings, MeetingProposal p) =>
         meeting.Mode == MeetingMode.FullAuto
         && settings.FullAutoEnabled
         && settings.FullAutoOperations.Contains(p.Operation)
-        && p.Operation != ProposalOperation.CreateIssue
+        && !AlwaysWaits(p.Operation)
         && p.IssueId is not null
         && p.Confidence >= AutoApplyConfidence
         && !(p.Operation == ProposalOperation.State && p.Value == Camel(IssueState.Canceled));
 
     /// <summary>
-    /// The same change heard twice. Field changes match exactly. The model words comments and new issue titles anew each
+    /// The same change heard twice. Field changes match exactly. The model words comments and titles anew each
     /// time, so for those most of the words matching is enough.
     /// </summary>
     private static bool SameAction(MeetingProposal a, MeetingProposal b)
@@ -744,10 +762,13 @@ public sealed partial class MeetingService(
             || (a.IssueId == b.IssueId && (a.IssueId is not null || a.Candidates.Order().SequenceEqual(b.Candidates.Order())));
         return sameTarget && a.Operation switch
         {
-            ProposalOperation.Comment or ProposalOperation.CreateIssue => SimilarWords(a.Value, b.Value),
+            ProposalOperation.Comment or ProposalOperation.CreateIssue or ProposalOperation.Title => SimilarWords(a.Value, b.Value),
             _ => a.Value == b.Value,
         };
     }
+
+    private static bool AppliedRename(MeetingProposal p) =>
+        p is { Operation: ProposalOperation.Title, Status: ProposalStatus.Applied, IssueId: not null };
 
     /// <summary>At least half the distinct words in common (Jaccard), ignoring case.</summary>
     private static bool SimilarWords(string? a, string? b)
@@ -777,6 +798,12 @@ public sealed partial class MeetingService(
             (issueId, candidates) = await ResolveIssueAsync(db, projectKey, action.IssueReference, ct);
         }
 
+        var before = issueId is { } id ? await CurrentAsync(db, id, action.Operation, ct) : null;
+        if (action.Operation == ProposalOperation.Title && before == value)
+        {
+            return null;
+        }
+
         return new MeetingProposal
         {
             Id = Guid.CreateVersion7(),
@@ -787,7 +814,7 @@ public sealed partial class MeetingService(
             Candidates = candidates,
             Operation = action.Operation,
             Value = value,
-            Before = issueId is { } id ? await CurrentAsync(db, id, action.Operation, ct) : null,
+            Before = before,
             Confidence = issueId is null ? Math.Min(action.Confidence, 0.5) : action.Confidence,
             Model = model is null ? null : Truncate(model, 200),
             Snippet = Truncate(action.Snippet.Length > 0 ? action.Snippet : segment.Text, 1000),
@@ -970,6 +997,7 @@ public sealed partial class MeetingService(
         string? Display(ProposalOperation op, string? value) => value switch
         {
             null => null,
+            _ when op == ProposalOperation.Title => value,
             "none" => null,
             _ when op == ProposalOperation.Sprint && Guid.TryParse(value, out var id) => sprints.GetValueOrDefault(id),
             _ when op == ProposalOperation.Assignee && Guid.TryParse(value, out var id) => members.GetValueOrDefault(id)?.Name,

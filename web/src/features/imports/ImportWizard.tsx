@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,21 +15,25 @@ import {
   getImportRunOptions,
   getTrelloAuthorizeLinkOptions,
   listImportRunsOptions,
+  listImportsOptions,
   listImportsQueryKey,
   listMembersOptions,
   listProjectsOptions,
   listProjectsQueryKey,
+  replaceImportTokenMutation,
   setImportAutoSyncMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
-import { createImport, getImportMapping, runImport, setImportMapping, uploadImportSource } from '../../api/gen/sdk.gen';
+import { createImport, getImportMapping, runImport, uploadImportSource } from '../../api/gen/sdk.gen';
 import type { CsvColumns, ImportMapping, ImportPlan, ImportUpload } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
+import { CopyText } from '../../components/CopyText';
 import { useToast } from '../../components/Toasts';
 import { Button, Kbd } from '../../components/ui';
-import { useHours } from '../../lib/format';
+import { installCommands, itSetupUrl, localImportCommands, shellHere } from '../../lib/cli';
+import { useDateTime, useHours } from '../../lib/format';
 import { useShortcuts } from '../../lib/shortcuts';
 import { Chip, OkLine, Phases, ProgressBar, ProjectSummary, SourceMark, WarnLine } from './parts';
-import { control, sourceOf, sources, useSourceName, type ConnectKind, type FileKind, type SourceInfo, type SourceKind, type UrlKind } from './sources';
+import { control, sourceOf, sources, useImportName, useSourceName, type ConnectKind, type FileKind, type SourceInfo, type SourceKind, type UrlKind } from './sources';
 import {
   ColumnsStep,
   CsvColumnsTable,
@@ -44,9 +48,10 @@ import {
   TypesStep,
   type StepProps,
 } from './steps';
-import { usePlanner } from './usePlanner';
+import { saveMapping, usePlanner } from './usePlanner';
 import {
   blockerOf,
+  decisionsOf,
   delta,
   formatBytes,
   mergeProposal,
@@ -54,6 +59,7 @@ import {
   peopleCounts,
   phaseOf,
   runPhases,
+  stepToOpen,
   stepsFor,
   type Blocker,
   type Decisions,
@@ -94,20 +100,25 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   const { data: runs } = useQuery({ ...listImportRunsOptions({ path }), enabled });
   const { data: members = [] } = useQuery(listMembersOptions({ path: { workspace } }));
   const { data: projects = [] } = useQuery(listProjectsOptions({ path: { workspace } }));
-  const planner = usePlanner(workspace, importId);
+  // The cached mapping counts as saved only once the server has it; an older save says nothing about a newer edit.
+  const onSaved = useCallback(
+    (saved: ImportMapping) =>
+      qc.setQueryData(getImportMappingOptions({ path: { workspace, id: importId ?? '' } }).queryKey, (old) =>
+        old && hashKey([old.mapping]) === hashKey([saved]) ? { ...old, saved: true } : old,
+      ),
+    [qc, workspace, importId],
+  );
+  const planner = usePlanner(workspace, importId, onSaved);
 
   const [draft, setDraft] = useState<ImportMapping>();
   const mapping = draft ?? mappingQuery.data?.mapping;
   const hadCommit = !!runs?.some((r) => r.kind === 'commit' && r.state === 'succeeded');
-  const [chosen, setChosen] = useState<Partial<Decisions>>({});
-  const decided: Decisions = {
-    fold: chosen.fold ?? hadCommit,
-    effort: chosen.effort ?? (hadCommit || mapping?.hoursPerPoint != null),
-  };
+  const decided = decisionsOf(mapping, hadCommit);
   const connected = described.isSuccess;
   const plan = planner.plan;
   const steps = stepsFor(plan, described.data);
-  const step: StepId = wanted && steps.includes(wanted) ? wanted : connected ? 'projects' : 'source';
+  // A setup left half-way opens where it was left, on any machine. Changing a finished one starts from the top.
+  const step = stepToOpen(steps, { wanted, saved: hadCommit ? null : mapping?.setup?.step, connected, failed: described.isError });
   const index = steps.indexOf(step);
   const ctx = { connected, mapping, plan, decided, description: described.data };
   const open = openDecisions(steps, ctx);
@@ -123,18 +134,19 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
     request(mappingQuery.data.saved ? null : mappingQuery.data.mapping, 0);
   }, [mappingQuery.data, request]);
 
-  const update = (fn: (m: ImportMapping) => ImportMapping) => {
-    if (!mapping) return;
-    const next = fn(mapping);
-    const was = blockerOf(step, ctx);
+  // The cache too: leaving the wizard and coming back must open this mapping, not save the cached proposal over it.
+  // Not saved yet: if the save fails, coming back tries again.
+  const keep = (next: ImportMapping) => {
     setDraft(next);
-    planner.request(next);
-    if (was && !blockerOf(step, { ...ctx, mapping: next })) setNudge((n) => n + 1);
+    qc.setQueryData(getImportMappingOptions({ path }).queryKey, { mapping: next, saved: false });
   };
-  const decide = (key: keyof Decisions, value: boolean) => {
+  const update: StepProps['update'] = (fn, decisions) => {
+    if (!mapping) return;
+    const next = { ...fn(mapping), setup: { ...mapping.setup, step, ...decisions } };
     const was = blockerOf(step, ctx);
-    setChosen((c) => ({ ...c, [key]: value }));
-    if (was && !blockerOf(step, { ...ctx, decided: { ...decided, [key]: value } })) setNudge((n) => n + 1);
+    keep(next);
+    planner.request(next);
+    if (was && !blockerOf(step, { ...ctx, mapping: next, decided: decisionsOf(next, hadCommit) })) setNudge((n) => n + 1);
   };
 
   // Source step, before the import exists.
@@ -144,12 +156,16 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
+  const kindNow = imp?.sourceKind ?? kind;
+  // Kupro reads this source itself, and the last try failed.
+  const broken = described.isError && !!imp && !sourceOf(kindNow)?.file;
+
   const connect = async () => {
     const source = sourceOf(kind)!;
     setBusy(true);
     setError(undefined);
     try {
-      const token = source.file ? undefined : source.email && form.email.trim() ? `${form.email.trim()}:${form.token.trim()}` : form.token.trim();
+      const token = source.file ? undefined : tokenOf(kind, form);
       const created = await createImport({ path: { workspace }, body: { sourceKind: kind, baseUrl: form.url.trim() || null, token: token || null } });
       if (!created.data) throw created.error;
       const id = created.data.id;
@@ -169,6 +185,23 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
         params: { workspace, importId: id },
         search: { step: kind === 'csv' ? 'source' : 'projects' },
       });
+    } catch (e) {
+      setError(problemText(e) ?? t('imports.errors.failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // The source refused the token or didn't answer: try again, with a new token if one is given.
+  const replaceToken = useMutation(replaceImportTokenMutation());
+  const reconnect = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const token = tokenOf(kindNow, form);
+      if (token) await replaceToken.mutateAsync({ path, body: { token } });
+      await described.refetch();
+      void qc.invalidateQueries({ queryKey: getImportQueryKey({ path }) });
     } catch (e) {
       setError(problemText(e) ?? t('imports.errors.failed'));
     } finally {
@@ -207,14 +240,14 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   };
 
   // Leaving a CSV's source step with changed columns: save them, and re-propose types, states and people from them.
-  const applyCsvColumns = async () => {
+  const applyCsvColumns = async (target: StepId) => {
     if (!importId || !mapping || !csvColumns) return true;
     setBusy(true);
     try {
-      await setImportMapping({ path, body: { ...mapping, csv: csvColumns }, throwOnError: true });
+      await saveMapping(path, { ...mapping, csv: csvColumns });
       const proposed = (await getImportMapping({ path, query: { propose: true }, throwOnError: true })).data.mapping;
-      const merged = mergeProposal(mapping, proposed);
-      setDraft(merged);
+      const merged = { ...mergeProposal(mapping, proposed), setup: { ...mapping.setup, step: target } };
+      keep(merged);
       setCsvColumns(undefined);
       planner.request(merged, 0);
       await qc.invalidateQueries({ queryKey: describeImportSourceQueryKey({ path }) });
@@ -230,7 +263,13 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   // Every way off the source step (footer, stepper, rail) saves changed CSV columns first.
   const leave = async (target: StepId) => {
     if (!connected && target !== 'source') return;
-    if (step === 'source' && target !== 'source' && csvColumns && !(await applyCsvColumns())) return;
+    if (step === 'source' && target !== 'source' && csvColumns && !(await applyCsvColumns(target))) return;
+    // applyCsvColumns has just saved its own mapping, step included.
+    if (mapping && target !== 'source' && !csvColumns) {
+      const next = { ...mapping, setup: { ...mapping.setup, step: target } };
+      keep(next);
+      planner.save(next);
+    }
     void navigate({ to: '.', search: { step: target }, replace: false });
   };
   const go = (target: StepId) => void leave(target);
@@ -241,7 +280,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
     setBusy(true);
     setError(undefined);
     try {
-      if (draft) await setImportMapping({ path, body: draft, throwOnError: true });
+      if (draft) await saveMapping(path, draft);
       const run = await runImport({ path, throwOnError: true });
       void qc.invalidateQueries({ queryKey: listProjectsQueryKey({ path: { workspace } }) });
       // The cached mapping is the first proposal; the run view needs the saved one (its project keys).
@@ -260,6 +299,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
     if (busy) return;
     // Before the import exists, the source blocker only clears by connecting.
     if (step === 'source' && !importId) return void (sourceReady && connect());
+    if (broken) return void reconnect();
     if (blocker) return;
     if (step === 'review') return void start();
     const following = steps[index + 1];
@@ -273,10 +313,9 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
     document.getElementById('step-heading')?.focus();
   }, [step]);
 
-  const kindNow = imp?.sourceKind ?? kind;
   const stepProps: StepProps | null =
     mapping && described.data
-      ? { mapping, update, description: described.data, plan, members, projects, decided, decide, go, steps, open }
+      ? { mapping, update, description: described.data, plan, members, projects, decided, go, steps, open }
       : null;
   const title = imp ? sourceName(imp.sourceKind) : t('importWizard.newFrom', { source: sourceName(kind) });
 
@@ -300,6 +339,8 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
           ) : null
         }
       />
+    ) : broken ? (
+      <Reconnect workspace={workspace} kind={kindNow} baseUrl={imp?.baseUrl} form={form} onForm={setForm} />
     ) : importId ? (
       <SourceUpload kind={kindNow} busy={busy} onFile={(f) => void reupload(f)} />
     ) : (
@@ -324,7 +365,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
           ) : null
         }
       />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
         <section aria-label={t('importWizard.setup')} className="flex min-h-0 min-w-0 flex-col">
           <Stepper steps={steps} current={step} status={(s) => (s === 'source' ? (connected ? 'done' : 'todo') : !connected ? 'locked' : blockerOf(s, ctx) ? 'attn' : steps.indexOf(s) < index ? 'done' : 'todo')} onGo={go} />
           <div className="@container flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6 max-[900px]:overflow-visible">
@@ -348,7 +389,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
             planCurrent={planner.current}
             planError={planner.error}
             open={open}
-            connected={connected || sourceReady}
+            connected={connected || broken || sourceReady}
             fileSource={!!sourceOf(kindNow)?.file}
             hadCommit={hadCommit}
             busy={busy}
@@ -362,6 +403,12 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
       </div>
     </>
   );
+}
+
+/** Jira Cloud signs in with the account's email and the token together. */
+function tokenOf(kind: string, form: { email: string; token: string }) {
+  const token = form.token.trim();
+  return token && sourceOf(kind)?.email && form.email.trim() ? `${form.email.trim()}:${token}` : token;
 }
 
 function problemText(e: unknown): string | undefined {
@@ -517,7 +564,7 @@ function NextLine({ step }: { step?: StepId }) {
   );
 }
 
-type RowKey = 'create' | 'update' | 'skipped' | 'reparented' | 'promoted' | 'checklists' | 'placeholders' | 'invites' | 'labels' | 'sprints' | 'effort' | 'comments' | 'attachments' | 'timeEntries';
+type RowKey = 'create' | 'update' | 'projects' | 'skipped' | 'reparented' | 'promoted' | 'checklists' | 'placeholders' | 'invites' | 'labels' | 'sprints' | 'effort' | 'comments' | 'attachments' | 'timeEntries';
 
 /** The live dry run (design guide: split pane with live rail). */
 function Rail(props: {
@@ -558,6 +605,10 @@ function Rail(props: {
     ? [
         ['create', plan.create.count, previous?.create.count],
         ...(plan.update.count ? [['update', plan.update.count, previous?.update.count] as [RowKey, number, number | undefined]] : []),
+        // Which projects there will be is news only once Epics become some of them.
+        ...(Object.keys(props.mapping?.epicProjects ?? {}).length
+          ? [['projects', plan.effortByProject?.length ?? 0, previous?.effortByProject?.length] as [RowKey, number, number | undefined]]
+          : []),
         ['skipped', plan.skippedByScope.count, previous?.skippedByScope.count],
         ['reparented', waitsOnFold ? undefined : plan.reparented.count, previous?.reparented.count],
         ['promoted', waitsOnFold ? undefined : plan.promoted.count, previous?.promoted.count],
@@ -639,8 +690,8 @@ function SourcePicker({
   workspace: string;
   kind: string;
   onKind(k: string): void;
-  form: { url: string; email: string; token: string; file: File | null };
-  onForm(f: { url: string; email: string; token: string; file: File | null }): void;
+  form: ConnectFields;
+  onForm(f: ConnectFields): void;
 }) {
   const { t } = useTranslation();
   const source = sourceOf(kind)!;
@@ -648,6 +699,7 @@ function SourcePicker({
   return (
     <>
       <StepHead title={t('importWizard.sourceTitle')} lede={t('importWizard.sourceLede')} />
+      <Drafts workspace={workspace} />
       <div role="group" aria-label={t('importWizard.steps.source')} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
         {sources.map((s) => (
           <button
@@ -688,12 +740,100 @@ function SourcePicker({
   );
 }
 
-function ConnectForm({ workspace, source, form, onForm }: { workspace: string; source: SourceInfo; form: { url: string; email: string; token: string; file: File | null }; onForm(f: typeof form): void }) {
+/** Setups left half-way, from this machine or another: they live on the server, so starting over is rarely needed. */
+function Drafts({ workspace }: { workspace: string }) {
+  const { t } = useTranslation();
+  const importName = useImportName();
+  const date = useDateTime();
+  const { data: imports = [] } = useQuery(listImportsOptions({ path: { workspace } }));
+  const drafts = imports.filter((i) => i.state === 'active' && !i.committed);
+  if (!drafts.length) return null;
+  return (
+    <section aria-labelledby="import-drafts" className="flex max-w-[580px] flex-col gap-2 rounded-r2 border border-line bg-panel p-4">
+      <h2 id="import-drafts" className="text-md font-semibold">
+        {t('importWizard.draftsTitle')}
+      </h2>
+      <p className="text-sm text-mute">{t('importWizard.draftsLede')}</p>
+      <ul className="flex flex-col gap-1.5">
+        {drafts.slice(0, 3).map((i) => (
+          <li key={i.id} className="flex items-center gap-2.5">
+            <SourceMark kind={i.sourceKind} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <b className="truncate">{importName(i)}</b>
+              <span className="text-xs text-mute">{t('imports.started', { date: date(i.createdAt) })}</span>
+            </span>
+            <Link
+              to="/w/$workspace/imports/$importId/setup"
+              params={{ workspace, importId: i.id }}
+              aria-label={t('importWizard.continueDraft', { name: importName(i) })}
+              className="inline-flex h-6 shrink-0 items-center rounded-r1 border border-line bg-panel px-2 text-sm hover:bg-sel"
+            >
+              {t('imports.continueSetup')}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {drafts.length > 3 && (
+        <Link to="/w/$workspace/imports" params={{ workspace }} className="self-start text-sm text-acc-ink underline">
+          {t('importWizard.allDrafts', { n: drafts.length })}
+        </Link>
+      )}
+    </section>
+  );
+}
+
+/** The import exists but its source can't be read: a new token, or the same one again, without losing the setup. */
+function Reconnect({ workspace, kind, baseUrl, form, onForm }: { workspace: string; kind: string; baseUrl?: string | null; form: ConnectFields; onForm(f: ConnectFields): void }) {
+  const { t } = useTranslation();
+  const source = sourceOf(kind);
+  if (!source) return null;
+  return (
+    <>
+      <StepHead title={t('importWizard.reconnectTitle', { source: t(`importSource.${source.kind}.name`) })} lede={t('importWizard.reconnectLede')} />
+      <div className="flex max-w-[580px] flex-col gap-3.5 rounded-r2 border border-line bg-panel p-4">
+        {baseUrl && <span className="truncate text-sm text-mute">{baseUrl.replace(/^https?:\/\//, '')}</span>}
+        <ConnectForm workspace={workspace} source={source} form={{ ...form, url: baseUrl ?? '' }} onForm={onForm} fixedUrl />
+      </div>
+      <Link to="/w/$workspace/imports/new" params={{ workspace }} className="self-start text-sm text-acc-ink underline">
+        {t('importWizard.otherSource')}
+      </Link>
+    </>
+  );
+}
+
+type ConnectFields = { url: string; email: string; token: string; file: File | null };
+
+/** Reading a source Kupro can't reach: why, then every command to paste. */
+function LocalImport({ workspace, source, url, email }: { workspace: string; source: SourceInfo; url: string; email: string }) {
+  const { t } = useTranslation();
+  const shell = shellHere();
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-mute hover:text-ink">{t('importWizard.local.summary')}</summary>
+      <div className="mt-2 flex flex-col gap-2">
+        <p className="text-mute">{t('importWizard.local.why', { source: t(`importSource.${source.kind}.name`) })}</p>
+        <span>{t('importWizard.local.install')}</span>
+        <CopyText text={installCommands[shell]} />
+        <span>{t('importWizard.local.run')}</span>
+        <CopyText text={localImportCommands({ shell, origin: window.location.origin, workspace, kind: source.kind, url, email: source.email ? email : undefined })} />
+        <p className="text-mute">{t('importWizard.local.after')}</p>
+        <p className="text-mute">
+          {t('importWizard.local.blocked')}{' '}
+          <a className="text-acc-ink underline" href={itSetupUrl} target="_blank" rel="noreferrer">
+            {t('importWizard.local.itSetup')}
+          </a>
+        </p>
+      </div>
+    </details>
+  );
+}
+
+function ConnectForm({ workspace, source, form, onForm, fixedUrl }: { workspace: string; source: SourceInfo; form: ConnectFields; onForm(f: ConnectFields): void; fixedUrl?: boolean }) {
   const { t } = useTranslation();
   const field = 'flex flex-col gap-1';
   return (
     <>
-      {source.url && (
+      {source.url && !fixedUrl && (
         <label className={field}>
           <span className="text-sm font-semibold">{t('importWizard.url')}</span>
           <input className={control} type="url" required={source.url === 'required'} placeholder="https://" value={form.url} onChange={(e) => onForm({ ...form, url: e.target.value })} />
@@ -713,7 +853,7 @@ function ConnectForm({ workspace, source, form, onForm }: { workspace: string; s
         <small className="text-sm text-mute">{t('importWizard.tokenHint')}</small>
       </label>
       {source.authorize && <TrelloAuthorize workspace={workspace} />}
-      {source.local && <span className="text-sm text-mute">{t('importWizard.behindVpn', { kind: source.kind })}</span>}
+      {source.local && <LocalImport workspace={workspace} source={source} url={form.url} email={form.email} />}
     </>
   );
 }
@@ -888,7 +1028,8 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
   const scope = mapping?.mapping.scope?.projects ?? [];
   const targetKeys = Object.entries(mapping?.mapping.projects ?? {})
     .filter(([id]) => scope.length === 0 || scope.includes(id))
-    .map(([, p]) => p.key);
+    .map(([, p]) => p.key)
+    .concat(Object.values(mapping?.mapping.epicProjects ?? {}).map((p) => p.key));
   const firstProject = projects.find((p) => targetKeys.includes(p.key));
   const placeholders = peopleCounts(mapping?.mapping).placeholders;
 
@@ -911,7 +1052,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
   return (
     <>
       <Topbar crumbs={[t('imports.title'), imp ? sourceName(imp.sourceKind) : '']} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
         <section className="flex min-h-0 min-w-0 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6">
           {!done && !failed && (
             <>

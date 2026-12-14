@@ -407,6 +407,31 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Agent_sets_and_removes_a_budget()
+    {
+        await using var mcp = await ConnectAsync();
+        var saved = await CallAsync(mcp, "set_capacity", new()
+        {
+            ["project"] = "MCP",
+            ["budget"] = new { hours = 11000, from = "2027-01-01", to = "2031-12-31" },
+        });
+        saved.GetProperty("budget").GetProperty("hours").GetDecimal().ShouldBe(11_000m);
+        (await CallAsync(mcp, "get_plan", new())).GetProperty("projects")[0].GetProperty("budget").GetProperty("to").GetString().ShouldBe("2031-12-31");
+
+        // One refused half leaves the other unsaved, whichever it is.
+        var twice = new object[] { new { fromMonth = "2027-01-01", people = 1 }, new { fromMonth = "2027-01-15", people = 2 } };
+        await mcp.CallToolAsync("set_capacity", new Dictionary<string, object?> { ["project"] = "MCP", ["entries"] = twice, ["budget"] = new { hours = 5 } }, cancellationToken: Ct);
+        await mcp.CallToolAsync("set_capacity", new Dictionary<string, object?> { ["project"] = "MCP", ["entries"] = twice[..1], ["budget"] = new { hours = -5 } }, cancellationToken: Ct);
+        var unchanged = (await CallAsync(mcp, "get_plan", new())).GetProperty("projects")[0];
+        unchanged.GetProperty("budget").GetProperty("hours").GetDecimal().ShouldBe(11_000m);
+        unchanged.GetProperty("capacity").GetArrayLength().ShouldBe(0);
+
+        await CallAsync(mcp, "set_capacity", new() { ["project"] = "MCP", ["budget"] = new { hours = 0 } });
+
+        (await TextAsync(mcp, "get_plan", new())).ShouldNotContain("plannedHours");
+    }
+
+    [Fact]
     public async Task Agent_answers_do_we_need_to_hire_with_get_plan()
     {
         await using var mcp = await ConnectAsync();

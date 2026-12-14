@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
+using System.Net;
 using Kupro.Cli.Api.Models;
 
 namespace Kupro.Cli.Commands;
@@ -99,7 +100,7 @@ internal static class WorkspaceCommands
 
             if (c.Get(output) is { } target && export.DownloadUrl is { } url)
             {
-                using var http = new HttpClient(); // Storage, not the API: no API auth or transport.
+                using var http = new HttpClient(new SocketsHttpHandler { DefaultProxyCredentials = CredentialCache.DefaultCredentials }); // Storage, not the API: no API auth or transport.
                 await using var source = await http.GetStreamAsync(new Uri(url), ct);
                 await using var sink = target.Create();
                 await source.CopyToAsync(sink, ct);

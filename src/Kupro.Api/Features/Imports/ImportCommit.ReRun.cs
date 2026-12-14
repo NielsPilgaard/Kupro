@@ -10,6 +10,12 @@ namespace Kupro.Api.Features.Imports;
 /// <summary>What a finished commit has to tell the owner, stored as its <see cref="ImportRun.Report"/>.</summary>
 public sealed record ImportRunReport(PlanCount Conflicts, PlanCount DeletedInSource)
 {
+    /// <summary>Imported items the source moved to another project's Epic since the run before. They kept their project and key.</summary>
+    public PlanCount MovedProject { get; init; } = PlanCount.None;
+
+    /// <summary>Epics that appeared since the run before and nobody decided on. They went to the source project's own project.</summary>
+    public PlanCount NewEpics { get; init; } = PlanCount.None;
+
     /// <summary>Per Kupro project, by key. Empty on reports stored before it existed.</summary>
     public IReadOnlyList<ImportProjectSummary> Projects { get; init; } = [];
 }
@@ -30,8 +36,9 @@ public sealed partial class ImportCommit
     private const int MaxReportSamples = 5;
 
     private async Task UpdateExistingAsync(
-        SnapshotReader snapshot, FitResult fit, ILookup<string, (string Id, ChecklistLine Line)> checklists, ImportReferences references, CancellationToken ct)
+        SnapshotReader snapshot, SourceRead read, ILookup<string, (string Id, ChecklistLine Line)> checklists, ImportReferences references, CancellationToken ct)
     {
+        var fit = read.Fit;
         if (_known.Count == 0)
         {
             return;
@@ -41,7 +48,7 @@ public sealed partial class ImportCommit
         var seen = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var item in snapshot.ReadItemsAsync(ct))
         {
-            if (!seen.Add(item.Id) || !_known.ContainsKey(item.Id) || !_source.InScope(item))
+            if (!seen.Add(item.Id) || !_known.ContainsKey(item.Id) || !read.KeptIds.Contains(item.Id))
             {
                 continue;
             }
@@ -255,6 +262,8 @@ public sealed partial class ImportCommit
             DeletedSamples(read))
         {
             Projects = await ProjectSummariesAsync(db, open, read, ct),
+            MovedProject = new PlanCount(read.MovedProject.Count, [.. read.MovedProject.Take(MaxReportSamples).Select(id => new PlanSample(id, _known[id].Key, _known[id].Title))]),
+            NewEpics = new PlanCount(read.NewEpics.Count, [.. read.NewEpics.Take(MaxReportSamples).Select(id => new PlanSample(id, read.EpicInfos[id].Key, read.EpicInfos[id].Title))]),
         };
     }
 
@@ -271,7 +280,7 @@ public sealed partial class ImportCommit
             .Join(db.Projects, p => p, p => p.Id, (_, p) => p.Key)
             .GroupBy(k => k).Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Key, g => g.Count, StringComparer.Ordinal, ct);
-        var projectOf = read.Refs.ToDictionary(r => r.Id, r => r.ProjectKey, StringComparer.Ordinal);
+        var projectOf = read.ProjectOf;
         var reparented = _fit.Reparented.Where(projectOf.ContainsKey).GroupBy(id => projectOf[id], StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 

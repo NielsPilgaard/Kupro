@@ -124,9 +124,12 @@ function Reading({
   const [checked, setChecked] = useState(() => ops.map((op) => !op.needsIssue));
   const [picked, setPicked] = useState<(string | undefined)[]>(() => ops.map(() => undefined));
   const apply = useRef<HTMLButtonElement>(null);
+  // A new title is free text, so one misheard word can be put right before it applies.
+  const [titles, setTitles] = useState(() => ops.map((op) => op.value));
   const selections = ops
-    .map((op, i) => ({ op, key: picked[i] ?? op.issue?.key, on: checked[i] }))
-    .filter((s) => s.on && (s.key || s.op.operation === 'createIssue'))
+    .map((op, i) => ({ op: withTitle(op, titles[i] ?? ''), key: picked[i] ?? op.issue?.key, on: checked[i] }))
+    // A title edited back to the old one changes nothing.
+    .filter((s) => s.on && s.op.value && !(s.op.operation === 'title' && s.op.value === s.op.before) && (s.key || s.op.operation === 'createIssue'))
     .map(({ op, key }) => ({ op, key }));
 
   // Enter applies: the Apply button has focus as soon as the card shows.
@@ -159,12 +162,33 @@ function Reading({
                   ) : (
                     op.issue && (
                       <>
-                        <span className="font-mono text-mute">{op.issue.key}</span> {op.issue.title}
+                        <span className="font-mono text-mute">{op.issue.key}</span> {op.operation !== 'title' && op.issue.title}
                       </>
                     )
                   )}
                 </span>
-                <Diff op={op} />
+                {op.operation === 'title' ? (
+                  <>
+                    {op.before && <span className="text-mute line-through">{op.before}</span>}
+                    {/* Wraps, so the whole title can be checked on a phone. */}
+                    <textarea
+                      aria-label={t('voice.newTitle')}
+                      rows={2}
+                      maxLength={500}
+                      value={titles[i]}
+                      onChange={(e) => setTitles((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
+                      onKeyDown={(e) => {
+                        // Enter that confirms an IME composition (keyCode 229 in older browsers) is no approval.
+                        if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
+                        e.preventDefault();
+                        if (!busy && selections.length > 0) onApply(selections);
+                      }}
+                      className={`w-full resize-none rounded-r1 border border-line bg-panel px-2 font-semibold [field-sizing:content] ${sheet ? 'py-2.5' : 'py-1.5'}`}
+                    />
+                  </>
+                ) : (
+                  <Diff op={op} />
+                )}
                 {op.held.filter((h) => h !== 'ambiguous').map((h) => (
                   <span key={h} className="text-sm text-warn">
                     {t(`voice.held.${h}`)}
@@ -220,6 +244,12 @@ function Reading({
       </div>
     </div>
   );
+}
+
+/** The proposal with the title as edited on the card; other changes as they were. */
+function withTitle(op: VoiceOperation, edited: string): VoiceOperation {
+  const title = edited.trim().replace(/\s+/g, ' ');
+  return op.operation !== 'title' || title === op.value ? op : { ...op, value: title, valueDisplay: title, update: { title } };
 }
 
 function Diff({ op }: { op: VoiceOperation }) {

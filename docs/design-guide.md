@@ -199,6 +199,10 @@ Structure and behaviour: [delivery-plan.md](delivery-plan.md). Visual rules:
 - **Rows**: 300 px label column. Project row on `--sunk` (name, colour square, "3 people from Jan", health) with the
   capacity band in its track; epic rows (chevron, key, title, feature count, focus button on hover) and feature rows
   (indented, state ring, key, title, effort) 30 px high on `--panel`. Tracks have a faint month grid (`--line` at 70%).
+- **Hour budget** (optional, in the project row): "7,940 of 11,000h planned" above a 6 px meter whose track (`--line`) is
+  the budget: planned in pale `--acc`, logged in solid `--acc` on top, an even pace as a 2 px `--ink` tick. Over the
+  budget, the fill that passed it and the text turn `--bad`. The row is 56 px taller (76 px with a health line); without a budget it keeps its
+  height and shows only "Set hour budget" beside the capacity.
 - **Cards (outline)**: `--panel` fill, 1.5 px border in the project colour, `--r1`, 20 px high, `sm` text.
   Progress = 2.5 px bar along the bottom edge, width = done children / total. Epics: bold title.
 - **Late against its blocker**: card gets a `--bad` border, a 1.5 px dashed `--bad` outline (offset 2 px) and a `!`
@@ -206,7 +210,7 @@ Structure and behaviour: [delivery-plan.md](delivery-plan.md). Visual rules:
 - **Milestones**: 1.5 px dashed `--acc-ink` vertical line, label at the top in `--acc-ink` bold `xs`.
 - **Plan health** (no dated work, no effort, no dates): italic `--warn` text with a `!` badge, inside the empty row.
 - **Capacity band (bars)**: per month two 9 px bars from a shared baseline — demand (filled; `--ok` if covered,
-  `--bad` if over supply) and supply (1.5 px `--mute` outline). Tooltip and screen-reader text: "needs 4.5, has 3".
+  `--bad` if over supply) and supply (1.5 px `--mute` outline). Tooltip and screen-reader text: "needs 4.5, has 3: 1.5 short".
 
 ### Burndown
 
@@ -238,6 +242,8 @@ made visible ([ADR-001](adr/ADR-001-agent-parity.md)).
 - **Destructive**: `--bad` text on secondary; fill only inside the confirm dialog.
 - **Inputs**: 36 px, `--panel`, 1 px `--line`, focus = 2 px `--acc-ink` ring (offset 1 px). Focus ring is the same on
   every focusable element.
+- **Show password** (Keycloak's pages): the eye is not a tab stop, so Tab goes from the password to the next field. The one
+  exception to "every action keyboard-reachable" (owner's choice, 2026-12-13); it still works by mouse, touch and screen reader.
 - **kbd**: mono `xs`, 1 px `--line` border with 2 px bottom, `--r1` 4 px.
 
 ### Toasts

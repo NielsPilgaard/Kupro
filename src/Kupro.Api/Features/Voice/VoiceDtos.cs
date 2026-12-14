@@ -73,6 +73,9 @@ public enum VoiceReason
 
     /// <summary>A board, list or new issue needs a project, and none was said or on screen.</summary>
     ProjectNeeded,
+
+    /// <summary>The change is already so: the issue has the title it was to be renamed to.</summary>
+    Unchanged,
 }
 
 /// <param name="Text">What was said or typed: one utterance.</param>
@@ -119,7 +122,7 @@ public sealed class VoiceTranscribeQuery
 /// </summary>
 /// <param name="Issue">Target issue; null when the reference was ambiguous (see <c>Candidates</c>) or for a new issue.</param>
 /// <param name="Candidates">Issues a vague reference matched; applying needs one picked.</param>
-/// <param name="Value">Canonical new value: state name, sprint id, member id, hours, comment text or new issue title.</param>
+/// <param name="Value">Canonical new value: state name, sprint id, member id, hours, comment text or title.</param>
 /// <param name="ValueDisplay">The new value as people read it (sprint and member names).</param>
 /// <param name="Before">The field's current canonical value.</param>
 /// <param name="BeforeDisplay">The current value as people read it.</param>

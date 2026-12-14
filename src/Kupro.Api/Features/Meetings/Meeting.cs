@@ -38,6 +38,9 @@ public enum ProposalOperation
     Estimate,
     Comment,
     CreateIssue,
+
+    /// <summary>An issue's new title (task 057).</summary>
+    Title,
 }
 
 public enum ProposalStatus
@@ -86,7 +89,7 @@ public sealed class TranscriptSegment : ITenantOwned
 
 /// <summary>
 /// A ticket action the agent heard. Values are canonical: state name (<c>inProgress</c>), sprint id or <c>none</c>,
-/// member id or <c>none</c>, hours, comment markdown, or the new issue's title.
+/// member id or <c>none</c>, hours, comment markdown, the new issue's title, or an issue's new title.
 /// </summary>
 public sealed class MeetingProposal : ITenantOwned
 {

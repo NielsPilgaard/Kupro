@@ -425,6 +425,29 @@ public sealed class TimeService(
             .ToList();
     }
 
+    /// <summary>
+    /// Minutes everyone logged on each project with an hour budget, by project key, within the budget's period when it has
+    /// one. For Owners only: the caller checks the role. Null when time registration is off.
+    /// </summary>
+    internal async Task<IReadOnlyDictionary<string, int>?> LoggedOnBudgetsAsync(CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        if (!await EnabledAsync(db, ct))
+        {
+            return null;
+        }
+
+        return await (
+            from entry in db.TimeEntries.AsNoTracking()
+            join issue in db.Issues on entry.IssueId equals issue.Id
+            join project in db.Projects on issue.ProjectId equals project.Id
+            where project.BudgetHours != null
+                && (project.BudgetFrom == null || entry.Date >= project.BudgetFrom)
+                && (project.BudgetTo == null || entry.Date <= project.BudgetTo)
+            group entry.Minutes by project.Key into g
+            select new { g.Key, Minutes = g.Sum() }).ToDictionaryAsync(g => g.Key, g => g.Minutes, ct);
+    }
+
     /// <summary>Everyone's entries for a range, or one member's (Owners).</summary>
     public async Task<IssueResult<TimeEntryList>> ListAsync(DateOnly from, DateOnly to, Guid? member, CancellationToken ct)
     {

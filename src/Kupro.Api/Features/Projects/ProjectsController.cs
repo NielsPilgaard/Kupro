@@ -41,6 +41,28 @@ public sealed class ProjectsController(ProjectService projects) : ControllerBase
     public async Task<ActionResult<ProjectResponse>> Update(string key, UpdateProjectRequest request, CancellationToken ct) =>
         ToResult(await projects.UpdateAsync(key, request, ct), created: false);
 
+    /// <summary>Set a project's hour budget, e.g. 11,000 hours over five years. Replaces the one it had.</summary>
+    [HttpPut("{key}/budget", Name = "setProjectBudget")]
+    [WorkspaceRole(WorkspaceRole.Member)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProjectBudget>> SetBudget(string key, ProjectBudget request, CancellationToken ct) =>
+        await projects.SetBudgetAsync(key, request, ct) switch
+        {
+            { Error: { } error } => this.Problem(
+                error.Code == "project_not_found" ? StatusCodes.Status404NotFound : StatusCodes.Status400BadRequest, error.Code, error.Detail),
+            var saved => saved.Value!,
+        };
+
+    /// <summary>Remove a project's hour budget.</summary>
+    [HttpDelete("{key}/budget", Name = "deleteProjectBudget")]
+    [WorkspaceRole(WorkspaceRole.Member)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteBudget(string key, CancellationToken ct) =>
+        await projects.ClearBudgetAsync(key, ct) ? NoContent() : this.Problem(StatusCodes.Status404NotFound, "project_not_found");
+
     private ActionResult<ProjectResponse> ToResult((ProjectChangeResult Result, ProjectResponse? Project) outcome, bool created) =>
         outcome.Result switch
         {

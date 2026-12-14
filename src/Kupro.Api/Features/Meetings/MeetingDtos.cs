@@ -43,7 +43,7 @@ public sealed record TranscriptSegmentResponse(Guid Id, MemberRef Speaker, strin
 /// <summary>A proposed ticket action and its diff.</summary>
 /// <param name="Issue">Target issue; null when the reference was ambiguous (see <c>Candidates</c>) or for a new issue.</param>
 /// <param name="Candidates">Issues a vague reference matched; approving needs one picked.</param>
-/// <param name="Value">Canonical new value: state name, sprint id, member id, hours, comment text or new issue title.</param>
+/// <param name="Value">Canonical new value: state name, sprint id, member id, hours, comment text or title.</param>
 /// <param name="ValueDisplay">The new value as people read it (sprint and member names).</param>
 /// <param name="BeforeDisplay">The current value as people read it.</param>
 /// <param name="Snippet">Transcript words that triggered the proposal.</param>
@@ -141,10 +141,10 @@ public sealed record MeetingSettingsResponse(
     MeetingUsageResponse? Usage);
 
 /// <param name="FullAutoEnabled">Allow full auto in this workspace.</param>
-/// <param name="FullAutoOperations">Operations full auto may apply. Creating issues always waits for approval.</param>
+/// <param name="FullAutoOperations">Operations full auto may apply. Creating and renaming issues always wait for approval.</param>
 /// <param name="TranscriptRetentionDays">Days to keep transcripts and snippets; 0 deletes them when the meeting ends.</param>
 public sealed record UpdateMeetingSettingsRequest(
     MeetingMode? DefaultMode = null,
     bool? FullAutoEnabled = null,
-    [MaxLength(6)] IReadOnlyList<ProposalOperation>? FullAutoOperations = null,
+    [MaxLength(7)] IReadOnlyList<ProposalOperation>? FullAutoOperations = null,
     [Range(0, 365)] int? TranscriptRetentionDays = null);

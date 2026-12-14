@@ -1,4 +1,5 @@
 using Aspire.Hosting.Docker.Resources.ServiceNodes.Swarm;
+using Aspire.Hosting.Dotnet;
 
 // Self-hosted observability (ADR-014): apps → Alloy → Loki (logs), Tempo (traces), Prometheus (metrics),
 // with Grafana on top. The same containers run under `aspire run` and in the published compose; their config lives
@@ -127,8 +128,8 @@ internal static class Observability
             .WithEnvironment("GF_SMTP_FROM_ADDRESS", "alerts@kupro.local");
 
     /// <summary>Sends the service's OpenTelemetry to the collector, locally and in production.</summary>
-    public static IResourceBuilder<ProjectResource> WithTelemetryTo(
-        this IResourceBuilder<ProjectResource> service, IResourceBuilder<ContainerResource> collector) =>
+    public static IResourceBuilder<DotnetProjectResource> WithTelemetryTo(
+        this IResourceBuilder<DotnetProjectResource> service, IResourceBuilder<ContainerResource> collector) =>
         service
             // Replaces the endpoint Aspire points at its dashboard under `aspire run`.
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", collector.GetEndpoint("otlp"))

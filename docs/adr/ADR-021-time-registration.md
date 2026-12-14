@@ -93,6 +93,8 @@ approval flows stay out (task 034).
 - A member sees and edits their own entries. Members don't see each other's entries or day totals.
 - On an issue, a member sees their own time on it. Owners see the issue's total and each person's share. Guests see
   no time.
+- A project's logged total against its hour budget ([ADR-008](ADR-008-work-item-model.md) Planning) is for Owners too.
+  In a project with two people, a total would tell a member the other's hours.
 - Owners see everyone's entries and export them, but don't edit them: the employee's record is the employee's. A
   member corrects their own; a correction for someone who has left is a note in the export, not an edit.
 - A deactivated member can't sign in, so their access to their own records goes through an Owner's export.

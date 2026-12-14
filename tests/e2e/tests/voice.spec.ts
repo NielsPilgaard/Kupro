@@ -68,6 +68,29 @@ test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Esc
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
 
+  // A rename (task 057): the old title struck through, the new one edited on the card, Enter applies.
+  const titleOf = async () =>
+    ((await (await page.request.get(`/api/v1/workspaces/${workspace}/issues/${key}`, { headers: { authorization } })).json()) as { title: string }).title;
+  const oldTitle = await titleOf();
+  await talkLongEnough(page, async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Space');
+  });
+  await page.keyboard.up('Space');
+  await page.keyboard.up('Control');
+  await expect(card.getByLabel('Or type it')).toBeFocused();
+  await page.keyboard.type(`rename ${key} to Move invoces to the archive`);
+  await page.keyboard.press('Enter');
+  await expect(card.getByText(oldTitle, { exact: true })).toBeVisible();
+  const newTitle = card.getByLabel('New title');
+  await expect(newTitle).toHaveValue('Move invoces to the archive');
+  await newTitle.fill('Move invoices to the archive');
+  await newTitle.press('Enter');
+  await expect(card).toBeHidden();
+  await expect.poll(titleOf).toBe('Move invoices to the archive');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(titleOf).toBe(oldTitle);
+
   // Navigation from the keyboard.
   await talkLongEnough(page, async () => {
     await page.keyboard.down('Control');

@@ -17,14 +17,19 @@ import { Picker } from '../../components/Picker';
 import { Button, StatusRing } from '../../components/ui';
 import { useToast } from '../../components/Toasts';
 import { useHours } from '../../lib/format';
+import { BudgetEditor } from './BudgetEditor';
 import { CapacityEditor } from './CapacityEditor';
-import { dayOf, isoOf, lastDayOf, monthsBetween, monthsFor, sumMonths, timeline } from './demand';
+import { dayOf, isoOf, lastDayOf, monthsBetween, monthsFor, peopleSaid, sumMonths, timeline } from './demand';
 
 export type Zoom = 'month' | 'quarter' | 'year';
 const monthWidths: Record<Zoom, number> = { month: 160, quarter: 72, year: 34 };
 const LABEL_W = 300;
 const ROW_H = 30;
 const PROJECT_H = 76;
+/** What a project's hour budget adds to its row: two lines and the meter. */
+const BUDGET_H = 56;
+/** A budget leaves no room for the health line, so the row makes some. */
+const HEALTH_H = 20;
 const BAND_H = 40;
 const PAD = 8;
 const MONTH_ROW_H = 28;
@@ -315,7 +320,12 @@ export function PlanPage() {
   );
 }
 
-const heightOf = (row: Row) => (row.kind === 'project' ? PROJECT_H : ROW_H);
+const hasHealthLine = (p: PlanProject) => p.health.cardsWithoutDates > 0 || p.health.cardsWithoutEffort > 0;
+
+function heightOf(row: Row) {
+  if (row.kind !== 'project') return ROW_H;
+  return row.project.budget ? PROJECT_H + BUDGET_H + (hasHealthLine(row.project) ? HEALTH_H : 0) : PROJECT_H;
+}
 
 /** Epic planning header: dates, features done, effort counted for the epic and its features. */
 function EpicSummary({ epic, features }: { epic: PlanCard; features: PlanCard[] }) {
@@ -409,15 +419,25 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
 
   const label =
     row.kind === 'project' ? (
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: `var(--proj-${p.color})` }} aria-hidden="true" />
           <span className="truncate" title={p.name}>
             {p.name}
           </span>
         </span>
-        <CapacityEditor workspace={props.workspace} projectKey={p.key} capacity={p.capacity} />
-        {(p.health.cardsWithoutDates > 0 || p.health.cardsWithoutEffort > 0) && (
+        {p.budget ? (
+          <>
+            <CapacityEditor workspace={props.workspace} projectKey={p.key} capacity={p.capacity} />
+            <BudgetEditor workspace={props.workspace} projectKey={p.key} budget={p.budget} />
+          </>
+        ) : (
+          <div className="flex min-w-0 items-baseline gap-3">
+            <CapacityEditor workspace={props.workspace} projectKey={p.key} capacity={p.capacity} />
+            <BudgetEditor workspace={props.workspace} projectKey={p.key} budget={null} />
+          </div>
+        )}
+        {hasHealthLine(p) && (
           <span className="text-xs text-warn italic">
             {p.health.cardsWithoutDates > 0 && t('plan.undated', { count: p.health.cardsWithoutDates })}
             {p.health.cardsWithoutDates > 0 && p.health.cardsWithoutEffort > 0 && ' · '}
@@ -476,7 +496,8 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
       style={{ top, height, width: LABEL_W + tl.width }}
     >
       <div
-        className={`sticky left-0 z-10 flex shrink-0 border-r border-line px-3 ${row.kind === 'project' ? 'items-start bg-sunk py-2' : 'items-center bg-panel'}`}
+        // An open editor is taller than its row: lifted above the labels, the month header and the milestones.
+        className={`sticky left-0 z-10 flex shrink-0 border-r border-line px-3 has-[form]:z-40 ${row.kind === 'project' ? 'items-start bg-sunk py-2' : 'items-center bg-panel'}`}
         style={{ width: LABEL_W }}
       >
         {label}
@@ -726,14 +747,15 @@ const Card = memo(function Card({ card, color, left, width, top, violated, timel
 /** Per month: demand bar (ok if covered, bad if over) beside a supply outline, from a shared baseline (design guide). */
 function CapacityBand({ months, monthWidth, top, label }: { months: PlanMonth[]; monthWidth: number; top: number; label?: string }) {
   const { t, i18n } = useTranslation();
-  const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
   const max = Math.max(1, ...months.map((m) => Math.max(m.demandPeople, m.supplyPeople)));
   const h = BAND_H - 12;
   return (
     <div className="pointer-events-auto absolute left-0 flex" style={{ top, height: BAND_H - 4 }} aria-label={label ?? t('plan.capacity')}>
       {months.map((m) => {
-        const over = m.demandPeople > m.supplyPeople + 0.005;
-        const text = t('plan.needsHas', { needs: number.format(m.demandPeople), has: number.format(m.supplyPeople) });
+        const { needs, has, short } = peopleSaid(m);
+        const over = short > 0;
+        const text = t(over ? 'plan.needsShort' : 'plan.needsHas', { needs: number.format(needs), has: number.format(has), short: number.format(short) });
         return (
           <div key={m.month} className="relative flex shrink-0 items-end justify-center gap-0.5" style={{ width: monthWidth, height: BAND_H - 4 }} title={text}>
             <span className={`w-[9px] rounded-t-[2px] ${over ? 'bg-bad' : 'bg-ok'}`} style={{ height: Math.max(m.demandPeople > 0 ? 2 : 0, (m.demandPeople / max) * h) }} />

@@ -45,6 +45,9 @@ public enum ImportedEntityKind
     Sprint,
     Relation,
     TimeEntry,
+
+    /// <summary>Nothing: the import left the record out, and the row only remembers its place in the source's tree.</summary>
+    None,
 }
 
 /// <summary>One migration from one source, re-runnable until Finish (ADR-019 IMP-001).</summary>

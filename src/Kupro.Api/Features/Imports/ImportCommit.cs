@@ -157,11 +157,17 @@ public sealed partial class ImportCommit(
     /// <summary>This run's fit: it says which item holds a folded checklist item's comments and files.</summary>
     private FitResult _fit = null!;
 
+    /// <summary>The project key each item this run lists goes to: an Epic's project can differ from the source project's.</summary>
+    private Dictionary<string, string> _projectOf = null!;
+
     /// <summary>What earlier runs imported, as this run started. Everything else this run writes is new.</summary>
     private readonly Dictionary<string, KnownItem> _known = new(StringComparer.Ordinal);
 
     /// <summary>Checklist items earlier runs folded into a description.</summary>
     private readonly Dictionary<string, KnownChecklist> _folded = new(StringComparer.Ordinal);
+
+    /// <summary>Items earlier runs left out while following the source's Epics.</summary>
+    private readonly Dictionary<string, LeftOutItem> _leftOut = new(StringComparer.Ordinal);
 
     private ImportRunCounts _counts = new();
     private Guid _importId;
@@ -196,7 +202,7 @@ public sealed partial class ImportCommit(
         var fit = read.Fit;
         var tops = await TopTitlesAsync(snapshot, fit, ct);
         var checklists = Checklists(fit, read.ChecklistLines);
-        _fit = fit;
+        (_fit, _projectOf) = (fit, read.ProjectOf);
 
         await EnsureProjectsAsync(read.Targets, ct);
         var numbers = await ReserveNumbersAsync(read, ct);
@@ -210,18 +216,18 @@ public sealed partial class ImportCommit(
         }
 
         // After the new ones, so an item can move under a parent this run created.
-        await UpdateExistingAsync(snapshot, fit, checklists, references, ct);
+        await UpdateExistingAsync(snapshot, read, checklists, references, ct);
+        await RememberLeftOutAsync(read.LeftOut, ct);
         await WriteRelationsAsync(snapshot, fit, ct);
 
         // History last: it hangs off issues, and every issue it can point at exists by now (ADR-019 History).
-        var projectOf = read.Refs.ToDictionary(r => r.Id, r => r.ProjectKey, StringComparer.Ordinal);
         await WriteAttachmentsAsync(snapshot, ct);
         await WriteCommentsAsync(snapshot, references, ct);
         if (timeRegistration)
         {
             await WriteWorklogsAsync(snapshot, ct);
         }
-        var marks = await ReplayChangesAsync(snapshot, projectOf, ct);
+        var marks = await ReplayChangesAsync(snapshot, _projectOf, ct);
         await MarkChangesSeenAsync(marks, ct);
 
         await InviteAsync(ct);
@@ -286,10 +292,18 @@ public sealed partial class ImportCommit(
         {
             _folded[item.SourceId] = new KnownChecklist(JsonSerializer.Deserialize<ChecklistLine>(item.LastValues!, Json)!, item.SourceParent, item.Level);
         }
+
+        var leftOut = await db.ImportedItems.AsNoTracking().Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.LeftOut)
+            .Select(i => new { i.SourceId, i.SourceParent, i.Level, i.LastValues })
+            .ToListAsync(ct);
+        foreach (var item in leftOut)
+        {
+            _leftOut[item.SourceId] = new LeftOutItem(item.SourceParent, item.Level, item.LastValues is { } epic ? JsonSerializer.Deserialize<EpicInfo>(epic, Json) : null);
+        }
     }
 
     /// <summary>What earlier runs imported, as this run started.</summary>
-    private ImportTree Tree => new(_known, _folded);
+    private ImportTree Tree => new(_known, _folded, _leftOut);
 
     /// <summary>A second pass for the names of folded top-level items only: their children are labelled with them.</summary>
     private async Task<Dictionary<string, string>> TopTitlesAsync(SnapshotReader snapshot, FitResult fit, CancellationToken ct)
@@ -682,10 +696,10 @@ public sealed partial class ImportCommit(
             var now = clock.GetUtcNow();
             foreach (var (item, itemLabels, tooLong) in drafts)
             {
-                var target = _source.Project(item.Project);
+                var projectKey = _projectOf[item.Id];
                 var fitted = fit.Items[item.Id];
                 var id = Guid.CreateVersion7();
-                var key = $"{target.Key}-{numbers[item.Id]}";
+                var key = $"{projectKey}-{numbers[item.Id]}";
                 var state = _source.State(item);
                 var assignee = item.Assignee is { } a ? Member(a, newPeople) : null;
                 var creator = creators[item.Id] ?? SkippedId(newPeople);
@@ -696,7 +710,7 @@ public sealed partial class ImportCommit(
                 delta.Renumbered += SourceNumber(item.Key) is { } wanted && wanted != numbers[item.Id] ? 1 : 0;
                 var labelIds = itemLabels.Select(l => _labels.TryGetValue(l, out var known) ? known : newLabels[l]).ToList();
                 rows.Add(new ImportedIssue(
-                    id, _projects[target.Key], numbers[item.Id], key, fitted.Type, values.Title, values.Description, state, values.Priority, assignee, parentId,
+                    id, _projects[projectKey], numbers[item.Id], key, fitted.Type, values.Title, values.Description, state, values.Priority, assignee, parentId,
                     values.Effort, values.Start, values.Due, values.Sprint, labelIds, creator, item.Created.ToUniversalTime(), item.Updated.ToUniversalTime(),
                     state is IssueState.Done or IssueState.Canceled ? (item.Resolved ?? item.Updated).ToUniversalTime() : null,
                     item.Creator is { } name && creators[item.Id] is null ? PersonName(name) : null));
@@ -749,7 +763,32 @@ public sealed partial class ImportCommit(
     }
 
     private Guid? SprintOf(SourceItem item) =>
-        item.Sprint is { } sprint && _sprints.TryGetValue(SprintKey(sprint, _source.Project(item.Project).Key), out var id) ? id : null;
+        item.Sprint is { } sprint && _sprints.TryGetValue(SprintKey(sprint, _projectOf[item.Id]), out var id) ? id : null;
+
+    /// <summary>
+    /// Keeps the tree of what the import leaves out, once the owner decided on an Epic: a later delta that lists only a
+    /// Task still finds the left-out or closed items above it, and so its Epic.
+    /// </summary>
+    private async Task RememberLeftOutAsync(IReadOnlyDictionary<string, LeftOutItem> items, CancellationToken ct)
+    {
+        foreach (var batch in items.Where(i => _leftOut.GetValueOrDefault(i.Key) != i.Value).Chunk(BatchSize))
+        {
+            await WriteAsync(async db =>
+            {
+                var ids = batch.Select(i => i.Key).ToList();
+                var rows = await db.ImportedItems.Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.LeftOut && ids.Contains(i.SourceId))
+                    .ToDictionaryAsync(i => i.SourceId, StringComparer.Ordinal, ct);
+                foreach (var (id, item) in batch)
+                {
+                    var row = rows.GetValueOrDefault(id) ?? Record(db, ImportedKinds.LeftOut, id, ImportedEntityKind.None, Guid.Empty);
+                    row.SourceParent = item.SourceParent;
+                    row.Level = item.Level;
+                    row.LastValues = item.Epic is null ? null : JsonSerializer.Serialize(item.Epic, Json);
+                    row.UpdatedAt = clock.GetUtcNow();
+                }
+            }, ct);
+        }
+    }
 
     private void RecordChecklist(KuproDbContext db, string sourceId, ChecklistLine line, string holder, Guid issueId)
     {
@@ -1155,4 +1194,7 @@ internal static class ImportedKinds
     public const string Attachment = "attachment";
     public const string Relation = "relation";
     public const string Worklog = "worklog";
+
+    /// <summary>An item the import left out; the row has no entity, only the item's place in the source's tree.</summary>
+    public const string LeftOut = "left-out";
 }

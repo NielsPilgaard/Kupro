@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Realtime;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -27,6 +29,12 @@ public sealed record UpdateProjectRequest(
     [StringLength(2000)] string? Description = null,
     ProjectColor? Color = null);
 
+/// <summary>Hours a project may use, e.g. 11,000 over five years. Optional: most projects have none.</summary>
+/// <param name="Hours">Hours in all, above 0.</param>
+/// <param name="From">First day of the period; give both dates or neither.</param>
+/// <param name="To">Last day of the period.</param>
+public sealed record ProjectBudget([Range(0.01, 10_000_000)] decimal Hours, DateOnly? From = null, DateOnly? To = null);
+
 /// <param name="Id">Project id.</param>
 /// <param name="Key">Issue key prefix.</param>
 /// <param name="Name">Project name.</param>
@@ -34,8 +42,10 @@ public sealed record UpdateProjectRequest(
 /// <param name="Color">Display colour.</param>
 /// <param name="IssueCount">Issues created so far (including deleted ones; it is the key counter).</param>
 /// <param name="CreatedAt">Creation time.</param>
+/// <param name="Budget">Hour budget; null when the project has none. What it has used is in the plan.</param>
 public sealed record ProjectResponse(
-    Guid Id, string Key, string Name, string? Description, ProjectColor Color, int IssueCount, DateTimeOffset CreatedAt);
+    Guid Id, string Key, string Name, string? Description, ProjectColor Color, int IssueCount, DateTimeOffset CreatedAt,
+    ProjectBudget? Budget);
 
 public enum ProjectChangeResult
 {
@@ -47,12 +57,14 @@ public enum ProjectChangeResult
 
 /// <summary>Projects in the current workspace. Owns the Project entity.</summary>
 public sealed class ProjectService(
-    IDbContextFactory<KuproDbContext> dbFactory, WorkspaceContext workspace, WorkspaceCache cache, TimeProvider clock)
+    IDbContextFactory<KuproDbContext> dbFactory, WorkspaceContext workspace, WorkspaceCache cache, RealtimeEvents realtime,
+    TimeProvider clock)
 {
     public const string KeyPattern = "^[A-Z][A-Z0-9]{1,9}$";
 
     private static readonly Expression<Func<Project, ProjectResponse>> ToResponse =
-        p => new ProjectResponse(p.Id, p.Key, p.Name, p.Description, p.Color, p.IssueCounter, p.CreatedAt);
+        p => new ProjectResponse(p.Id, p.Key, p.Name, p.Description, p.Color, p.IssueCounter, p.CreatedAt,
+            p.BudgetHours == null ? null : new ProjectBudget(p.BudgetHours.Value, p.BudgetFrom, p.BudgetTo));
 
     private static readonly Func<Project, ProjectResponse> ToResponseFn = ToResponse.Compile();
 
@@ -126,6 +138,50 @@ public sealed class ProjectService(
         return await TrySaveAsync(db, ct)
             ? (ProjectChangeResult.Ok, ToResponseFn(project))
             : (ProjectChangeResult.KeyTaken, null);
+    }
+
+    /// <summary>Why a budget can't be saved, or null. Covers the hours too: MCP calls don't go through model validation.</summary>
+    public static IssueError? BudgetError(ProjectBudget budget)
+    {
+        if (budget.Hours is < 0.01m or > 10_000_000m)
+        {
+            return new IssueError("invalid_budget", "hours must be above 0 and at most 10,000,000.");
+        }
+
+        return budget.From is null != budget.To is null || budget.To < budget.From
+            ? new IssueError("invalid_budget", "Give both from and to, with to on or after from, or neither.")
+            : null;
+    }
+
+    /// <summary>Sets a project's hour budget, replacing the one it had.</summary>
+    public async Task<IssueResult<ProjectBudget>> SetBudgetAsync(string key, ProjectBudget budget, CancellationToken ct)
+    {
+        if (BudgetError(budget) is { } error)
+        {
+            return error;
+        }
+
+        var saved = budget with { Hours = Math.Round(budget.Hours, 2, MidpointRounding.AwayFromZero) };
+        return await SaveBudgetAsync(key, saved, ct) ? saved : new IssueError("project_not_found", $"No project {key}.");
+    }
+
+    /// <summary>Removes a project's budget. False when there is no such project.</summary>
+    public Task<bool> ClearBudgetAsync(string key, CancellationToken ct) => SaveBudgetAsync(key, null, ct);
+
+    private async Task<bool> SaveBudgetAsync(string key, ProjectBudget? budget, CancellationToken ct)
+    {
+        var normalized = key.ToUpperInvariant();
+        var (hours, from, to) = (budget?.Hours, budget?.From, budget?.To);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        // Not a tracked save: IssueCounter is a concurrency token, and an issue created meanwhile is no conflict here.
+        var found = await db.Projects.Where(p => p.Key == normalized).ExecuteUpdateAsync(
+            s => s.SetProperty(p => p.BudgetHours, hours).SetProperty(p => p.BudgetFrom, from).SetProperty(p => p.BudgetTo, to), ct) > 0;
+        if (found)
+        {
+            await realtime.ChangedAsync(ChangeTopic.Plan);
+        }
+
+        return found;
     }
 
     /// <summary>

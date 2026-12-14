@@ -70,10 +70,11 @@ The loop that makes the offline reader take over what the model does today:
    `why` in `unsure` or `not_understood` is the gap. The Usage dashboard's "Voice understanding" row shows it
    (1 − `clear` / all, so fallbacks count as gap too) with reads per hour by reader and why.
 2. **Collect cases (needs a decision).** Without the words said, production can only say how big the gap is. Opt-in
-   capture ("help improve voice", per person) would keep the text of an escalated command with the offline and model
-   readings, for 90 days. It is personal data: it waits on the open question below, the privacy page and the owner's
-   legal review.
-3. **Turn cases into corpus lines (job).** A scheduled GitHub Action, weekly, takes the new captured cases, uses the
+   capture would keep the text of a failed command with the offline and model readings. It is personal data: it waits
+   on the privacy page and the owner's legal review. [Task 059](059-voice-reports.md) specs it, per recording and with
+   audio; how long the text is kept is its open question OQ-1.
+3. **Turn cases into corpus lines (job).** A scheduled GitHub Action, weekly, takes only reports that an operator has
+   closed after removing names and anything personal (task 059), never raw captured text, uses the
    model's reading as the proposed expectation, tags them `model`, and opens a PR on the corpus. A person checks each
    expectation before merge: the model is right most of the time, not always.
 4. **Improve the reader (job).** After the corpus PR merges, an agent run (the same Action, or by hand with
@@ -84,14 +85,16 @@ The loop that makes the offline reader take over what the model does today:
 Step 4 must not send captured text to a vendor outside the EU (ADR-006): run it on the reviewed corpus lines only,
 after a person has removed names and anything personal, or on an EU-hosted model.
 
-Cases tagged `pending` wait for D7 (pages), D8 (`title`) and D9 (`createSprint`); remove the tag when each is built.
+Cases tagged `pending` wait for D7 (pages) and D9 (`createSprint`); remove the tag when each is built.
 Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
 
 Built 2026-12-10: `Voice:ModelTimeout` (3 s; the AI client's own cap is one 5 s attempt since #93): a command the
 model hasn't answered by then uses the offline reading, counted as `why="timeout"`. Dictation's tidy keeps the client's
 5 s. The gap panel is on the Usage dashboard.
 
-Next, in order: D8 ([task 057](057-rename-by-voice.md)), D7 and D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
+Built 2026-12-13: D8, renaming, in [task 057](completed/057-rename-by-voice.md).
+
+Next, in order: D7 and D9 (new `VoiceView` values and operations, API/CLI/MCP parity, web routes and cards), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 
@@ -115,7 +118,7 @@ reasoning low vs none), then the transcription hint once the recordings exist.
   import, members, new project, time and team time.
   A how-to question goes to the page where it is done (owner's miss: "Hvordan importerer jeg et projekt?" →
   `/imports/new`); per D4 it still changes nothing.
-- **D8 (owner, 2026-12-08)**: renaming an issue is a voice operation. Built in [task 057](057-rename-by-voice.md), next up, for meetings too. Real miss: 'Ændre titlen på "Fiks det
+- **D8 (owner, 2026-12-08)**: renaming an issue is a voice operation. Built in [task 057](completed/057-rename-by-voice.md), for meetings too. Real miss: 'Ændre titlen på "Fiks det
   ordentligt" til "Fiks det ordentligt 2 - Electric Boogaloo"'. A new `title` operation (the issue update already
   has the field in API, CLI and MCP), with the issue found by its old title and the new title kept word for word.
   Accept the common "ændre" for the imperative "ændr".
@@ -247,7 +250,8 @@ any key in them is a real one from the workspace, preferably the issue on screen
   [task 052](052-ai-fallback.md).
 - Does Scaleway's Whisper endpoint accept `prompt`? If not, is the hint worth a different transcription route?
 - Should people be able to send a not-understood utterance's text to Kupro, opt-in, to grow the corpus? It is the best
-  source of cases, but it is personal data and needs the privacy page and the owner's legal review.
+  source of cases, but it is personal data and needs the privacy page and the owner's legal review. Specced in
+  [task 059](059-voice-reports.md): one recording, one yes.
 
 ## Manual steps
 

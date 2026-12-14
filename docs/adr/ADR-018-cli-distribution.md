@@ -20,6 +20,8 @@ description: >-
 - Binaries live in a public OVHcloud Object Storage bucket, published by CI on a `cli-v*` tag, with `SHA256SUMS`.
 - `kupro install mcp`: signs in if needed, writes the MCP config for each agent client found, installs the skill.
 - Default MCP transport is the local `kupro mcp` bridge (one sign-in for every client); `--remote` writes the URL.
+- The release can Authenticode-sign the Windows binary through Azure Artifact Signing, so company PCs can allow Kupro as a
+  publisher. Built but dormant: releases are unsigned until the account is bought.
 - No npm, NuGet, PyPI, Homebrew or winget for now; each is added on demand and needs an [ADR-006](ADR-006-eu-vendor-policy.md) row.
 
 ## Status
@@ -47,6 +49,21 @@ them is another channel to release, test and explain in the vendor list, for use
   Targets: `win-x64`, `linux-x64`, `linux-arm64`, `linux-musl-x64` (agents in Alpine containers), `osx-arm64`.
 - **Release**: a `cli-v<semver>` tag runs the AOT matrix, stamps the version, uploads binaries and checksums, and moves
   `cli/latest` last, so a half-finished release is never "latest".
+- **Signing** (2026-12-13): the release signs `kupro-win-x64.exe` (Authenticode, SHA-256, timestamped) before its checksum is
+  made. Company PCs block or delay unknown unsigned programs (Defender's attack surface reduction, AppLocker, App
+  Control), and a signature is what lets IT allow the publisher once instead of every version's hash.
+  - **Azure Artifact Signing** (Microsoft, US; about $10 a month) signs. It is an exception in
+    [ADR-006](ADR-006-eu-vendor-policy.md): it only sees a hash of a public binary. The private key stays in Microsoft's
+    HSM, and CI signs in with GitHub's OIDC token, so there is no signing secret to store or leak. Only the GitHub
+    environment `cli-signing`, limited to `cli-v*` tags, is trusted.
+  - The certificate carries the company's registered name and is replaced daily, so IT allows the publisher, never one
+    certificate. The exe's version resource says company `Kupro`, product `Kupro CLI`.
+  - **Dormant for now**: the account isn't bought yet, and releases go out unsigned until it is (IMP-009).
+  - A signature is not an instant pass: a prevalence rule still stops a new file until IT allows it or enough PCs have
+    run it. [it-setup.md](../it-setup.md) tells IT what to allow: hosts, publisher, path.
+  - macOS stays unsigned: notarization needs Apple (US), and the install script's download isn't quarantined.
+- **Company proxies**: the CLI uses the system proxy and answers it with the signed-in user's own credentials, which
+  go to the proxy only.
 - **`kupro update`** replaces the binary in place from the same bucket (checksum verified) and refreshes the
   installed skill. The CLI makes no background update checks; it warns only when `GET /api/v1/status` reports a
   `minCliVersion` above its own.
@@ -80,8 +97,9 @@ them is another channel to release, test and explain in the vendor list, for use
 
 - **NEG-001**: `curl | sh` puts some users off; the script is short, readable and checksums the binary, and the
   binaries can be downloaded by hand.
-- **NEG-002**: Binaries are unsigned. Files fetched by `curl` or `Invoke-WebRequest` carry no quarantine flag or
-  Mark of the Web, so the script path works; downloading a binary in a browser triggers Gatekeeper or SmartScreen.
+- **NEG-002**: macOS and Linux binaries are unsigned, and so is Windows until signing is turned on (a manual step). Files
+  fetched by `curl` or `Invoke-WebRequest` carry no quarantine flag or Mark of the Web, so the script path works on an
+  unmanaged PC; downloading a binary in a browser triggers Gatekeeper or SmartScreen.
 - **NEG-003**: Client config locations and CLIs change; `install mcp` needs a test per client and upkeep.
 - **NEG-004**: The stdio bridge is a local process per client session, and several bridges share one refresh token.
 
@@ -105,6 +123,14 @@ them is another channel to release, test and explain in the vendor list, for use
 - **ALT-006**: **Rejection Reason**: One sign-in per client instead of one in total, and Claude Desktop's config file
   and ChatGPT cannot use it. Kept as `--remote`.
 
+### An EU signer, or our own certificate
+
+- **ALT-007**: **Description**: SignPath (AT), Certum (PL, from €209 in the cloud), or a self-signed certificate.
+- **ALT-008**: **Rejection Reason**: SignPath's free plan needs an OSI-approved license, which FSL
+  ([ADR-024](ADR-024-licensing-fsl.md)) is not. Certum's cloud key is unlocked with a one-time code meant for a person; in CI
+  that means storing the code's seed, which with the account's email can sign anything as Kupro. Certum stays the
+  fallback, with signing done by hand. Windows trusts a self-signed certificate only on PCs where IT has installed it.
+
 ## Implementation Notes
 
 - **IMP-001**: The bridges refresh the shared Keycloak session under a file lock on the CLI config, and the realm does
@@ -125,6 +151,8 @@ them is another channel to release, test and explain in the vendor list, for use
   them, along with a config file and folders the install left empty.
 - **IMP-008**: The release tests the install scripts against `cli/<version>/` before it moves `cli/latest`, so a release
   that doesn't install never becomes the latest. A released version can't be uploaded twice.
+- **IMP-009**: The release signs only when the variable `AZURE_SIGNING_ACCOUNT` is set in `cli-signing`. From then on a
+  release without a valid, timestamped signature fails before anything is uploaded.
 
 ## Related Decisions
 

@@ -174,6 +174,21 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Budget_with_only_the_cli()
+    {
+        var saved = await RunJsonAsync("budget", "set", "cli", "11000", "--from", "2027-01-01", "--to", "2031-12-31");
+        saved.GetProperty("hours").GetDecimal().ShouldBe(11_000m);
+
+        var (exit, output, _) = await RunAsync(json: false, "project", "get", "CLI");
+        exit.ShouldBe(0);
+        output.ShouldContain("11000 h, 2027-01-01 to 2031-12-31");
+        (await RunAsync(json: false, "plan")).Out.ShouldContain("CLI: budget 11000 h");
+
+        (await RunAsync(json: false, "budget", "clear", "CLI")).Exit.ShouldBe(0);
+        (await RunAsync(json: false, "plan")).Out.ShouldNotContain("budget");
+    }
+
+    [Fact]
     public async Task Table_output_lists_issues_for_people()
     {
         await RunAsync(json: true, "issue", "create", "-p", "CLI", "-t", "Readable row");

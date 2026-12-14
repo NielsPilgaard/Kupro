@@ -24,6 +24,18 @@ export const hoursPerPerson = (month: string, hoursPerWeek: number) => (hoursPer
 const round = (v: number) => Math.round(v * 100) / 100;
 
 /**
+ * A month's people as the label says them, rounded so that needs − has = short adds up. One decimal, or two when one
+ * would hide that the month is short at all (4.52 against 4.5).
+ */
+export function peopleSaid({ demandPeople, supplyPeople }: Pick<PlanMonth, 'demandPeople' | 'supplyPeople'>) {
+  const tenth = (v: number) => Math.round(round(v * 10)) / 10;
+  const said = demandPeople - supplyPeople > 0.005 && tenth(demandPeople) === tenth(supplyPeople) ? round : tenth;
+  const needs = said(demandPeople);
+  const has = said(supplyPeople);
+  return { needs, has, short: Math.max(0, round(needs - has)) };
+}
+
+/**
  * Per-month demand and supply for one project. Mirror of PlanService.Month on the server, so the band can update live
  * while a card is dragged (each card's counted effort spread evenly over its days).
  */

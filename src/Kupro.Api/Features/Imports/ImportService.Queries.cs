@@ -166,9 +166,20 @@ public sealed partial class ImportService
             return error;
         }
 
-        if (mapping.Projects.Values.FirstOrDefault(p => !ProjectKeyPattern().IsMatch(p.Key)) is { } badKey)
+        if (mapping.Projects.Values.Concat(mapping.EpicProjects.Values).FirstOrDefault(p => !ProjectKeyPattern().IsMatch(p.Key)) is { } badKey)
         {
             return new IssueError("invalid_mapping", $"{badKey.Key} isn't a valid project key: 2 to 10 letters or digits, starting with a letter.");
+        }
+
+        if (mapping.Scope.SkipEpics.FirstOrDefault(mapping.EpicProjects.ContainsKey) is { } both)
+        {
+            return new IssueError("invalid_mapping", $"{both} is both a project of its own and left out. Pick one.");
+        }
+
+        var own = mapping.Projects.Where(p => mapping.Scope.Projects.Count == 0 || mapping.Scope.Projects.Contains(p.Key)).Select(p => p.Value.Key);
+        if (own.Intersect(mapping.EpicProjects.Values.Select(p => p.Key), StringComparer.Ordinal).FirstOrDefault() is { } shared)
+        {
+            return new IssueError("invalid_mapping", $"{shared} is the key of a source project and of an Epic's project. Give one of them another key.");
         }
 
         if (mapping.HoursPerPoint is < 0 or > 1000)

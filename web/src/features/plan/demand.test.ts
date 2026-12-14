@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { lanes, monthsBetween, monthsFor, timeline } from './demand';
+import { lanes, monthsBetween, monthsFor, peopleSaid, timeline } from './demand';
+
+describe('what a month says about people', () => {
+  it.each([
+    [4.5, 3, { needs: 4.5, has: 3, short: 1.5 }],
+    [3, 4.5, { needs: 3, has: 4.5, short: 0 }],
+    [3, 3, { needs: 3, has: 3, short: 0 }],
+    // Adds up as printed, not "4.5, has 3: 1.4 short".
+    [4.46, 3.04, { needs: 4.5, has: 3, short: 1.5 }],
+    [4.55, 4.5, { needs: 4.6, has: 4.5, short: 0.1 }],
+    // Short by less than one decimal shows.
+    [4.52, 4.5, { needs: 4.52, has: 4.5, short: 0.02 }],
+  ])('needs %d, has %d', (demandPeople, supplyPeople, said) => {
+    expect(peopleSaid({ demandPeople, supplyPeople })).toEqual(said);
+  });
+});
 
 // Same cases as PlanTests on the server: the band must agree with GET /plan.
 describe('plan demand', () => {

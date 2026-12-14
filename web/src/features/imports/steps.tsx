@@ -11,27 +11,47 @@ import type {
   IssueType,
   MemberResponse,
   PersonTarget,
+  PlanEpic,
   ProjectResponse,
+  ProjectTarget,
   SampleKuproNode,
   SourceDescription,
 } from '../../api/gen/types.gen';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button, StatusRing, TypeTag } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { useHours } from '../../lib/format';
 import { states } from '../../lib/issues';
 import { Chip, OkLine, SourceMark, TableCard, WarnLine } from './parts';
 import { control, useSourceName } from './sources';
-import { columnFilter, columnRoles, formatBytes, groupTypesByName, matchOf, openQuestions, peopleCounts, pickedColumns, type ColumnRole, type Decisions, type StepId } from './wizard';
+import {
+  columnFilter,
+  columnRoles,
+  decideEpic,
+  epicChoice,
+  epicsByProject,
+  formatBytes,
+  groupTypesByName,
+  matchOf,
+  openEpicsToProjects,
+  openQuestions,
+  peopleCounts,
+  pickedColumns,
+  proposeEpicProject,
+  type ColumnRole,
+  type Decisions,
+  type StepId,
+} from './wizard';
 
 export interface StepProps {
   mapping: ImportMapping;
-  update(fn: (m: ImportMapping) => ImportMapping): void;
+  /** `decisions` says which question without a default this edit answers. */
+  update(fn: (m: ImportMapping) => ImportMapping, decisions?: Partial<Decisions>): void;
   description: SourceDescription;
   plan?: ImportPlan;
   members: MemberResponse[];
   projects: ProjectResponse[];
   decided: Decisions;
-  decide(key: keyof Decisions, value: boolean): void;
   go(step: StepId): void;
   steps: StepId[];
   open: StepId[];
@@ -87,9 +107,24 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
   // The footer says it too, but a conflict belongs next to the row that has it.
   const conflictOf = (key: string, existing?: boolean) => (existing ? missing.includes(key) : taken.includes(key));
 
+  // Epics that can be projects of their own (task 055, prototype import-epics/03). Once folded by hand, a project stays so.
+  const epics = epicsByProject(plan, all.map((p) => p.id).filter(inScope));
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const used = projects.map((p) => p.key);
+  const anyDecided = Object.keys(mapping.epicProjects ?? {}).length > 0 || (mapping.scope?.skipEpics?.length ?? 0) > 0;
+
   return (
     <>
       <StepHead title={t('importWizard.projectsTitle')} lede={t('importWizard.projectsLede')} />
+      {epics.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-r2 border border-line bg-sunk px-3 py-2.5">
+          <p className="min-w-60 flex-1">{t('importWizard.epicsLede', { type: levels(description)[0] ?? t('type.epic') })}</p>
+          <Button onClick={() => update((m) => openEpicsToProjects(m, plan?.epics ?? [], used))}>{t('importWizard.epicsAllOpen')}</Button>
+          <Button variant="ghost" disabled={!anyDecided} onClick={() => update((m) => ({ ...m, epicProjects: {}, scope: { ...m.scope, skipEpics: [] } }))}>
+            {t('importWizard.epicsClear')}
+          </Button>
+        </div>
+      )}
       {(taken.length > 0 || missing.length > 0) && (
         <div className="flex flex-col gap-1 rounded-r2 border border-warn bg-warn/14 px-3 py-2.5" role="alert">
           {taken.length > 0 && <WarnLine>{t('importWizard.blocked.projectKeys', { keys: taken.join(', ') })}</WarnLine>}
@@ -103,7 +138,7 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
               <span className="sr-only">{t('importWizard.col.include')}</span>
             </th>
             <th>{t('importWizard.col.project')}</th>
-            <th>{t('importWizard.col.process')}</th>
+            <th className="max-sm:hidden">{t('importWizard.col.process')}</th>
             <th>{t('importWizard.col.into')}</th>
             <th>{t('importWizard.col.key')}</th>
           </tr>
@@ -114,55 +149,94 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
             const on = inScope(p.id);
             const onlyOne = on && all.filter((x) => inScope(x.id)).length === 1;
             const conflict = on && conflictOf(tgt.key, tgt.existing);
+            const under = epics.get(p.id) ?? [];
+            const open = under.length > 0 && !folded[p.id];
             return (
-              <tr key={p.id} className={conflict ? 'bg-warn/14' : undefined}>
-                <td className="w-8">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    disabled={onlyOne}
-                    onChange={(e) => toggle(p.id, e.target.checked)}
-                    aria-label={t('importWizard.importProject', { name: p.name })}
-                  />
-                </td>
-                <td>{p.name}</td>
-                <td className="text-mute">{p.process ?? ''}</td>
-                <td>
-                  <select
-                    className={`${control} ${conflict && tgt.existing ? 'border-warn!' : ''}`}
-                    value={tgt.existing ? tgt.key : ''}
-                    disabled={!on}
-                    aria-invalid={conflict && tgt.existing ? true : undefined}
-                    aria-label={t('importWizard.intoFor', { name: p.name })}
-                    onChange={(e) => {
-                      const existing = projects.find((x) => x.key === e.target.value);
-                      setTarget(p.id, existing ? { key: existing.key, name: existing.name, existing: true } : { key: p.key ?? '', name: p.name });
-                    }}
-                  >
-                    <option value="">{t('importWizard.newProject')}</option>
-                    {projects.map((x) => (
-                      <option key={x.id} value={x.key}>
-                        {x.name} ({x.key})
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <input
-                    className={`${control} w-24 font-mono ${conflict && !tgt.existing ? 'border-warn!' : ''}`}
-                    value={tgt.key}
-                    aria-invalid={conflict && !tgt.existing ? true : undefined}
-                    disabled={!on || !!tgt.existing}
-                    maxLength={10}
-                    aria-label={t('importWizard.keyFor', { name: p.name })}
-                    onChange={(e) => setTarget(p.id, { ...tgt, key: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
-                  />
-                </td>
-              </tr>
+              <Fragment key={p.id}>
+                <tr className={conflict ? 'bg-warn/14' : undefined}>
+                  <td className="w-8">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={onlyOne}
+                      onChange={(e) => toggle(p.id, e.target.checked)}
+                      aria-label={t('importWizard.importProject', { name: p.name })}
+                    />
+                  </td>
+                  <td>
+                    {under.length > 0 ? (
+                      <button
+                        type="button"
+                        className="-ml-1 inline-flex items-center gap-1 rounded-r1 px-1 text-left hover:bg-sel max-sm:flex-wrap"
+                        aria-expanded={open}
+                        onClick={() => setFolded((f) => ({ ...f, [p.id]: open }))}
+                      >
+                        {open ? <ChevronDown size={14} className="shrink-0" aria-hidden="true" /> : <ChevronRight size={14} className="shrink-0" aria-hidden="true" />}
+                        {p.name}
+                        <span className="text-sm text-mute">{t('importWizard.epicsCount', { count: under.length })}</span>
+                      </button>
+                    ) : (
+                      p.name
+                    )}
+                  </td>
+                  <td className="text-mute max-sm:hidden">{p.process ?? ''}</td>
+                  <td>
+                    <select
+                      className={`${control} w-44 ${conflict && tgt.existing ? 'border-warn!' : ''}`}
+                      value={tgt.existing ? tgt.key : ''}
+                      disabled={!on}
+                      aria-invalid={conflict && tgt.existing ? true : undefined}
+                      aria-label={t('importWizard.intoFor', { name: p.name })}
+                      onChange={(e) => {
+                        const existing = projects.find((x) => x.key === e.target.value);
+                        setTarget(p.id, existing ? { key: existing.key, name: existing.name, existing: true } : { key: p.key ?? '', name: p.name });
+                      }}
+                    >
+                      <option value="">{t('importWizard.newProject')}</option>
+                      {projects.map((x) => (
+                        <option key={x.id} value={x.key}>
+                          {x.name} ({x.key})
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      className={`${control} w-24 font-mono ${conflict && !tgt.existing ? 'border-warn!' : ''}`}
+                      value={tgt.key}
+                      aria-invalid={conflict && !tgt.existing ? true : undefined}
+                      disabled={!on || !!tgt.existing}
+                      maxLength={10}
+                      aria-label={t('importWizard.keyFor', { name: p.name })}
+                      onChange={(e) => setTarget(p.id, { ...tgt, key: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
+                    />
+                  </td>
+                </tr>
+                {open &&
+                  under.map((epic) => {
+                    const target = mapping.epicProjects?.[epic.sourceId];
+                    return (
+                      <EpicRow
+                        key={epic.sourceId}
+                        epic={epic}
+                        type={levels(description)[0]}
+                        choice={epicChoice(mapping, epic.sourceId)}
+                        target={target}
+                        projects={projects}
+                        conflict={!!target && conflictOf(target.key, target.existing)}
+                        onPick={(choice, existing) =>
+                          update((m) => decideEpic(m, epic.sourceId, choice, existing ?? (choice === 'project' ? proposeEpicProject(m, epic, used) : undefined)))
+                        }
+                        onTarget={(next) => update((m) => decideEpic(m, epic.sourceId, 'project', next))}
+                      />
+                    );
+                  })}
+              </Fragment>
             );
           })}
         </tbody>
       </TableCard>
+      {anyDecided && <p className="text-sm text-mute">{t('importWizard.epicsRest')}</p>}
       {boards.length > 0 && (
         <label className="mt-4 flex flex-col gap-1">
           <span className="text-sm font-semibold">{t('importWizard.boardLabel')}</span>
@@ -182,6 +256,93 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
         </label>
       )}
     </>
+  );
+}
+
+/** An Epic under its source project: it stays an Epic there, becomes a project, joins one, or is left out with what is under it. */
+function EpicRow({
+  epic,
+  type,
+  choice,
+  target,
+  projects,
+  conflict,
+  onPick,
+  onTarget,
+}: {
+  epic: PlanEpic;
+  type?: string;
+  choice: ReturnType<typeof epicChoice>;
+  target?: ProjectTarget;
+  projects: ProjectResponse[];
+  conflict: boolean;
+  onPick(choice: ReturnType<typeof epicChoice>, existing?: ProjectTarget): void;
+  onTarget(target: ProjectTarget): void;
+}) {
+  const { t } = useTranslation();
+  const n = useNumber();
+  const out = choice === 'out';
+  const facts = [epic.status, t('importWizard.epicItems', { count: epic.items, n: n(epic.items) }), epic.imported ? t('importWizard.epicImported') : null]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <tr className={conflict ? 'bg-warn/14' : choice === 'project' ? 'bg-acc/6' : undefined}>
+      <td />
+      <td>
+        <span className="flex items-center gap-1.5 pl-5 max-sm:flex-col max-sm:items-start max-sm:gap-0.5 max-sm:py-1 max-sm:pl-0">
+          <span className="inline-flex h-4 shrink-0 items-center rounded-r1 border border-line px-1 text-sm font-semibold text-mute">{type ?? t('type.epic')}</span>
+          <span className={out ? 'text-mute line-through' : undefined}>{epic.title}</span>
+          <span className="text-sm text-mute sm:hidden">{facts}</span>
+        </span>
+      </td>
+      <td className="text-sm whitespace-nowrap text-mute max-sm:hidden">{facts}</td>
+      <td>
+        <span className="flex flex-wrap items-center gap-1.5 py-1">
+          <select
+            className={`${control} w-44 ${conflict && target?.existing ? 'border-warn!' : ''}`}
+            value={target?.existing ? `key:${target.key}` : choice}
+            aria-label={t('importWizard.intoFor', { name: epic.title })}
+            aria-invalid={conflict && target?.existing ? true : undefined}
+            onChange={(e) => {
+              const existing = projects.find((p) => `key:${p.key}` === e.target.value);
+              if (existing) onPick('project', { key: existing.key, name: existing.name, existing: true });
+              else onPick(e.target.value as ReturnType<typeof epicChoice>);
+            }}
+          >
+            <option value="epic">{t('importWizard.epicStays')}</option>
+            <option value="project">{t('importWizard.newProject')}</option>
+            <option value="out">{t('importWizard.epicOut')}</option>
+            {projects.map((p) => (
+              <option key={p.id} value={`key:${p.key}`}>
+                {p.name} ({p.key})
+              </option>
+            ))}
+          </select>
+          {target && !target.existing && (
+            <input
+              className={`${control} w-44`}
+              value={target.name}
+              maxLength={100}
+              aria-label={t('importWizard.nameFor', { name: epic.title })}
+              onChange={(e) => onTarget({ ...target, name: e.target.value })}
+            />
+          )}
+        </span>
+      </td>
+      <td>
+        {target && (
+          <input
+            className={`${control} w-24 font-mono ${conflict && !target.existing ? 'border-warn!' : ''}`}
+            value={target.key}
+            disabled={target.existing}
+            maxLength={10}
+            aria-label={t('importWizard.keyFor', { name: epic.title })}
+            aria-invalid={conflict && !target.existing ? true : undefined}
+            onChange={(e) => onTarget({ ...target, key: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
+          />
+        )}
+      </td>
+    </tr>
   );
 }
 
@@ -293,7 +454,7 @@ function levels(description: SourceDescription) {
   return [...byLevel.entries()].sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, names]) => names.join(', '));
 }
 
-export function HierarchyStep({ mapping, update, description, plan, decided, decide }: StepProps) {
+export function HierarchyStep({ mapping, update, description, plan, decided }: StepProps) {
   const { t } = useTranslation();
   const n = useNumber();
   const chosen = decided.fold ? mapping.fold : undefined;
@@ -302,10 +463,7 @@ export function HierarchyStep({ mapping, update, description, plan, decided, dec
     bottom: [t('type.epic'), t('type.feature'), t('type.task'), t('importWizard.foldTaskUnder')],
     top: [t('importWizard.foldEpicLabel'), t('type.epic'), t('type.feature'), t('type.task')],
   };
-  const pick = (fold: FoldEnd) => {
-    decide('fold', true);
-    update((m) => ({ ...m, fold }));
-  };
+  const pick = (fold: FoldEnd) => update((m) => ({ ...m, fold }), { fold: true });
 
   return (
     <>
@@ -705,7 +863,7 @@ export function FieldsStep({ mapping, update, description }: StepProps) {
   );
 }
 
-export function EffortStep({ mapping, update, plan, decided, decide }: StepProps) {
+export function EffortStep({ mapping, update, plan, decided }: StepProps) {
   const { t } = useTranslation();
   const hours = useHours();
   const noEffort = decided.effort && mapping.hoursPerPoint == null;
@@ -727,9 +885,8 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
           onChange={(e) => {
             const value = Number(e.target.value.replace(',', '.'));
             const valid = e.target.value.trim() !== '' && Number.isFinite(value) && value > 0;
-            decide('effort', valid);
             typed.current = valid ? value : null;
-            update((m) => ({ ...m, hoursPerPoint: typed.current }));
+            update((m) => ({ ...m, hoursPerPoint: typed.current }), { effort: valid });
           }}
         />
         <small className="text-sm text-mute">{t('importWizard.hoursHint')}</small>
@@ -739,8 +896,7 @@ export function EffortStep({ mapping, update, plan, decided, decide }: StepProps
           type="checkbox"
           checked={noEffort}
           onChange={(e) => {
-            decide('effort', e.target.checked || typed.current != null);
-            update((m) => ({ ...m, hoursPerPoint: e.target.checked ? null : typed.current }));
+            update((m) => ({ ...m, hoursPerPoint: e.target.checked ? null : typed.current }), { effort: e.target.checked || typed.current != null });
           }}
         />
         {t('importWizard.noEffort')}
@@ -758,7 +914,8 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
   const scope = mapping.scope?.projects ?? [];
   const keys = (description.projects ?? [])
     .filter((p) => scope.length === 0 || scope.includes(p.id))
-    .map((p) => mapping.projects?.[p.id]?.key ?? p.key ?? p.name);
+    .map((p) => mapping.projects?.[p.id]?.key ?? p.key ?? p.name)
+    .concat(Object.values(mapping.epicProjects ?? {}).map((p) => p.key));
   const rows: { step: StepId; label: string; value: string; ok: boolean }[] = [
     ...(steps.includes('hierarchy')
       ? [{ step: 'hierarchy' as const, label: t('importWizard.steps.hierarchy'), value: decided.fold && mapping.fold ? t(`importWizard.${mapping.fold === 'bottom' ? 'foldBottom' : 'foldTop'}`) : t('importWizard.notChosen'), ok: decided.fold }]
@@ -783,6 +940,8 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
     ? ([
         ['statusesToReview', plan.statusesToReview],
         ['keysTaken', plan.keysTaken],
+        ['newEpics', plan.newEpics],
+        ['movedProject', plan.movedProject],
         ['conflicts', plan.conflicts],
         ['deletedInSource', plan.deletedInSource],
         ['parentLoops', plan.parentLoops],
