@@ -210,12 +210,17 @@ public sealed partial class VoiceService(
         var (reading, extractor, spent) = await ReadModelAsync(context, ct);
 
         var operations = new List<VoiceOperation>();
+        var (unchanged, failed) = (false, false);
         foreach (var action in reading.Actions)
         {
-            if (await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct) is { } operation)
+            var (operation, same) = await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct);
+            if (operation is not null)
             {
                 operations.Add(operation);
             }
+
+            unchanged |= same;
+            failed |= operation is null && !same;
         }
 
         if (operations.Count > 0)
@@ -232,8 +237,9 @@ public sealed partial class VoiceService(
                 : None(text, reason, extractor, spent);
         }
 
-        // Heard a change, but its issue, person or sprint isn't here.
-        return None(text, reading.Actions.Count > 0 ? VoiceReason.NotFound : VoiceReason.NotUnderstood, extractor, spent);
+        // Heard changes that are all already so, or one whose issue, person or sprint isn't here.
+        return None(text, unchanged && !failed ? VoiceReason.Unchanged : reading.Actions.Count > 0 ? VoiceReason.NotFound : VoiceReason.NotUnderstood,
+            extractor, spent);
     }
 
     /// <summary>
@@ -317,8 +323,11 @@ public sealed partial class VoiceService(
             : a).ToList(),
     };
 
-    /// <summary>One heard change as a proposal with its diff, or null when its value can't be used here.</summary>
-    private async Task<VoiceOperation?> OperationAsync(KuproDbContext db, ExtractedAction action, IReadOnlyList<IssueHint> hints,
+    /// <summary>
+    /// One heard change as a proposal with its diff, or null when its value can't be used here. <c>Unchanged</c>: the
+    /// issue already is so (a rename to the title it has).
+    /// </summary>
+    private async Task<(VoiceOperation? Operation, bool Unchanged)> OperationAsync(KuproDbContext db, ExtractedAction action, IReadOnlyList<IssueHint> hints,
         Guid? currentId, Guid? projectId, string? projectKey, IReadOnlyList<string> projectKeys, CancellationToken ct)
     {
         Guid? issueId = null;
@@ -328,7 +337,7 @@ public sealed partial class VoiceService(
             (issueId, candidates) = await IssueAsync(db, action.IssueReference.Trim(), hints, currentId, projectKey, ct);
             if (issueId is null && candidates.Count == 0)
             {
-                return null;
+                return (null, false);
             }
         }
         else
@@ -342,7 +351,7 @@ public sealed partial class VoiceService(
 
             if (projectKey is null)
             {
-                return null;
+                return (null, false);
             }
         }
 
@@ -352,10 +361,15 @@ public sealed partial class VoiceService(
             : projectId;
         if (await ProposalValues.NormalizeAsync(db, issueProject, workspace.MemberId, action.Operation, action.Value, ct) is not { } value)
         {
-            return null;
+            return (null, false);
         }
 
         var before = issueId is { } id ? await ProposalValues.CurrentAsync(db, id, action.Operation, ct) : null;
+        if (action.Operation == ProposalOperation.Title && before == value)
+        {
+            return (null, true);
+        }
+
         var confidence = issueId is null && action.Operation != ProposalOperation.CreateIssue ? Math.Min(action.Confidence, 0.5) : action.Confidence;
         var held = new List<VoiceHold>();
         if (confidence < SureConfidence)
@@ -381,7 +395,7 @@ public sealed partial class VoiceService(
         var isField = action.Operation is not (ProposalOperation.Comment or ProposalOperation.CreateIssue);
         var refs = await db.Issues.AsNoTracking().Where(i => i.Id == issueId || candidates.Contains(i.Key))
             .Select(i => new { i.Id, Ref = new IssueRef(i.Key, i.Title, i.Type, i.State) }).ToListAsync(ct);
-        return new VoiceOperation(
+        return (new VoiceOperation(
             refs.FirstOrDefault(r => r.Id == issueId)?.Ref,
             candidates.Select(k => refs.FirstOrDefault(r => r.Ref.Key == k)?.Ref).OfType<IssueRef>().ToList(),
             action.Operation,
@@ -395,7 +409,7 @@ public sealed partial class VoiceService(
             held,
             isField ? ProposalValues.Change(action.Operation, value) : null,
             isField && before is not null ? ProposalValues.Change(action.Operation, before) : null,
-            action.Operation == ProposalOperation.CreateIssue ? new CreateIssueRequest(projectKey!, value, State: IssueState.Todo) : null);
+            action.Operation == ProposalOperation.CreateIssue ? new CreateIssueRequest(projectKey!, value, State: IssueState.Todo) : null), false);
     }
 
     /// <summary>
@@ -520,6 +534,11 @@ public sealed partial class VoiceService(
     /// <summary>A value as people read it: sprint and member names; null for "none".</summary>
     private static async Task<string?> DisplayAsync(KuproDbContext db, ProposalOperation operation, string? value, CancellationToken ct)
     {
+        if (operation == ProposalOperation.Title)
+        {
+            return value;
+        }
+
         if (value is null or "none")
         {
             return null;

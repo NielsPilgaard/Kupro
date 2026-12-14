@@ -14836,7 +14836,8 @@
           "assignee",
           "estimate",
           "comment",
-          "createIssue"
+          "createIssue",
+          "title"
         ],
         "description": "What a proposal does; the same operations the MCP tools offer."
       },
@@ -14897,7 +14898,7 @@
               "null",
               "string"
             ],
-            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or new issue title."
+            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or title."
           },
           "valueDisplay": {
             "type": [
@@ -16661,7 +16662,7 @@
             "items": {
               "$ref": "#/components/schemas/ProposalOperation"
             },
-            "description": "Operations full auto may apply. Creating issues always waits for approval."
+            "description": "Operations full auto may apply. Creating and renaming issues always wait for approval."
           },
           "transcriptRetentionDays": {
             "type": [
@@ -17052,7 +17053,7 @@
           },
           "value": {
             "type": "string",
-            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or new issue title."
+            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or title."
           },
           "valueDisplay": {
             "type": [
@@ -17139,7 +17140,8 @@
           "nothingHeard",
           "notUnderstood",
           "notFound",
-          "projectNeeded"
+          "projectNeeded",
+          "unchanged"
         ]
       },
       "VoiceTarget": {

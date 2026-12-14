@@ -39,7 +39,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
-| 57 | [057 Rename an issue by voice, in a command and in a meeting](057-rename-by-voice.md) | P1 | 2 | 015, 036, 048 | Todo: next up |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
 | 59 | [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](059-voice-reports.md) | P1 | 2 | 036, 048, 040 | Todo: draft, grill before building |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
@@ -58,14 +57,13 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 057 (rename by
-voice and in meetings: the site already promises it). Then 048 (voice
-understanding: D10 new-issue form built; D7 pages, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
+Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
+understanding: D10 new-issue form and D8 renaming (057) built; D7 pages, D9 new sprint, then §5; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 part A (copy) is built; the landing page
 is picked (C3 with C2's headline) and so is the Features page (B4), in both languages; next is building the two pages together. 056 (voice parity) comes
-after 057 and 048's D7 and D9; its open questions need grilling first. Every other open row waits on a person.
+after 048's D7 and D9; its open questions need grilling first. Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -80,13 +78,14 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
+| 057 | Done, but meeting renames are off for one release (D8): turn `MeetingAgentOptions.TitleProposals` on by default and drop the E2E override | 057 in production, so a rollback lands on a release that reads `Title` |
 | 058 | API, CLI, MCP, web (prototype 01, in the plan), tests and docs built. Left: the import of a Kupro export keeps the budget (`KuproExportConnector`, `SnapshotModel`, `ImportCommit`) | Nothing |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
 | 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
-| 048 | Corpus (587 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: D7 to D9 and §5 (cases tagged `pending`). Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 048 | Corpus (662 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: D7, D9 and §5 (cases tagged `pending`). Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 059 | Spec drafted 2026-12-14; decisions D1 to D8 proposed | The owner's answers to D1 to D8 and the open questions; then any agent can make the prototypes (`prototypes/voice-report/`). Shipping waits on the legal review (manual step) |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 
@@ -108,6 +107,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [009 Search](completed/009-search.md) | 1 | Done |
 | [008 Comments, attachments, activity feed](completed/008-comments-attachments.md) | 1 | Done |
 | [012 Realtime updates](completed/012-realtime.md) | 1 | Done |
+| [057 Rename an issue by voice, in a command and in a meeting](completed/057-rename-by-voice.md) | 2 | Done |
 | [016 Workspace export](completed/016-workspace-export.md) | 1 | Done |
 | [018 Members page and billing access](completed/018-members-billing-access.md) | 1 | Done |
 | [021 Backup and restore rehearsal (local)](completed/021-backup-rehearsal.md) | 0 | Done |

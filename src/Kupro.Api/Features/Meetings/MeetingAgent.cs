@@ -32,7 +32,7 @@ public sealed record ExtractionContext(
 /// <summary>
 /// One action heard, before it is matched to issues and members. Values: state <c>backlog|todo|inProgress|inReview|done|canceled</c>;
 /// sprint <c>next|current|none</c> or a sprint name; assignee a person's name or <c>none</c>; estimate hours; comment
-/// text; new issue title.
+/// text; new issue title; an issue's new title.
 /// </summary>
 /// <param name="IssueReference">Issue key, or the words used for it ("the login bug"); empty for a new issue.</param>
 public sealed record ExtractedAction(ProposalOperation Operation, string IssueReference, string? Value, double Confidence, string Snippet);
@@ -114,6 +114,12 @@ public sealed class MeetingAgentOptions
 
     /// <summary>Monthly AI budget per workspace (ADR-013, task 017). Not set means no limits, as for self-hosters.</summary>
     public MeetingBudgetOptions? Budget { get; set; }
+
+    /// <summary>
+    /// Meetings propose renames (task 057). Off for one release: the release before it can't read a stored
+    /// <see cref="ProposalOperation.Title"/>, so a rollback must not find one (ADR-023). The next release turns it on.
+    /// </summary>
+    public bool TitleProposals { get; set; }
 }
 
 /// <summary>
@@ -299,7 +305,7 @@ public sealed class OpenAiProposalExtractor(IHttpClientFactory clients) : IPropo
                 "additionalProperties": false,
                 "required": ["operation", "issue", "value", "confidence", "snippet"],
                 "properties": {
-                  "operation": { "type": "string", "enum": ["state", "sprint", "assignee", "estimate", "comment", "createIssue"] },
+                  "operation": { "type": "string", "enum": ["state", "sprint", "assignee", "estimate", "comment", "createIssue", "title"] },
                   "issue": { "type": "string" },
                   "value": { "type": "string" },
                   "confidence": { "type": "number" },
@@ -356,7 +362,7 @@ public sealed class OpenAiProposalExtractor(IHttpClientFactory clients) : IPropo
             .Select(x => new ExtractedAction(
                 x.Op!.Value,
                 x.A["issue"]?.GetValue<string>() ?? "",
-                x.A["value"]?.GetValue<string>().Trim().Trim('"'),
+                x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Heard(x.Op!.Value, value) : null,
                 Math.Clamp(x.A["confidence"]?.GetValue<double>() ?? 0, 0, 1),
                 x.A["snippet"]?.GetValue<string>() ?? ""))
             .ToList(), usage);
@@ -404,6 +410,8 @@ public sealed class OpenAiProposalExtractor(IHttpClientFactory clients) : IPropo
         - estimate: hours, e.g. "value": "16" (convert days at 8 hours)
         - comment: the note to add, in the meeting's language
         - createIssue: the new issue's title, in the meeting's language
+        - title: an existing issue's new title, word for word. Only when someone says what the title should be
+          ("rename KUP-4 to Slow search", "KUP-4 skal hedde Langsom søgning"). "That title is misleading" is not a rename.
         "issue" is the issue key when one is said or obvious from the list, otherwise the words used for it
         ("the login bug"); empty for createIssue. "snippet" quotes the words that triggered the action.
         "confidence" is 0-1: below 0.8 when the issue or the decision is not certain.
@@ -439,9 +447,22 @@ public sealed partial class KeywordProposalExtractor
     public Task<Extraction> ExtractAsync(ExtractionContext context, CancellationToken ct)
     {
         var actions = new List<ExtractedAction>();
+        // Renames first, and cut out: a new title may read like a command ("omdøb KUP-3 til Flyt KUP-4 til review").
+        var utterance = Rename().Replace(context.Utterance, m =>
+        {
+            var key = m.Groups["ref"].Value.ToUpperInvariant();
+            var title = m.Groups["v"].Value.Trim();
+            // "Rename KUP-3 to Search?" only asks.
+            if (!title.EndsWith('?') && !actions.Any(a => a.IssueReference == key))
+            {
+                actions.Add(new ExtractedAction(ProposalOperation.Title, key, ProposalValues.Unquote(ProposalValues.WithoutThanks(title).TrimEnd('.', '!')), 0.95, m.Value.Trim()));
+            }
+
+            return " ";
+        });
         foreach (var (op, pattern) in Rules)
         {
-            foreach (Match m in pattern.Matches(context.Utterance))
+            foreach (Match m in pattern.Matches(utterance))
             {
                 var reference = m.Groups["ref"].Success ? m.Groups["ref"].Value.Trim() : "";
                 var byKey = IssueKey().IsMatch(reference.ToUpperInvariant());
@@ -493,6 +514,16 @@ public sealed partial class KeywordProposalExtractor
         var days = unit.StartsWith('d');
         return (days ? n * 8 : n).ToString(CultureInfo.InvariantCulture);
     }
+
+    /// <summary>
+    /// Only a key and the order itself: "don't (ever) rename …", "should we rename …" and "skal vi omdøbe …" are talk; a
+    /// negation anywhere earlier in the clause counts. The title runs to the end of the sentence; a dot inside a word
+    /// (".NET 11") doesn't end it, and neither does punctuation inside a quoted title ('"Search. Results"', '"Why?"'); a "?" after
+    /// the closing quote still asks ('"Search"?').
+    /// </summary>
+    [GeneratedRegex(@"(?<!\b(?:not|never|ikke|aldrig)\b[^.,;!?\n]*|n['’]t\b[^.,;!?\n]*|\b(?:to|i|we|you|they|could|should|would|might|may|can)\s+|['’]d\s+)\b(?:omdøb(?:er)?|rename)\s+(?<ref>[A-Z][A-Z0-9]{1,9}-\d+)\s+(?:til|to)\s+(?<v>[""“„«][^""“”„«»\n]+[""“”«»](?=\s*(?:[.,;:!]|$|\s(?:and|og)\s))|(?:[^.!?\n]|[.!?](?=[^\s""“”]))+[.!?]?)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
+    private static partial Regex Rename();
 
     private static Regex Rule(string pattern) =>
         new(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));

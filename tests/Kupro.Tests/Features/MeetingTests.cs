@@ -18,7 +18,8 @@ namespace Kupro.Tests.Features;
 /// Task 015: the meeting agent. No model is configured in tests, so the offline keyword extractor turns clear commands
 /// into proposals; matching, approval, full auto and undo are the real code paths.
 /// </summary>
-public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgres)
+public sealed class MeetingTests(PostgresFixture postgres)
+    : ApiTestBase(postgres, new Dictionary<string, string?> { ["MeetingAgent:TitleProposals"] = "true" })
 {
     private HttpClient _client = null!;
     private WorkspaceSummary _workspace = null!;
@@ -161,6 +162,54 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         (await IssueAsync("KUP-2")).Assignee.ShouldBeNull();
         (await IssueAsync("KUP-1")).State.ShouldBe(IssueState.InReview);
     }
+
+    [Fact]
+    public async Task A_rename_waits_for_approval_can_be_edited_and_is_undone_unless_someone_renamed_since()
+    {
+        await EnableFullAutoAsync();
+        var meeting = await StartAsync(MeetingMode.FullAuto);
+
+        var proposal = (await SayAsync(meeting, "Let's rename KUP-1 to Render the plan faster.")).Proposals.ShouldHaveSingleItem();
+
+        proposal.Operation.ShouldBe(ProposalOperation.Title);
+        (proposal.BeforeDisplay, proposal.ValueDisplay).ShouldBe(("Render delivery plan", "Render the plan faster"));
+        proposal.Status.ShouldBe(ProposalStatus.Pending, "free text from a transcript never applies on its own (task 057 D3)");
+        (await SayAsync(meeting, "Rename KUP-1 to Render the plan even faster.")).Proposals.ShouldBeEmpty("almost the same title");
+        (await SayAsync(meeting, "Rename KUP-1 to Render delivery plan.")).Proposals.ShouldBeEmpty("it is called that already");
+
+        await ReviewAsync(meeting, new ProposalReview(proposal.Id, ReviewDecision.Approve, Value: " Render plans\n faster "));
+        (await IssueAsync("KUP-1")).Title.ShouldBe("Render plans faster");
+        await UndoAsync(meeting, proposal, HttpStatusCode.OK);
+        (await IssueAsync("KUP-1")).Title.ShouldBe("Render delivery plan");
+
+        var second = (await SayAsync(meeting, "Omdøb KUP-2 til Safari-login.")).Proposals.ShouldHaveSingleItem();
+        await ReviewAsync(meeting, new ProposalReview(second.Id, ReviewDecision.Approve));
+        (await _client.PatchAsJsonAsync($"{Ws}/issues/KUP-2", new UpdateIssueRequest(Title: "Mine"), Json.Options, Ct)).EnsureSuccessStatusCode();
+        await ShouldBeProblemAsync(await UndoAsync(meeting, second, HttpStatusCode.Conflict), HttpStatusCode.Conflict, "changed_since_applied");
+        (await IssueAsync("KUP-2")).Title.ShouldBe("Mine");
+    }
+
+    [Fact]
+    public async Task An_applied_rename_no_longer_stands_for_a_repeat_once_someone_renamed_the_issue_since()
+    {
+        var meeting = await StartAsync();
+        var first = (await SayAsync(meeting, "Rename KUP-1 to Faster plan.")).Proposals.ShouldHaveSingleItem();
+        await ReviewAsync(meeting, new ProposalReview(first.Id, ReviewDecision.Approve));
+        (await SayAsync(meeting, "Rename KUP-1 to Faster plan.")).Proposals.ShouldBeEmpty("it is called that already");
+
+        (await _client.PatchAsJsonAsync($"{Ws}/issues/KUP-1", new UpdateIssueRequest(Title: "Slow plan"), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+        var again = (await SayAsync(meeting, "Rename KUP-1 to Faster plan.")).Proposals.ShouldHaveSingleItem();
+        (again.BeforeDisplay, again.ValueDisplay).ShouldBe(("Slow plan", "Faster plan"));
+    }
+
+    [Theory]
+    [InlineData(ProposalOperation.Title)]
+    [InlineData(ProposalOperation.CreateIssue)]
+    public async Task Full_auto_cannot_be_allowed_to_write_titles(ProposalOperation operation) =>
+        await ShouldBeProblemAsync(await _client.PatchAsJsonAsync($"{Ws}/meeting-settings",
+            new UpdateMeetingSettingsRequest(FullAutoOperations: [ProposalOperation.State, operation]), Json.Options, Ct),
+            HttpStatusCode.BadRequest, "invalid_operation");
 
     [Fact]
     public async Task Only_owners_enable_full_auto_and_the_settings_show_suggest_mode_stats()
@@ -344,9 +393,38 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         await ReadAsync<List<ProposalReviewResult>>(await _client.PostAsJsonAsync($"{Ws}/meetings/{meeting.Id}/proposals/review",
             new ReviewProposalsRequest(items), Json.Options, Ct));
 
+    private async Task<HttpResponseMessage> UndoAsync(MeetingResponse meeting, ProposalResponse proposal, HttpStatusCode expected)
+    {
+        var response = await _client.PostAsync($"{Ws}/meetings/{meeting.Id}/proposals/{proposal.Id}/undo", null, Ct);
+        response.StatusCode.ShouldBe(expected);
+        return response;
+    }
+
     private async Task EnableFullAutoAsync() =>
         await ReadAsync<MeetingSettingsResponse>(await _client.PatchAsJsonAsync($"{Ws}/meeting-settings",
             new UpdateMeetingSettingsRequest(FullAutoEnabled: true), Json.Options, Ct));
 
     private Task<IssueDetail> IssueAsync(string key) => GetAsync<IssueDetail>(_client, $"{Ws}/issues/{key}");
+}
+
+/// <summary>Without <see cref="MeetingAgentOptions.TitleProposals"/> a meeting stores no rename (task 057, ADR-023 rollback).</summary>
+public sealed class MeetingRenameOffTests(PostgresFixture postgres) : ApiTestBase(postgres)
+{
+    [Fact]
+    public async Task A_meeting_proposes_no_rename_while_the_switch_is_off()
+    {
+        var (client, workspace, _) = await NewWorkspaceAsync();
+        var ws = $"/api/v1/workspaces/{workspace.Slug}";
+        await ReadAsync<ProjectResponse>(await client.PostAsJsonAsync($"{ws}/projects", new CreateProjectRequest("KUP", "Kupro"), Json.Options, Ct),
+            HttpStatusCode.Created);
+        await ReadAsync<IssueDetail>(await client.PostAsJsonAsync($"{ws}/issues", new CreateIssueRequest("KUP", "Render delivery plan"), Json.Options, Ct),
+            HttpStatusCode.Created);
+        var meeting = await ReadAsync<MeetingResponse>(await client.PostAsJsonAsync($"{ws}/meetings",
+            new StartMeetingRequest("KUP", MeetingType.Standup, null, "en"), Json.Options, Ct), HttpStatusCode.Created);
+
+        var heard = await ReadAsync<TranscriptResult>(await client.PostAsJsonAsync($"{ws}/meetings/{meeting.Id}/transcript",
+            new TranscriptRequest("Rename KUP-1 to Faster plan. KUP-1 is done."), Json.Options, Ct));
+
+        heard.Proposals.ShouldHaveSingleItem().Operation.ShouldBe(ProposalOperation.State);
+    }
 }

@@ -131,7 +131,7 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
 - **IMP-005**: Online calls (Teams, Meet, Zoom): the browser can mix a shared tab's or screen's audio into the
   microphone stream (`getDisplayMedia`, Chromium only), so one person captures the whole call. No call-platform bot or
   integration, so no US vendor in the register. Several microphones in one room hear the same sentence; the API drops
-  a proposal that repeats an open one from the last two minutes (field changes match exactly, comments and new issues by
+  a proposal that repeats an open one from the last two minutes (field changes match exactly, comments and titles by
   similar words).
 
 ## Related Decisions

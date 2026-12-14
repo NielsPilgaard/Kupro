@@ -86,6 +86,31 @@ describe('VoiceCard', () => {
     expect(onApply).toHaveBeenCalledWith([{ op: comment, key: 'KUP-12' }]);
   });
 
+  it('shows the old title and lets the new one be edited before it applies', () => {
+    const rename: VoiceOperation = {
+      ...sprint, operation: 'title', value: 'Login fails on safari 17', valueDisplay: 'Login fails on safari 17',
+      before: 'Login fails on Safari', beforeDisplay: 'Login fails on Safari',
+      update: { title: 'Login fails on safari 17' }, undo: { title: 'Login fails on Safari' },
+    };
+    const { onApply } = show(reading([rename]));
+
+    expect(screen.getByText('Login fails on Safari')).toHaveClass('line-through');
+    const title = screen.getByRole('textbox', { name: 'New title' });
+    fireEvent.change(title, { target: { value: ' ' } });
+    expect(screen.getByRole('button', { name: 'Apply 0 changes' })).toBeDisabled();
+    fireEvent.change(title, { target: { value: 'Login fails on Safari' } });
+    expect(screen.getByRole('button', { name: 'Apply 0 changes' })).toBeDisabled();
+    fireEvent.change(title, { target: { value: 'Login fails on Safari 17 ' } });
+    fireEvent.keyDown(title, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(title, { key: 'Enter', keyCode: 229 });
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.keyDown(title, { key: 'Enter' });
+    expect(onApply).toHaveBeenCalledWith([{
+      op: { ...rename, value: 'Login fails on Safari 17', valueDisplay: 'Login fails on Safari 17', update: { title: 'Login fails on Safari 17' } },
+      key: 'KUP-12',
+    }]);
+  });
+
   it('turns on auto mode from the card', () => {
     const onAutoApply = vi.fn();
     render(<VoiceCard state={reading([sprint])} variant="card" onApply={vi.fn()} onType={vi.fn()} onTidy={vi.fn()} onClose={vi.fn()} autoApply={false} onAutoApply={onAutoApply} />);

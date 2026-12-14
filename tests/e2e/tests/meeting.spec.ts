@@ -43,6 +43,15 @@ test('meeting agent proposes, applies and undoes changes', { tag: ['@flow:meetin
   await expect(cardIn('done')).toBeVisible();
   await expect(cardIn('inProgress', other)).toBeVisible();
 
+  // A rename waits for approval even in full auto, and can be corrected first (task 057).
+  await say(`Rename ${other} to Serch is slow`);
+  const rename = meeting.getByRole('article', { name: new RegExp(other) });
+  await expect(rename).toContainText('→ Serch is slow');
+  await rename.getByRole('button', { name: 'Edit' }).click();
+  await rename.getByLabel('New value').fill('Search is slow');
+  await rename.getByRole('button', { name: 'Apply edit' }).click();
+  await expect(cardIn('inProgress', other)).toContainText('Search is slow');
+
   page.once('dialog', (dialog) => void dialog.accept());
   await meeting.getByRole('button', { name: 'Undo meeting' }).click();
   await expect(cardIn('done')).toHaveCount(0);

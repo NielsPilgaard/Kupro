@@ -12,6 +12,7 @@ using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Users;
 using Kupro.Api.Features.Voice;
+using Kupro.Api.Features.Workspaces;
 using Kupro.Cli;
 using Kupro.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -196,6 +197,59 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         vague.Candidates.Select(c => c.Key).Order().ShouldBe(["KUP-3", "KUP-4"]);
         vague.Held.ShouldContain(VoiceHold.Ambiguous);
         vague.Held.ShouldContain(VoiceHold.LowConfidence);
+    }
+
+    [Fact]
+    public async Task A_rename_shows_the_old_title_applies_without_waiting_and_undoes()
+    {
+        var w = await WorkspaceAsync();
+
+        var op = (await InterpretAsync(w, new VoiceInterpretRequest("omdøb kup 1 til Flyt planen til næste sprint", Language: "da"))).Operations.ShouldHaveSingleItem();
+
+        op.Operation.ShouldBe(ProposalOperation.Title);
+        (op.Issue!.Key, op.BeforeDisplay, op.ValueDisplay).ShouldBe(("KUP-1", "Render delivery plan", "Flyt planen til næste sprint"));
+        op.Held.ShouldBeEmpty("a sure rename follows the person's own switch (task 057 D4)");
+        (await PatchAsync(w, "KUP-1", op.Update!)).Title.ShouldBe("Flyt planen til næste sprint");
+        (await PatchAsync(w, "KUP-1", op.Undo!)).Title.ShouldBe("Render delivery plan");
+
+        var same = await InterpretAsync(w, new VoiceInterpretRequest("rename KUP-1 to Render delivery plan"));
+        (same.Operations.Count, same.Reason).ShouldBe((0, VoiceReason.Unchanged), "it is called that already");
+        var missing = await InterpretAsync(w, new VoiceInterpretRequest("close KUP-999 and rename KUP-1 to Render delivery plan"));
+        (missing.Operations.Count, missing.Reason).ShouldBe((0, VoiceReason.NotFound), "a change that failed outweighs one already made");
+        var vague = (await InterpretAsync(w, new VoiceInterpretRequest("rename the login to Sign-in"))).Operations.ShouldHaveSingleItem();
+        vague.Candidates.Select(c => c.Key).Order().ShouldBe(["KUP-3", "KUP-4"]);
+        vague.Held.ShouldContain(VoiceHold.Ambiguous);
+    }
+
+    [Fact]
+    public async Task A_guest_cannot_rename_by_voice()
+    {
+        var w = await WorkspaceAsync();
+        var gus = TestUser.New("Gus");
+        var member = await ReadAsync<MemberResponse>(await w.Client.PostAsJsonAsync($"/api/v1/workspaces/{w.Slug}/members",
+            new InviteMemberRequest(gus.Email, WorkspaceRole.Guest), Json.Options, Ct), HttpStatusCode.Created);
+        var guest = _app.CreateClient();
+        guest.DefaultRequestHeaders.Authorization = Factory.CreateUserClient(gus).DefaultRequestHeaders.Authorization;
+        (await guest.PostAsync($"/api/v1/invites/{member.Id}/accept", null, Ct)).EnsureSuccessStatusCode();
+
+        await ShouldBeProblemAsync(await guest.PostAsJsonAsync($"/api/v1/workspaces/{w.Slug}/voice/interpret",
+            new VoiceInterpretRequest("rename KUP-1 to Mine"), Json.Options, Ct), HttpStatusCode.Forbidden, "insufficient_role");
+        await ShouldBeProblemAsync(await guest.PatchAsJsonAsync($"/api/v1/workspaces/{w.Slug}/issues/KUP-1",
+            new UpdateIssueRequest(Title: "Mine"), Json.Options, Ct), HttpStatusCode.Forbidden, "insufficient_role");
+        (await IssueAsync(w, "KUP-1")).Title.ShouldBe("Render delivery plan");
+    }
+
+    [Fact]
+    public async Task A_title_is_cut_at_the_limit_and_a_title_called_none_is_a_title()
+    {
+        var w = await WorkspaceAsync();
+
+        var longest = (await InterpretAsync(w, new VoiceInterpretRequest("rename KUP-1 to " + new string('a', 600)))).Operations.ShouldHaveSingleItem();
+        var none = (await InterpretAsync(w, new VoiceInterpretRequest("rename KUP-1 to none"))).Operations.ShouldHaveSingleItem();
+
+        longest.Value.Length.ShouldBe(500);
+        (await PatchAsync(w, "KUP-1", longest.Update!)).Title.Length.ShouldBe(500);
+        (none.ValueDisplay, none.Update!.Title).ShouldBe(("none", "none"));
     }
 
     [Fact]
@@ -391,6 +445,11 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         yes.ShouldBe(0, yesError);
         var feed = await w.Client.GetStringAsync($"/api/v1/workspaces/{w.Slug}/issues/KUP-1/activity", Ct);
         feed.ShouldContain("shipped behind a flag");
+
+        var (renamed, rename, renameError) = await CliAsync(token.Secret, w.Slug, null, "say", "--yes", "rename KUP-1 to Plan rendering");
+        renamed.ShouldBe(0, renameError);
+        rename.ShouldContain("Render delivery plan");
+        (await IssueAsync(w, "KUP-1")).Title.ShouldBe("Plan rendering");
     }
 
     [Fact]

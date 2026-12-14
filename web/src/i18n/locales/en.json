@@ -640,7 +640,7 @@
     },
     "modeHelp": {
       "suggest": "Nothing changes until you approve it.",
-      "fullAuto": "Clear changes apply at once and can be undone. New issues, unclear matches and cancelling still wait for you."
+      "fullAuto": "Clear changes apply at once and can be undone. New issues, new titles, unclear matches and cancelling still wait for you."
     },
     "allowFullAuto": "Allow full auto in this workspace ({{ops}})",
     "modelUntested": "Proposals come from {{model}}, which Kupro hasn't tested. The numbers below are for that model only.",
@@ -652,7 +652,8 @@
       "assignee": "Assignee",
       "estimate": "Estimate",
       "comment": "Comment",
-      "createIssue": "New issue"
+      "createIssue": "New issue",
+      "title": "Title"
     },
     "micOn": "Listen with microphone",
     "micOff": "Stop microphone",
@@ -1404,6 +1405,7 @@
     "autoApply": "From now on, apply sure changes without asking",
     "pick": "Which issue?",
     "newIssue": "New issue",
+    "newTitle": "New title",
     "typeLabel": "Or type it",
     "typePlaceholder": "Move KUP-12 to next sprint",
     "send": "Send",
@@ -1437,7 +1439,8 @@
       "nothingHeard": "I didn’t hear anything. Hold the button while you talk.",
       "notUnderstood": "I didn’t catch a change or a place to go. Try “move KUP-12 to next sprint” or “open KUP-12”.",
       "notFound": "I couldn’t find that issue, person or sprint in this workspace.",
-      "projectNeeded": "Say which project, for example “board for Kupro”."
+      "projectNeeded": "Say which project, for example “board for Kupro”.",
+      "unchanged": "Nothing to change: the issue already has that title."
     },
     "keyword": "This month’s AI hours are used up, so only clear commands work.",
     "blocked": {
