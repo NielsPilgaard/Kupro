@@ -652,6 +652,11 @@ kbd {
   cursor: pointer;
 }
 
+/* Until features.js runs, the demo's buttons are plain sample text. */
+.ft button:disabled {
+  pointer-events: none;
+}
+
 .ft-intro {
   padding-block: clamp(36px, 6vw, 64px) clamp(28px, 4vw, 44px);
 }

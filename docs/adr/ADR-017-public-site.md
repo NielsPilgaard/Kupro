@@ -124,7 +124,7 @@ search engines must read and that should load instantly on a phone. The public p
   origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The landing hero (`public/hero.js`) and the
   Features page (`public/features.js`) have one each, on the same terms ([task 053](../../tasks/053-site-story.md)):
   the first ticks off the chores once, the second runs the demos. Both pages read complete without them, and controls
-  that need the script stay hidden until it runs (`data-js`). The other pages stay script-free.
+  that need the script stay hidden until it runs (`data-js`), or `disabled` when they hold sample text. The other pages stay script-free.
 - **IMP-006**: The auto-pick's English → Danish map is generated after the build from each page's hreflang link
   (`site/integrations/lang.mjs` → `dist/lang.conf`), and the Dockerfile moves it into nginx's snippets, so a new page
   needs no nginx change. It only runs in the container: `astro dev` under `aspire run` never redirects. Check a change

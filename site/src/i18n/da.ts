@@ -158,7 +158,7 @@ export const da: Copy = {
       eyebrow: 'Planlæg',
       title: 'Se allerede i januar, at maj ikke går op.',
       hint: 'Tilføj folk, og hold øje med maj.',
-      label: 'En leveranceplan med tre projekter fra januar til juni. Med tre personer mangler der 1,5 person i maj.',
+      label: 'En leveranceplan med tre projekter fra januar til juni, og om der er personer nok hver måned.',
       mockTitle: 'Leveranceplan · 2027',
       months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun'],
       rows: [

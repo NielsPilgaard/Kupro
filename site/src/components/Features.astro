@@ -84,7 +84,7 @@ const packets = [
             {f.track.columns.map((name, col) => (
               <div data-col>
                 <h3>{name}</h3>
-                {f.track.tasks.map((x, i) => x.column === col && <button type="button" class="ft-task" data-task={i}><span class="key">{x.key}</span>{x.title}</button>)}
+                {f.track.tasks.map((x, i) => x.column === col && <button type="button" class="ft-task" data-task={i} disabled><span class="key">{x.key}</span>{x.title}</button>)}
               </div>
             ))}
           </div>
@@ -143,7 +143,7 @@ const packets = [
         {languages.map((l) => (
           <div lang={l.lang} data-lang={l.lang} hidden={l.lang !== locale}>
             <div class="ft-says">
-              {l.talk.says.map((x, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-say={i}><small>{x.where}</small>{x.quote}</button>)}
+              {l.talk.says.map((x, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-say={i} disabled><small>{x.where}</small>{x.quote}</button>)}
             </div>
             <div class="ft-stage ft-got" aria-live="polite">
               {l.talk.says.map((x, i) => (
@@ -163,7 +163,7 @@ const packets = [
       <div role="group" aria-label={f.agents.label} data-mock>
         <div class="ft-doors">
           {doors.map((d, i) => (
-            <button type="button" aria-pressed="false" data-door={i}>
+            <button type="button" aria-pressed="false" data-door={i} disabled>
               <b>{d.name}</b>
               {d.code ? <code>{d.code}</code> : <span class="ft-web"><kbd>Ctrl K</kbd> {f.agents.palette}<br /><span>{f.agents.paletteMove}</span></span>}
             </button>

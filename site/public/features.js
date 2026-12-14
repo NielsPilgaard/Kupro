@@ -9,6 +9,8 @@
 
   // Hints and controls that do nothing without JavaScript.
   all('[data-js]').forEach((el) => (el.hidden = false));
+  // Buttons that hold sample text: readable from the start, pressable from here.
+  all('button:disabled').forEach((button) => (button.disabled = false));
 
   // Track: a click moves a task one column on (Done wraps to Backlog), and the epic follows.
   const cols = all('[data-col]');

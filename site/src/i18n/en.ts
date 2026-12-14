@@ -163,7 +163,7 @@ export const en = {
       eyebrow: 'Plan',
       title: 'See in January that May won’t fit.',
       hint: 'Add people and watch May.',
-      label: 'A delivery plan with three projects from January to June. With three people, May is 1.5 people short.',
+      label: 'A delivery plan with three projects from January to June, and whether there are enough people each month.',
       mockTitle: 'Delivery plan · 2027',
       months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
       rows: [
