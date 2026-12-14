@@ -40,13 +40,14 @@ var backupAgent = builder.AddBackupAgent(otelCollector);
 
 // Same API image in `migrate` mode: applies EF migrations, then exits (ADR-012 IMP-003).
 // No launch profile, so it does not claim the API's port.
-var migrations = builder.AddProject<Projects.Kupro_Api>("migrations", launchProfileName: null)
+const string ApiProject = "../Kupro.Api/Kupro.Api.csproj";
+var migrations = builder.AddDotnetProject("migrations", ApiProject, options => options.ExcludeLaunchProfile = true)
     .WithArgs("migrate")
     .WithReference(database)
     .WaitFor(database)
     .WithTelemetryTo(otelCollector);
 
-var api = builder.AddProject<Projects.Kupro_Api>("api")
+var api = builder.AddDotnetProject("api", ApiProject)
     .WithReference(database)
     .WaitForCompletion(migrations)
     .WithReference(keycloak)

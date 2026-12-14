@@ -157,8 +157,9 @@ jobs:
   cli:
     name: CLI AOT (${{ matrix.rid }})
     needs: [changes]
-    # Not on main: the PR built it, nothing uses these artifacts, and the macOS queue held up releases. Staging's E2E
-    # builds the linux-x64 CLI from the merged commit; release binaries come from cli-release.yml.
+    # Not on main: the PR built it and nothing uses these artifacts. Staging's E2E builds the linux-x64 CLI from the
+    # merged commit; release binaries come from cli-release.yml. No macOS here: GitHub often has no runner free, which
+    # blocked merges. cli-release.yml builds and tests it before cli/latest moves.
     if: github.event_name != 'push' && needs.changes.outputs.cli == 'true'
     strategy:
       fail-fast: false
@@ -166,7 +167,6 @@ jobs:
         include:
           - { os: ubuntu-latest, rid: linux-x64 }
           - { os: windows-latest, rid: win-x64 }
-          - { os: macos-15, rid: osx-arm64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

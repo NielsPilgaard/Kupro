@@ -1,4 +1,5 @@
 using Kupro.Api.Features.Outbox;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -83,7 +84,7 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILog
             await smtp.AuthenticateAsync(o.User, o.Password ?? "", ct);
         }
 
-        await smtp.SendAsync(mime, ct);
+        await smtp.SendAsync(new SendRequest(mime), ct);
         await smtp.DisconnectAsync(quit: true, ct);
         LogSent(logger, message.Subject);
     }
