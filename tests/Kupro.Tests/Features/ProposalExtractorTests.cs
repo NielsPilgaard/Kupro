@@ -94,6 +94,9 @@ public sealed class ProposalExtractorTests
     [InlineData("Let's rename KUP-12 to Dark mode, please", "Dark mode")]
     [InlineData("Rename KUP-12 to \"Dark mode\".", "Dark mode")]
     [InlineData("rename kup-12 to Move KUP-4 to done", "Move KUP-4 to done")]
+    [InlineData("Rename KUP-12 to \"Search. Results\"", "Search. Results")]
+    [InlineData("Rename KUP-12 to \"Why?\"", "Why?")]
+    [InlineData("Not that one. Rename KUP-12 to Dark mode", "Dark mode")]
     public async Task Keywords_rename_by_key_and_verb_and_read_nothing_else_in_the_title(string said, string title)
     {
         var action = (await new KeywordProposalExtractor().ExtractAsync(Context with { Utterance = said }, Ct)).Actions.ShouldHaveSingleItem();
@@ -106,6 +109,8 @@ public sealed class ProposalExtractorTests
     [InlineData("Titlen på KUP-12 er dårlig")]
     [InlineData("Rename the login bug to Safari login")]
     [InlineData("Don't rename KUP-12 to Dark mode")]
+    [InlineData("Don't ever rename KUP-12 to Dark mode")]
+    [InlineData("I don't think we should ever rename KUP-12 to Dark mode")]
     [InlineData("Should we rename KUP-12 to Dark mode")]
     [InlineData("Rename KUP-12 to Dark mode?")]
     [InlineData("Skal vi omdøbe KUP-12 til Mørk tilstand")]

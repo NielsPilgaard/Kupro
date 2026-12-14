@@ -12,6 +12,7 @@ using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Polly.Timeout;
 
 namespace Kupro.Api.Features.Meetings;
@@ -34,6 +35,7 @@ public sealed partial class MeetingService(
     MeetingBudget budget,
     RealtimeEvents realtime,
     TimeProvider clock,
+    IOptions<MeetingAgentOptions> options,
     ILogger<MeetingService> logger)
 {
     public const string AgentName = "meeting-agent";
@@ -286,7 +288,7 @@ public sealed partial class MeetingService(
         var (extracted, model, spent) = await ExtractAsync(context, ct);
         var kind = model is null ? ExtractorKind.Keyword : ExtractorKind.Model;
         var heard = new List<MeetingProposal>();
-        foreach (var action in extracted)
+        foreach (var action in extracted.Where(a => a.Operation != ProposalOperation.Title || options.Value.TitleProposals))
         {
             if (await ProposeAsync(db, meeting, segment, projectKey, action, model, ct) is { } proposal)
             {
@@ -309,6 +311,16 @@ public sealed partial class MeetingService(
                 .Where(p => p.SessionId == id && p.CreatedAt >= since
                     && (p.Status == ProposalStatus.Pending || p.Status == ProposalStatus.Applied))
                 .ToListAsync(ct);
+            // An applied rename only stands for a repeat while the issue still has that title: renamed since, the
+            // meeting's request is new.
+            var renamed = open.Where(AppliedRename).Select(o => o.IssueId!.Value).Distinct().ToList();
+            if (renamed.Count > 0)
+            {
+                var titles = await db.Issues.AsNoTracking().Where(i => renamed.Contains(i.Id))
+                    .ToDictionaryAsync(i => i.Id, i => i.Title, ct);
+                open.RemoveAll(o => AppliedRename(o) && titles.GetValueOrDefault(o.IssueId!.Value) != o.Value);
+            }
+
             proposals.AddRange(heard.Where(h => !open.Any(o => SameAction(o, h))));
 
             db.TranscriptSegments.Add(segment);
@@ -754,6 +766,9 @@ public sealed partial class MeetingService(
             _ => a.Value == b.Value,
         };
     }
+
+    private static bool AppliedRename(MeetingProposal p) =>
+        p is { Operation: ProposalOperation.Title, Status: ProposalStatus.Applied, IssueId: not null };
 
     /// <summary>At least half the distinct words in common (Jaccard), ignoring case.</summary>
     private static bool SimilarWords(string? a, string? b)

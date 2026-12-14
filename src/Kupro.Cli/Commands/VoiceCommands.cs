@@ -120,6 +120,7 @@ internal static class VoiceCommands
         VoiceReason.NothingHeard => "Nothing to read.",
         VoiceReason.NotFound => "Couldn't find that issue, person or sprint in this workspace.",
         VoiceReason.ProjectNeeded => "Say which project, or pass --project.",
+        VoiceReason.Unchanged => "Nothing to change: the issue already has that title.",
         _ => "Didn't catch a change. Try e.g. \"move KUP-12 to next sprint\" or \"assign KUP-3 to Anna\".",
     };
 }

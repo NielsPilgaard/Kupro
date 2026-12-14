@@ -241,7 +241,9 @@ internal static partial class VoiceReader
 
         if (reference.Length == 0 || PointsAtIssue(reference))
         {
-            return last is not null ? new Ref(last, KeyConfidence)
+            // "This one" is the issue on screen; "it" is the one the earlier change was about.
+            return PointsAtScreen(reference) && context.CurrentIssue is { } shown ? new Ref(shown.Key, ScreenConfidence)
+                : last is not null ? new Ref(last, KeyConfidence)
                 : context.CurrentIssue is { } current ? new Ref(current.Key, ScreenConfidence)
                 : null;
         }
@@ -273,6 +275,9 @@ internal static partial class VoiceReader
     /// <summary>"den her", "this one", "opgaven".</summary>
     private static bool PointsAtIssue(string reference) => Tokenize(reference) is { Count: > 0 } t
         && t.All(x => Pronouns.Contains(x.Word) || PronounTails.Contains(x.Word) || Generic.Contains(x.Word));
+
+    /// <summary>"this one", "den her", "denne": the issue on screen, unlike "it" or "den".</summary>
+    private static bool PointsAtScreen(string reference) => Tokenize(reference).Any(x => x.Word is "this" or "denne" or "dette" or "her");
 
     /// <summary>"Call KUP-3 done" closes it.</summary>
     private static bool IsState(string words, VoiceContext context) => Analyze(words, context) is { Ops: [(ProposalOperation.State, _)], Content.Count: 0 };
@@ -558,9 +563,10 @@ internal static partial class VoiceReader
             return Found(new HeardTarget(VoiceView.Issue, current.Key, "", "", ""));
         }
 
-        // "The issue called X": "called" is no word of X.
-        var words = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)
-            && x.Word is not ("hedder" or "titlen" or "title" or "called" or "named" or "titled")).Select(x => x.Raw).ToList();
+        // "The issue called X": "called" is no word of X. Last, it is one: "open Title" finds the issue titled "Title".
+        var left = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)).ToList();
+        var words = left.Where((x, i) => i == left.Count - 1
+            || x.Word is not ("hedder" or "titlen" or "title" or "called" or "named" or "titled")).Select(x => x.Raw).ToList();
         return verb && words.Count > 0 && MatchTitles(string.Join(' ', words), context.Issues, out var complete) is [var one] && complete
             ? (new HeardTarget(VoiceView.Issue, one, "", "", ""), false)
             : (null, false);

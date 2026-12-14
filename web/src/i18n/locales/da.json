@@ -1417,7 +1417,8 @@
       "nothingHeard": "Jeg hørte ikke noget. Hold knappen nede, mens du taler.",
       "notUnderstood": "Jeg fangede hverken en ændring eller et sted, du ville hen. Prøv \"flyt KUP-12 til næste sprint\" eller \"åbn KUP-12\".",
       "notFound": "Jeg kunne ikke finde opgaven, personen eller sprintet i dette arbejdsområde.",
-      "projectNeeded": "Sig, hvilket projekt, fx \"tavlen for Kupro\"."
+      "projectNeeded": "Sig, hvilket projekt, fx \"tavlen for Kupro\".",
+      "unchanged": "Intet at ændre: opgaven har allerede den titel."
     },
     "keyword": "Månedens AI-timer er brugt op, så kun tydelige kommandoer virker.",
     "blocked": {

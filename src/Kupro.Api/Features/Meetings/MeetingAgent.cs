@@ -114,6 +114,12 @@ public sealed class MeetingAgentOptions
 
     /// <summary>Monthly AI budget per workspace (ADR-013, task 017). Not set means no limits, as for self-hosters.</summary>
     public MeetingBudgetOptions? Budget { get; set; }
+
+    /// <summary>
+    /// Meetings propose renames (task 057). Off for one release: the release before it can't read a stored
+    /// <see cref="ProposalOperation.Title"/>, so a rollback must not find one (ADR-023). The next release turns it on.
+    /// </summary>
+    public bool TitleProposals { get; set; }
 }
 
 /// <summary>
@@ -510,10 +516,11 @@ public sealed partial class KeywordProposalExtractor
     }
 
     /// <summary>
-    /// Only a key and the order itself: "don't rename …", "should we rename …" and "skal vi omdøbe …" are talk. The title
-    /// runs to the end of the sentence; a dot inside a word (".NET 11") doesn't end it.
+    /// Only a key and the order itself: "don't (ever) rename …", "should we rename …" and "skal vi omdøbe …" are talk; a
+    /// negation anywhere earlier in the clause counts. The title runs to the end of the sentence; a dot inside a word
+    /// (".NET 11") doesn't end it, and neither does punctuation inside a quoted title ('"Search. Results"', '"Why?"').
     /// </summary>
-    [GeneratedRegex(@"(?<!\b(?:not|never|to|i|we|you|they|could|should|would|might|may|can)\s+|n['’]t\s+|['’]d\s+)\b(?:omdøb(?:er)?|rename)\s+(?<ref>[A-Z][A-Z0-9]{1,9}-\d+)\s+(?:til|to)\s+(?<v>(?:[^.!?\n]|[.!?](?=[^\s""“”]))+[.!?]?)",
+    [GeneratedRegex(@"(?<!\b(?:not|never|ikke|aldrig)\b[^.,;!?\n]*|n['’]t\b[^.,;!?\n]*|\b(?:to|i|we|you|they|could|should|would|might|may|can)\s+|['’]d\s+)\b(?:omdøb(?:er)?|rename)\s+(?<ref>[A-Z][A-Z0-9]{1,9}-\d+)\s+(?:til|to)\s+(?<v>[""“„«][^""“”„«»\n]+[""“”«»](?=\s*(?:[.,;:!?]|$|\s(?:and|og)\s))|(?:[^.!?\n]|[.!?](?=[^\s""“”]))+[.!?]?)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex Rename();
 

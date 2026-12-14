@@ -1417,7 +1417,8 @@
       "nothingHeard": "I didn’t hear anything. Hold the button while you talk.",
       "notUnderstood": "I didn’t catch a change or a place to go. Try “move KUP-12 to next sprint” or “open KUP-12”.",
       "notFound": "I couldn’t find that issue, person or sprint in this workspace.",
-      "projectNeeded": "Say which project, for example “board for Kupro”."
+      "projectNeeded": "Say which project, for example “board for Kupro”.",
+      "unchanged": "Nothing to change: the issue already has that title."
     },
     "keyword": "This month’s AI hours are used up, so only clear commands work.",
     "blocked": {

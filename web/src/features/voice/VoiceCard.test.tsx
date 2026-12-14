@@ -101,6 +101,9 @@ describe('VoiceCard', () => {
     fireEvent.change(title, { target: { value: 'Login fails on Safari' } });
     expect(screen.getByRole('button', { name: 'Apply 0 changes' })).toBeDisabled();
     fireEvent.change(title, { target: { value: 'Login fails on Safari 17 ' } });
+    fireEvent.keyDown(title, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(title, { key: 'Enter', keyCode: 229 });
+    expect(onApply).not.toHaveBeenCalled();
     fireEvent.keyDown(title, { key: 'Enter' });
     expect(onApply).toHaveBeenCalledWith([{
       op: { ...rename, value: 'Login fails on Safari 17', valueDisplay: 'Login fails on Safari 17', update: { title: 'Login fails on Safari 17' } },

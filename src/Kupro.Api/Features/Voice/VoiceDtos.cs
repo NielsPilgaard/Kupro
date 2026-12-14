@@ -73,6 +73,9 @@ public enum VoiceReason
 
     /// <summary>A board, list or new issue needs a project, and none was said or on screen.</summary>
     ProjectNeeded,
+
+    /// <summary>The change is already so: the issue has the title it was to be renamed to.</summary>
+    Unchanged,
 }
 
 /// <param name="Text">What was said or typed: one utterance.</param>

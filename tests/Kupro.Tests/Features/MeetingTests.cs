@@ -18,7 +18,8 @@ namespace Kupro.Tests.Features;
 /// Task 015: the meeting agent. No model is configured in tests, so the offline keyword extractor turns clear commands
 /// into proposals; matching, approval, full auto and undo are the real code paths.
 /// </summary>
-public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgres)
+public sealed class MeetingTests(PostgresFixture postgres)
+    : ApiTestBase(postgres, new Dictionary<string, string?> { ["MeetingAgent:TitleProposals"] = "true" })
 {
     private HttpClient _client = null!;
     private WorkspaceSummary _workspace = null!;
@@ -186,6 +187,20 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         (await _client.PatchAsJsonAsync($"{Ws}/issues/KUP-2", new UpdateIssueRequest(Title: "Mine"), Json.Options, Ct)).EnsureSuccessStatusCode();
         await ShouldBeProblemAsync(await UndoAsync(meeting, second, HttpStatusCode.Conflict), HttpStatusCode.Conflict, "changed_since_applied");
         (await IssueAsync("KUP-2")).Title.ShouldBe("Mine");
+    }
+
+    [Fact]
+    public async Task An_applied_rename_no_longer_stands_for_a_repeat_once_someone_renamed_the_issue_since()
+    {
+        var meeting = await StartAsync();
+        var first = (await SayAsync(meeting, "Rename KUP-1 to Faster plan.")).Proposals.ShouldHaveSingleItem();
+        await ReviewAsync(meeting, new ProposalReview(first.Id, ReviewDecision.Approve));
+        (await SayAsync(meeting, "Rename KUP-1 to Faster plan.")).Proposals.ShouldBeEmpty("it is called that already");
+
+        (await _client.PatchAsJsonAsync($"{Ws}/issues/KUP-1", new UpdateIssueRequest(Title: "Slow plan"), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+        var again = (await SayAsync(meeting, "Rename KUP-1 to Faster plan.")).Proposals.ShouldHaveSingleItem();
+        (again.BeforeDisplay, again.ValueDisplay).ShouldBe(("Slow plan", "Faster plan"));
     }
 
     [Theory]
@@ -390,4 +405,26 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
             new UpdateMeetingSettingsRequest(FullAutoEnabled: true), Json.Options, Ct));
 
     private Task<IssueDetail> IssueAsync(string key) => GetAsync<IssueDetail>(_client, $"{Ws}/issues/{key}");
+}
+
+/// <summary>Without <see cref="MeetingAgentOptions.TitleProposals"/> a meeting stores no rename (task 057, ADR-023 rollback).</summary>
+public sealed class MeetingRenameOffTests(PostgresFixture postgres) : ApiTestBase(postgres)
+{
+    [Fact]
+    public async Task A_meeting_proposes_no_rename_while_the_switch_is_off()
+    {
+        var (client, workspace, _) = await NewWorkspaceAsync();
+        var ws = $"/api/v1/workspaces/{workspace.Slug}";
+        await ReadAsync<ProjectResponse>(await client.PostAsJsonAsync($"{ws}/projects", new CreateProjectRequest("KUP", "Kupro"), Json.Options, Ct),
+            HttpStatusCode.Created);
+        await ReadAsync<IssueDetail>(await client.PostAsJsonAsync($"{ws}/issues", new CreateIssueRequest("KUP", "Render delivery plan"), Json.Options, Ct),
+            HttpStatusCode.Created);
+        var meeting = await ReadAsync<MeetingResponse>(await client.PostAsJsonAsync($"{ws}/meetings",
+            new StartMeetingRequest("KUP", MeetingType.Standup, null, "en"), Json.Options, Ct), HttpStatusCode.Created);
+
+        var heard = await ReadAsync<TranscriptResult>(await client.PostAsJsonAsync($"{ws}/meetings/{meeting.Id}/transcript",
+            new TranscriptRequest("Rename KUP-1 to Faster plan. KUP-1 is done."), Json.Options, Ct));
+
+        heard.Proposals.ShouldHaveSingleItem().Operation.ShouldBe(ProposalOperation.State);
+    }
 }

@@ -45,6 +45,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
+      # Off in production for one release (task 057 D8); the E2E stack runs it.
+      MeetingAgent__TitleProposals: "true"
       Storage__CreateBucket: "true"
       KeyStorage__CreateBucket: "true"
       Email__Host: "mailpit"

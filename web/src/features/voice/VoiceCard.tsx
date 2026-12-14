@@ -178,7 +178,8 @@ function Reading({
                       value={titles[i]}
                       onChange={(e) => setTitles((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
                       onKeyDown={(e) => {
-                        if (e.key !== 'Enter') return;
+                        // Enter that confirms an IME composition (keyCode 229 in older browsers) is no approval.
+                        if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
                         e.preventDefault();
                         if (!busy && selections.length > 0) onApply(selections);
                       }}

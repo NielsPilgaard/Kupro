@@ -212,7 +212,8 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         (await PatchAsync(w, "KUP-1", op.Update!)).Title.ShouldBe("Flyt planen til næste sprint");
         (await PatchAsync(w, "KUP-1", op.Undo!)).Title.ShouldBe("Render delivery plan");
 
-        (await InterpretAsync(w, new VoiceInterpretRequest("rename KUP-1 to Render delivery plan"))).Operations.ShouldBeEmpty("it is called that already");
+        var same = await InterpretAsync(w, new VoiceInterpretRequest("rename KUP-1 to Render delivery plan"));
+        (same.Operations.Count, same.Reason).ShouldBe((0, VoiceReason.Unchanged), "it is called that already");
         var vague = (await InterpretAsync(w, new VoiceInterpretRequest("rename the login to Sign-in"))).Operations.ShouldHaveSingleItem();
         vague.Candidates.Select(c => c.Key).Order().ShouldBe(["KUP-3", "KUP-4"]);
         vague.Held.ShouldContain(VoiceHold.Ambiguous);

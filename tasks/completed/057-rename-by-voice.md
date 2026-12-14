@@ -71,6 +71,11 @@ This is [task 048](../048-voice-understanding.md)'s D8, moved here and extended 
   ("omdøb Eksport af issues til CSV til Eksport til Excel").
 - **D7 (built)**: words after a quoted new title ('til "Søgning" og luk den') are not part of it. The offline reader
   doesn't read them and reports itself unsure, so the model is asked.
+- **D8 (owner, 2026-12-14)**: meeting renames ship dark. The release before this one has no `Title` in
+  `ProposalOperation` and fails to list a meeting's proposals once one is stored, which a rollback must not do
+  ([ADR-023](../../docs/adr/ADR-023-safe-delivery.md) §3). So `MeetingAgent:TitleProposals` is off in production (the
+  E2E stack turns it on), and the first release after this one is in production makes `true` the default. Voice
+  renames store nothing and ship now.
 
 ## Testing
 

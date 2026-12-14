@@ -222,6 +222,16 @@ public sealed class VoiceReaderTests
     }
 
     [Theory]
+    [InlineData("close KUP-3 and rename this one to Safari login", "en")]
+    [InlineData("luk KUP-3 og omdøb den her til Safari login", "da")]
+    public void This_one_after_another_change_is_the_issue_on_screen(string said, string language)
+    {
+        var actions = Read(said, "KUP-30", language).Actions;
+
+        actions.Select(a => (a.Operation, a.IssueReference)).ShouldBe([(ProposalOperation.State, "KUP-3"), (ProposalOperation.Title, "KUP-30")]);
+    }
+
+    [Theory]
     [InlineData("luk KUP-7 og omdøb KUP-3 til Hvorfor er login langsomt?", 2)]
     [InlineData("og så omdøb KUP-3 til Hvorfor er login langsomt?", 1)]
     [InlineData("og også omdøb KUP-3 til Hvorfor er login langsomt?", 1)]
@@ -243,6 +253,16 @@ public sealed class VoiceReaderTests
         var reading = Read(said);
 
         (reading.Kind, reading.Navigate?.Issue).ShouldBe((VoiceKind.Navigate, "KUP-3"));
+    }
+
+    [Theory]
+    [InlineData("open Title", "en")]
+    [InlineData("åbn Title", "da")]
+    public void A_title_that_is_the_word_title_still_opens(string said, string language)
+    {
+        var reading = VoiceReader.Read(new VoiceContext(language, ["KUP: Kupro"], [], [], [new("KUP-40", "Title", "todo", null)], "KUP", null, said));
+
+        (reading.Kind, reading.Navigate?.Issue).ShouldBe((VoiceKind.Navigate, "KUP-40"));
     }
 
     [Fact]

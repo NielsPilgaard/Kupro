@@ -164,8 +164,10 @@ export async function applyOperation(
   }
   let undo = key === op.issue?.key ? op.undo : null;
   if (!undo) {
-    const { data } = await getIssue({ path: { workspace, key } });
-    undo = data ? undoFrom(data, op) : null;
+    // No snapshot, no change: an undo that silently does nothing would claim "Undone".
+    const { data, error } = await getIssue({ path: { workspace, key } });
+    if (!data) fail(error);
+    undo = undoFrom(data, op);
   }
   const { error } = await updateIssue({
     path: { workspace, key },
