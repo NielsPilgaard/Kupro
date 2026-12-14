@@ -564,7 +564,7 @@ function NextLine({ step }: { step?: StepId }) {
   );
 }
 
-type RowKey = 'create' | 'update' | 'skipped' | 'reparented' | 'promoted' | 'checklists' | 'placeholders' | 'invites' | 'labels' | 'sprints' | 'effort' | 'comments' | 'attachments' | 'timeEntries';
+type RowKey = 'create' | 'update' | 'projects' | 'skipped' | 'reparented' | 'promoted' | 'checklists' | 'placeholders' | 'invites' | 'labels' | 'sprints' | 'effort' | 'comments' | 'attachments' | 'timeEntries';
 
 /** The live dry run (design guide: split pane with live rail). */
 function Rail(props: {
@@ -605,6 +605,10 @@ function Rail(props: {
     ? [
         ['create', plan.create.count, previous?.create.count],
         ...(plan.update.count ? [['update', plan.update.count, previous?.update.count] as [RowKey, number, number | undefined]] : []),
+        // Which projects there will be is news only once Epics become some of them.
+        ...(Object.keys(props.mapping?.epicProjects ?? {}).length
+          ? [['projects', plan.effortByProject?.length ?? 0, previous?.effortByProject?.length] as [RowKey, number, number | undefined]]
+          : []),
         ['skipped', plan.skippedByScope.count, previous?.skippedByScope.count],
         ['reparented', waitsOnFold ? undefined : plan.reparented.count, previous?.reparented.count],
         ['promoted', waitsOnFold ? undefined : plan.promoted.count, previous?.promoted.count],
@@ -1024,7 +1028,8 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
   const scope = mapping?.mapping.scope?.projects ?? [];
   const targetKeys = Object.entries(mapping?.mapping.projects ?? {})
     .filter(([id]) => scope.length === 0 || scope.includes(id))
-    .map(([, p]) => p.key);
+    .map(([, p]) => p.key)
+    .concat(Object.values(mapping?.mapping.epicProjects ?? {}).map((p) => p.key));
   const firstProject = projects.find((p) => targetKeys.includes(p.key));
   const placeholders = peopleCounts(mapping?.mapping).placeholders;
 

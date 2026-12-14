@@ -11,7 +11,8 @@ test('export the workspace', { tag: ['@flow:workspace-export'] }, async ({ page 
 });
 
 // Task 023: the wizard from a file to issues. Every step that needs no decision is continued as it stands.
-async function importFile(page: Page, source: string, file: { name: string; mimeType: string; buffer: Buffer }) {
+// `onProjects` answers what the Projects step offers beyond the project's key.
+async function importFile(page: Page, source: string, file: { name: string; mimeType: string; buffer: Buffer }, onProjects?: () => Promise<void>) {
   const { workspace } = await signInToProject(page);
   await page.goto(`/w/${workspace}/imports/new`);
   await page.getByRole('button', { name: new RegExp(`^${source}`) }).click();
@@ -24,7 +25,11 @@ async function importFile(page: Page, source: string, file: { name: string; mime
   const noPoints = page.getByRole('checkbox', { name: 'Import items with only story points without effort' });
   // A CSV's project key comes from the source (CSVIMPORT), so a second import into the worker's workspace would take
   // a key that is in use: give the new project a key of its own, as every test gets its own project (ADR-023).
-  const key = page.getByRole('textbox', { name: /^Key for / });
+  const key = page.getByRole('textbox', { name: /^Key for / }).first();
+  if (onProjects) {
+    await expect(key).toBeVisible({ timeout: 20_000 });
+    await onProjects();
+  }
   for (let step = 0; step < 10 && !(await run.isVisible()); step++) {
     await expect(next.or(run)).toBeVisible({ timeout: 20_000 });
     if (await key.isVisible()) await key.fill(`${projectName().slice(0, 4)}IMP`);
@@ -75,6 +80,49 @@ test('import a snapshot', { tag: ['@flow:snapshot-import'] }, async ({ page }) =
   });
   const workspace = await importFile(page, 'Snapshot', { name: 'snapshot.zip', mimeType: 'application/zip', buffer: zip });
   await found(page, workspace, word);
+});
+
+// Task 055: one source project with an Epic per product. The levels under an Epic that becomes a project fit as they are.
+test('Epics become projects', { tag: ['@flow:epics-import'] }, async ({ page }) => {
+  const at = new Date().toISOString();
+  const shop = projectName();
+  const legacy = projectName();
+  const item = (id: string, type: string, title: string, parent?: string) =>
+    JSON.stringify({ id, key: `#${id}`, project: 'p1', type, status: 'todo', title, parent, created: at, updated: at });
+  const types = ['Task', 'Story', 'Feature', 'Epic'];
+  const zip = storedZip({
+    'snapshot.json': JSON.stringify({
+      format: 1,
+      source: { kind: 'e2e-script' },
+      createdAt: at,
+      projects: [{ id: 'p1', name: 'Everything' }],
+      itemTypes: types.map((name, level) => ({ id: name, name, level })),
+      statuses: [{ id: 'todo', name: 'To Do', category: 'todo' }],
+    }),
+    'items/000001.ndjson': [
+      item('1', 'Epic', shop),
+      item('2', 'Feature', 'Checkout', '1'),
+      item('3', 'Story', 'Pay by card', '2'),
+      item('4', 'Task', 'Call the bank', '3'),
+      item('5', 'Epic', legacy),
+      item('6', 'Feature', 'Old reports', '5'),
+      item('7', 'Task', 'Loose end'),
+    ].join('\n'),
+  });
+  const workspace = await importFile(page, 'Snapshot', { name: 'snapshot.zip', mimeType: 'application/zip', buffer: zip }, async () => {
+    await page.getByRole('button', { name: 'Make all open ones projects' }).click();
+    await page.getByRole('row', { name: legacy }).getByRole('combobox').selectOption({ label: 'Leave out' });
+  });
+
+  // Imported, re-parented, conflicts.
+  await expect(page.getByRole('row', { name: `${shop.slice(0, 4)} 4 0 0` })).toBeVisible({ timeout: 40_000 });
+  await page.goto(`/w/${workspace}/p/${shop.slice(0, 4)}`);
+  const main = page.getByRole('main');
+  for (const [n, title] of [shop, 'Checkout', 'Pay by card', 'Call the bank'].entries()) {
+    await expect(main.getByText(`${shop.slice(0, 4)}-${n + 1}`, { exact: true })).toBeVisible();
+    await expect(main.getByText(title, { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByText(legacy)).toHaveCount(0);
 });
 
 // Setup lives on the server: where it was left and what was answered show up in a browser that never saw it.

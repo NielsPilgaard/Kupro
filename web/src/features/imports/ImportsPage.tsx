@@ -304,6 +304,14 @@ function RunReport({ workspace, importId, runId }: { workspace: string; importId
           <span className="text-mute">{data.report.deletedInSource.samples.map((s) => s.key ?? s.title).join(', ')}</span>
         </WarnLine>
       )}
+      {(['movedProject', 'newEpics'] as const).map((key) => {
+        const found = data.report?.[key];
+        return found && found.count > 0 ? (
+          <WarnLine key={key}>
+            {t(`importRuns.${key}`, { count: found.count })} <span className="text-mute">{found.samples.map((s) => s.key ?? s.title).join(', ')}</span>
+          </WarnLine>
+        ) : null;
+      })}
       {data.report?.projects && <ProjectSummary projects={data.report.projects} />}
     </div>
   );
