@@ -98,6 +98,8 @@ describe('VoiceCard', () => {
     const title = screen.getByRole('textbox', { name: 'New title' });
     fireEvent.change(title, { target: { value: ' ' } });
     expect(screen.getByRole('button', { name: 'Apply 0 changes' })).toBeDisabled();
+    fireEvent.change(title, { target: { value: 'Login fails on Safari' } });
+    expect(screen.getByRole('button', { name: 'Apply 0 changes' })).toBeDisabled();
     fireEvent.change(title, { target: { value: 'Login fails on Safari 17 ' } });
     fireEvent.keyDown(title, { key: 'Enter' });
     expect(onApply).toHaveBeenCalledWith([{

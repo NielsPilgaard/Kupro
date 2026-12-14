@@ -31,7 +31,7 @@ internal static partial class VoiceReader
             return Nothing;
         }
 
-        var question = !polite && rename?.Index != 0 && IsQuestion(text);
+        var question = !polite && IsQuestion(rename is not null && IsOrder(text[..rename.Index]) ? text[..rename.Index] : text);
         var negated = false;
         var unsure = false;
         List<ExtractedAction> actions = question ? [] : Changes(text, rename, context, projects, out negated, out unsure);
@@ -41,7 +41,7 @@ internal static partial class VoiceReader
         }
 
         // A change that was said and negated is not a place either, nor is talk about a title ("titlen på KUP-3 er dårlig").
-        if (!question && (negated || TitleTalk().IsMatch(text)))
+        if (!question && (negated || (TitleTalk().Match(text) is { Success: true } talk && !OpensPlace(text[..talk.Index]))))
         {
             return Nothing;
         }
@@ -177,11 +177,33 @@ internal static partial class VoiceReader
             var before = Tokenize(text[LastClause(text[..index])..index]);
             var negated = Tokenize(reference) is [var first, ..] && Negations.Contains(first.Word) // "omdøb ikke KUP-3 til …"
                 || before.Any(x => Negations.Contains(x.Word)) || Consume(before, new bool[before.Count], NegationPhrases);
-            title = ThankYou().Replace(title.Trim(), "");
+            title = ProposalValues.WithoutThanks(title);
             var tail = QuotedTitle().Match(title);
             title = tail.Success ? tail.Groups["title"].Value.Trim() : ProposalValues.Unquote(title.EndsWith("..", StringComparison.Ordinal) ? title : title.TrimEnd('.'));
             return new RenameSaid(index, ProposalValues.Unquote(reference), title, negated, text[index..].Trim(), tail.Success);
         }
+    }
+
+    /// <summary>
+    /// The rename is an order of its own: nothing before it, another clause, or only "og så". Then a "?" at the end belongs
+    /// to the title; after "vi kunne" it makes the whole thing a question.
+    /// </summary>
+    private static bool IsOrder(string before)
+    {
+        var t = Tokenize(before[LastClause(before)..]);
+        var used = new bool[t.Count];
+        Consume(t, used, Fillers);
+        return t.Where((x, i) => !used[i]).All(x => x.Word is "og" or "ogsa" or "and" or "then" or "also");
+    }
+
+    /// <summary>"Åbn opgaven der hedder …": a place, told by the verb it starts with.</summary>
+    private static bool OpensPlace(string before)
+    {
+        var t = Tokenize(before);
+        var used = new bool[t.Count];
+        Consume(t, used, Fillers);
+        var first = Array.IndexOf(used, false);
+        return first >= 0 && Consume(t, used, NavVerbs) && used[first];
     }
 
     private const int MaxSplits = 8;
@@ -536,7 +558,9 @@ internal static partial class VoiceReader
             return Found(new HeardTarget(VoiceView.Issue, current.Key, "", "", ""));
         }
 
-        var words = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)).Select(x => x.Raw).ToList();
+        // "The issue called X": "called" is no word of X.
+        var words = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)
+            && x.Word is not ("hedder" or "titlen" or "title" or "called" or "named" or "titled")).Select(x => x.Raw).ToList();
         return verb && words.Count > 0 && MatchTitles(string.Join(' ', words), context.Issues, out var complete) is [var one] && complete
             ? (new HeardTarget(VoiceView.Issue, one, "", "", ""), false)
             : (null, false);
@@ -1284,9 +1308,6 @@ internal static partial class VoiceReader
     /// <summary>A quoted title with more said after it: "til “Søgning” og luk den".</summary>
     [GeneratedRegex(@"^[""“”„«»](?<title>[^""“”„«»]+)[""“”«»]\s*(?:,|\.\s|(?:og|and|then|så)\b)", Options, 200)]
     private static partial Regex QuotedTitle();
-
-    [GeneratedRegex(@"(?:,\s*(?:tak|please|thanks|venligst)|\s+please)[.!]*$", Options, 200)]
-    private static partial Regex ThankYou();
 
     /// <summary>About a title or a name, without a new one.</summary>
     [GeneratedRegex(@"\b(?:omdøb\w*|renam\w*|retitle|titlen|hedde|hedder|the\s+title\s+(?:of|on|is)|(?:be|is|was)\s+(?:called|named|titled))\b", Options, 200)]

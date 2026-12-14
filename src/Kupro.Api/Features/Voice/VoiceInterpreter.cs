@@ -133,7 +133,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
                 .Select(x => new ExtractedAction(
                     x.Op!.Value,
                     x.A["issue"]?.GetValue<string>() ?? "",
-                    x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Unquote(value) : null,
+                    x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Heard(x.Op!.Value, value) : null,
                     Math.Clamp(x.A["confidence"]?.GetValue<double>() ?? 0, 0, 1),
                     x.A["snippet"]?.GetValue<string>() ?? ""))
                 .ToList()

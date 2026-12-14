@@ -79,8 +79,8 @@ internal static partial class ProposalValues
             case ProposalOperation.CreateIssue:
                 return Truncate(value, MaxTitle);
             case ProposalOperation.Title:
-                // Trimmed again: the issue update trims too, and undo compares with what it stored.
-                return Truncate(Unquote(value), MaxTitle).Trim() is { Length: > 0 } title ? title : null;
+                // One line, and trimmed again: the issue update trims too, and undo compares with what it stored.
+                return Truncate(Whitespace().Replace(Unquote(value), " "), MaxTitle).Trim() is { Length: > 0 } title ? title : null;
             case ProposalOperation.Sprint:
                 if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
                 {
@@ -184,6 +184,13 @@ internal static partial class ProposalValues
     public static string Unquote(string value) =>
         Quoted().Match(value.Trim()) is { Success: true } quoted ? quoted.Groups["text"].Value.Trim() : value.Trim();
 
+    /// <summary>A value as a model gave it: quotes off, and a title without the "please" said after it.</summary>
+    public static string Heard(ProposalOperation operation, string value) =>
+        Unquote(operation == ProposalOperation.Title ? WithoutThanks(value) : value);
+
+    /// <summary>"Dark mode, please" → "Dark mode".</summary>
+    public static string WithoutThanks(string title) => Thanks().Replace(title.Trim(), "");
+
     public static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 
     public static string Camel<T>(T value) where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
@@ -191,8 +198,15 @@ internal static partial class ProposalValues
     [GeneratedRegex(@"^[A-Z][A-Z0-9]{1,9}-\d+$")]
     private static partial Regex IssueKey();
 
-    [GeneratedRegex(@"^[""“”„«»'‘’‚](?<text>[^""“”„«»]+)[""“”«»'‘’]$")]
+    /// <summary>In single quotes an apostrophe inside a word is fine, another quote isn't: "'Beta' og 'Gamma'" stays whole.</summary>
+    [GeneratedRegex(@"^(?:[""“”„«»](?<text>[^""“”„«»]+)[""“”«»]|['‘’‚](?<text>(?:[^""“”„«»'‘’‚]|(?<=\w)['’](?=\w))+)['‘’])$")]
     private static partial Regex Quoted();
+
+    [GeneratedRegex(@"(?:,\s*(?:tak|please|thanks|venligst)|\s+please)[.!]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
+    private static partial Regex Thanks();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
 
     [GeneratedRegex(@"^(?:the|den|det)\s+|\s+(?:issue|ticket|task|opgave|sag)$", RegexOptions.IgnoreCase)]
     private static partial Regex Article();

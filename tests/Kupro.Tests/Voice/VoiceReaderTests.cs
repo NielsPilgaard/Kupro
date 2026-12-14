@@ -221,6 +221,30 @@ public sealed class VoiceReaderTests
             [(ProposalOperation.State, "KUP-3", "done"), (ProposalOperation.Title, "KUP-3", "Safari-login")]);
     }
 
+    [Theory]
+    [InlineData("luk KUP-7 og omdøb KUP-3 til Hvorfor er login langsomt?", 2)]
+    [InlineData("og så omdøb KUP-3 til Hvorfor er login langsomt?", 1)]
+    [InlineData("og også omdøb KUP-3 til Hvorfor er login langsomt?", 1)]
+    public void A_question_as_the_title_is_no_question_after_other_words_either(string said, int changes)
+    {
+        var actions = Read(said).Actions;
+
+        actions.Count.ShouldBe(changes);
+        (actions[^1].Operation, actions[^1].IssueReference, actions[^1].Value).ShouldBe((ProposalOperation.Title, "KUP-3", "Hvorfor er login langsomt?"));
+    }
+
+    [Theory]
+    [InlineData("åbn opgaven der hedder Login fejler i Safari")]
+    [InlineData("åbn KUP-3, den der hedder noget med login")]
+    [InlineData("vis mig opgaven med titlen Login fejler i Safari")]
+    [InlineData("okay, open the issue that is called Login fejler i Safari")]
+    public void Opening_an_issue_by_what_it_is_called_is_a_place(string said)
+    {
+        var reading = Read(said);
+
+        (reading.Kind, reading.Navigate?.Issue).ShouldBe((VoiceKind.Navigate, "KUP-3"));
+    }
+
     [Fact]
     public void Words_after_a_quoted_title_are_not_read_so_the_reader_is_unsure()
     {
@@ -238,6 +262,8 @@ public sealed class VoiceReaderTests
 
     [Theory]
     [InlineData("titlen på KUP-3 er dårlig")]
+    [InlineData("vi kunne omdøbe KUP-3 til Login?")]
+    [InlineData("skal vi lukke KUP-2 og omdøbe KUP-3 til Login?")]
     [InlineData("don't rename KUP-3")]
     [InlineData("don't rename KUP-3 to Login")]
     [InlineData("omdøb ikke KUP-3 til Login")]

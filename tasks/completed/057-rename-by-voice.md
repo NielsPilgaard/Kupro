@@ -85,7 +85,7 @@ This is [task 048](../048-voice-understanding.md)'s D8, moved here and extended 
 
 Offline, all 70 title cases pass (34 Danish, 36 English) and no negative changes anything. Model run 2026-12-13
 (`deepseek-v4.1-flash`, reasoning off): every title case passes with `OfflineFirst`; with `Model` one fails, where it
-kept a trailing ", please". Voice undo, as for every other field, does not check whether someone changed the issue since;
+kept a trailing ", please" (since then taken off in code; the models were not run again). Voice undo, as for every other field, does not check whether someone changed the issue since;
 the meeting's undo does.
 
 ## Done when

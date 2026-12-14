@@ -128,7 +128,8 @@ function Reading({
   const [titles, setTitles] = useState(() => ops.map((op) => op.value));
   const selections = ops
     .map((op, i) => ({ op: withTitle(op, titles[i] ?? ''), key: picked[i] ?? op.issue?.key, on: checked[i] }))
-    .filter((s) => s.on && s.op.value && (s.key || s.op.operation === 'createIssue'))
+    // A title edited back to the old one changes nothing.
+    .filter((s) => s.on && s.op.value && !(s.op.operation === 'title' && s.op.value === s.op.before) && (s.key || s.op.operation === 'createIssue'))
     .map(({ op, key }) => ({ op, key }));
 
   // Enter applies: the Apply button has focus as soon as the card shows.

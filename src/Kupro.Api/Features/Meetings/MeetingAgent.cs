@@ -356,7 +356,7 @@ public sealed class OpenAiProposalExtractor(IHttpClientFactory clients) : IPropo
             .Select(x => new ExtractedAction(
                 x.Op!.Value,
                 x.A["issue"]?.GetValue<string>() ?? "",
-                x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Unquote(value) : null,
+                x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Heard(x.Op!.Value, value) : null,
                 Math.Clamp(x.A["confidence"]?.GetValue<double>() ?? 0, 0, 1),
                 x.A["snippet"]?.GetValue<string>() ?? ""))
             .ToList(), usage);
@@ -449,7 +449,7 @@ public sealed partial class KeywordProposalExtractor
             // "Rename KUP-3 to Search?" only asks.
             if (!title.EndsWith('?') && !actions.Any(a => a.IssueReference == key))
             {
-                actions.Add(new ExtractedAction(ProposalOperation.Title, key, title.TrimEnd('.', '!'), 0.95, m.Value.Trim()));
+                actions.Add(new ExtractedAction(ProposalOperation.Title, key, ProposalValues.Unquote(ProposalValues.WithoutThanks(title).TrimEnd('.', '!')), 0.95, m.Value.Trim()));
             }
 
             return " ";

@@ -80,9 +80,19 @@ public sealed class ProposalExtractorTests
     }
 
     [Theory]
+    [InlineData(ProposalOperation.Title, "‘Dark mode’, please", "Dark mode")]
+    [InlineData(ProposalOperation.Title, "'Fix the user's login'", "Fix the user's login")]
+    [InlineData(ProposalOperation.Title, "'Beta' og 'Gamma'", "'Beta' og 'Gamma'")]
+    [InlineData(ProposalOperation.Title, "‘Beta’ og ‘Gamma’", "‘Beta’ og ‘Gamma’")]
+    [InlineData(ProposalOperation.Comment, "Check again, please", "Check again, please")]
+    public void Quotes_around_the_whole_value_and_thanks_after_a_title_come_off(ProposalOperation operation, string said, string value) =>
+        ProposalValues.Heard(operation, said).ShouldBe(value);
+
+    [Theory]
     [InlineData("Omdøb KUP-12 til Mørk tilstand på mobilen.", "Mørk tilstand på mobilen")]
     [InlineData("Okay, vi omdøber KUP-12 til Opdater til .NET 11. Og så videre.", "Opdater til .NET 11")]
-    [InlineData("Let's rename KUP-12 to Dark mode, please", "Dark mode, please")]
+    [InlineData("Let's rename KUP-12 to Dark mode, please", "Dark mode")]
+    [InlineData("Rename KUP-12 to \"Dark mode\".", "Dark mode")]
     [InlineData("rename kup-12 to Move KUP-4 to done", "Move KUP-4 to done")]
     public async Task Keywords_rename_by_key_and_verb_and_read_nothing_else_in_the_title(string said, string title)
     {

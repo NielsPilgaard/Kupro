@@ -176,7 +176,7 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         (await SayAsync(meeting, "Rename KUP-1 to Render the plan even faster.")).Proposals.ShouldBeEmpty("almost the same title");
         (await SayAsync(meeting, "Rename KUP-1 to Render delivery plan.")).Proposals.ShouldBeEmpty("it is called that already");
 
-        await ReviewAsync(meeting, new ProposalReview(proposal.Id, ReviewDecision.Approve, Value: " Render plans faster "));
+        await ReviewAsync(meeting, new ProposalReview(proposal.Id, ReviewDecision.Approve, Value: " Render plans\n faster "));
         (await IssueAsync("KUP-1")).Title.ShouldBe("Render plans faster");
         await UndoAsync(meeting, proposal, HttpStatusCode.OK);
         (await IssueAsync("KUP-1")).Title.ShouldBe("Render delivery plan");
