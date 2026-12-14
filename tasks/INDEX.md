@@ -41,6 +41,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 57 | [057 Rename an issue by voice, in a command and in a meeting](057-rename-by-voice.md) | P1 | 2 | 015, 036, 048 | Todo: next up |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
+| 59 | [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](059-voice-reports.md) | P1 | 2 | 036, 048, 040 | Todo: draft, grill before building |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Todo |
@@ -86,6 +87,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
 | 048 | Corpus (587 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout and `scripts/voice-eval.ps1` built; 97.2 % on the sample | Any agent: D7 to D9 and §5 (cases tagged `pending`). Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
+| 059 | Spec drafted 2026-12-14; decisions D1 to D8 proposed | The owner's answers to D1 to D8 and the open questions; then any agent can make the prototypes (`prototypes/voice-report/`). Shipping waits on the legal review (manual step) |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 
 ## Completed
