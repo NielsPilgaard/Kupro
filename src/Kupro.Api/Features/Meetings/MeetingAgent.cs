@@ -116,10 +116,10 @@ public sealed class MeetingAgentOptions
     public MeetingBudgetOptions? Budget { get; set; }
 
     /// <summary>
-    /// Meetings propose renames (task 057). Off for one release: the release before it can't read a stored
-    /// <see cref="ProposalOperation.Title"/>, so a rollback must not find one (ADR-023). The next release turns it on.
+    /// Meetings propose renames (task 057). On since the release after 057, which reads a stored
+    /// <see cref="ProposalOperation.Title"/>, so a rollback still lists them (ADR-023). False turns renames off again.
     /// </summary>
-    public bool TitleProposals { get; set; }
+    public bool TitleProposals { get; set; } = true;
 }
 
 /// <summary>
