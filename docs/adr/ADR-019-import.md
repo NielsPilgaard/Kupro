@@ -20,12 +20,13 @@ description: >-
 - One-way and re-runnable until the owner clicks **Finish migration**: run it again (or hourly) and it pulls what changed, matched by source ID.
 - Pipeline: **connector → snapshot (open JSON format) → mapping (owner choices, saved) → plan (dry run) → commit**. Connectors run in the API, or in the CLI for servers behind a VPN.
 - Source users become members or **placeholder** members. Source keys (`PROJ-123`) are kept. Anything that can't be kept is reachable through an alias table.
+- A four-level source folds one end, or the owner turns top-level items (Azure DevOps Epics, Jira Initiatives) into projects of their own ([Epics as projects](#epics-as-projects)).
 - Kept: comments, attachments, original timestamps, and the changelog replayed into the activity feed. Unmapped fields go to labels or a details block. [ADR-008](ADR-008-work-item-model.md) is not changed.
 - Wave 1: Jira (Cloud + Data Center), Azure DevOps (Services + Server), CSV, Kupro export. Wave 2: Linear, Trello. Wave 3: GitHub Issues, Monday, YouTrack.
 
 ## Status
 
-**Accepted** — decided with the owner 2026-10-28.
+**Accepted** — decided with the owner 2026-10-28. [Epics as projects](#epics-as-projects) added with the owner 2026-12-14.
 
 ## Context
 
@@ -136,6 +137,36 @@ Connectors live in a shared `Kupro.Import` library referenced by the API and the
 - **Markup**: Jira ADF (Cloud), Jira wiki markup (Data Center) and ADO HTML convert to Markdown. A construct the
   converter doesn't know is kept as a fenced block, not dropped. `@mentions` are rewritten through the People map,
   links to source issues are rewritten to Kupro keys, and inline images point to re-hosted attachments.
+
+### Epics as projects
+
+Many teams have one source project for everything and use its top level for what Kupro calls a project: a product, a
+client, a platform. The owner can turn each such item into a Kupro project. "Epic" below means the source's highest
+level, whatever it is called there.
+
+- **Offered** for any source with four levels, next to the two folds. The rule is about levels, not names. Only an
+  Epic with no other Epic above it can become a project. If something else sits above it (a Feature, say), that link is
+  kept as a `relates` relation.
+- **The owner decides per Epic**: a project, an Epic as before, or left out with everything under it. None is a project
+  at first; one button ticks every open Epic. The plan lists the Epics with their item counts, since the source's
+  description has no items.
+- **Mapping fields**: `epicProjects` (source item ID → project target, with the same key rules as `projects`) and
+  `scope.skipEpics`. `fold` keeps its two values and applies to whatever isn't in an Epic's project, so the two choices
+  combine.
+- **Under a ticked Epic** the levels move up one: Feature → Epic, Story → Feature, Task → Task. Nothing is folded.
+- **The Epic itself** is also imported as an Epic without children, in its own project and related to its old
+  children. A project has no comments, attachments, state or history, so this keeps them.
+- **Items under no Epic**, or under one that stays an Epic, go to the source project's own Kupro project. It is made
+  only if something lands in it.
+- **Later runs never move an issue**: a key someone has used stays valid. An item moved to another Epic in the source
+  keeps its project and key, its parent follows the source, and the plan and the run report list it. A new item goes to
+  the project of its nearest imported ancestor, else of its ticked Epic.
+- **A new Epic after the first run** goes to the source project's own project, and the plan and the report say there is
+  one to decide on. A run never makes a project nobody asked for.
+- **Left-out items are remembered** as `imported_item` rows that point at nothing (kind `left-out`), so a later run
+  that only gets a changed Task still finds the Epic above it.
+- **Not carried over**: milestones stay in the source project's own project, and an Epic's project starts without
+  capacity. Taking an Epic back in after the first run brings only the items that change from then on.
 
 ### Keys
 

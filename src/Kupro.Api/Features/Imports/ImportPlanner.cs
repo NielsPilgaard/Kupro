@@ -21,6 +21,18 @@ public sealed record PlanProjectEffort(string Project, decimal Hours, IReadOnlyL
 /// <summary>What one <see cref="FoldEnd"/> would do to a four-level source; the wizard shows both side by side.</summary>
 public sealed record FoldCounts(int Reparented, int Promoted, int FoldedTops);
 
+/// <summary>
+/// A top-level item of a four-level source that can become a project of its own (<see cref="ImportMapping.EpicProjects"/>)
+/// or be left out (<see cref="ImportScope.SkipEpics"/>): Azure DevOps Epics, Jira Initiatives.
+/// </summary>
+/// <param name="Key">The source's key; null for one this snapshot doesn't list.</param>
+/// <param name="Project">The source project it is in; null when not known any more.</param>
+/// <param name="Status">The source's status name.</param>
+/// <param name="Open">Listed, and its mapped state isn't Done or Canceled.</param>
+/// <param name="Items">Items under it that the import reads, at any depth.</param>
+/// <param name="Imported">Already in Kupro: what is under it keeps its project, and a choice made now counts for new items.</param>
+public sealed record PlanEpic(string SourceId, string? Key, string Title, string? Project, string? Status, bool Open, int Items, bool Imported);
+
 /// <summary>The dry run's result (ADR-019 Pipeline), stored as an <see cref="ImportRun"/>'s report.</summary>
 public sealed record ImportPlan
 {
@@ -67,6 +79,18 @@ public sealed record ImportPlan
 
     /// <summary>Only for a four-level source: real branches and where they land under each fold.</summary>
     public HierarchySample? Sample { get; init; }
+
+    /// <summary>
+    /// Only for a four-level source, also when no four levels are left once Epics become projects: what the owner can
+    /// decide on, open ones first, then the largest; at most <see cref="ImportPlanner.MaxEpics"/>.
+    /// </summary>
+    public IReadOnlyList<PlanEpic> Epics { get; init; } = [];
+
+    /// <summary>Epics that appeared since the last run and nobody decided on. They go to the source project's own project.</summary>
+    public PlanCount NewEpics { get; init; } = PlanCount.None;
+
+    /// <summary>Imported items the source moved to another project's Epic since the last run. They keep their project and key.</summary>
+    public PlanCount MovedProject { get; init; } = PlanCount.None;
 
     /// <summary>Fields both sides changed, carried over or new. The source's <see cref="PlanSample.SourceId"/> is the field here.</summary>
     public PlanCount Conflicts { get; init; } = PlanCount.None;
@@ -117,6 +141,7 @@ internal sealed record ImportedHistory(
 /// </summary>
 public static class ImportPlanner
 {
+    public const int MaxEpics = 500;
     private const int MaxSamples = 5;
     private const int HistoryChunk = 2000;
 
@@ -140,10 +165,10 @@ public static class ImportPlanner
 
         var bottom = fit.FourLevels ? HierarchyFit.Run(read.Kept, FoldEnd.Bottom) : null;
         var top = fit.FourLevels ? HierarchyFit.Run(read.Kept, FoldEnd.Top) : null;
-        var branch = bottom is null ? [] : HierarchySampler.Pick(read.Kept, bottom, read.KeptIds);
+        var branch = bottom is null ? [] : HierarchySampler.Pick([.. read.Kept.Where(i => i.Epic is null)], bottom, read.KeptIds);
 
         var samples = await SampleAsync(
-            snapshot, [created, read.Skipped, reparented, fit.Promoted, [.. fit.Checklists.Select(c => c.Item)], read.ToReview, fit.Cycles, keysTaken], branch, ct);
+            snapshot, [created, read.Skipped, reparented, fit.Promoted, [.. fit.Checklists.Select(c => c.Item)], read.ToReview, fit.Cycles, keysTaken, read.NewEpics, read.MovedProject], branch, ct);
         PlanCount Count(IReadOnlyList<string> ids) =>
             new(ids.Count, [.. ids.Take(MaxSamples).Where(samples.ContainsKey).Select(id => new PlanSample(id, samples[id].Key, samples[id].Title))]);
 
@@ -161,6 +186,9 @@ public static class ImportPlanner
             StatusesToReview = Count(read.ToReview),
             ParentLoops = Count(fit.Cycles),
             KeysTaken = Count(keysTaken),
+            Epics = Epics(read),
+            NewEpics = Count(read.NewEpics),
+            MovedProject = Count(read.MovedProject),
             Comments = comments,
             Attachments = attachments,
             AttachmentBytes = bytes,
@@ -173,6 +201,43 @@ public static class ImportPlanner
             Sample = bottom is null || top is null ? null : Sample(snapshot.Header, read, branch, samples, keysTaken, bottom, top),
             ShapesDiffer = Differing(read.Kept, read.Fold, fit),
         };
+    }
+
+    private static List<PlanEpic> Epics(SourceRead read)
+    {
+        if (!read.Epics.FourLevels)
+        {
+            return [];
+        }
+
+        var tree = read.Tree;
+        var under = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var id in read.KeptIds.Concat(read.UnderLeftOut).Concat(tree.Items.Keys).Distinct(StringComparer.Ordinal))
+        {
+            if (read.Epics.PlaceOf(id).Epic is { } epic && epic != id)
+            {
+                under[epic] = under.GetValueOrDefault(epic) + 1;
+            }
+        }
+
+        bool Decided(string id) => read.Source.EpicProjects.ContainsKey(id) || read.Source.SkipEpics.Contains(id);
+        bool Shown(string id) => read.KeptIds.Contains(id) || read.UnderLeftOut.Contains(id) || tree.Items.ContainsKey(id) || tree.LeftOut.GetValueOrDefault(id)?.Epic is not null;
+
+        // Without source levels every root counts as one, and a root with nothing under it is only an item.
+        var byLevel = read.Kept.Any(i => i.Level is not null);
+        return [.. read.Epics.Offered.Union(read.Source.EpicProjects.Keys).Union(read.Source.SkipEpics)
+            .Where(id => Shown(id) && (byLevel || Decided(id) || under.ContainsKey(id)))
+            .Select(id =>
+            {
+                var known = tree.Items.GetValueOrDefault(id);
+                var info = read.EpicInfos.GetValueOrDefault(id) ?? tree.LeftOut.GetValueOrDefault(id)?.Epic;
+                return new PlanEpic(
+                    id, info?.Key, info?.Title ?? known?.Title ?? id, info?.Project, info?.Status, info?.Open ?? false, under.GetValueOrDefault(id), known is not null);
+            })
+            // Decided ones always fit; the order shown doesn't follow the decisions, so a row stays put when it gets one.
+            .OrderByDescending(e => Decided(e.SourceId)).ThenByDescending(e => e.Open).ThenByDescending(e => e.Items)
+            .Take(MaxEpics)
+            .OrderByDescending(e => e.Open).ThenByDescending(e => e.Items).ThenBy(e => e.SourceId, StringComparer.Ordinal)];
     }
 
     /// <summary>Imported items that would land elsewhere if they were imported today.</summary>

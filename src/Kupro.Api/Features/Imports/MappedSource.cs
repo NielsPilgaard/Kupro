@@ -13,13 +13,16 @@ public sealed class MappedSource
     private readonly ImportMapping _mapping;
     private readonly DateTimeOffset? _cutoff;
     private readonly Dictionary<string, SourceItemType> _types;
+    private readonly Dictionary<string, string> _statuses;
     private readonly Dictionary<string, SourceProject> _projects;
 
     public MappedSource(SnapshotHeader header, ImportMapping mapping, DateTimeOffset now)
     {
         _mapping = mapping;
+        SkipEpics = mapping.Scope.SkipEpics.ToHashSet(StringComparer.Ordinal);
         _cutoff = mapping.Scope.ClosedOlderThanMonths is { } months ? now.AddMonths(-months) : null;
         _types = header.ItemTypes.DistinctBy(t => t.Id).ToDictionary(t => t.Id, StringComparer.Ordinal);
+        _statuses = header.Statuses.DistinctBy(s => s.Id).ToDictionary(s => s.Id, s => s.Name, StringComparer.Ordinal);
         _projects = header.Projects.DistinctBy(p => p.Id).ToDictionary(p => p.Id, StringComparer.Ordinal);
     }
 
@@ -28,10 +31,23 @@ public sealed class MappedSource
     /// <summary>A status that appeared after the mapping was saved has no state yet: Todo, and worth a look.</summary>
     public bool NeedsReview(string status) => !_mapping.States.ContainsKey(status) || _mapping.StatusesToReview.Contains(status);
 
-    public bool InScope(SourceItem item) =>
+    /// <summary>In a project and of a type the import reads. Whether it is left out with its Epic takes the whole tree (<see cref="EpicTree"/>).</summary>
+    public bool Reads(SourceItem item) =>
         (_mapping.Scope.Projects.Count == 0 || _mapping.Scope.Projects.Contains(item.Project))
-        && !_mapping.Scope.SkipTypes.Contains(item.Type)
-        && !(item.Resolved < _cutoff);
+        && !_mapping.Scope.SkipTypes.Contains(item.Type);
+
+    public bool InScope(SourceItem item) => Reads(item) && !(item.Resolved < _cutoff);
+
+    /// <summary>The owner decided on at least one Epic: the import follows the source's tree to find an item's project.</summary>
+    public bool ByEpic => _mapping.EpicProjects.Count > 0 || _mapping.Scope.SkipEpics.Count > 0;
+
+    /// <summary>Epics the owner made projects, with the project each becomes.</summary>
+    public IReadOnlyDictionary<string, ProjectTarget> EpicProjects => _mapping.EpicProjects;
+
+    /// <summary>Epics left out with everything under them.</summary>
+    public IReadOnlySet<string> SkipEpics { get; }
+
+    public string StatusName(string status) => _statuses.GetValueOrDefault(status) ?? status;
 
     public FitInput Input(SourceItem item)
     {

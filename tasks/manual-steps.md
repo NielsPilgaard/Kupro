@@ -48,13 +48,14 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 020 | Later, when a signature is worth about $10 a month: buy Azure Artifact Signing, validate the company and set it up ([runbook](../docs/runbooks/deploy.md#cli-releases)). Then tag a new CLI version. Until then releases are unsigned | Purchase, company validation |
 | 020 | On the PC that blocked `kupro.exe`, find out which rule did it, with the command in [it-setup.md](../docs/it-setup.md#find-out-what-blocked-it) | That PC |
 | 022 | The CLA test from a second GitHub account | A second account |
-| 055 | Answer the [open questions](055-import-epics-as-projects.md#open-questions) OQ-1 to OQ-7 (each has a recommendation); then prototypes can start | Your decisions |
+| 055 | Run one Azure DevOps import with Epics as projects against a real organisation, into a workspace you can throw away, and check the projects, keys and parents | A real organisation and its token |
 | 022 | The news page: run `claude setup-token`, store the token with `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste it at the prompt), then `gh workflow run changelog.yml` and review the PR if it opens one. The Monday run fails until then; renew the token yearly | Needs the owner's Claude login |
 | 025–027 | Import sandboxes: an account and a token per source, see [Import sandboxes](#import-sandboxes) | Accounts |
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
 | 048 | Record the 71 voice commands in [the recording script](../tests/Kupro.Tests/Voice/corpus/recordings.md) (Danish and English) into `notes/voice-recordings/`; then ask an agent to transcribe them | Recordings |
+| 059 | Legal review of voice reports: the consent text (EN, DA), the privacy page changes, and that Kupro is controller on consent and the recordings aren't biometric data ([task 059](059-voice-reports.md) D3) | Sign-off |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
 ### Import sandboxes

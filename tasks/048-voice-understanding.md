@@ -70,10 +70,11 @@ The loop that makes the offline reader take over what the model does today:
    `why` in `unsure` or `not_understood` is the gap. The Usage dashboard's "Voice understanding" row shows it
    (1 − `clear` / all, so fallbacks count as gap too) with reads per hour by reader and why.
 2. **Collect cases (needs a decision).** Without the words said, production can only say how big the gap is. Opt-in
-   capture ("help improve voice", per person) would keep the text of an escalated command with the offline and model
-   readings, for 90 days. It is personal data: it waits on the open question below, the privacy page and the owner's
-   legal review.
-3. **Turn cases into corpus lines (job).** A scheduled GitHub Action, weekly, takes the new captured cases, uses the
+   capture would keep the text of a failed command with the offline and model readings. It is personal data: it waits
+   on the privacy page and the owner's legal review. [Task 059](059-voice-reports.md) specs it, per recording and with
+   audio; how long the text is kept is its open question OQ-1.
+3. **Turn cases into corpus lines (job).** A scheduled GitHub Action, weekly, takes only reports that an operator has
+   closed after removing names and anything personal (task 059), never raw captured text, uses the
    model's reading as the proposed expectation, tags them `model`, and opens a PR on the corpus. A person checks each
    expectation before merge: the model is right most of the time, not always.
 4. **Improve the reader (job).** After the corpus PR merges, an agent run (the same Action, or by hand with
@@ -249,7 +250,8 @@ any key in them is a real one from the workspace, preferably the issue on screen
   [task 052](052-ai-fallback.md).
 - Does Scaleway's Whisper endpoint accept `prompt`? If not, is the hint worth a different transcription route?
 - Should people be able to send a not-understood utterance's text to Kupro, opt-in, to grow the corpus? It is the best
-  source of cases, but it is personal data and needs the privacy page and the owner's legal review.
+  source of cases, but it is personal data and needs the privacy page and the owner's legal review. Specced in
+  [task 059](059-voice-reports.md): one recording, one yes.
 
 ## Manual steps
 

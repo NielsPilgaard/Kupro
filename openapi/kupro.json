@@ -10736,6 +10736,13 @@
               "$ref": "#/components/schemas/ProjectTarget"
             }
           },
+          "epicProjects": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProjectTarget"
+            },
+            "description": "Top-level items (Azure DevOps Epics, Jira Initiatives) that become projects of their own, by source item ID: what\nis under one lands in its project, a level up (ADR-019 Epics as projects). The plan's IReadOnlyList&lt;PlanEpic&gt; ImportPlan.Epics lists them."
+          },
           "people": {
             "type": "object",
             "additionalProperties": {
@@ -10985,6 +10992,21 @@
                 "$ref": "#/components/schemas/HierarchySample"
               }
             ]
+          },
+          "epics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanEpic"
+            },
+            "description": "Only for a four-level source, also when no four levels are left once Epics become projects: what the owner can\ndecide on, open ones first, then the largest; at most int ImportPlanner.MaxEpics."
+          },
+          "newEpics": {
+            "description": "Epics that appeared since the last run and nobody decided on. They go to the source project's own project.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "movedProject": {
+            "description": "Imported items the source moved to another project's Epic since the last run. They keep their project and key.",
+            "$ref": "#/components/schemas/PlanCount"
           },
           "conflicts": {
             "description": "Fields both sides changed, carried over or new. The source's string PlanSample.SourceId is the field here.",
@@ -11331,6 +11353,14 @@
           "deletedInSource": {
             "$ref": "#/components/schemas/PlanCount"
           },
+          "movedProject": {
+            "description": "Imported items the source moved to another project's Epic since the run before. They kept their project and key.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "newEpics": {
+            "description": "Epics that appeared since the run before and nobody decided on. They went to the source project's own project.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
           "projects": {
             "type": "array",
             "items": {
@@ -11432,6 +11462,13 @@
               "type": "string"
             },
             "description": "Source types left out entirely, such as Azure DevOps test plans and cases."
+          },
+          "skipEpics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Top-level items left out with everything under them, such as a finished \"legacy\" Epic. Like\nIReadOnlyDictionary&lt;string, ProjectTarget&gt; ImportMapping.EpicProjects, only ones with no other top-level item above them."
           },
           "board": {
             "type": [
@@ -14324,6 +14361,62 @@
             "description": "The blocker is due after the blocked card starts."
           }
         }
+      },
+      "PlanEpic": {
+        "required": [
+          "sourceId",
+          "key",
+          "title",
+          "project",
+          "status",
+          "open",
+          "items",
+          "imported"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source's key; null for one this snapshot doesn't list."
+          },
+          "title": {
+            "type": "string"
+          },
+          "project": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source project it is in; null when not known any more."
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source's status name."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Listed, and its mapped state isn't Done or Canceled."
+          },
+          "items": {
+            "type": "integer",
+            "description": "Items under it that the import reads, at any depth.",
+            "format": "int32"
+          },
+          "imported": {
+            "type": "boolean",
+            "description": "Already in Kupro: what is under it keeps its project, and a choice made now counts for new items."
+          }
+        },
+        "description": "A top-level item of a four-level source that can become a project of its own (IReadOnlyDictionary&lt;string, ProjectTarget&gt; ImportMapping.EpicProjects)\nor be left out (IReadOnlyList&lt;string&gt; ImportScope.SkipEpics): Azure DevOps Epics, Jira Initiatives."
       },
       "PlanHealth": {
         "required": [

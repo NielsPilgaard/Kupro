@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ImportMapping, ImportPlan, ImportRunResponse, MemberResponse, SourceDescription } from '../../api/gen/types.gen';
+import type { ImportMapping, ImportPlan, PlanEpic, ImportRunResponse, MemberResponse, SourceDescription } from '../../api/gen/types.gen';
 import {
   blockerOf,
   columnFilter,
@@ -17,6 +17,11 @@ import {
   sparkBars,
   stepToOpen,
   stepsFor,
+  decideEpic,
+  epicChoice,
+  epicsByProject,
+  openEpicsToProjects,
+  proposeEpicProject,
 } from './wizard';
 
 const count = (n: number) => ({ count: n, samples: [] });
@@ -155,6 +160,42 @@ describe('import wizard helpers', () => {
     expect(merged.states).toEqual({ Open: 'todo', Weird: 'inProgress' });
     expect(merged.statusesToReview).toEqual(['New']);
     expect(merged.hoursPerPoint).toBe(6);
+  });
+});
+
+describe('Epics as projects', () => {
+  const epic = (id: string, over: Partial<PlanEpic> = {}): PlanEpic => ({ sourceId: id, key: `#${id}`, title: `Epic ${id}`, project: 'p', status: 'New', open: true, items: 3, imported: false, ...over });
+
+  it('makes an Epic a project, leaves it out, and takes either back', () => {
+    const asProject = decideEpic({}, '1', 'project', { key: 'SHOP', name: 'Webshop' });
+    expect([epicChoice(asProject, '1'), asProject.epicProjects]).toEqual(['project', { '1': { key: 'SHOP', name: 'Webshop' } }]);
+
+    // Never both: the server refuses an Epic that is a project and left out.
+    const out = decideEpic(asProject, '1', 'out');
+    expect([epicChoice(out, '1'), out.epicProjects, out.scope?.skipEpics]).toEqual(['out', {}, ['1']]);
+
+    const back = decideEpic(out, '1', 'epic');
+    expect([epicChoice(back, '1'), back.epicProjects, back.scope?.skipEpics]).toEqual(['epic', {}, []]);
+  });
+
+  it('proposes a key nothing else uses', () => {
+    const mapping: ImportMapping = { projects: { p: { key: 'CUST', name: 'Customers' } } };
+    expect(proposeEpicProject(mapping, { title: 'Customer portal' }, []).key).toBe('CUST2');
+    expect(proposeEpicProject(mapping, { title: 'Customer portal' }, ['CUST2']).key).toBe('CUST3');
+    expect(proposeEpicProject({}, { title: '2026' }, []).key).toBe('EPIC');
+  });
+
+  it('turns open Epics into projects and leaves closed, imported and decided ones alone', () => {
+    const start = decideEpic({}, 'legacy', 'out');
+    const epics = [epic('1'), epic('2'), epic('closed', { open: false }), epic('here', { imported: true }), epic('legacy')];
+    const next = openEpicsToProjects(start, epics, []);
+    expect(Object.values(next.epicProjects ?? {}).map((p) => p.key)).toEqual(['EPIC', 'EPIC2']);
+    expect(next.scope?.skipEpics).toEqual(['legacy']);
+  });
+
+  it('lists Epics under their project, and one without a project under the first', () => {
+    const rows = epicsByProject(plan({ epics: [epic('1', { project: 'q' }), epic('2', { project: null })] }), ['p', 'q']);
+    expect([...rows].map(([p, e]) => [p, e.map((x) => x.sourceId)])).toEqual([['q', ['1']], ['p', ['2']]]);
   });
 });
 

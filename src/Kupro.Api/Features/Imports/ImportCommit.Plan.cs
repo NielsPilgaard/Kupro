@@ -26,7 +26,7 @@ public sealed partial class ImportCommit
         var read = await SourceRead.ReadAsync(snapshot, _source, Tree, counting: true, ct);
         var fit = read.Fit;
         var checklists = Checklists(fit, read.ChecklistLines);
-        _fit = fit;
+        (_fit, _projectOf) = (fit, read.ProjectOf);
 
         var (needs, keysTaken, milestones) = await WorkspaceChecksAsync(read, ct);
         var sprintsToCreate = StandInSprints(read);
@@ -38,7 +38,7 @@ public sealed partial class ImportCommit
             _items.TryAdd(id, Guid.NewGuid());
         }
 
-        var notes = await CompareAllAsync(snapshot, fit, checklists, references, ct);
+        var notes = await CompareAllAsync(snapshot, read, checklists, references, ct);
         var tops = await TopTitlesAsync(snapshot, fit, ct);
         var (labelsToCreate, effort) = await LabelsAndEffortAsync(snapshot, read, tops, ct);
         var worklogs = await WorklogPlanAsync(snapshot, fit, timeRegistration, ct);
@@ -138,7 +138,7 @@ public sealed partial class ImportCommit
     }
 
     private async Task<RerunNotes> CompareAllAsync(
-        SnapshotReader snapshot, FitResult fit, ILookup<string, (string Id, ChecklistLine Line)> checklists, ImportReferences references, CancellationToken ct)
+        SnapshotReader snapshot, SourceRead read, ILookup<string, (string Id, ChecklistLine Line)> checklists, ImportReferences references, CancellationToken ct)
     {
         var notes = new RerunNotes();
         if (_known.Count == 0)
@@ -149,14 +149,14 @@ public sealed partial class ImportCommit
         async Task CompareBatchAsync(List<SourceItem> batch)
         {
             await using var db = await dbFactory.CreateDbContextAsync(ct);
-            await CompareAsync(db, batch, fit, checklists, references, [], [], new ImportRunCounts(), notes, ct);
+            await CompareAsync(db, batch, read.Fit, checklists, references, [], [], new ImportRunCounts(), notes, ct);
         }
 
         var batch = new List<SourceItem>(BatchSize);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var item in snapshot.ReadItemsAsync(ct))
         {
-            if (seen.Add(item.Id) && _known.ContainsKey(item.Id) && _source.InScope(item))
+            if (seen.Add(item.Id) && _known.ContainsKey(item.Id) && read.KeptIds.Contains(item.Id))
             {
                 batch.Add(item);
             }
