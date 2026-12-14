@@ -41,12 +41,15 @@ gang" rules; the offline reader now also runs when the model reads nothing (a fl
 tells the model to use a said key even when it isn't listed. Tests cover these. This task replaces the stopgap with
 the work below.
 
-## Progress (2026-12-10)
+## Progress
 
-Built: the corpus (587 cases, 303 Danish, in `tests/Kupro.Tests/Voice/corpus/*.jsonl`, fixture as in `recordings.md`),
+Now (2026-12-14): 723 cases, 372 Danish; offline 100 % of the 714 `clear` cases and of the negatives. The figures in the
+next two paragraphs are those of 2026-12-10, when this was first built.
+
+Built: the corpus (then 587 cases, 303 Danish, in `tests/Kupro.Tests/Voice/corpus/*.jsonl`, fixture as in `recordings.md`),
 the eval (`VoiceEvalTests` offline in CI, `VoiceModelEvalTests` with `KUPRO_VOICE_EVAL_*`), the semantic offline reader
 (`VoiceReader`, D4 to D6 included), reader table tests (`VoiceReaderTests`), and §4's said-key lookup, prompt (rules,
-neutral few-shot examples) and reconcile. Offline: 100 % of the 557 `clear` cases, 100 % of negatives with no change;
+neutral few-shot examples) and reconcile. Offline: 100 % of the then 557 `clear` cases, 100 % of negatives with no change;
 the passing ids are pinned in `corpus/offline-passing.txt` (rewrite with `KUPRO_VOICE_EVAL_PIN=1`). Model runs are in
 `artifacts/voice-eval/`. First run (deepseek-v4.1-flash, no reasoning setting): 99.3 % of `clear` cases, 94.7 % overall
 (offline 94.9 %), 3 of 7 `model` cases, all negatives; p50 4.4 s, p95 17.7 s, about 960 output tokens a command
@@ -94,15 +97,22 @@ model hasn't answered by then uses the offline reading, counted as `why="timeout
 
 Built 2026-12-13: D8, renaming, in [task 057](completed/057-rename-by-voice.md).
 
-Built 2026-12-14: D7, every page (corpus now 715 cases). Choices made, to check:
+Built 2026-12-14: D7, every page (corpus now 723 cases). Choices made, to check:
 
 - A page opens only when every word is accounted for, so "Åbn oversæt indstillinger til dansk" is still that issue, and
-  "vi har nye medlemmer" is chat.
+  "vi har nye medlemmer" is chat. So is a remark made of small words only ("medlemmerne er her").
+- An issue titled exactly what was said wins over the page: with an issue "Indstillinger", "åbn indstillinger" opens the
+  issue; "åbn indstillingerne" and "indstillinger" still open the page.
+- "How do I import?" is the wizard; "how do I find (or see, open) the imports?" is the list.
 - "Settings" opens Members for a Member, as the app's Settings link does. Imports and team time answer `ownersOnly` to a
   Member; the time pages answer `timeOff` while time registration is off.
 - The prompt also says that another person's issues are a list, not `myIssues`: with reasoning off the model had been
-  wrong on 6 of the 9 `person` cases (5 with the page views added); now 9 of 9. Runs of 2026-12-14: Model 99.1 %,
-  OfflineFirst 99.1 % on the 109-case sample (€0.33 per 1,000), 55 of 55 page cases, all negatives unchanged.
+  wrong on 6 of the 9 `person` cases (5 with the page views added); now
+  [9 of 9](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-9.md). Runs of 2026-12-14, before the last 8
+  cases were added: [Model 99.1 %](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-109.md) and
+  [OfflineFirst 99.1 %](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-OfflineFirst-109.md) on the 109-case
+  sample (€0.33 per 1,000), [55 of 55 page cases](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-55.md),
+  all negatives unchanged.
 
 Next, in order: D9 (a new operation, API/CLI/MCP parity, the card), §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,

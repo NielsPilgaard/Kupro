@@ -93,3 +93,7 @@
 {"id": "en-neg-page-003", "lang": "en", "said": "The settings are too hard to understand", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
 {"id": "en-neg-page-004", "lang": "en", "said": "Remove a member", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
 {"id": "en-neg-page-005", "lang": "en", "said": "Delete the project", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-006", "lang": "da", "said": "Medlemmerne er her", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "da-neg-page-007", "lang": "da", "said": "Importen skal med", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-006", "lang": "en", "said": "The members are here", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}
+{"id": "en-neg-page-007", "lang": "en", "said": "The settings are on", "expect": {"kind": "none"}, "tags": ["negative", "chat", "page-word", "clear"]}

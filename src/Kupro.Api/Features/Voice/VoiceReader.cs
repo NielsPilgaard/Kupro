@@ -507,7 +507,9 @@ internal static partial class VoiceReader
 
         if (Page(text, question) is { } page)
         {
-            return (new HeardTarget(page, "", "", "", ""), false);
+            return !question && Titled(text, context.Issues) is { } titled
+                ? (new HeardTarget(VoiceView.Issue, titled, "", "", ""), false)
+                : (new HeardTarget(page, "", "", "", ""), false);
         }
 
         var t = Tokenize(text);
@@ -632,13 +634,49 @@ internal static partial class VoiceReader
             first++;
         }
 
-        // "How do I import?" is the wizard; "where are the imports?" is the list.
-        var view = Place(t, used, how: t.Any(x => x.Word is "hvordan" or "how"));
+        // "How do I import?" is the wizard; "where are the imports?" and "how do I find the imports?" are the list.
+        var how = t.FindIndex(x => x.Word is "hvordan" or "how");
+        var view = Place(t, used, how: how >= 0 && !t.Skip(how + 1).Any(x => Looking.Contains(x.Word)));
         Consume(t, used, Here);
-        return view is not null && (asked || question || (first >= 0 && first < t.Count && used[first]))
-            && t.Where((x, i) => !used[i]).All(x => Stop.Contains(x.Word))
-                ? view
-                : null;
+        // Nothing asked: a verb makes it a remark ("the members are here"), not the page's name.
+        var named = first >= 0 && first < t.Count && used[first] && !t.Where((x, i) => !used[i]).Any(x => Remarks.Contains(x.Word));
+        return view is not null && (asked || question || named) && t.Where((x, i) => !used[i]).All(x => Stop.Contains(x.Word))
+            ? view
+            : null;
+    }
+
+    /// <summary>
+    /// The one issue titled exactly what was asked to open: "åbn indstillinger" is the issue "Indstillinger" when there is
+    /// one. "Åbn indstillingerne" and "indstillinger" are still the page.
+    /// </summary>
+    private static string? Titled(string text, IReadOnlyList<IssueHint> hints)
+    {
+        var t = Tokenize(text);
+        var keys = hints.Where(h => IsSaid(Tokenize(h.Title))).Select(h => h.Key).Take(2).ToList();
+        return keys is [var one] ? one : null;
+
+        bool IsSaid(List<Token> title)
+        {
+            for (var at = 1; title.Count > 0 && at + title.Count <= t.Count; at++)
+            {
+                if (t.Skip(at).Take(title.Count).Select(x => x.Word).SequenceEqual(title.Select(x => x.Word))
+                    && Only(t[..at], NavVerbs) && (at + title.Count == t.Count || Only(t[(at + title.Count)..], Fillers)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Nothing but fillers and these phrases, one of them at least.
+        static bool Only(List<Token> words, string[][] phrases)
+        {
+            var used = new bool[words.Count];
+            var any = Consume(words, used, phrases);
+            Consume(words, used, Fillers);
+            return any && used.All(u => u);
+        }
     }
 
     private static VoiceView? Place(List<Token> t, bool[] used, bool how)
@@ -1287,7 +1325,20 @@ internal static partial class VoiceReader
     /// <summary>"How do I", "where do I find": asks for the page where it is done.</summary>
     private static readonly string[][] HowTo = Phrases(
         "hvordan", "hvordan gør", "hvor", "hvor finder", "hvor ser", "how do", "how does", "how can", "how to", "how", "where do", "where can", "where", "where's", "how does one", "find", "finder",
-        "see");
+        "see", "hvordan ser", "hvordan åbner", "hvordan viser");
+
+    /// <summary>After "how do I": the page is looked for, not the thing done there.</summary>
+    private static readonly HashSet<string> Looking = new(new[]
+    {
+        "find", "finde", "finder", "see", "se", "ser", "view", "show", "vise", "viser", "open", "åbne", "åbner",
+    }.Select(Fold));
+
+    /// <summary>Stop words that make a sentence about a page: "medlemmerne er her", "the settings are on".</summary>
+    private static readonly HashSet<string> Remarks = new(new[]
+    {
+        "is", "are", "was", "be", "been", "being", "will", "would", "should", "can", "need", "needs", "have", "it's", "that's", "i'm", "we're",
+        "er", "var", "bliver", "blev", "har", "skal", "kan", "vil", "må",
+    }.Select(Fold));
 
     private static readonly string[][] Wishes = Phrases(
         "jeg vil gerne", "jeg vil", "jeg skal", "vi vil gerne", "vi vil", "vi skal", "lad os", "i want to", "i'd like to", "i would like to", "i need to", "we want to",
