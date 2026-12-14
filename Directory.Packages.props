@@ -1,24 +1,26 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- Keep in sync with the Aspire CLI version and Aspire.AppHost.Sdk (ADR-012 IMP-001).
+    <!-- Keep in sync with the Aspire CLI version in .config/dotnet-tools.json (ADR-012 IMP-001).
          On a bump, also update the hardcoded -preview suffix on the Keycloak packages below by hand: Dependabot
          leaves it stale, and restore then fails. -->
-    <AspireVersion>13.6.5</AspireVersion>
+    <AspireVersion>17.0.1</AspireVersion>
     <AspNetCoreVersion>11.0.1</AspNetCoreVersion>
-    <!-- EF Core stays on 10 until Npgsql.EntityFrameworkCore.PostgreSQL and EFCore.NamingConventions ship a stable 11.
+    <!-- EF Core majors move together with Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions and Aspire.
          Keep dotnet-ef in .config/dotnet-tools.json on the same version. -->
-    <EfCoreVersion>10.0.16</EfCoreVersion>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
   </PropertyGroup>
   <ItemGroup Label="Aspire">
     <PackageVersion Include="AngleSharp" Version="1.11.1" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Docker" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Keycloak" Version="$(AspireVersion)-preview.1.26559.7" />
+    <PackageVersion Include="Aspire.Hosting.Keycloak" Version="$(AspireVersion)-preview.1.26602.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Keycloak.Authentication" Version="$(AspireVersion)-preview.1.26559.7" />
+    <PackageVersion Include="Aspire.Keycloak.Authentication" Version="$(AspireVersion)-preview.1.26602.2" />
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireVersion)" />
   </ItemGroup>
   <ItemGroup Label="ASP.NET Core / EF Core">
@@ -31,12 +33,12 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
     <!-- Transitive via Microsoft.IdentityModel.Tokens; pinned past CVE-2026-128145 (GHSA-jhxf-6qff-p2jg).
          Drop once IdentityModel/JwtBearer pull 10.0.16 or later. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
-    <PackageVersion Include="MailKit" Version="4.18.2" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="ZiggyCreatures.FusionCache" Version="2.10.0" />
   </ItemGroup>
   <ItemGroup Label="Service defaults">

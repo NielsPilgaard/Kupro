@@ -1,5 +1,6 @@
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 
 namespace Kupro.Api.Data;
@@ -33,7 +34,9 @@ public static class DatabaseExtensions
         builder.Services.AddDbContextFactory<KuproDbContext>(
             options => options
                 .UseNpgsql(WithSearchSettings(builder.Configuration.GetConnectionString(ConnectionName)))
-                .UseSnakeCaseNamingConvention(),
+                .UseSnakeCaseNamingConvention()
+                // False alarm: an NpgsqlTsVector (Issue.SearchVector) is enumerable, but a scalar to Postgres.
+                .ConfigureWarnings(w => w.Ignore(CoreEventId.AccidentalScalarCollection)),
             ServiceLifetime.Scoped);
 
         // Adds the Npgsql health check, retries and OpenTelemetry on top of our own registration.
