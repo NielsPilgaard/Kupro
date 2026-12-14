@@ -210,7 +210,7 @@ public sealed partial class VoiceService(
         var (reading, extractor, spent) = await ReadModelAsync(context, ct);
 
         var operations = new List<VoiceOperation>();
-        var unchanged = false;
+        var (unchanged, failed) = (false, false);
         foreach (var action in reading.Actions)
         {
             var (operation, same) = await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct);
@@ -220,6 +220,7 @@ public sealed partial class VoiceService(
             }
 
             unchanged |= same;
+            failed |= operation is null && !same;
         }
 
         if (operations.Count > 0)
@@ -236,8 +237,8 @@ public sealed partial class VoiceService(
                 : None(text, reason, extractor, spent);
         }
 
-        // Heard a change that is already so, or whose issue, person or sprint isn't here.
-        return None(text, unchanged ? VoiceReason.Unchanged : reading.Actions.Count > 0 ? VoiceReason.NotFound : VoiceReason.NotUnderstood,
+        // Heard changes that are all already so, or one whose issue, person or sprint isn't here.
+        return None(text, unchanged && !failed ? VoiceReason.Unchanged : reading.Actions.Count > 0 ? VoiceReason.NotFound : VoiceReason.NotUnderstood,
             extractor, spent);
     }
 

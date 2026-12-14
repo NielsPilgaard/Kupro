@@ -108,7 +108,7 @@ internal static partial class VoiceReader
             }
         }
 
-        if (rename is { Negated: false } && RenamedIssue(rename.Reference, last ?? floating.FirstOrDefault(), context) is { } renamed)
+        if (rename is { Negated: false } && RenamedIssue(rename.Reference, rename.Quoted, last ?? floating.FirstOrDefault(), context) is { } renamed)
         {
             actions.Add(new ExtractedAction(ProposalOperation.Title, renamed.Issue, rename.Title, renamed.Confidence, rename.Snippet));
             unsure |= rename.Unsure;
@@ -138,7 +138,8 @@ internal static partial class VoiceReader
     /// <param name="Index">Where the rename starts; what comes before it is read as usual.</param>
     /// <param name="Reference">The issue as said; empty for the one being talked about.</param>
     /// <param name="Unsure">Something was said after a quoted title, and it isn't read.</param>
-    private sealed record RenameSaid(int Index, string Reference, string Title, bool Negated, string Snippet, bool Unsure);
+    /// <param name="Quoted">The issue was named by its old title in quotes: a title, even when it reads "This one".</param>
+    private sealed record RenameSaid(int Index, string Reference, string Title, bool Negated, string Snippet, bool Unsure, bool Quoted);
 
     /// <summary>
     /// "Omdøb X til Y", "change the title of X to Y", "kald X for Y", "X skal hedde Y" (task 057). Y is kept word for word
@@ -175,12 +176,15 @@ internal static partial class VoiceReader
         RenameSaid Said(int index, string reference, string title)
         {
             var before = Tokenize(text[LastClause(text[..index])..index]);
-            var negated = Tokenize(reference) is [var first, ..] && Negations.Contains(first.Word) // "omdøb ikke KUP-3 til …"
+            var unquoted = ProposalValues.Unquote(reference);
+            var quoted = unquoted != reference.Trim();
+            // "omdøb ikke KUP-3 til …"; a quoted old title ("Never lose data") is no negation.
+            var negated = !quoted && Tokenize(reference) is [var first, ..] && Negations.Contains(first.Word)
                 || before.Any(x => Negations.Contains(x.Word)) || Consume(before, new bool[before.Count], NegationPhrases);
             title = ProposalValues.WithoutThanks(title);
             var tail = QuotedTitle().Match(title);
             title = tail.Success ? tail.Groups["title"].Value.Trim() : ProposalValues.Unquote(title.EndsWith("..", StringComparison.Ordinal) ? title : title.TrimEnd('.'));
-            return new RenameSaid(index, ProposalValues.Unquote(reference), title, negated, text[index..].Trim(), tail.Success);
+            return new RenameSaid(index, unquoted, title, negated, text[index..].Trim(), tail.Success, quoted);
         }
     }
 
@@ -232,8 +236,13 @@ internal static partial class VoiceReader
     }
 
     /// <summary>The issue a rename is about, or null when none was said and none is on screen.</summary>
-    private static Ref? RenamedIssue(string reference, string? last, VoiceContext context)
+    private static Ref? RenamedIssue(string reference, bool quoted, string? last, VoiceContext context)
     {
+        if (quoted)
+        {
+            return TitledIssue(reference, context) ?? new Ref(reference, WordsConfidence);
+        }
+
         if (ReferenceKey(reference) is { } key)
         {
             return new Ref(key, KeyConfidence);

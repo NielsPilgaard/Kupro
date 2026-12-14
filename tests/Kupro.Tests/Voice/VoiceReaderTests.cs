@@ -265,6 +265,19 @@ public sealed class VoiceReaderTests
         (reading.Kind, reading.Navigate?.Issue).ShouldBe((VoiceKind.Navigate, "KUP-40"));
     }
 
+    [Theory]
+    [InlineData("rename \"This one\" to Clearer name", "en")]
+    [InlineData("rename \"Never lose data\" to Keep data", "en")]
+    [InlineData("omdøb \"Never lose data\" til Behold data", "da")]
+    public void A_quoted_old_title_is_a_title_even_when_it_reads_like_a_pointer_or_a_no(string said, string language)
+    {
+        IssueHint[] issues = [new("KUP-3", "This one", "todo", null), new("KUP-4", "Never lose data", "todo", null)];
+        var reading = VoiceReader.Read(new VoiceContext(language, ["KUP: Kupro"], [], [], issues, "KUP", new IssueHint("KUP-30", "On screen", "todo", null), said));
+
+        var action = reading.Actions.ShouldHaveSingleItem(said);
+        (action.Operation, action.IssueReference).ShouldBe((ProposalOperation.Title, said.Contains("This one") ? "KUP-3" : "KUP-4"));
+    }
+
     [Fact]
     public void Words_after_a_quoted_title_are_not_read_so_the_reader_is_unsure()
     {

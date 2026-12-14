@@ -113,6 +113,7 @@ public sealed class ProposalExtractorTests
     [InlineData("I don't think we should ever rename KUP-12 to Dark mode")]
     [InlineData("Should we rename KUP-12 to Dark mode")]
     [InlineData("Rename KUP-12 to Dark mode?")]
+    [InlineData("Rename KUP-12 to \"Dark mode\"?")]
     [InlineData("Skal vi omdøbe KUP-12 til Mørk tilstand")]
     [InlineData("KUP-12 should be called Dark mode")]
     public async Task Keywords_ignore_talk_about_titles(string said) =>

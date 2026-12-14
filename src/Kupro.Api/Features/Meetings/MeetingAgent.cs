@@ -518,9 +518,10 @@ public sealed partial class KeywordProposalExtractor
     /// <summary>
     /// Only a key and the order itself: "don't (ever) rename …", "should we rename …" and "skal vi omdøbe …" are talk; a
     /// negation anywhere earlier in the clause counts. The title runs to the end of the sentence; a dot inside a word
-    /// (".NET 11") doesn't end it, and neither does punctuation inside a quoted title ('"Search. Results"', '"Why?"').
+    /// (".NET 11") doesn't end it, and neither does punctuation inside a quoted title ('"Search. Results"', '"Why?"'); a "?" after
+    /// the closing quote still asks ('"Search"?').
     /// </summary>
-    [GeneratedRegex(@"(?<!\b(?:not|never|ikke|aldrig)\b[^.,;!?\n]*|n['’]t\b[^.,;!?\n]*|\b(?:to|i|we|you|they|could|should|would|might|may|can)\s+|['’]d\s+)\b(?:omdøb(?:er)?|rename)\s+(?<ref>[A-Z][A-Z0-9]{1,9}-\d+)\s+(?:til|to)\s+(?<v>[""“„«][^""“”„«»\n]+[""“”«»](?=\s*(?:[.,;:!?]|$|\s(?:and|og)\s))|(?:[^.!?\n]|[.!?](?=[^\s""“”]))+[.!?]?)",
+    [GeneratedRegex(@"(?<!\b(?:not|never|ikke|aldrig)\b[^.,;!?\n]*|n['’]t\b[^.,;!?\n]*|\b(?:to|i|we|you|they|could|should|would|might|may|can)\s+|['’]d\s+)\b(?:omdøb(?:er)?|rename)\s+(?<ref>[A-Z][A-Z0-9]{1,9}-\d+)\s+(?:til|to)\s+(?<v>[""“„«][^""“”„«»\n]+[""“”«»](?=\s*(?:[.,;:!]|$|\s(?:and|og)\s))|(?:[^.!?\n]|[.!?](?=[^\s""“”]))+[.!?]?)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex Rename();
 
