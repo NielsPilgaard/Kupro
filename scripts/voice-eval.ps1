@@ -11,6 +11,7 @@
   pwsh scripts/voice-eval.ps1                                  # 60 cases: Offline, OfflineFirst, Model
   pwsh scripts/voice-eval.ps1 -Sample 0 -Readers Offline       # the whole corpus, free
   pwsh scripts/voice-eval.ps1 -Model mistral-small-3.2-24b-instruct-2506 -Readers Model
+  pwsh scripts/voice-eval.ps1 -EnvFile notes/tensorx.env -Readers Model   # another vendor; -Reasoning unset if it refuses 'none'
 #>
 param(
     [int]$Sample = 60,
@@ -18,13 +19,16 @@ param(
     [string[]]$Readers = @('Offline', 'OfflineFirst', 'Model'),
     [string]$Model,
     [string]$Reasoning = 'none',
-    [string]$Tag
+    [string]$Tag,
+    [string]$EnvFile = 'notes/voice-eval.env'
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$envFile = Join-Path $root 'notes/voice-eval.env'
+$envFile = [IO.Path]::Combine($root, $EnvFile)
 if (-not (Test-Path $envFile)) { throw "Missing $envFile (KUPRO_VOICE_EVAL_ENDPOINT, _KEY, _MODEL); see tasks/048-voice-understanding.md." }
+# A key left from an earlier run must not reach this file's endpoint.
+'ENDPOINT', 'KEY', 'MODEL' | ForEach-Object { Remove-Item "env:KUPRO_VOICE_EVAL_$_" -ErrorAction Ignore }
 foreach ($line in Get-Content $envFile) {
     if ($line -match '^\s*([A-Z_]+)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
 }
