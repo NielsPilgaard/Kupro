@@ -39,7 +39,7 @@ public sealed class ProposalExtractorTests
             Model = "test-model",
             ApiKey = "test",
             ReasoningEffort = "low",
-            Languages = { ["en"] = new ModelRoute { Model = "english-model" } },
+            Languages = { ["en"] = new ModelRoute { Model = "english-model", EuroPerMillionInputTokens = 1, EuroPerMillionOutputTokens = 1 } },
         };
 
         // The router picks the language's route (ADR-015 decision 4); the extractor sends what it is given.

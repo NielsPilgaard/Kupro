@@ -26,8 +26,8 @@ internal static class MeetingAgent
 
     /// <summary>
     /// One key for transcription and proposals. A model for one language only is more environment here:
-    /// <c>MeetingAgent__{Transcription|Extraction}__Languages__&lt;lang&gt;__{Endpoint|Model|ApiKey|ReasoningEffort}</c>
-    /// (ADR-015 decision 4).
+    /// <c>MeetingAgent__{Transcription|Extraction}__Languages__&lt;lang&gt;__{Endpoint|Model|ApiKey|ReasoningEffort|EuroPer…}</c>
+    /// (ADR-015 decision 4). Another endpoint needs its own key and rates, another model its own rates (ModelRoute.For).
     /// </summary>
     public static IResourceBuilder<DotnetProjectResource> WithMeetingAgent(this IResourceBuilder<DotnetProjectResource> api)
     {

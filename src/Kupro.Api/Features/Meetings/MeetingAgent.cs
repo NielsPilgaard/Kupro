@@ -168,20 +168,34 @@ public sealed class ModelRoute
 
     public Dictionary<string, ModelRoute> Languages { get; set; } = [];
 
-    public ModelRoute For(string language) =>
-        Languages.TryGetValue(language, out var route)
-            ? new ModelRoute
-            {
-                Endpoint = route.Endpoint ?? Endpoint,
-                Model = route.Model ?? Model,
-                ApiKey = route.ApiKey ?? ApiKey,
-                ReasoningEffort = route.ReasoningEffort ?? ReasoningEffort,
-                EuroPerAudioMinute = route.EuroPerAudioMinute ?? EuroPerAudioMinute,
-                EuroPerMillionInputTokens = route.EuroPerMillionInputTokens ?? EuroPerMillionInputTokens,
-                EuroPerMillionCachedInputTokens = route.EuroPerMillionCachedInputTokens ?? EuroPerMillionCachedInputTokens,
-                EuroPerMillionOutputTokens = route.EuroPerMillionOutputTokens ?? EuroPerMillionOutputTokens,
-            }
-            : this;
+    /// <summary>
+    /// The language's route, its blanks filled from this one. The key only fills in on the same endpoint, so Kupro's key
+    /// never goes to another vendor; the rates only on the same endpoint and model, so another model is never metered
+    /// at this one's prices. A route for another vendor or model without its own key or rates is not configured: the
+    /// language fails closed instead of leaking the key or under-metering the budget.
+    /// </summary>
+    public ModelRoute For(string language)
+    {
+        if (!Languages.TryGetValue(language, out var route))
+        {
+            return this;
+        }
+
+        var sameVendor = route.Endpoint is null || route.Endpoint == Endpoint;
+        var sameModel = sameVendor && (route.Model is null || route.Model == Model);
+        var priced = (route.EuroPerAudioMinute ?? route.EuroPerMillionInputTokens ?? route.EuroPerMillionOutputTokens) is not null;
+        return new ModelRoute
+        {
+            Endpoint = route.Endpoint ?? Endpoint,
+            Model = route.Model ?? Model,
+            ApiKey = sameModel || priced ? route.ApiKey ?? (sameVendor ? ApiKey : null) : null,
+            ReasoningEffort = route.ReasoningEffort ?? ReasoningEffort,
+            EuroPerAudioMinute = route.EuroPerAudioMinute ?? (sameModel ? EuroPerAudioMinute : null),
+            EuroPerMillionInputTokens = route.EuroPerMillionInputTokens ?? (sameModel ? EuroPerMillionInputTokens : null),
+            EuroPerMillionCachedInputTokens = route.EuroPerMillionCachedInputTokens ?? (sameModel ? EuroPerMillionCachedInputTokens : null),
+            EuroPerMillionOutputTokens = route.EuroPerMillionOutputTokens ?? (sameModel ? EuroPerMillionOutputTokens : null),
+        };
+    }
 
     /// <summary>All three set. Production always passes the key variable, so an empty key means "not set up yet".</summary>
     public bool IsConfigured =>
