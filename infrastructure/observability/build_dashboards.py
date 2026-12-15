@@ -678,6 +678,15 @@ U += [
             "the offline reading was used."),
 ]
 y += 8
+# Voice reports (task 059): counts only. sent, then one of withdrawn (by the person), closed or expired.
+U.append(ts("Voice reports per day by outcome", [prom(f'sum by (outcome) (increase(kupro_voice_reports_total{{{JOB}}}[1d]))',
+                                                      legend="{{outcome}}")],
+            0, y, w=12, h=8, draw="bars",
+            desc="Failed voice commands people chose to send us. withdrawn: the person deleted it. closed: an operator "
+                 "closed or deleted it. expired: nobody did within 30 days, so a case was lost."))
+U.append(ts("Voice reports per day by what went wrong", [prom(f'sum by (trigger) (increase(kupro_voice_reports_total{{{JOB}, outcome="sent"}}[1d]))',
+                                                              legend="{{trigger}}")], 12, y, w=12, h=8, draw="bars", stack=True))
+y += 8
 
 usage = dashboard("kupro-usage", "Kupro – Usage",
                   "Requests by feature area and caller (web/MCP session, API token, agent token), from the request log in Loki.",

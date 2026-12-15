@@ -20,6 +20,7 @@ public static class EmailKinds
     public const string ExportReady = "export-ready";
     public const string HoursRequest = "hours-request";
     public const string HoursDecision = "hours-decision";
+    public const string VoiceReportsWaiting = "voice-reports-waiting";
 }
 
 /// <summary>

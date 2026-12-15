@@ -140,23 +140,40 @@ public sealed class ObjectStorage : IDisposable
         }, ct);
     }
 
-    /// <summary>Every object's key in the bucket, for small buckets only (Data Protection keys).</summary>
-    public async Task<List<string>> ListAsync(CancellationToken ct)
+    /// <summary>Writes a small binary object from the server (voice reports).</summary>
+    public async Task PutBytesAsync(string key, byte[] content, string contentType, CancellationToken ct)
     {
         await EnsureBucketAsync();
-        var keys = new List<string>();
-        var request = new ListObjectsV2Request { BucketName = _options.Bucket };
+        using var stream = new MemoryStream(content, writable: false);
+        await Client.PutObjectAsync(new PutObjectRequest
+        {
+            BucketName = _options.Bucket,
+            Key = key,
+            InputStream = stream,
+            ContentType = contentType,
+        }, ct);
+    }
+
+    /// <summary>Every object's key in the bucket, for small buckets only (Data Protection keys).</summary>
+    public async Task<List<string>> ListAsync(CancellationToken ct) => (await ListAsync("", ct)).ConvertAll(o => o.Key);
+
+    /// <summary>Key and last write of every object under <paramref name="prefix"/>, for small prefixes only (voice reports).</summary>
+    public async Task<List<(string Key, DateTimeOffset LastModified)>> ListAsync(string prefix, CancellationToken ct)
+    {
+        await EnsureBucketAsync();
+        var objects = new List<(string, DateTimeOffset)>();
+        var request = new ListObjectsV2Request { BucketName = _options.Bucket, Prefix = prefix };
         ListObjectsV2Response page;
         do
         {
             page = await Client.ListObjectsV2Async(request, ct);
             // Null, not empty, when the bucket has no objects.
-            keys.AddRange(page.S3Objects?.Select(o => o.Key) ?? []);
+            objects.AddRange(page.S3Objects?.Select(o => (o.Key, new DateTimeOffset((o.LastModified ?? DateTime.UnixEpoch).ToUniversalTime()))) ?? []);
             request.ContinuationToken = page.NextContinuationToken;
         }
         while (page.IsTruncated == true);
 
-        return keys;
+        return objects;
     }
 
     public void Dispose()
