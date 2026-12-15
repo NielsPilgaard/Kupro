@@ -71,8 +71,11 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
       qc.setQueriesData<IssueList>({ predicate: isIssueList }, (list) =>
         list ? mapList(list, (items) => items.map((i) => changed.get(i.id) ?? i)) : list,
       );
-      // Own changes already refetch through the mutation; others may move issues in or out of filtered lists.
-      if (e.created || !isMe(e.actorId)) void qc.invalidateQueries({ predicate: isIssueList });
+      // A change may move issues in or out of filtered lists. Skip only when this tab is mutating (its own refetch
+      // follows); the same user in another tab must still refetch.
+      if (e.created || !isMe(e.actorId) || qc.isMutating() === 0) {
+        void qc.invalidateQueries({ predicate: isIssueList }, { cancelRefetch: false });
+      }
       for (const item of e.items) touched(item.key, e.actorId, e.via);
       void qc.invalidateQueries(byOperation('getPlan', 'listSprints', 'getSprint', 'getSprintReview', 'getSprintBurndown'));
     });
