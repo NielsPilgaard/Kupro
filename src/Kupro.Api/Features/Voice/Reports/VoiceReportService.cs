@@ -85,7 +85,7 @@ public sealed partial class VoiceReportService(
 
         if (request.Audio is { } audio && !VoiceReportAudio.IsUtterance(audio))
         {
-            return new IssueError("invalid_audio", "The recording must be a 16 kHz mono 16-bit WAV of at most 25 seconds.");
+            return new IssueError("invalid_audio", "The recording must be a 16 kHz mono 16-bit WAV of about 25 seconds at most.");
         }
 
         var now = clock.GetUtcNow();
@@ -94,13 +94,6 @@ public sealed partial class VoiceReportService(
         if (await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.VoiceReports).SingleAsync(ct) == VoiceReportSetting.Off)
         {
             return ReportsOff("This workspace has turned voice reports off.");
-        }
-
-        // Counted on the consents: deleting a report doesn't make room for another.
-        var since = now.AddDays(-1);
-        if (await db.VoiceReportConsents.CountAsync(c => c.UserId == workspace.UserId && c.At > since, ct) >= options.Value.PerPersonPerDay)
-        {
-            return new IssueError("voice_report_limit", $"You can send {options.Value.PerPersonPerDay} reports a day. Thank you for the ones you sent.");
         }
 
         var report = new VoiceReport
@@ -113,8 +106,7 @@ public sealed partial class VoiceReportService(
             AudioSeconds = request.Audio is { } wav ? Math.Round(Wav.Seconds(wav), 1) : null,
             CreatedAt = now,
         };
-        db.VoiceReports.Add(report);
-        db.VoiceReportConsents.Add(new VoiceReportConsent
+        var consent = new VoiceReportConsent
         {
             Id = report.Id,
             UserId = report.UserId,
@@ -122,17 +114,43 @@ public sealed partial class VoiceReportService(
             Surface = workspace.Surface,
             TextVersion = request.ConsentTextVersion,
             TextLanguage = request.ConsentTextLanguage,
-        });
+        };
+        var text = new StoredText(new VoiceReportContent(transcript, request.Reading, Clean(request.Note), request.Route,
+            Clean(request.Button), Clean(request.Browser), Clean(request.Os), Clean(request.AppVersion), request.LatencyMs), null);
 
-        // Objects first: a row always has its objects. If the row fails, the hourly sweep deletes them.
-        await WriteTextAsync(report, new StoredText(new VoiceReportContent(transcript, request.Reading, Clean(request.Note), request.Route,
-            Clean(request.Button), Clean(request.Browser), Clean(request.Os), Clean(request.AppVersion), request.LatencyMs), null), ct);
-        if (request.Audio is not null)
+        var sent = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            await storage.PutBytesAsync(AudioKey(report), request.Audio, VoiceReportAudio.ContentType, ct);
+            db.ChangeTracker.Clear();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            // One send per person at a time, so two at once can't both pass the limit. Counted on the consents:
+            // deleting a report doesn't make room for another.
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"voice-report-user:" + report.UserId}, 0))", ct);
+            var since = now.AddDays(-1);
+            if (await db.VoiceReportConsents.CountAsync(c => c.UserId == report.UserId && c.At > since, ct) >= options.Value.PerPersonPerDay)
+            {
+                return false;
+            }
+
+            db.VoiceReports.Add(report);
+            db.VoiceReportConsents.Add(consent);
+
+            // Objects first: a row always has its objects. If the row fails, the hourly sweep deletes them.
+            await WriteTextAsync(report, text, ct);
+            if (request.Audio is not null)
+            {
+                await storage.PutBytesAsync(AudioKey(report), request.Audio, VoiceReportAudio.ContentType, ct);
+            }
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return true;
+        });
+        if (!sent)
+        {
+            return new IssueError("voice_report_limit", $"You can send {options.Value.PerPersonPerDay} reports a day. Thank you for the ones you sent.");
         }
 
-        await db.SaveChangesAsync(ct);
         metrics.Count(report.Trigger, "sent");
         return Mine(report, workspace.Slug);
     }
@@ -171,14 +189,14 @@ public sealed partial class VoiceReportService(
 
     /// <summary>Deletes the recording and the text now, which withdraws the consent. False when it isn't the person's.</summary>
     public Task<bool> DeleteMineAsync(Guid userId, Guid id, CancellationToken ct) =>
-        LockedAsync(id, async (db, report) =>
+        LockedAsync(id, async (db, report, counts) =>
         {
             if (report is null || report.UserId != userId)
             {
                 return false;
             }
 
-            await EraseAsync(db, report, VoiceReportDeletion.Person, ct);
+            await EraseAsync(db, report, VoiceReportDeletion.Person, counts, ct);
             db.VoiceReports.Remove(report);
             return true;
         }, ct);
@@ -246,7 +264,7 @@ public sealed partial class VoiceReportService(
     /// reopened or noted on; its corpus mark can still change.
     /// </summary>
     public Task<IssueResult<OperatorVoiceReport>> UpdateAsync(Guid operatorId, Guid id, UpdateVoiceReportRequest request, CancellationToken ct) =>
-        LockedAsync<IssueResult<OperatorVoiceReport>>(id, async (db, report) =>
+        LockedAsync<IssueResult<OperatorVoiceReport>>(id, async (db, report, counts) =>
         {
             if (report is null)
             {
@@ -261,10 +279,15 @@ public sealed partial class VoiceReportService(
 
             if (request.Status == VoiceReportStatus.Closed)
             {
-                await EraseAsync(db, report, VoiceReportDeletion.Operator, ct);
+                await EraseAsync(db, report, VoiceReportDeletion.Operator, counts, ct);
             }
-            else if (request.Note is { } note && await ReadTextAsync(report, ct) is { } text)
+            else if (request.Note is { } note)
             {
+                if (await ReadTextAsync(report, ct) is not { } text)
+                {
+                    return new IssueError("voice_report_no_text", "This report's text is missing, so the note can't be saved.");
+                }
+
                 await WriteTextAsync(report, text with { OperatorNote = Clean(note) }, ct);
             }
 
@@ -276,14 +299,14 @@ public sealed partial class VoiceReportService(
 
     /// <summary>For a report that can't be used, such as one with someone else's voice. False when there is none.</summary>
     public Task<bool> DeleteAsync(Guid operatorId, Guid id, CancellationToken ct) =>
-        LockedAsync(id, async (db, report) =>
+        LockedAsync(id, async (db, report, counts) =>
         {
             if (report is null)
             {
                 return false;
             }
 
-            await EraseAsync(db, report, VoiceReportDeletion.Operator, ct);
+            await EraseAsync(db, report, VoiceReportDeletion.Operator, counts, ct);
             db.VoiceReports.Remove(report);
             Log(db, operatorId, OperatorActionKind.DeleteVoiceReport, id);
             return true;
@@ -351,14 +374,14 @@ public sealed partial class VoiceReportService(
         }
     }
 
-    private Task<bool> ExpireAsync(Guid id, CancellationToken ct) => LockedAsync(id, async (db, report) =>
+    private Task<bool> ExpireAsync(Guid id, CancellationToken ct) => LockedAsync(id, async (db, report, counts) =>
     {
         if (report is null)
         {
             return false;
         }
 
-        await EraseAsync(db, report, VoiceReportDeletion.Expired, ct);
+        await EraseAsync(db, report, VoiceReportDeletion.Expired, counts, ct);
         db.VoiceReports.Remove(report);
         return true;
     }, ct);
@@ -376,6 +399,17 @@ public sealed partial class VoiceReportService(
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var waiting = Reports(db).Where(r => r.Status == VoiceReportStatus.New);
+            if (beta.Value.OperatorEmail is not { Length: > 0 } to)
+            {
+                // Not marked: once the address is set, the next run sends the email.
+                if (await waiting.AnyAsync(r => r.RemindedAt == null && r.CreatedAt <= dueBefore, ct))
+                {
+                    LogNoOperatorEmail(logger, await waiting.CountAsync(ct));
+                }
+
+                return (List<OutboxMessage>)[];
+            }
+
             if (!await waiting.AnyAsync(r => r.RemindedAt == null && r.CreatedAt <= dueBefore, ct))
             {
                 return (List<OutboxMessage>)[];
@@ -389,21 +423,15 @@ public sealed partial class VoiceReportService(
             }
 
             var count = await waiting.CountAsync(ct);
-            var queued = new List<OutboxMessage>();
-            if (beta.Value.OperatorEmail is { Length: > 0 } to)
-            {
-                queued.Add(outbox.Add(db, new EmailMessage(to, $"Voice reports: {count} to review, the first goes within {ReminderDays} days",
+            List<OutboxMessage> queued =
+            [
+                outbox.Add(db, new EmailMessage(to, $"Voice reports: {count} to review, the first goes within {ReminderDays} days",
                     $"""
                     {count} voice {(count == 1 ? "report is" : "reports are")} waiting for review. A report is deleted within {RetentionDays} days, reviewed or not.
-                    {configuration["Api:PublicUrl"]?.TrimEnd('/')}/operator/voice-reports
-                    """), EmailKinds.VoiceReportsWaiting));
-                await db.SaveChangesAsync(ct);
-            }
-            else
-            {
-                LogNoOperatorEmail(logger, count);
-            }
-
+                    {configuration["Api:PublicUrl"]?.TrimEnd('/')}/operator?view=voiceReports
+                    """), EmailKinds.VoiceReportsWaiting),
+            ];
+            await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return queued;
         });
@@ -416,23 +444,34 @@ public sealed partial class VoiceReportService(
     /// Runs a change to one report alone, so an operator's note can't be written back after the person deleted the
     /// report. Objects go before the row: if the commit fails, the sweep removes a row without its objects.
     /// </summary>
-    private async Task<T> LockedAsync<T>(Guid id, Func<KuproDbContext, VoiceReport?, Task<T>> change, CancellationToken ct)
+    /// <remarks>Deletions go in <c>counts</c> and are counted once the commit is through, so a retry counts them once.</remarks>
+    private async Task<T> LockedAsync<T>(Guid id, Func<KuproDbContext, VoiceReport?, List<(VoiceReportTrigger, string)>, Task<T>> change,
+        CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        List<(VoiceReportTrigger Trigger, string Outcome)> counts = [];
+        var result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
+            counts.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"voice-report:" + id}, 0))", ct);
-            var result = await change(db, await Reports(db).SingleOrDefaultAsync(r => r.Id == id, ct));
+            var result = await change(db, await Reports(db).SingleOrDefaultAsync(r => r.Id == id, ct), counts);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return result;
         });
+        foreach (var (trigger, outcome) in counts)
+        {
+            metrics.Count(trigger, outcome);
+        }
+
+        return result;
     }
 
     /// <summary>Deletes the recording and the text, and notes on the consent when and by whom. The row is the caller's.</summary>
-    private async Task EraseAsync(KuproDbContext db, VoiceReport report, VoiceReportDeletion by, CancellationToken ct)
+    private async Task EraseAsync(KuproDbContext db, VoiceReport report, VoiceReportDeletion by, List<(VoiceReportTrigger, string)> counts,
+        CancellationToken ct)
     {
         await storage.DeleteAsync(AudioKey(report), ct);
         await storage.DeleteAsync(TextKey(report), ct);
@@ -443,12 +482,12 @@ public sealed partial class VoiceReportService(
 
         var consent = await db.VoiceReportConsents.SingleAsync(c => c.Id == report.Id, ct);
         (consent.DeletedAt, consent.DeletedBy) = (clock.GetUtcNow(), by);
-        metrics.Count(report.Trigger, by switch
+        counts.Add((report.Trigger, by switch
         {
             VoiceReportDeletion.Person => "withdrawn",
             VoiceReportDeletion.Operator => "closed",
             _ => "expired",
-        });
+        }));
     }
 
     private async Task<IssueResult<Stream>> AudioAsync(VoiceReport report, CancellationToken ct) =>

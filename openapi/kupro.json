@@ -10539,7 +10539,7 @@
               "null",
               "string"
             ],
-            "description": "The recording: 16 kHz mono 16-bit WAV, at most 25 s. Leave out for a typed command.",
+            "description": "The recording: 16 kHz mono 16-bit WAV of about 25 s at most. Leave out for a typed command.",
             "format": "byte"
           },
           "reading": {

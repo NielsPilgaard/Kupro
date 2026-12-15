@@ -36,7 +36,7 @@ public sealed record VoiceReportReading(
 /// <param name="ConsentTextLanguage">The language it was shown in: <c>en</c> or <c>da</c>.</param>
 /// <param name="Language">Spoken language: <c>en</c> or <c>da</c>.</param>
 /// <param name="Transcript">What Kupro heard, or what was typed.</param>
-/// <param name="Audio">The recording: 16 kHz mono 16-bit WAV, at most 25 s. Leave out for a typed command.</param>
+/// <param name="Audio">The recording: 16 kHz mono 16-bit WAV of about 25 s at most. Leave out for a typed command.</param>
 /// <param name="Reading">What Kupro understood, if it answered.</param>
 /// <param name="Note">What the person meant, in their own words.</param>
 /// <param name="Route">The type of page, as a route pattern such as <c>/$workspace/issues/$key</c>; never ids.</param>

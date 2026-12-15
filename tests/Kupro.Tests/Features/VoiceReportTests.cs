@@ -193,10 +193,14 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
     [Fact]
     public async Task Ten_reports_a_day_and_deleting_one_makes_no_room()
     {
-        for (var i = 0; i < 10; i++)
+        for (var i = 0; i < 9; i++)
         {
             await SendAsync(Request());
         }
+
+        // Two at once for the last place: one gets it.
+        var both = await Task.WhenAll(PostAsync(Request()), PostAsync(Request()));
+        both.Select(r => r.StatusCode).Order().ShouldBe([HttpStatusCode.Created, HttpStatusCode.TooManyRequests]);
 
         await ShouldBeProblemAsync(await PostAsync(Request()), HttpStatusCode.TooManyRequests, "voice_report_limit");
         var page = await GetAsync<MyVoiceReportPage>(_anna, $"{Mine}?limit=9");
@@ -334,6 +338,11 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         await _anna.DeleteAsync($"{Mine}/{withdrawn.Id}", Ct);
         await ShouldBeProblemAsync(await PatchAsync(withdrawn.Id, new UpdateVoiceReportRequest(Note: "x")), HttpStatusCode.NotFound, "voice_report_not_found");
         (await ObjectsAsync(withdrawn.Id)).ShouldBeEmpty("a note must not bring the text back");
+
+        var lost = await SendAsync(Request());
+        await Storage.DeleteAsync($"voice-reports/{_workspace.Id}/{lost.Id}.json", Ct);
+        await ShouldBeProblemAsync(await PatchAsync(lost.Id, new UpdateVoiceReportRequest(Note: "x")), HttpStatusCode.NotFound, "voice_report_no_text");
+        (await LogAsync(lost.Id)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -418,11 +427,19 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         await RemindAsync();
         _email.To(OperatorEmail).ShouldBeEmpty();
 
+        // Without an address nothing is marked, so the email goes once one is set.
         _clock.Now = sent.SentAt.AddDays(22).AddMinutes(1);
+        await using (var noAddress = _app.WithWebHostBuilder(b => b.UseSetting("Beta:OperatorEmail", "")))
+        {
+            await RemindAsync(noAddress);
+        }
+
+        _email.To(OperatorEmail).ShouldBeEmpty();
         await RemindAsync();
         await RemindAsync();
         var mail = _email.To(OperatorEmail).ShouldHaveSingleItem();
         mail.Subject.ShouldContain("to review");
+        mail.Body.ShouldContain("/operator?view=voiceReports");
         (mail.Subject + mail.Body).ShouldNotContain("Birgitte");
         mail.Body.ShouldNotContain(_workspace.Slug);
         mail.Body.ShouldNotContain(_annaUser.Email);
@@ -564,9 +581,9 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         await scope.ServiceProvider.GetRequiredService<VoiceReportService>().PurgeAsync(Ct);
     }
 
-    private async Task RemindAsync()
+    private async Task RemindAsync(WebApplicationFactory<Program>? app = null)
     {
-        await using var scope = _app.Services.CreateAsyncScope();
+        await using var scope = (app ?? _app).Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<VoiceReportService>().RemindAsync(Ct);
     }
 

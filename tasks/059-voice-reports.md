@@ -229,6 +229,8 @@ Choices made while building:
 - The browser's own audio player, for keyboard and screen readers. A stored recording loads only on Listen, so an
   operator opening a report isn't logged as listening.
 - The web image gets the commit as `VITE_APP_VERSION`, sent as the app version.
+- Sends from one person take a lock, so two at once can't pass the daily limit together.
+- With no operator address set, the reminder marks nothing, so the email goes once the address is set.
 
 Next: the owner's legal review, then the manual steps (privacy page wording, telling Owners, turning it on).
 
