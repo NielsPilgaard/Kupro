@@ -238,6 +238,7 @@ export function useUpdateIssue(workspace: string, me?: string) {
       void qc.invalidateQueries({ queryKey: getIssueQueryKey({ path: { workspace, key: vars.path.key } }) });
       void qc.invalidateQueries({ queryKey: listIssueActivityQueryKey({ path: { workspace, key: vars.path.key } }) });
     },
+    meta: { refetchesIssueLists: true },
   });
 }
 
@@ -266,6 +267,7 @@ export function useMoveIssue(workspace: string) {
       toast.error(t('errors.moveFailed', { key: vars.path.key }));
     },
     onSettled: () => void qc.invalidateQueries({ predicate: isIssueList }),
+    meta: { refetchesIssueLists: true },
   });
 }
 

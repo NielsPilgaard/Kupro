@@ -59,13 +59,14 @@ Read from tensorx.ai (pricing, models, privacy policy, terms, DPA, subprocessors
   €0.51 on Scaleway; transcription about $0.24 against €0.18 per hour.
 - **Risks to measure**:
   - `json_schema` is best-effort: `strict: true` is "coming soon" and not enforced. A reply that isn't the
-    schema gives no proposals and no voice reading.
+    schema is not rejected as a whole: unparsable JSON gives no proposals and no voice reading, while
+    extra properties are ignored and the rest still becomes proposals.
   - DeepSeek's `reasoning_effort` takes `low`, `high` or `max`; reasoning is off by default. Whether `none` is refused
     is unknown; voice commands send `none` today.
 - **How to measure**: put `KUPRO_VOICE_EVAL_ENDPOINT=https://api.tensorx.ai/v1`, `_KEY` and
   `_MODEL=deepseek/deepseek-v4.1-flash-1214` in `notes/tensorx.env` (gitignored), then:
   - `dotnet run scripts/meeting-agent-spike.cs -- --env-file notes/tensorx.env` (proposals, low effort; its `err`
-    column counts invalid JSON).
+    column counts every failed call: exceptions, truncation at the token limit, and JSON without `actions`).
   - `pwsh scripts/voice-eval.ps1 -EnvFile notes/tensorx.env -Readers Model` (voice; add `-Reasoning unset` if
     `none` is refused, which shows as "Model used" near 0). Its cost line uses Scaleway's rates; read the tokens.
   - Compare with the Scaleway runs in `artifacts/voice-eval/` and ADR-015 IMP-006. Typed test data only, no
