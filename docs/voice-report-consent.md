@@ -2,8 +2,8 @@
 title: 'Voice reports: the consent text and the privacy wording'
 description: >-
   The exact text a person says yes to before a failed voice command is sent to Kupro, by version, in English and Danish,
-  for a recording, for typed text and for the CLI. Also the drafted privacy page wording. Waits for the owner's legal review.
-status: 'Draft, waiting for the legal review'
+  for a recording, for typed text and for the CLI. Also the privacy page wording. Version 1 passed the owner's legal review.
+status: 'Version 1 approved 2026-12-15'
 purpose: 'Proof of what people consented to: each stored consent names a version and language from this file.'
 ---
 
@@ -16,11 +16,11 @@ purpose: 'Proof of what people consented to: each stored consent names a version
   for word, so we can show later what somebody agreed to.
 - **Never edit a version that has been live.** Add the next one below it, raise `VoiceReportService.ConsentTextVersion`,
   and change the web and CLI texts with it.
-- Version 1 is a draft until the owner's legal review. Until then it may change in place, because the feature is off.
+- Version 1 passed the owner's legal review on 2026-12-15. It is frozen from the day the feature is turned on.
 
 ## Version 1
 
-Shown since: not yet.
+Approved 2026-12-15. Shown since: not yet (the feature is off).
 
 ### A recording (web)
 
@@ -90,11 +90,11 @@ The same text with these lines in place of the matching ones, and without the li
 > How long: we delete it within 30 days. You can delete it sooner with `kupro me voice-reports delete`.
 > We may publish the sentence as a test, with names and titles replaced.
 
-## Privacy page (draft)
+## Privacy page
 
-For `site/src/legal/{en,da}/Privacy.astro`, under "Talking to Kupro". It goes on the page when the review approves it
-and before the feature is turned on. The page already says that audio is held in memory only, so that sentence gains
-"unless you choose to send us a recording".
+On `site/src/legal/{en,da}/Privacy.astro`, under "Talking to Kupro", since 2026-12-15 (approved in the same review).
+The sentence that audio is held in memory only gained "unless you choose to send us a recording". The page names the
+list as Settings → Voice (Indstillinger → Tale), where it is in the app.
 
 **English**
 
@@ -108,7 +108,7 @@ and before the feature is turned on. The page already says that audio is held in
 > each time they do is logged. Your workspace’s Owners can’t see that you sent it.
 >
 > We store reports with OVHcloud in the EU and delete them within 30 days. You can play and delete yours at any time
-> under Profile → Voice, which also withdraws your consent. We may write the sentence into our public tests, with every
+> under Settings → Voice, which also withdraws your consent. We may write the sentence into our public tests, with every
 > name and title replaced, so that nobody can be recognised. We keep a record that you said yes and when the report was
 > deleted, without its content, for 12 months after the deletion.
 
@@ -124,7 +124,7 @@ and before the feature is turned on. The page already says that audio is held in
 > eget team kan åbne den, og hver gang bliver logget. Ejerne af dit arbejdsområde kan ikke se, at du har sendt den.
 >
 > Vi opbevarer rapporter hos OVHcloud i EU og sletter dem inden for 30 dage. Du kan altid afspille og slette dine egne
-> under Profil → Tale, og dermed trækker du også dit samtykke tilbage. Vi kan skrive sætningen ind i vores offentlige
+> under Indstillinger → Tale, og dermed trækker du også dit samtykke tilbage. Vi kan skrive sætningen ind i vores offentlige
 > test, hvor alle navne og titler er skiftet ud, så ingen kan genkendes. Vi gemmer en registrering af, at du sagde ja, og
 > hvornår rapporten blev slettet, uden dens indhold, i 12 måneder efter sletningen.
 

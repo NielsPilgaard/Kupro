@@ -8,7 +8,7 @@ description: >-
 status: 'In progress'
 phase: 2
 depends_on: ['036', '048', '040']
-purpose: 'Implementation spec for task 059. Decisions settled with the owner 2026-12-14; prototype 01 picked 2026-12-15. Built; turning it on waits for the legal review.'
+purpose: 'Implementation spec for task 059. Decisions settled with the owner 2026-12-14; prototype 01 picked 2026-12-15. Built; legal review passed 2026-12-15; turning it on is a manual step.'
 ---
 
 # Task 059: Voice reports — send a failed push-to-talk recording to Kupro, with consent
@@ -177,18 +177,18 @@ types it):
 Each report stores who consented, when, from which surface, and the consent text version (EN and DA texts kept in
 the repo, versioned). When the report is deleted (by the person, an operator or retention), a consent record stays:
 person, time, version, deleted time, never audio or text. It proves the yes and the deletion, and goes 12 months after
-the deletion (the legal review confirms the period).
+the deletion (the legal review confirmed the period).
 
 ### 6. Docs
 
 - The consent texts, by version: [voice-report-consent.md](../docs/voice-report-consent.md), with the privacy page
-  draft and the reviewer's questions.
+  wording and the reviewer's questions.
 - Amend ADR-015 IMP-004 (and the voice line in ADR-022): audio is never stored, except a report the person chose to
   send (task 059), with D2 to D7 in short.
 - Privacy page, EN and DA (`site/src/legal/*/Privacy.astro`, section "Talking to Kupro"): what a report holds, the
   purpose, consent as the basis, who listens, 30 days, the consent record, delete any time, never training, not used to
   identify anyone, EU storage, that a rewritten sentence may be published. Retention table rows. Drafted in the consent
-  file; it goes on the page after the owner's legal review, not before.
+  file; on the page since the owner's legal review (2026-12-15).
 - ADR-013: operators may read a report's content, which the backoffice otherwise never shows (D5).
 - Task 048: link this task from its open question and from "Closing the gap" step 2.
 - Help: one paragraph on what "Send this recording" does.
@@ -207,7 +207,8 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
 
 ## Built so far / Next
 
-Built (2026-12-14 and 15, branch `feat/059-voice-reports`): everything above except the legal review.
+Built (2026-12-14 and 15, branch `feat/059-voice-reports`): everything above. The owner's legal review passed 2026-12-15, and its wording is on
+the privacy page (EN, DA), naming the list as Settings → Voice, where it is in the app.
 
 - API in `Features/Voice/Reports/`: intake, the person's own list, audio and delete, the operator routes with
   `OperatorAction` rows, the workspace switch, the hourly retention job (29 days, orphans, consent records after 12
@@ -232,13 +233,13 @@ Choices made while building:
 - Sends from one person take a lock, so two at once can't pass the daily limit together.
 - With no operator address set, the reminder marks nothing, so the email goes once the address is set.
 
-Next: the owner's legal review, then the manual steps (privacy page wording, telling Owners, turning it on).
+Next: the owner merges PR #120, then the manual step (telling Owners, turning it on).
 
 ## Open questions
 
 None for the owner: OQ-1 to OQ-5 were answered 2026-12-14 (30 days for both; no copy into Kupro issues; no standing
-opt-in; no audio kept for measurement; no school default, as Kupro has none). The legal review may still change the
-consent text and the consent record's period.
+opt-in; no audio kept for measurement; no school default, as Kupro has none). The legal review (2026-12-15) kept
+the consent text and the consent record's 12 months.
 
 ## Acceptance criteria
 
@@ -258,7 +259,7 @@ consent text and the consent record's period.
 - [x] MCP can read the counts and nothing else about reports.
 - [x] EN and DA; keyboard and screen reader (Play, Send, Don't send are reachable and announced); 360 px phone.
 - [x] The parity test passes, with the opt-outs above. `--yes` doesn't send a CLI report.
-- [ ] Privacy page updated and the owner's legal review done (manual step).
+- [x] Privacy page updated and the owner's legal review done (2026-12-15).
 
 ## Testing
 
@@ -276,5 +277,5 @@ consent text and the consent record's period.
 
 ## Manual steps
 
-- The owner's legal review of the consent text (EN, DA), the privacy page changes and D3 (controller, basis, not
-  biometric).
+- Done 2026-12-15: the owner's legal review of the consent text (EN, DA), the privacy page changes and D3
+  (controller, basis, not biometric).
