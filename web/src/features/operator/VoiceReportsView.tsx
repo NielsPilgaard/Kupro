@@ -135,7 +135,8 @@ export function VoiceReports() {
 
 function Report({ id, onGone }: { id: string; onGone(): void }) {
   const { t } = useTranslation();
-  const detail = useQuery({ ...getOperatorVoiceReportOptions({ path: { id } }), staleTime: Infinity });
+  // Every opening is fetched, and so logged; no refetch in the background, which would log one nobody made.
+  const detail = useQuery({ ...getOperatorVoiceReportOptions({ path: { id } }), staleTime: Infinity, gcTime: 0 });
   if (detail.isError) return <p role="alert">{t('operator.failed')}</p>;
   if (!detail.data) return <p className="text-mute">{t('common.loading')}</p>;
   return <ReportBody detail={detail.data} onGone={onGone} />;

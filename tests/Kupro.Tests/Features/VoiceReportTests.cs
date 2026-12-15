@@ -418,6 +418,19 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         (await ObjectsAsync(kept.Id)).ShouldHaveSingleItem();
     }
 
+    /// <summary>An erasure that deleted the recording and then failed: the sweep finishes it, the text included.</summary>
+    [Fact]
+    public async Task A_half_erased_report_is_finished_by_the_sweep()
+    {
+        var half = await SendAsync(Request(audio: Utterance(1)));
+        await Storage.DeleteAsync($"voice-reports/{_workspace.Id}/{half.Id}.wav", Ct);
+
+        _clock.Now += TimeSpan.FromHours(2);
+        await PurgeAsync();
+        (await RowExistsAsync(half.Id)).ShouldBeFalse();
+        (await ObjectsAsync(half.Id)).ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task The_inbox_is_told_once_that_reports_are_about_to_go_and_nothing_about_them()
     {

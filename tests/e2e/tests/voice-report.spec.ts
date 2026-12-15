@@ -15,6 +15,18 @@ test('send a failed command to Kupro, delete it, an operator reads one, the Owne
   const card = page.getByRole('dialog', { name: 'Talk' });
   const said = `flurb the wibble ${Date.now()}`;
 
+  /** Workspace settings → AI; waits until the change is saved. The worker's workspace outlives the test. */
+  const setReports = async (on: boolean) => {
+    await page.goto(`/w/${workspace}/settings/ai`);
+    const box = page.getByTestId('voice-reports-setting').getByRole('checkbox', { name: /may send failed voice commands/ });
+    await box.setChecked(on);
+    await expect(box).toBeEnabled();
+    await expect(box).toBeChecked({ checked: on });
+  };
+  // A run that failed after turning reports off left them off.
+  await setReports(true);
+  await page.goto(`/w/${workspace}`);
+
   /** Talk, then type what was said: the keyword reader understands none of it. */
   const miss = async (text: string) => {
     await talkLongEnough(page, async () => {
@@ -84,11 +96,13 @@ test('send a failed command to Kupro, delete it, an operator reads one, the Owne
   await operatorContext.close();
 
   // The Owner turns reports off: no offer any more.
-  await page.goto(`/w/${workspace}/settings/ai`);
-  const setting = page.getByTestId('voice-reports-setting');
-  await setting.getByRole('checkbox', { name: /may send failed voice commands/ }).uncheck();
-  await expect(page.getByText(/Voice reports are off in/)).toBeVisible();
-  await page.goto(`/w/${workspace}`);
-  await miss(`zorp ${Date.now()}`);
-  await expect(card.getByTestId('voice-report-offer')).toHaveCount(0);
+  try {
+    await setReports(false);
+    await expect(page.getByText(/Voice reports are off in/)).toBeVisible();
+    await page.goto(`/w/${workspace}`);
+    await miss(`zorp ${Date.now()}`);
+    await expect(card.getByTestId('voice-report-offer')).toHaveCount(0);
+  } finally {
+    await setReports(true);
+  }
 });

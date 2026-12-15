@@ -336,13 +336,15 @@ public sealed partial class VoiceReportService(
             await TryAsync(() => ExpireAsync(id, ct));
         }
 
-        // A restored database brings back rows of deleted reports, and objects can outlive a send that failed half-way.
+        // A restored database brings back rows of deleted reports, objects can outlive a send that failed half-way, and
+        // an erasure that failed after the recording leaves the text: a row missing any of its objects is finished off.
         var old = now - OrphanAge;
         var objects = await storage.ListAsync(Prefix, ct);
-        var stored = objects.Select(o => ReportId(o.Key)).ToHashSet();
+        var keys = objects.Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
         var open = await Reports(db).AsNoTracking().Where(r => r.Status != VoiceReportStatus.Closed)
-            .Select(r => new { r.Id, r.CreatedAt }).ToListAsync(ct);
-        foreach (var row in open.Where(r => r.CreatedAt < old && !stored.Contains(r.Id)))
+            .Select(r => new { r.Id, r.WorkspaceId, r.CreatedAt, HasAudio = r.AudioSeconds != null }).ToListAsync(ct);
+        foreach (var row in open.Where(r => r.CreatedAt < old
+                     && (!keys.Contains(TextKey(r.WorkspaceId, r.Id)) || (r.HasAudio && !keys.Contains(AudioKey(r.WorkspaceId, r.Id))))))
         {
             await TryAsync(() => ExpireAsync(row.Id, ct));
         }
@@ -506,9 +508,13 @@ public sealed partial class VoiceReportService(
 
     private static IQueryable<VoiceReport> Reports(KuproDbContext db) => db.VoiceReports.IgnoreQueryFilters([KuproDbContext.TenantFilter]);
 
-    private static string AudioKey(VoiceReport r) => $"{Prefix}{r.WorkspaceId}/{r.Id}.wav";
+    private static string AudioKey(VoiceReport r) => AudioKey(r.WorkspaceId, r.Id);
 
-    private static string TextKey(VoiceReport r) => $"{Prefix}{r.WorkspaceId}/{r.Id}.json";
+    private static string AudioKey(Guid workspaceId, Guid id) => $"{Prefix}{workspaceId}/{id}.wav";
+
+    private static string TextKey(VoiceReport r) => TextKey(r.WorkspaceId, r.Id);
+
+    private static string TextKey(Guid workspaceId, Guid id) => $"{Prefix}{workspaceId}/{id}.json";
 
     /// <summary>The report an object belongs to; null for a key that isn't one of ours, which is then an orphan.</summary>
     private static Guid? ReportId(string key) => Guid.TryParse(Path.GetFileNameWithoutExtension(key), out var id) ? id : null;

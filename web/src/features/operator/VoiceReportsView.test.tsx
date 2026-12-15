@@ -88,6 +88,20 @@ describe('Operator → Voice reports (task 059, prototype 05)', () => {
     expect(calls.filter((c) => c.call.includes('/audio'))).toHaveLength(1);
   });
 
+  it('fetches the report again on every opening, so each one is logged', async () => {
+    const calls = fakeApi([row(), row({ id: 'r2' })]);
+    show();
+    const rows = await screen.findAllByTestId('voice-report-row');
+    const opened = (id: string) => calls.filter((c) => c.call === `GET /${id}`).length;
+    fireEvent.click(rows[0]!);
+    await vi.waitFor(() => expect(opened('r1')).toBe(1));
+    await screen.findByText('“sæt print lapper i næste spring”');
+    fireEvent.click(rows[1]!);
+    await vi.waitFor(() => expect(opened('r2')).toBe(1));
+    fireEvent.click(rows[0]!);
+    await vi.waitFor(() => expect(opened('r1')).toBe(2));
+  });
+
   it('closing asks first, then deletes the recording and the text', async () => {
     const calls = fakeApi([row()]);
     show();
