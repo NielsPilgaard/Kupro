@@ -11,6 +11,9 @@ COPY openapi/ ../openapi/
 COPY web/ .
 ARG VITE_KEYCLOAK_URL=http://localhost:8080
 ENV VITE_KEYCLOAK_URL=$VITE_KEYCLOAK_URL
+# The commit, sent with a voice report (task 059); empty in local builds.
+ARG VITE_APP_VERSION=
+ENV VITE_APP_VERSION=$VITE_APP_VERSION
 RUN bun run build
 # Served by gzip_static in nginx.conf: on the fly nginx only uses level 1. -k keeps the originals for clients without gzip.
 RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' \) -exec gzip -9 -k {} +

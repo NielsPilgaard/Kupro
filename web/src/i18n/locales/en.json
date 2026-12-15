@@ -1645,7 +1645,8 @@
       "log": "Log",
       "hours": "Hours requests",
       "usage": "Usage",
-      "outbox": "Outbox"
+      "outbox": "Outbox",
+      "voiceReports": "Voice reports"
     },
     "empty": "No one matches these filters.",
     "more": "Show more",
@@ -1780,7 +1781,11 @@
       "grantHours": "Granted AI hours to {{email}}",
       "declineHours": "Declined more AI hours for {{email}}",
       "retryOutbox": "Retried an email Kupro gave up on",
-      "deleteOutbox": "Deleted an email Kupro gave up on"
+      "deleteOutbox": "Deleted an email Kupro gave up on",
+      "openVoiceReport": "Opened a voice report",
+      "listenVoiceReport": "Listened to a voice report",
+      "updateVoiceReport": "Changed a voice report",
+      "deleteVoiceReport": "Deleted a voice report"
     },
     "removedAddress": "a removed address",
     "hours": {
@@ -1928,8 +1933,133 @@
         "import-sync-off": "Import sync off",
         "export-ready": "Export ready",
         "hours-request": "Hours request",
-        "hours-decision": "Hours decision"
+        "hours-decision": "Hours decision",
+        "voice-reports-waiting": "Voice reports waiting"
       }
+    },
+    "voiceReports": {
+      "lede": "Failed voice commands people sent us. Who sent them isn’t shown. Opening and listening is logged.",
+      "new": "New",
+      "fixing": "Being fixed",
+      "closed": "Closed",
+      "corpusCases": "Became tests",
+      "status": {
+        "new": "New",
+        "fixing": "Fixing",
+        "closed": "Closed"
+      },
+      "anyTrigger": "Anything that went wrong",
+      "anyLanguage": "Any language",
+      "sent": "Sent",
+      "what": "What went wrong",
+      "language": "Language",
+      "length": "Length",
+      "statusCol": "Status",
+      "left": "Left",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "test": "test",
+      "pick": "Pick a report to open it.",
+      "heard": "Heard:",
+      "understood": "Understood:",
+      "theirNote": "Their note:",
+      "context": "Page and app:",
+      "contentGone": "Closed: the recording and the text are deleted.",
+      "corpusCase": "Rewritten as a test in the corpus",
+      "ourNote": "Our note",
+      "saveNote": "Save note",
+      "startFixing": "Start fixing",
+      "close": "Close report",
+      "closeConfirm": "Closing deletes the recording and the text now. It can’t be taken back.",
+      "delete": "Delete",
+      "deleteConfirm": "Delete now, for example when someone else can be heard? It can’t be taken back.",
+      "yes": "Yes, delete them",
+      "saved": "Saved.",
+      "deleted": "The recording and the text are deleted."
+    }
+  },
+  "voiceReport": {
+    "offer": "Send this recording to Kupro",
+    "offerTyped": "Send this text to Kupro",
+    "notSaid": "That’s not what I said",
+    "tell": "Tell us what went wrong",
+    "privacy": "How we handle recordings",
+    "note": "What did you mean?",
+    "optional": "(optional)",
+    "send": "Send",
+    "dontSend": "Don’t send",
+    "play": "The recording",
+    "listen": "Listen ({{seconds}} s)",
+    "listenFailed": "Couldn’t load the recording. Try again.",
+    "sent": "Sent. Thank you.",
+    "see": "See what you sent",
+    "limit": "You’ve sent 10 today, the most in a day. Try again tomorrow.",
+    "off": "Voice reports are off in this workspace, so nothing was sent.",
+    "failed": "Couldn’t send it. Try again.",
+    "consent": {
+      "question": "Send this recording to Kupro?",
+      "questionTyped": "Send this text to Kupro?",
+      "why": "We use it to make voice commands better, never to train AI models.",
+      "getLead": "What we get:",
+      "get": "the recording, what Kupro heard and understood, the type of page you were on, your language, browser and app version, and your note if you write one.",
+      "getTypedLead": "What we get:",
+      "getTyped": "what you typed, what Kupro understood, the type of page you were on, your language, browser and app version, and your note if you write one.",
+      "whoLead": "Who hears it:",
+      "who": "only Kupro’s own team.",
+      "whoTypedLead": "Who reads it:",
+      "whoTyped": "only Kupro’s own team.",
+      "longLead": "How long:",
+      "long": "we delete it within 30 days. You can delete it sooner in your settings.",
+      "publish": "We may publish the sentence as a test, with names and titles replaced.",
+      "others": "Don’t send it if other people can be heard."
+    },
+    "trigger": {
+      "notUnderstood": "Not understood",
+      "nothingHeard": "Nothing heard",
+      "wrongReading": "Wrong reading",
+      "undone": "Undone",
+      "slowOrFailed": "Slow or failed"
+    },
+    "language": {
+      "en": "English",
+      "da": "Danish"
+    },
+    "seconds": "{{seconds}} s",
+    "textOnly": "Text only",
+    "understood": {
+      "none": "Nothing",
+      "navigate": "Open a page: {{view}}"
+    },
+    "mine": {
+      "title": "Recordings you sent",
+      "lede": "Voice commands you chose to send to Kupro’s team. Only they can open them. Everything is deleted within 30 days.",
+      "empty": "You haven’t sent anything.",
+      "status": {
+        "new": "Not reviewed yet",
+        "fixing": "Being worked on",
+        "closed": "Done, already deleted"
+      },
+      "deletesBy": "Deleted by {{date}}",
+      "show": "Show",
+      "hide": "Hide",
+      "delete": "Delete",
+      "confirm": "Delete this now? Kupro’s team can’t open it afterwards.",
+      "keep": "Keep",
+      "deleted": "Deleted: the recording and the text are gone.",
+      "deleteFailed": "Couldn’t delete it. Try again.",
+      "heard": "Kupro heard:",
+      "understood": "Kupro understood:",
+      "note": "Your note:",
+      "also": "Also sent:"
+    },
+    "setting": {
+      "title": "Voice reports",
+      "label": "People may send failed voice commands to Kupro",
+      "hint": "When a voice command goes wrong, the person who said it can send that one recording to Kupro’s team, after a clear yes each time. Turn this off to hide the offer for everyone in this workspace. Recordings already sent stay with the people who sent them, who can delete them.",
+      "ownersOnly": "Only Owners can change this.",
+      "turnedOn": "People in {{name}} may send failed voice commands to Kupro",
+      "turnedOff": "Voice reports are off in {{name}}",
+      "failed": "Couldn’t save that. Try again."
     }
   }
 }
