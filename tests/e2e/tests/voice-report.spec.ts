@@ -73,7 +73,10 @@ test('send a failed command to Kupro, delete it, an operator reads one, the Owne
   let found = false;
   for (let i = 0; i < (await rows.count()) && !found; i++) {
     await rows.nth(i).click();
-    found = await operator.getByText(`“${forOperator}”`).isVisible({ timeout: 2000 }).catch(() => false);
+    // isVisible() doesn't wait, and the report loads after the click.
+    found = await expect(operator.getByText(`“${forOperator}”`))
+      .toBeVisible({ timeout: 3000 })
+      .then(() => true, () => false);
   }
   expect(found).toBe(true);
   // Neither the sender nor the workspace is shown.
