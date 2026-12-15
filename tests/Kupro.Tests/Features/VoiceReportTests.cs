@@ -112,23 +112,26 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
     public async Task What_was_said_is_never_in_the_database()
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, $"{Ws}/voice/reports") { Content = JsonContent.Create(Request(), options: Json.Options) };
-        message.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        var keys = new[] { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() };
+        message.Headers.Add("Idempotency-Key", keys[0]);
         var sent = await ReadAsync<MyVoiceReport>(await _anna.SendAsync(message, Ct), HttpStatusCode.Created);
         using var patch = new HttpRequestMessage(HttpMethod.Patch, $"{Review}/{sent.Id}")
         {
             Content = JsonContent.Create(new UpdateVoiceReportRequest(Note: "Birgitte igen"), options: Json.Options),
         };
-        patch.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+        patch.Headers.Add("Idempotency-Key", keys[1]);
         await ReadAsync<OperatorVoiceReport>(await _operator.SendAsync(patch, Ct));
 
         (await TextAsync(sent.Id)).ShouldContain("Birgitte igen");
         await using var db = await DbAsync();
+        // Only this test's retry keys: other tests in the run say the same name to the voice endpoint itself (task 036).
         var rows = string.Concat(await db.Database.SqlQuery<string>($"""
             SELECT t::text AS "Value" FROM voice_reports t
             UNION ALL SELECT t::text FROM voice_report_consents t
             UNION ALL SELECT t::text FROM operator_actions t
-            UNION ALL SELECT convert_from(response_body, 'UTF8') FROM idempotency_records WHERE response_body IS NOT NULL
+            UNION ALL SELECT convert_from(response_body, 'UTF8') FROM idempotency_records WHERE response_body IS NOT NULL AND key = ANY({keys})
             """).ToListAsync(Ct));
+        rows.ShouldContain("\"id\":\"" + sent.Id);
         rows.ShouldContain(sent.Id.ToString());
         rows.ShouldNotContain("Birgitte");
         rows.ShouldNotContain("Jeg mente");
