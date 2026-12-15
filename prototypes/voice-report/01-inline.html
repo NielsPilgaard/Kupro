@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice report · 01 In the card</title>
+<meta name="claude:search" content="Clickable prototype for Kupro, an issue tracker, of sending one failed voice command to its makers after a clear yes. A quiet link under the message opens the consent text in place, inside the voice card.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  /* Densities follow the 1.25× type scale (task 046). */
+  --row: 41px;
+  --nav-item: 34px;
+  --topbar: 54px;
+  --control: 36px;
+  --sidebar: 240px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+} }
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/22px var(--font-ui); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 1px; }
+h1 { font: 700 24px/32px var(--font-display); margin: 0; } h2 { font-size: 20px; line-height: 28px; margin: 0; } h3 { font-size: 16px; margin: 0; }
+p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; } a, .link { color: var(--acc-ink); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 16px; background: var(--side); color: var(--side-ink); font-size: 14px; }
+.bar a { color: var(--side-ink); } .bar .sp { margin-left: auto; } .bar label { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--side-ink); border-radius: var(--r1); overflow: hidden; }
+.seg button { background: none; border: 0; padding: 4px 10px; } .seg button[aria-pressed=true] { background: var(--side-sel); font-weight: 600; }
+.hint { padding: 8px 16px; color: var(--mute); font-size: 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.mute { color: var(--mute); } .sm { font-size: 14px; line-height: 20px; } .b { font-weight: 600; } .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bad { color: var(--bad); } .col { display: flex; flex-direction: column; gap: 12px; } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { height: var(--control); border-radius: var(--r1); border: 1px solid var(--line); background: var(--panel); padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:hover { border-color: var(--acc); } .btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.btn.even { border-color: var(--acc); color: var(--acc-ink); font-weight: 600; flex: 1; } .btn:disabled { opacity: .5; cursor: default; }
+.link { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.quiet { color: var(--mute); font-size: 14px; } .quiet:hover { color: var(--acc-ink); }
+input[type=text], select, textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); padding: 6px 8px; } input[type=text], select { height: var(--control); }
+.bar select { width: auto; background: var(--side); color: var(--side-ink); border-color: var(--side-ink); height: 32px; }
+textarea { resize: vertical; display: block; }
+
+/* The app behind the card. */
+.stage { position: relative; height: max(720px, calc(100vh - 92px)); overflow: hidden; display: grid; grid-template-columns: var(--sidebar) 1fr; background: var(--bg); }
+.stage[data-dev=phone] { grid-template-columns: 1fr; width: min(360px, 100%); height: 740px; margin: 16px auto; border: 1px solid var(--line); border-radius: 18px; }
+.side { background: var(--side); color: var(--side-ink); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.side b { padding: 4px 8px 12px; } .side span { height: var(--nav-item); padding: 0 8px; display: flex; align-items: center; border-radius: var(--r1); } .side .on { background: var(--side-sel); font-weight: 600; }
+[data-dev=phone] .side { display: none; }
+.top { height: var(--topbar); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--panel); }
+.top .search { margin-left: auto; width: 220px; height: var(--control); border: 1px solid var(--line); border-radius: var(--r1); padding: 6px 10px; color: var(--mute); } [data-dev=phone] .top .search { display: none; }
+.mic { width: 44px; height: var(--control); border-radius: 99px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; }
+[data-dev=phone] .mic { position: absolute; right: 16px; bottom: 16px; width: 64px; height: 64px; background: var(--acc); color: var(--on-acc); border: 0; } [data-dev=phone] .mic svg { width: 28px; height: 28px; }
+.iss { display: flex; gap: 12px; align-items: center; height: var(--row); padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); } .iss span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .iss span:last-child { margin-left: auto; white-space: nowrap; }
+
+/* Card (desktop) and bottom sheet (phone), as in web/src/features/voice/VoiceCard.tsx. */
+.vcard { position: absolute; z-index: 4; top: calc(var(--topbar) + 8px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 80px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 16px; box-shadow: var(--shadow-float); }
+[data-dev=phone] .vcard { top: auto; bottom: 0; left: 0; right: 0; width: auto; transform: none; max-height: 92%; border-width: 1px 0 0; border-radius: var(--r2) var(--r2) 0 0; padding: 16px 16px 24px; }
+[data-dev=phone] .vcard .btn, [data-dev=phone] .dlg .btn { height: 48px; } [data-dev=phone] .foot .btn { flex: 1; } [data-dev=phone] .vcard input[type=text] { height: 48px; } [data-dev=phone] .offer { min-height: 44px; }
+.said { color: var(--mute); font-style: italic; } .said span { font-style: normal; }
+.op { border-block: 1px solid var(--line); padding: 8px 0; display: flex; gap: 12px; align-items: flex-start; } .op s { color: var(--mute); }
+.toast { position: absolute; z-index: 6; right: 16px; bottom: 16px; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); border-radius: var(--r2); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; box-shadow: var(--shadow-float); }
+.toast .link { color: inherit; font-weight: 600; } [data-dev=phone] .toast { bottom: 96px; }
+
+/* The consent block, shared by the three directions. */
+.facts { display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 21px; }
+.play { display: flex; align-items: center; gap: 12px; } .play .pb { flex: none; width: 40px; height: 40px; border-radius: 99px; border: 1px solid var(--acc); color: var(--acc-ink); background: var(--panel); display: grid; place-items: center; }
+[data-dev=phone] .play .pb { width: 48px; height: 48px; }
+.wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 32px; } .wave i { flex: 1; border-radius: 2px; background: var(--line); } .wave i.on { background: var(--acc); }
+.lab { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; } .lab span { font-weight: 400; color: var(--mute); }
+.even2 { display: flex; gap: 8px; }
+.sunk { background: var(--sunk); border-radius: var(--r2); padding: 14px; }
+.scrim { position: absolute; inset: 0; z-index: 5; background: var(--scrim); display: grid; place-items: center; padding: 12px; }
+.dlg { width: min(460px, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 20px; box-shadow: var(--shadow-float); }
+.dlg .play { padding: 14px; background: var(--sunk); border-radius: var(--r2); } .dlg .wave { height: 48px; } .dlg .pb { width: 48px; height: 48px; background: var(--acc); color: var(--on-acc); }
+[data-dev=phone] .dlg { padding: 16px; }
+
+/* Settings, lists and the operator page. */
+main { max-width: 1120px; margin: 24px auto 64px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+main[data-dev=phone] { max-width: 360px; } .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); } .pad { padding: 16px; }
+.rep { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; } .rep .act { margin-left: auto; }
+main[data-dev=phone] .rep .act { margin-left: 0; width: 100%; } main[data-dev=phone] .btn { min-height: 44px; } main[data-dev=phone] .rep .act .btn { flex: 1; }
+.tag { border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; font-size: 14px; line-height: 22px; white-space: nowrap; }
+.lede { color: var(--mute); max-width: 68ch; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const $ = (q, r = document) => r.querySelector(q);
+const TXT = {
+  en: {
+    proto: 'Prototype · sample data, no sound', all: 'All directions', device: 'Device', desktop: 'Desktop', phone: 'Phone', theme: 'Theme', light: 'Light', dark: 'Dark', when: 'What happened',
+    sit: { miss: 'Not understood', wrong: 'Wrong reading', undo: 'Undone', typed: 'Typed, not understood' },
+    nav: ['My issues', 'Delivery plan', 'Sprints', 'Print shop'], search: 'Search', state: ['Todo', 'In Progress', 'In Review'],
+    issues: ['Print labels for the spring range', 'Order new cutting blades', 'Price list for schools', 'Fix colour drift on press 2', 'Photos for the web shop', 'Delivery note in English', 'Clean up the stock list'],
+    talk: 'Hold to talk', said: 'You said', typedLbl: 'You typed', close: 'Close', orType: 'Or type it', ph: 'Move KUP-12 to next sprint', go: 'Send', apply: 'Apply 1 change', undone: 'Undone',
+    none: 'I didn’t catch a change or a place to go. Try “move KUP-12 to next sprint” or “open KUP-12”.',
+    heard: 'but print labels in the next spring', wrongHeard: 'set print labels to in review', typed: 'labels next sprint pls',
+    offer: 'Send this recording to Kupro', offerTyped: 'Send this text to Kupro', notSaid: 'That’s not what I said', tell: 'Tell us what went wrong', back: 'Back',
+    q: 'Send this recording to Kupro?', qT: 'Send this text to Kupro?', why: 'We use it to make voice commands better, never to train AI models.',
+    get: ['What we get:', 'the recording, what Kupro heard and understood, the type of page you were on, your language, browser and app version, and your note if you write one.'],
+    getT: ['What we get:', 'what you typed, what Kupro understood, the type of page you were on, your language, browser and app version, and your note if you write one.'],
+    who: ['Who hears it:', 'only Kupro’s own team.'], whoT: ['Who reads it:', 'only Kupro’s own team.'],
+    long: ['How long:', 'we delete it within 30 days. You can delete it sooner in your settings.'],
+    pub: 'We may publish the sentence as a test, with names and titles replaced.', others: 'Don’t send it if other people can be heard.',
+    note: 'What did you mean?', opt: '(optional)', priv: 'How we handle recordings', send: 'Send', dont: 'Don’t send', play: 'Play the recording', pause: 'Pause', sent: 'Sent. Thank you.', see: 'See what you sent', again: 'Start over',
+  },
+  da: {
+    proto: 'Prototype · eksempeldata, ingen lyd', all: 'Alle forslag', device: 'Enhed', desktop: 'Computer', phone: 'Telefon', theme: 'Tema', light: 'Lyst', dark: 'Mørkt', when: 'Hvad skete der',
+    sit: { miss: 'Ikke forstået', wrong: 'Forstået forkert', undo: 'Fortrudt', typed: 'Skrevet, ikke forstået' },
+    nav: ['Mine opgaver', 'Leveranceplan', 'Sprints', 'Trykkeriet'], search: 'Søg', state: ['Klar', 'I gang', 'Til review'],
+    issues: ['Print labels til forårets varer', 'Bestil nye skæreblade', 'Prisliste til skoler', 'Ret farveskred på presse 2', 'Billeder til webshoppen', 'Følgeseddel på engelsk', 'Ryd op i lagerlisten'],
+    talk: 'Hold nede for at tale', said: 'Du sagde', typedLbl: 'Du skrev', close: 'Luk', orType: 'Eller skriv det', ph: 'Flyt KUP-12 til næste sprint', go: 'Send', apply: 'Udfør 1 ændring', undone: 'Fortrudt',
+    none: 'Jeg fangede hverken en ændring eller et sted, du ville hen. Prøv "flyt KUP-12 til næste sprint" eller "åbn KUP-12".',
+    heard: 'sæt print lapper i næste spring', wrongHeard: 'sæt print labels til review', typed: 'labels næste sprint tak',
+    offer: 'Send denne optagelse til Kupro', offerTyped: 'Send denne tekst til Kupro', notSaid: 'Det var ikke det, jeg sagde', tell: 'Fortæl os, hvad der gik galt', back: 'Tilbage',
+    q: 'Send denne optagelse til Kupro?', qT: 'Send denne tekst til Kupro?', why: 'Vi bruger den til at gøre stemmekommandoer bedre, aldrig til at træne AI-modeller.',
+    get: ['Det får vi:', 'optagelsen, hvad Kupro hørte og forstod, hvilken type side du var på, dit sprog, din browser og appens version, og din note, hvis du skriver en.'],
+    getT: ['Det får vi:', 'det, du skrev, hvad Kupro forstod, hvilken type side du var på, dit sprog, din browser og appens version, og din note, hvis du skriver en.'],
+    who: ['Hvem hører den:', 'kun Kupros eget team.'], whoT: ['Hvem læser den:', 'kun Kupros eget team.'],
+    long: ['Hvor længe:', 'vi sletter den inden for 30 dage. Du kan selv slette den før i dine indstillinger.'],
+    pub: 'Vi kan offentliggøre sætningen som en test, hvor navne og titler er skiftet ud.', others: 'Send den ikke, hvis andre kan høres på den.',
+    note: 'Hvad mente du?', opt: '(valgfrit)', priv: 'Sådan behandler vi optagelser', send: 'Send', dont: 'Send ikke', play: 'Afspil optagelsen', pause: 'Pause', sent: 'Sendt. Tak.', see: 'Se, hvad du har sendt', again: 'Start forfra',
+  },
+};
+const S = { lang: 'en', dev: innerWidth < 760 ? 'phone' : 'desktop', sit: 'miss', step: 'card', toast: null, pos: 0, timer: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem('voice-report') || '{}')); document.documentElement.dataset.theme = S.theme || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }
+S.step = 'card'; S.toast = null; S.pos = 0; S.timer = 0;
+const save = () => { try { localStorage.setItem('voice-report', JSON.stringify({ lang: S.lang, dev: S.dev, sit: S.sit, theme: document.documentElement.dataset.theme })); } catch { /* private mode */ } };
+const T = () => TXT[S.lang];
+const seg = (act, label, opts, on) => `<span class="seg" role="group" aria-label="${label}">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === on}">${l}</button>`).join('')}</span>`;
+const bar = (extra = '') => `<div class="bar"><a href="index.html">${T().all}</a><span>${T().proto}</span>${extra}<span class="sp"></span>${seg('dev', T().device, [['desktop', T().desktop], ['phone', T().phone]], S.dev)}${seg('lang', 'Language', [['en', 'EN'], ['da', 'DA']], S.lang)}${seg('theme', T().theme, [['light', T().light], ['dark', T().dark]], document.documentElement.dataset.theme)}</div>`;
+const icon = { mic: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', play: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>', pause: '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>' };
+const BARS = 36, LEN = 3.2;
+const wave = () => `<span class="wave" aria-hidden="true">${Array.from({ length: BARS }, (_, i) => `<i class="${i / BARS < S.pos ? 'on' : ''}" style="height:${18 + Math.round(70 * Math.abs(Math.sin(i * 1.7) * Math.sin(i / 5 + 0.4)))}%"></i>`).join('')}</span>`;
+const secs = (n) => n.toFixed(1).replace('.', S.lang === 'da' ? ',' : '.') + ' s';
+const player = (len = LEN) => `<div class="play" data-len="${len}"><button class="pb" id="play" data-act="play" aria-label="${S.timer ? T().pause : T().play}">${S.timer ? icon.pause : icon.play}</button>${wave()}<span class="num sm mute" id="time">${secs(S.pos * len)} / ${secs(len)}</span></div>`;
+function togglePlay() {
+  if (S.timer) { clearInterval(S.timer); S.timer = 0; return render('#play'); }
+  if (S.pos >= 1) S.pos = 0;
+  const len = +($('.play')?.dataset.len || LEN);
+  S.timer = setInterval(() => {
+    S.pos += 0.05 / len;
+    if (S.pos >= 1) { clearInterval(S.timer); S.timer = 0; S.pos = 1; return render(document.activeElement?.id === 'play' ? '#play' : null); }
+    document.querySelectorAll('.wave i').forEach((b, i) => b.classList.toggle('on', i / BARS < S.pos));
+    if ($('#time')) $('#time').textContent = `${secs(S.pos * len)} / ${secs(len)}`;
+  }, 50);
+  render('#play');
+}
+const stopPlay = () => { clearInterval(S.timer); S.timer = 0; S.pos = 0; };
+
+// The consent text, version 1. The three directions lay it out; none of them leaves a line out.
+const typed = () => S.sit === 'typed';
+const facts = () => { const t = T(), f = ([a, b]) => `<p><b>${a}</b> ${b}</p>`; return `<div class="facts"><p>${t.why}</p>${typed() ? f(t.getT) + f(t.whoT) : f(t.get) + f(t.who)}${f(t.long)}<p>${t.pub}</p>${typed() ? '' : `<p>${t.others}</p>`}</div>`; };
+const question = (id = 'q') => `<h2 id="${id}" tabindex="-1" style="outline:0">${typed() ? T().qT : T().q}</h2>`;
+const note = () => `<div><label class="lab" for="note">${T().note} <span>${T().opt}</span></label><textarea id="note" rows="2" maxlength="500"></textarea></div>`;
+const privacy = () => `<a class="sm" href="#" data-act="noop">${T().priv}</a>`;
+const choice = () => `<div class="even2"><button class="btn even" data-act="send">${T().send}</button><button class="btn even" data-act="dont">${T().dont}</button></div>`;
+
+const app = () => `<nav class="side"><b>Fjord Labs</b>${T().nav.map((n, i) => `<span class="${i === 3 ? 'on' : ''}">${n}</span>`).join('')}</nav><div><div class="top"><b>${T().nav[3]}</b><span class="search">${T().search}</span><button class="mic" data-act="reset" aria-label="${T().talk}" title="${T().talk}">${icon.mic}</button></div>${T().issues.map((x, i) => `<div class="iss"><span class="num mute sm">KUP-${[41, 38, 37, 33, 29, 27, 22][i]}</span><span>${x}</span><span class="mute sm">${T().state[i % 3]}</span></div>`).join('')}</div>`;
+const offer = () => `<div><button class="link quiet offer" id="offer" data-act="offer" aria-expanded="${S.step === 'ask'}">${S.sit === 'wrong' ? T().notSaid : S.sit === 'undo' ? T().tell : typed() ? T().offerTyped : T().offer}</button></div>`;
+// The card as it is today, with one new quiet link.
+function reading(after = '') {
+  const t = T(), miss = S.sit === 'miss' || typed();
+  const heard = typed() ? t.typed : miss ? t.heard : t.wrongHeard;
+  return `<p class="said"><span>${typed() ? t.typedLbl : t.said}:</span> “${heard}”</p>` + (miss ? `<p>${t.none}</p>` : `<div class="op"><input type="checkbox" checked aria-label="KUP-41" style="margin-top:4px"><div><div><span class="num mute sm">KUP-41</span> ${t.issues[0]}</div><div><s>${t.state[0]}</s> → <b>${t.state[2]}</b></div></div></div>`) +
+    after + (miss ? `<div class="row" style="flex-wrap:nowrap"><input type="text" aria-label="${t.orType}" placeholder="${t.ph}"><button class="btn" data-act="noop">${t.go}</button></div>` : '') +
+    `<div class="row foot">${miss ? '' : `<button class="btn primary" data-act="close">${t.apply}</button>`}<button class="btn" data-act="close">${t.close}</button></div>`;
+}
+const card = (inner, label) => `<div class="vcard col" role="dialog" ${label ? `aria-labelledby="${label}"` : `aria-label="${T().talk}"`}>${inner}</div>`;
+const toast = () => S.toast === 'undone' ? `<div class="toast" role="status"><span>${T().undone}</span><button class="link" id="offer" data-act="offer">${T().tell}</button></div>` : S.toast === 'sent' ? `<div class="toast" role="status"><span>${T().sent}</span><a class="link" href="04-recordings-you-sent.html">${T().see}</a></div>` : '';
+const sits = () => `<label>${T().when} <select data-act="sit">${Object.entries(T().sit).map(([v, l]) => `<option value="${v}" ${v === S.sit ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button class="seg" style="background:none;padding:4px 10px" data-act="reset">${T().again}</button>`;
+const reset = () => { stopPlay(); S.step = S.sit === 'undo' ? 'gone' : 'card'; S.toast = S.sit === 'undo' ? 'undone' : null; };
+
+let view = () => '', onAct = () => false;
+function render(focus) {
+  const text = $('#note')?.value;
+  document.documentElement.lang = S.lang;
+  $('#root').innerHTML = view();
+  if (text && $('#note')) $('#note').value = text;
+  if (focus) $(focus)?.focus();
+}
+function act(name, v, el) {
+  if (name === 'noop') return;
+  if (name === 'play') return togglePlay();
+  if (onAct(name, v, el)) return;
+  if (name === 'lang' || name === 'dev') S[name] = v;
+  if (name === 'theme') document.documentElement.dataset.theme = v;
+  if (name === 'sit') { S.sit = v; reset(); }
+  if (name === 'reset') reset();
+  if (name === 'offer') { S.step = 'ask'; S.toast = null; stopPlay(); save(); return render('#q'); }
+  if (name === 'back') { stopPlay(); S.step = S.sit === 'undo' ? 'gone' : 'card'; return render('#offer'); }
+  if (name === 'send') { stopPlay(); S.step = 'gone'; S.toast = 'sent'; }
+  if (name === 'dont') { stopPlay(); S.step = S.after === 'card' && S.sit !== 'undo' ? 'answered' : 'gone'; }
+  if (name === 'close') { stopPlay(); S.step = 'gone'; }
+  save(); render();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT' || b.type === 'checkbox') return; if (b.tagName === 'A') e.preventDefault(); act(b.dataset.act, b.dataset.v, b); });
+document.addEventListener('change', (e) => { const b = e.target.closest('select[data-act], input[type=checkbox][data-act]'); if (b) act(b.dataset.act, b.type === 'checkbox' ? b.checked : b.value, b); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.step === 'ask') act('dont'); });
+
+// 01: the link opens the consent block right under it; the rest of the card stays.
+S.after = 'card';
+view = () => {
+  const block = `<section class="sunk col" aria-labelledby="q">${question()}${typed() ? '' : player()}${facts()}${privacy()}${note()}${choice()}</section>`;
+  const inner = S.step === 'answered' ? reading() : S.sit === 'undo' ? block : reading(S.step === 'ask' ? block : offer());
+  return bar(sits()) + `<div class="stage" data-dev="${S.dev}">${app()}${S.step === 'gone' ? '' : card(inner)}${toast()}</div>`;
+};
+reset(); render();
+</script>
+</body>
+</html>
