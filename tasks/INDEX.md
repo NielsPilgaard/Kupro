@@ -48,7 +48,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 53 | [053 Public site story: one promise, a features page, a founder note](053-site-story.md) | P1 | 1 | 050 | In progress |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
-| 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Todo: draft, grill before building |
+| 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Parked until model flakiness becomes a larger problem. TensorX checked; its eval needs a key in `notes/tensorx.env` |
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
 | 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |

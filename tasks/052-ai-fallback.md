@@ -5,7 +5,7 @@ description: >-
   ordered list of providers per capability, so a call that fails on the first provider is retried on the next (Corti,
   TensorX, or a model we run on Hetzner GPUs). A workspace's own key still never falls back to Kupro's key. Draft:
   grill and settle the ADR changes before building.
-status: 'Todo'
+status: 'Parked'
 phase: 2
 depends_on: ['035', '048']
 purpose: 'Implementation spec for task 052.'
@@ -27,7 +27,9 @@ purpose: 'Implementation spec for task 052.'
   Each one needs a row in the [ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md) register before it carries traffic.
 - **Not**: picking providers by price, splitting load between providers in normal operation, or changing the models
   Scaleway serves.
-- **Status**: draft. Settle the open questions (grill) and the ADR changes before any code.
+- **Status**: parked 2026-12-15 by the owner: not needed yet. Pick it up again when model flakiness (timeouts, vendor
+  errors, bad output) becomes a larger problem. Then settle the open questions (grill) and the ADR changes before any
+  code.
 
 ## Context
 
@@ -37,6 +39,37 @@ purpose: 'Implementation spec for task 052.'
   doesn't change and no other provider is tried.
 - The 2026-12-09 eval run in task 048 hit the 10 s client timeout on over 60 calls. The cause was model reasoning, not
   an outage (p95 is 1.3 s with reasoning off). Still, a real outage would look the same to a user.
+
+## TensorX (checked 2026-12-14)
+
+Read from tensorx.ai (pricing, models, privacy policy, terms, DPA, subprocessors) and docs.tensorx.ai. Not yet measured.
+
+- **Who**: TensorX Ltd (formerly Tensorix), Dublin, Irish company no. 796387, Irish law. No parent company named.
+- **Where**: inference in Dublin and Helsinki (DPA), Paris for dedicated capacity. The site says "TensorX-owned EU GPUs";
+  the subprocessor list names the colocation sites (Digital Realty, Dublin; Verda, Helsinki) and AWS eu-west-1.
+- **Data**: prompts and completions are held in memory only for the request; no training on customer data.
+  Operational metadata (token counts, request ids) is kept up to 12 months. A standing DPA is part of the terms, with
+  the 2021 SCCs; 14 days' notice of subprocessor changes, with a right to object. Their subprocessors include Resend
+  and Intercom with US processing (under SCCs): check what reaches them before the ADR-006 row.
+- **Models**: DeepSeek V4.1 Flash, the family we run on Scaleway. `deepseek/deepseek-v4.1-flash-1214` was announced on
+  2026-12-14 at $0.33 / $0.066 cached / $1.32 per million tokens; the public price list still showed only `-1017`
+  ($0.50 / $0.13 / $1.50) that day. Transcription: `Systran/faster-whisper-large-v3` on
+  `/v1/audio/transcriptions`, about $0.004 per audio minute.
+- **Cost at our measured tokens** (pricing skill inputs): extraction about $0.32 per meeting hour on 1214 against
+  €0.51 on Scaleway; transcription about $0.24 against €0.18 per hour.
+- **Risks to measure**:
+  - `json_schema` is best-effort: `strict: true` is "coming soon" and not enforced. A reply that isn't the
+    schema gives no proposals and no voice reading.
+  - DeepSeek's `reasoning_effort` takes `low`, `high` or `max`; reasoning is off by default. Whether `none` is refused
+    is unknown; voice commands send `none` today.
+- **How to measure**: put `KUPRO_VOICE_EVAL_ENDPOINT=https://api.tensorx.ai/v1`, `_KEY` and
+  `_MODEL=deepseek/deepseek-v4.1-flash-1214` in `notes/tensorx.env` (gitignored), then:
+  - `dotnet run scripts/meeting-agent-spike.cs -- --env-file notes/tensorx.env` (proposals, low effort; its `err`
+    column counts invalid JSON).
+  - `pwsh scripts/voice-eval.ps1 -EnvFile notes/tensorx.env -Readers Model` (voice; add `-Reasoning unset` if
+    `none` is refused, which shows as "Model used" near 0). Its cost line uses Scaleway's rates; read the tokens.
+  - Compare with the Scaleway runs in `artifacts/voice-eval/` and ADR-015 IMP-006. Typed test data only, no
+    customer data.
 
 ## Scope
 
@@ -98,8 +131,8 @@ purpose: 'Implementation spec for task 052.'
 ## Open questions (to grill)
 
 - **Which vendors, for which capability?** Corti is Danish and strong on clinical speech. Does it offer general
-  transcription and chat with a JSON schema, outside healthcare, under terms we can accept? TensorX: check who runs
-  it, where it hosts and processes data, its contract terms and its model list before adding it to ADR-006. Hetzner:
+  transcription and chat with a JSON schema, outside healthcare, under terms we can accept? TensorX: checked, see
+  [TensorX](#tensorx-checked-2026-12-14); left is the eval run and the ADR-006 row. Hetzner:
   which GPU (and whether one server is enough), which models (Whisper large-v3 or Hviske for Danish, an open LLM for
   proposals), and who keeps it patched and on call.
 - **Self-hosted vs. a second API vendor**: a Hetzner GPU is a fixed monthly cost and our own operations work, but it

@@ -9,25 +9,37 @@
 //   dotnet run scripts/meeting-agent-spike.cs                      # production model, production reasoning effort
 //   dotnet run scripts/meeting-agent-spike.cs -- glm-5.3 gpt-oss-120b --effort none
 //
-// Key: SCALEWAY_AI_KEY, else Parameters:scaleway-ai-key in the AppHost user-secrets. One run is ~30 calls per model,
-// a few cents. If Kupro.Api.exe is locked by `aspire run`, add --property:OutDir=<temp dir>.
+//   dotnet run scripts/meeting-agent-spike.cs -- --env-file notes/tensorx.env   # another OpenAI-compatible vendor
+//
+// Key: SCALEWAY_AI_KEY, else Parameters:scaleway-ai-key in the AppHost user-secrets. With --env-file the endpoint, key and
+// model all come from that file (KUPRO_VOICE_EVAL_ENDPOINT, _KEY, _MODEL, as for scripts/voice-eval.ps1), so the Scaleway
+// key never goes to another vendor. One run is ~30 calls per model, a few cents. If Kupro.Api.exe is locked by `aspire run`, add --property:OutDir=<temp dir>.
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Kupro.Api.Features.Meetings;
-using Microsoft.Extensions.Options;
 
-var effortAt = Array.IndexOf(args, "--effort");
-var effort = effortAt >= 0 && effortAt + 1 < args.Length ? args[effortAt + 1] : "low";
-var models = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (effortAt < 0 || i != effortAt + 1)).ToArray();
+string[] flags = ["--effort", "--env-file"];
+string? Flag(string name) => Array.IndexOf(args, name) is var at and >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+var effort = Flag("--effort") ?? "low";
+var envFile = Flag("--env-file") is { } path
+    ? File.ReadLines(path).Select(l => l.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0].Trim(), p => p[1].Trim())
+    : null;
+string FromFile(string name) => envFile!.GetValueOrDefault("KUPRO_VOICE_EVAL_" + name) is { Length: > 0 } v
+    ? v : throw new InvalidOperationException($"The env file has no KUPRO_VOICE_EVAL_{name}.");
+
+var endpoint = envFile is null ? "https://api.scaleway.ai/v1" : FromFile("ENDPOINT");
+var models = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || !flags.Contains(args[i - 1]))).ToArray();
 if (models.Length == 0)
 {
-    models = ["deepseek-v4.1-flash"];
+    models = [envFile is null ? "deepseek-v4.1-flash" : FromFile("MODEL")];
 }
 
-var key = Environment.GetEnvironmentVariable("SCALEWAY_AI_KEY") is { Length: > 0 } fromEnv ? fromEnv : UserSecret("kupro-apphost", "Parameters:scaleway-ai-key")
+var key = envFile is not null ? FromFile("KEY")
+    : Environment.GetEnvironmentVariable("SCALEWAY_AI_KEY") is { Length: > 0 } fromEnv ? fromEnv
+    : UserSecret("kupro-apphost", "Parameters:scaleway-ai-key")
     ?? throw new InvalidOperationException("Set SCALEWAY_AI_KEY or `dotnet user-secrets set Parameters:scaleway-ai-key <key>` in src/Kupro.AppHost.");
 
 IssueHint[] issues =
@@ -102,14 +114,8 @@ await Parallel.ForEachAsync(models, new ParallelOptions { MaxDegreeOfParallelism
 {
     var usage = new UsageHandler { InnerHandler = new HttpClientHandler() };
     using var http = new HttpClient(usage) { Timeout = TimeSpan.FromSeconds(60) };
-    var options = Options.Create(new MeetingAgentOptions
-    {
-        Extraction = new ModelRoute
-        {
-            Endpoint = "https://api.scaleway.ai/v1", Model = model, ApiKey = key, ReasoningEffort = effort == "none" ? null : effort,
-        },
-    });
-    var extractor = new OpenAiProposalExtractor(http, options);
+    var route = new ModelRoute { Endpoint = endpoint, Model = model, ApiKey = key, ReasoningEffort = effort == "none" ? null : effort };
+    var extractor = new OpenAiProposalExtractor(new SingleClient(http));
     var rows = new List<CaseResult>();
     // Grouped like a real meeting (one language, one type), so the prompt cache behaves as it would in production.
     foreach (var c in cases.OrderBy(c => c.Language).ThenBy(c => c.Type))
@@ -120,7 +126,7 @@ await Parallel.ForEachAsync(models, new ParallelOptions { MaxDegreeOfParallelism
         string? error = null;
         try
         {
-            actions = await extractor.ExtractAsync(context, ct);
+            actions = (await extractor.ExtractAsync(context, route, ct)).Actions;
         }
         catch (Exception ex)
         {
@@ -130,13 +136,13 @@ await Parallel.ForEachAsync(models, new ParallelOptions { MaxDegreeOfParallelism
 
         sw.Stop();
         var call = usage.Take();
-        rows.Add(Score(c, actions, sw.ElapsedMilliseconds, call, error ?? (call.FinishReason == "length" ? "max_tokens" : null), titles));
+        rows.Add(Score(c, actions, sw.ElapsedMilliseconds, call, error ?? (call.FinishReason == "length" ? "max_tokens" : call.Valid ? null : "invalid JSON"), titles));
     }
 
     results.Add(new ModelResult(model, rows));
 });
 
-Console.WriteLine($"reasoning effort: {effort}");
+Console.WriteLine($"{endpoint}, reasoning effort: {effort}");
 Console.WriteLine($"{"model",-36} {"prec",5} {"recall",6} {"exact",5} {"confWrong",9} {"p50ms",6} {"p95ms",6} {"tokIn",6} {"cached",6} {"tokOut",6} {"err",3}");
 foreach (var r in results.OrderByDescending(r => r.F1))
 {
@@ -218,7 +224,8 @@ record Case(string Id, string Language, MeetingType Type, string[] Recent, strin
 record ActionResult(string Op, string Issue, string? Value, double Confidence, bool Correct);
 record CaseResult(string Id, string Utterance, int Expected, List<ActionResult> Got, int Missed, long Ms, int TokensIn, int TokensCached,
     int TokensOut, string? Error, string? Raw);
-record Usage(int In, int Cached, int Out, string? FinishReason, string? Raw);
+/// <param name="Valid">The content parsed as the proposals object; the extractor itself turns anything else into "no proposals".</param>
+record Usage(int In, int Cached, int Out, string? FinishReason, string? Raw, bool Valid);
 
 record ModelResult(string Model, List<CaseResult> Rows)
 {
@@ -246,9 +253,9 @@ record ModelResult(string Model, List<CaseResult> Rows)
 /// <summary>Records each completion's token usage, so the production extractor runs unchanged.</summary>
 sealed class UsageHandler : DelegatingHandler
 {
-    private Usage _last = new(0, 0, 0, null, null);
+    private Usage _last = new(0, 0, 0, null, null, false);
 
-    public Usage Take() => Interlocked.Exchange(ref _last, new Usage(0, 0, 0, null, null));
+    public Usage Take() => Interlocked.Exchange(ref _last, new Usage(0, 0, 0, null, null, false));
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
@@ -267,8 +274,26 @@ sealed class UsageHandler : DelegatingHandler
             usage?["prompt_tokens_details"]?["cached_tokens"]?.GetValue<int>() ?? 0,
             usage?["completion_tokens"]?.GetValue<int>() ?? 0,
             json?["choices"]?[0]?["finish_reason"]?.GetValue<string>(),
-            content[..Math.Min(400, content.Length)]);
+            content[..Math.Min(400, content.Length)],
+            IsProposals(content));
         response.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
         return response;
     }
+
+    private static bool IsProposals(string content)
+    {
+        try
+        {
+            return JsonNode.Parse(content) is JsonObject o && o["actions"] is JsonArray;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+}
+
+sealed class SingleClient(HttpClient http) : IHttpClientFactory
+{
+    public HttpClient CreateClient(string name) => http;
 }

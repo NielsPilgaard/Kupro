@@ -10,7 +10,7 @@ namespace Kupro.Tests.Voice;
 /// <summary>
 /// Task 048, model mode: the corpus against a real chat model through the same <c>OpenAiVoiceInterpreter</c> production
 /// uses. Skipped unless <c>KUPRO_VOICE_EVAL_ENDPOINT</c>, <c>_KEY</c> and <c>_MODEL</c> are set (optional: <c>_READER</c>, a
-/// <see cref="VoiceReaderMode"/>, default Model; <c>_REASONING</c>, default none; <c>_TAG</c> to run one tag;
+/// <see cref="VoiceReaderMode"/>, default Model; <c>_REASONING</c>, default none, <c>unset</c> sends no field; <c>_TAG</c> to run one tag;
 /// <c>_SAMPLE</c> for about that many cases). Run it with <c>scripts/voice-eval.ps1</c>. Writes <c>artifacts/voice-eval/&lt;date&gt;-&lt;model&gt;.md</c>; it asserts nothing, it measures.
 /// Targets (task 048 §2): ≥ 97 % exact, ≥ 95 % per language, 100 % negatives, p95 under 3 s.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class VoiceModelEvalTests(PostgresFixture postgres) : ApiTestBase(
         ["MeetingAgent:Extraction:Model"] = Env("MODEL"),
         ["MeetingAgent:Extraction:ApiKey"] = Env("KEY"),
         // Set on the route too, so the field is sent: without it the model thinks at its own default.
-        ["MeetingAgent:Extraction:ReasoningEffort"] = Reasoning,
+        ["MeetingAgent:Extraction:ReasoningEffort"] = Reasoning == "unset" ? null : Reasoning,
         ["Voice:ReasoningEffort"] = Reasoning,
         ["Voice:Reader"] = Reader,
         ["MeetingAgent:Extraction:EuroPerMillionInputTokens"] = EuroIn.ToString(CultureInfo.InvariantCulture),
@@ -76,6 +76,7 @@ public sealed class VoiceModelEvalTests(PostgresFixture postgres) : ApiTestBase(
         var report = VoiceEval.Report($"Voice eval, {model}, {DateTime.UtcNow:yyyy-MM-dd}", results, footer);
         var dir = Path.Combine(VoiceEval.RepoRoot(), "artifacts", "voice-eval");
         Directory.CreateDirectory(dir);
-        await File.WriteAllTextAsync(Path.Combine(dir, $"{DateTime.UtcNow:yyyy-MM-dd}-{model}.md"), report, Ct);
+        // Some vendors prefix the model id ("deepseek/deepseek-v4.1-flash-1214").
+        await File.WriteAllTextAsync(Path.Combine(dir, $"{DateTime.UtcNow:yyyy-MM-dd}-{model.Replace('/', '-')}.md"), report, Ct);
     }
 }
