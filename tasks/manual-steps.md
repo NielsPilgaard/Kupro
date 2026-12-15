@@ -54,6 +54,7 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 026 | Kupro's Trello API key: a Power-Up in Trello's admin portal with the app's URL as allowed origin; store it as `TRELLO_API_KEY` in Dokploy | Account |
 | 035 | A second Scaleway account for the end-to-end try | Account |
 | 036 | A Scaleway key for the 3-second measurement | Account |
+| 015 | Ask syv.ai (Hviske 7, for Danish transcription, ADR-015 IMP-001): price per audio minute; where audio is processed and stored, and by which cloud; retention; whether it trains on customer audio; a DPA; whether `/audio/transcriptions` takes `language` and `prompt`; file size and rate limits. Then a test key into `notes/` | Vendor contact and contract |
 | 048 | Record the 71 voice commands in [the recording script](../tests/Kupro.Tests/Voice/corpus/recordings.md) (Danish and English) into `notes/voice-recordings/`; then ask an agent to transcribe them | Recordings |
 | 053 | Once the new landing page is live, upload the new [LinkedIn cover](../docs/images/linkedin-banner.png) on the company page | Sign-in; after PR #105 |
 | 059 | Legal review of voice reports: the consent text (EN, DA), the privacy page changes, and that Kupro is controller on consent and the recordings aren't biometric data ([task 059](059-voice-reports.md) D3) | Sign-off |
