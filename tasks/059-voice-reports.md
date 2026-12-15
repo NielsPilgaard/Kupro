@@ -1,14 +1,14 @@
 ---
 title: 'Task 059: Voice reports — send a failed push-to-talk recording to Kupro, with consent'
 description: >-
-  When push to talk goes wrong (not understood, wrong reading, undone, timed out), the person can send that one
-  recording to Kupro with an explicit, per-recording yes. The browser keeps the last utterance in memory only so it
-  can be sent; nothing is stored unless the person says so. Operators listen in the backoffice; a recording becomes a
-  text corpus case (task 048) and its audio is deleted within 90 days. The person can see and delete what they sent.
-status: 'Todo'
+  When a push-to-talk command goes wrong (not understood, wrong reading, undone, timed out), the person can send that
+  one recording to Kupro with an explicit, per-recording yes. The browser keeps the last utterance in memory only so it
+  can be sent; nothing is stored unless the person says so. Operators listen in the backoffice and may rewrite it as a
+  text corpus case (task 048). Audio and text are deleted within 30 days. The person can see and delete what they sent.
+status: 'In progress'
 phase: 2
 depends_on: ['036', '048', '040']
-purpose: 'Implementation spec for task 059. Draft: grill before building.'
+purpose: 'Implementation spec for task 059. Decisions settled with the owner 2026-12-14. API, CLI, MCP, docs and prototypes built; the web part waits for the pick.'
 ---
 
 # Task 059: Voice reports — send a failed push-to-talk recording to Kupro, with consent
@@ -25,38 +25,51 @@ purpose: 'Implementation spec for task 059. Draft: grill before building.'
   profile settings.
 - **Where**: `web/src/features/voice` (offer, consent, playback), `Features/Voice/Reports/` (intake, storage,
   retention, the person's own list), `Features/Operators/` (review), OVHcloud Object Storage.
-- **Not**: meeting audio, always-on capture or a blanket "always send", sending anything that worked, storing audio
-  for every utterance, audio in the repo, using reports to train a vendor's model, speaker identification.
+- **Not**: meeting audio, dictation, always-on capture or a blanket "always send", sending anything that worked,
+  storing audio for every utterance, audio in the repo, training any model on reports, transcribing a report again,
+  speaker identification.
 - **Answers**: the open question in [task 048](048-voice-understanding.md#open-questions) ("send a not-understood
   utterance to Kupro, opt-in"), for audio and text, one recording at a time.
 
-## Decisions (proposed, for the owner)
+## Decisions (owner, 2026-12-14)
 
 - **D1 — One recording, one yes.** Consent is per recording, given by tapping Send after seeing what is sent. No
-  standing "always send my failures" setting in v1: express permission each time is the promise, and it keeps the
-  question honest. Revisit if people ask for it.
+  standing "always send my failures" setting. The offer is one quiet link on the card, never a pop-up, so there is no
+  personal "don't ask again" setting either.
 - **D2 — Nothing is stored before the yes.** The browser keeps only the last utterance, in memory, for as long as
-  its offer can still be made (§1): while its card is open, and after an applied change until the Undo toast goes (at
-  most 30 s). It is dropped when the offer ends, the next utterance starts or the page unloads, whichever is first. The voice endpoints still keep nothing
-  ([ADR-015](../docs/adr/ADR-015-meeting-agent-vendors.md) IMP-004, task 036's "audio is never stored" test stays as
-  it is). A report is a second, separate upload made only after consent.
-- **D3 — Kupro is the controller for reports.** A report is the person's gift to Kupro to improve voice, not
-  workspace data: legal basis consent (GDPR Art. 6(1)(a)), purpose limited to improving voice understanding and
-  transcription. It is not used to identify speakers, so it is not biometric data in the Art. 9 sense; the privacy
-  page says so. Needs the owner's legal review (manual step).
-- **D4 — The workspace can say no.** A workspace Owner can switch the offer off for everyone in the workspace
-  (`voiceReports: allowed | off`, default `allowed`). A company that forbids sending audio outside its tools gets that
-  without asking each member. Off hides the offer; it doesn't delete reports already sent (each person still can).
-- **D5 — Operators only, and every listen is logged.** Only the `kupro-operator` role can list, play or download
-  reports, as an `OperatorAction`. Workspace Owners and members never see another person's report.
-- **D6 — Audio is short-lived; text may last longer.** Audio is deleted by day 90 after it was sent (§3), or sooner
-  when an operator closes the report. A closed report may become a corpus case (task 048) as text only, after a person has
-  removed names and anything personal: the corpus line has no link back to the person. No audio enters the repo.
-- **D7 — EU only.** Reports are stored in OVHcloud Object Storage and re-transcribed (if at all) on the EU route
-  ([ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md), [ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)), never
-  through a workspace's own key: the workspace didn't send this, the person did. Not metered against the workspace's
-  AI budget.
-- **D8 — Prototype first** (AGENTS.md rule 11): `prototypes/voice-report/`, before any `web/` code.
+  its offer can still be made (§1): while its card is open, and after an applied change until the Undo toast goes. It
+  is dropped when the offer ends, the next utterance starts or the page unloads, whichever is first. The voice
+  endpoints still keep nothing ([ADR-015](../docs/adr/ADR-015-meeting-agent-vendors.md) IMP-004, task 036's "audio is
+  never stored" test stays as it is). A report is a second, separate upload made only after consent.
+- **D3 — Kupro is the controller for reports**, on consent (GDPR Art. 6(1)(a)), for one purpose: better voice
+  understanding. Reports feed tests and the reader's rules and prompts, and **never train any model**, ours included.
+  Not used to identify speakers, so not biometric data in the Art. 9 sense.
+- **D4 — The workspace can say no.** An Owner can switch the offer off for everyone in the workspace
+  (`voiceReports: allowed | off`, default `allowed`). Owners are told about the feature and the switch before it goes
+  live. Off hides the offer; it doesn't delete reports already sent (each person still can).
+- **D5 — Operators only, every listen logged, no agents.** Only a signed-in `kupro-operator` can list, open, play or
+  download a report, in the backoffice or the CLI, each as an `OperatorAction`. MCP gets counts only: an operator's
+  agent may run on a model outside the EU (D7). Owners never see who sent reports, nor how many (in a small team a
+  count can point at a person).
+- **D6 — 30 days, audio and text, hard.** Both are deleted by day 30 (§3), or sooner when an operator closes the
+  report; no extension. A report may be rewritten by hand as a corpus case (task 048) with the fixture's fictional
+  names and titles. The repo is public, so the consent text says the rewritten sentence may be published.
+- **D7 — EU only, and no vendor.** Reports are stored in OVHcloud Object Storage
+  ([ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md)). Operators only listen: the audio is never transcribed again,
+  and nothing is replayed against the person's workspace. A reading miss is re-checked by its corpus case. For a
+  transcription miss that still matters, the owner records the rewritten sentence (048's recording script).
+- **D8 — Prototype first** (AGENTS.md rule 11): `prototypes/voice-report/`, before any `web/` code. Prototypes, API,
+  CLI and web ship in one PR; the web part comes last, after the pick.
+- **D9 — Readings carry no workspace content.** The workspace's data is the customer's (DPA), and a member can't
+  consent for the employer or a colleague. A reading is stored as operation, confidence, holds and issue key, or as the
+  view: never titles, names, values or what the field was before. Only the spoken words and the note can hold a name.
+- **D10 — Text lives beside the audio.** The transcript, readings and note are one JSON object in Object Storage, not
+  in Postgres: database backups keep 35 days ([ADR-016](../docs/adr/ADR-016-postgres-backups.md)), so text there would
+  outlive the promise, and a restore would bring back what a person deleted. Postgres holds metadata only, and lists
+  show no transcript.
+- **D11 — Hosted only, off until approved.** `VoiceReports:Enabled` is off by default, so self-hosted installs never
+  offer it (Kupro isn't their controller). The owner turns it on for kupro.dk after the legal review.
+- **D12 — Commands only.** Dictation is free text, more sensitive, and can't become a command case.
 
 ## Scope
 
@@ -68,11 +81,11 @@ The offer shows on the voice card (top bar style) and the bottom sheet (thumb st
 |---|---|
 | Not understood | `none` with `notUnderstood` or `notFound` |
 | Nothing heard | a recording long enough to keep, but the transcript came back empty |
-| Wrong reading | the person taps "That's not what I said" on an operations, navigation or dictation card (new, small link) |
-| Undone | Undo within 30 s of applying a voice change: the toast gains "Tell us what went wrong", which opens the offer |
+| Wrong reading | the person taps "That's not what I said" on an operations card (new, small link) |
+| Undone | Undo from the toast after applying a voice change: the "undone" toast gains "Tell us what went wrong", which opens the offer |
 | Slow or failed | the card shows a reading after the 3 s model timeout fell back, or the call failed: the offer is on that card |
 
-Not offered when: the workspace has reports off (D4), the recording is gone (D2: the offer ended, a new utterance
+Not offered when: the server or the workspace has reports off (D11, D4), it was dictation (D12), the recording is gone (D2: the offer ended, a new utterance
 started, the page reloaded), the person is over the daily limit (§3), or the recorder kept nothing. A press shorter
 than the minimum speech length gives `nothingHeard` with no recording (`recordUtterance().stop()` returns `null`), so
 there is nothing to play or send; the recorder contract stays as it is.
@@ -84,51 +97,61 @@ without audio; in the CLI, `kupro say --report` (§4).
 
 One step, in place, no new page. The prototypes decide the form; every direction must have:
 
-- **Play** the recording first, so the person hears exactly what is sent. Keyboard and screen-reader usable.
-- **What is sent**, in plain words: the recording, what Kupro heard (transcript), what Kupro understood (both
-  readings), the screen you were on, your language, browser and app version. A short optional note ("What did you
-  mean?"), typed.
-- **Who and how long**: "Kupro's team listens to it to make voice better. The recording is deleted within 90 days.
-  You can delete it any time in your settings." With a link to the privacy page section.
+- **Play**, so the person can hear exactly what is sent. Offered, not required. Keyboard and screen-reader usable.
+- **The consent text**, version 1 (the draft for the legal review; DA beside it, and a typed miss gets it without the
+  recording lines):
+
+  > **Send this recording to Kupro?**
+  > We use it to make voice commands better, never to train AI models.
+  > **What we get:** the recording, what Kupro heard and understood, the type of page you were on, your language,
+  > browser and app version, and your note if you write one.
+  > **Who hears it:** only Kupro's own team.
+  > **How long:** we delete it within 30 days. You can delete it sooner in your settings.
+  > We may publish the sentence as a test, with names and titles replaced.
+  > Don't send it if other people can be heard.
+
+- A short optional note ("What did you mean?"), typed, and a link to the privacy page section.
 - **Send** and **Don't send**, equal weight. Nothing pre-ticked, no dark pattern, nothing in the app depends on the
   answer (consent must be freely given). Don't send closes the offer and drops the audio.
 - After Send: a toast "Sent. Thank you." with a link to the person's reports.
 
-Payload (`POST api/v1/workspaces/{workspace}/voice/reports`, multipart):
+Payload (`POST api/v1/workspaces/{workspace}/voice/reports`, JSON; the audio as base64 bytes, so every generated client
+types it):
 
-- `audio`: the utterance as recorded (16 kHz WAV, ≤ 25 s, ≤ 1 MB); optional (text-only reports from typing).
-- `report` (JSON): trigger (§1), transcript, `reader` and `why`, the offline and model readings as returned, the
-  applied-then-undone operation if any, route pattern (never IDs or query values, as in task 047), UI and speech
-  language, button style, browser and OS, app version, transcription and model route names (not keys), the latency
-  per step, the optional note, and `consentTextVersion`.
-- The server re-checks D4 and the limits, derives the person and workspace from the session (never from the body),
-  and stores the audio under a server-made key.
+- `audio`: the utterance as recorded (16 kHz mono 16-bit WAV, ≤ 25 s); optional (text-only reports from typing).
+  Anything else is refused.
+- Beside it: trigger (§1), transcript, the one reading the card showed (D9's shape), route pattern (never IDs or query
+  values, as in task 047), speech language, button style, browser and OS, app version, the latency, the optional note,
+  and `consentTextVersion` with `consentTextLanguage` ([the texts](../docs/voice-report-consent.md)).
+- The server checks D11, D4 and the limits, derives the person, workspace and UI language from the session (never from
+  the body), keeps only D9's fields of a reading, and stores both objects under server-made keys.
 
 ### 3. API (`Features/Voice/Reports/`)
 
-- `POST …/voice/reports` → `201` with the report id. `403 voice_reports_off` when the workspace has them off.
-  `429` over the limit: 10 reports a person a day, in configuration. `audio` is absent for a typed miss.
-- `GET api/v1/me/voice-reports` → the person's own reports (date, workspace, trigger, transcript, status, the day
-  the audio goes), newest first, paginated. `GET …/me/voice-reports/{id}/audio` plays the person's own recording.
+- `POST …/voice/reports` → `201` with the report id. `403 voice_reports_off` when the server (D11) or the workspace has
+  them off. `429` over the limit: 10 reports a person a day, in configuration. `audio` is absent for a typed miss.
+- `GET api/v1/me/voice-reports` → the person's own reports (date, workspace, trigger, status, the day it goes), newest
+  first, paginated. `GET …/{id}` adds the text (D10); `GET …/{id}/audio` plays the person's own recording.
 - `DELETE api/v1/me/voice-reports/{id}` → deletes the audio and the text now; keeps only the consent record (§5).
   This is also withdrawing consent.
 - Workspace setting `voiceReports` (`allowed | off`) on the existing workspace settings endpoint, Owners only.
-- Operator (`Features/Operators/`, `[Operator]`): `GET operator/voice-reports` (filters: trigger, language, status,
-  date), `GET operator/voice-reports/{id}`, `GET …/{id}/audio`, `PATCH …/{id}` (status `new | triaged | corpus |
-  closed`, a private note), `DELETE …/{id}`. Closing a report is where the reviewer removes names and anything
-  personal from the text before it may become a corpus case (D6, task 048's corpus job). Every read of audio and every change is an `OperatorAction`.
-  Cross-tenant reads stay in `OperatorService`.
+- Operator (`Features/Voice/Reports/`, `[Operator]`): `GET operator/voice-reports` (filters: trigger, language, status;
+  metadata with days left), `GET operator/voice-reports/summary` (counts only), `GET …/{id}`, `GET …/{id}/audio`,
+  `PATCH …/{id}` (status `new | fixing | closed`, "became a corpus case", a private note), `DELETE …/{id}`.
+  `fixing` keeps the audio so the operator can listen again while working on it; `closed` deletes audio and text at once
+  (the metadata row stays until day 29, so the counts hold). Operators see neither the sender nor the workspace. A
+  recording with someone else's voice is deleted, not used. Every open, listen and change is an `OperatorAction`.
 - Storage: a `voice_reports` table with `WorkspaceId` and `UserId` ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)),
-  the audio in Object Storage under `voice-reports/{workspaceId}/{reportId}.wav`, server-side encrypted. Not in the
-  workspace export (task 016): it is the person's, not the workspace's; the person's own data request includes it.
-- Retention job (daily): deletes audio that is 89 days old or older, so with one run a day every recording is gone by
-  day 90 (the one-day margin is the job interval; a shorter interval may shrink it, never remove it). Audio of a
-  closed report goes on the next run. The report text goes 12 months after it was sent (OQ-1), unless it became a
-  corpus case (then the corpus line, without the person, is what stays). A missed run is an alert
-  ([ADR-014](../docs/adr/ADR-014-observability.md)).
-  Reports go with the person's account and with the workspace when either is deleted.
-- Observability: `kupro.voice.reports{trigger, outcome}` counts sent, declined and offered (counts only, never words),
-  so the Usage dashboard's "Voice understanding" row shows how often people help.
+  metadata only; `voice-reports/{workspaceId}/{reportId}.wav` and `.json` in Object Storage. Not in the workspace export
+  (task 016): it is the person's, not the workspace's.
+- Retention job (hourly): deletes what is 29 days old or older, so everything is gone by day 30 with a day's margin for
+  an outage. It also deletes stored objects without a live report (a failed create, a database restore). It runs with
+  the feature off too, so turning it off never strands a report. Failed runs are logged as errors ([ADR-014](../docs/adr/ADR-014-observability.md)).
+- Reminder: one email to Kupro's inbox when the oldest `new` report has 7 days left; no content, no names.
+- Kupro has no account or workspace deletion yet (ADR-016 NEG-004). When it gets one, it deletes reports with it.
+- Observability: `kupro.voice.reports{trigger, outcome}` counts `sent`, then `withdrawn` (the person), `closed` (an
+  operator) or `expired` (counts only, never words), on the Usage dashboard. The daily limit counts consents, so a
+  deleted report still counts that day.
 
 ### 4. Web, CLI, MCP
 
@@ -137,28 +160,34 @@ Payload (`POST api/v1/workspaces/{workspace}/voice/reports`, multipart):
   sent" (list, play, delete, when each goes); workspace settings → AI gains the `voiceReports` switch; the operator
   backoffice gains a Voice reports table (play, transcript, readings side by side, status, note). EN and DA, brand
   voice ([branding](../docs/branding.md)), testids on every control.
-- **CLI** ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro say` gains `--report` after a miss (text only, same
+- **CLI** ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro say` gains `--report`, offered after a not-understood
+  or not-found reading (text only, same
   consent prompt in the terminal, `--yes` does **not** answer it: consent can't be scripted away). `kupro me
-  voice-reports list|delete <id>`; `kupro workspace update --voice-reports allowed|off` (Owners); `kupro operator
-  voice-reports list|show|audio|update|delete`.
-- **MCP**: an explicit opt-out for sending reports (agents don't speak, and an agent can't give a person's consent).
-  The workspace setting is in the existing workspace settings tool. Operator reads join the read-only `operator` tool.
+  voice-reports list|show|audio|delete <id>`; `kupro workspace update --voice-reports allowed|off` (Owners); `kupro operator
+  voice-reports list|summary|show|audio|update|delete`. `workspace get` shows the setting; its value is null on a
+  server that takes no reports.
+- **MCP**: an explicit opt-out for sending reports (agents don't speak, and an agent can't give a person's consent) and
+  for reading them (D5). The read-only `operator` tool gains `voiceReports`: the counts.
 - **Audio upload**: web-only, as in task 036 (CLI and MCP opt-outs for audio).
 
 ### 5. Consent record
 
 Each report stores who consented, when, from which surface, and the consent text version (EN and DA texts kept in
 the repo, versioned). When the report is deleted (by the person, an operator or retention), a consent record stays:
-person, time, version, deleted time, never audio or text. It proves the yes and the deletion, and goes when the
-account goes.
+person, time, version, deleted time, never audio or text. It proves the yes and the deletion, and goes 12 months after
+the deletion (the legal review confirms the period).
 
 ### 6. Docs
 
+- The consent texts, by version: [voice-report-consent.md](../docs/voice-report-consent.md), with the privacy page
+  draft and the reviewer's questions.
 - Amend ADR-015 IMP-004 (and the voice line in ADR-022): audio is never stored, except a report the person chose to
   send (task 059), with D2 to D7 in short.
 - Privacy page, EN and DA (`site/src/legal/*/Privacy.astro`, section "Talking to Kupro"): what a report holds, the
-  purpose, consent as the basis, who listens, 90 days for audio and 12 months for text, delete any time, not used to
-  identify anyone, EU storage. Retention table rows. The owner's legal review before it ships.
+  purpose, consent as the basis, who listens, 30 days, the consent record, delete any time, never training, not used to
+  identify anyone, EU storage, that a rewritten sentence may be published. Retention table rows. Drafted in the consent
+  file; it goes on the page after the owner's legal review, not before.
+- ADR-013: operators may read a report's content, which the backoffice otherwise never shows (D5).
 - Task 048: link this task from its open question and from "Closing the gap" step 2.
 - Help: one paragraph on what "Send this recording" does.
 
@@ -169,22 +198,38 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
 
 | Question | Directions | Pick |
 |---|---|---|
-| The offer and consent on a miss | 01 an inline line under "not understood" that expands into the consent block in the card · 02 a second step in the card/sheet: play, what is sent, Send / Don't send · 03 a small dialog over the card, led by the playback | — |
+| The offer and consent on a miss | 01 an inline line under "not understood" that expands into the consent block in the card · 02 a second step in the card/sheet: play, what is sent, Send / Don't send · 03 a small dialog over the card, led by the playback | — (02 recommended) |
 | "That's not what I said" and the undo toast | in each of 01 to 03 | — |
 | Recordings you sent (profile) and the workspace switch | 04 | — |
 | Operator review: list, play, readings side by side, status | 05 | — |
 
+## Built so far / Next
+
+Built (2026-12-14, branch `feat/059-voice-reports`):
+
+- API in `Features/Voice/Reports/`: intake, the person's own list, audio and delete, the operator routes with
+  `OperatorAction` rows, the workspace switch, the hourly retention job (29 days, orphans, consent records after 12
+  months), the reminder email, the metric. Migration `VoiceReports`. `VoiceReports:Enabled` in the AppHost, compose and
+  runbook, off by default.
+- CLI (`say --report`, `me voice-reports`, `operator voice-reports`, `workspace update --voice-reports`), MCP (opt-outs,
+  the `operator` tool's `voiceReports` counts), `VoiceReportTests.cs`.
+- Docs: the consent file, ADR-013/015/022, task 048, manual steps, the Usage dashboard panels.
+- Prototypes 01 to 05 in `prototypes/voice-report/`.
+
+Next:
+
+1. The owner picks 01, 02 or 03 and comments on 04 and 05; record the pick in the table above.
+2. Web: the offer and consent in `VoiceCard` (card and sheet) to the pick, the last utterance kept in memory (§1, D2),
+   "That's not what I said", the undo toast's link, the text-only offer, Profile → Voice "Recordings you sent",
+   Workspace settings → AI switch, the operator page `/operator/voice-reports`; EN/DA strings from the consent file;
+   regenerate the web client; unit tests and the `@flow:voice-report` Playwright flow.
+3. `pwsh scripts/verify.ps1`, `/code-review`, one PR.
+
 ## Open questions
 
-- **OQ-1**: Retention: 90 days for audio and 12 months for text, or shorter? The corpus only needs the text once a
-  person has reviewed it.
-- **OQ-2**: Should a report also land as an issue in the operator's own Kupro workspace (as task 047 does for
-  feedback), with the text and a backoffice link but no audio? Useful for triage by agents; it copies personal text
-  into a second place. Proposed: no in v1, the backoffice is enough.
-- **OQ-3**: Is a standing opt-in ever wanted ("send my misses without asking")? D1 says no for v1.
-- **OQ-4**: Can the audio be used to measure transcription (048's audio mode) beyond the 90 days, with a second,
-  separate yes? Proposed: no; the owner's recordings (048 manual step) cover that.
-- **OQ-5**: Minimum age or workspace types where the offer is off by default (schools)? Kupro has none today.
+None for the owner: OQ-1 to OQ-5 were answered 2026-12-14 (30 days for both; no copy into Kupro issues; no standing
+opt-in; no audio kept for measurement; no school default, as Kupro has none). The legal review may still change the
+consent text and the consent record's period.
 
 ## Acceptance criteria
 
@@ -197,8 +242,11 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
       and the text, and keeps only the consent record.
 - [ ] Only operators can list or play other people's reports; each play is an `OperatorAction`. A workspace Owner gets
       `403`/`404` on every operator route, on every surface.
-- [ ] The retention job deletes audio by day 90 (selected at 89 days) and on close, text at 12 months, and both with
-      the account or the workspace.
+- [ ] The retention job deletes audio and text by day 30 (selected at 29 days) and on close, orphaned objects, and the
+      consent record 12 months after the deletion.
+- [ ] No transcript, reading or note is in Postgres; a reading with titles, names or values is stored without them.
+- [ ] With `VoiceReports:Enabled` unset, nothing is offered and the API refuses.
+- [ ] MCP can read the counts and nothing else about reports.
 - [ ] EN and DA; keyboard and screen reader (Play, Send, Don't send are reachable and announced); 360 px phone.
 - [ ] The parity test passes, with the opt-outs above. `--yes` doesn't send a CLI report.
 - [ ] Privacy page updated and the owner's legal review done (manual step).

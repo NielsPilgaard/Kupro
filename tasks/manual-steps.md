@@ -57,7 +57,8 @@ purpose: 'The one checklist of work only the owner can do, shared by every sessi
 | 015 | Ask syv.ai (Hviske 7, for Danish transcription, ADR-015 IMP-001): price per audio minute; where audio is processed and stored, and by which cloud; retention; whether it trains on customer audio; a DPA; whether `/audio/transcriptions` takes `language` and `prompt`; file size and rate limits. Then a test key into `notes/` | Vendor contact and contract |
 | 048 | Record the 71 voice commands in [the recording script](../tests/Kupro.Tests/Voice/corpus/recordings.md) (Danish and English) into `notes/voice-recordings/`; then ask an agent to transcribe them | Recordings |
 | 053 | Once the new landing page is live, upload the new [LinkedIn cover](../docs/images/linkedin-banner.png) on the company page | Sign-in; after PR #105 |
-| 059 | Legal review of voice reports: the consent text (EN, DA), the privacy page changes, and that Kupro is controller on consent and the recordings aren't biometric data ([task 059](059-voice-reports.md) D3) | Sign-off |
+| 059 | Legal review of voice reports: the consent text and the privacy page wording (EN, DA) and the four questions in [voice-report-consent.md](../docs/voice-report-consent.md#for-the-reviewer). Then an agent puts the wording on the privacy page | Sign-off |
+| 059 | After the review, and before turning it on: tell workspace Owners about voice reports and the switch under Workspace settings → AI. Then set `VOICE_REPORTS_ENABLED=true` in Dokploy and redeploy ([runbook](../docs/runbooks/deploy.md)) | Talking to customers; production |
 | — | Viewer service accounts in Grafana Cloud and, once live, the self-hosted Grafana, as environment variables on each machine agents run on ([how](../infrastructure/observability/README.md#querying-from-an-agent)) | Sign-in; per machine |
 
 ### Import sandboxes

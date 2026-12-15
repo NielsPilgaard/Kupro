@@ -258,6 +258,9 @@ Saving a new key, or a check that passes, sets the connection back to `healthy`.
   building. The connect flow links to a short guide (EN/DA, [ADR-011](ADR-011-i18n.md)).
 - **IMP-003**: No new production parameter. Keys live in the database, and the key ring in the existing `KeyStorage`
   bucket ([deploy runbook](../runbooks/deploy.md)).
+- **IMP-005**: A voice report, the recording of a failed command that a person chose to send to Kupro
+  ([ADR-015](ADR-015-meeting-agent-vendors.md) IMP-004), is never sent to any AI provider, neither Kupro's nor the
+  workspace's own connection.
 - **IMP-004**: Self-hosted: server routes (`MeetingAgent:*`) keep working unchanged as Kupro's own connection; with no
   `Budget` section there is still no limit.
 
