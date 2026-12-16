@@ -26,11 +26,14 @@ purpose: 'Implementation spec for task 064.'
 
 - Format as task 016: UTF-8 with BOM, CRLF, RFC 4180, formulas neutralised, dates `yyyy-MM-dd`, invariant decimal
   point (`.`).
-- **List**: `GET …/issues/export.csv?q=<same query as search>` → key, type, parent key, title, state, priority,
-  effort, child effort, progress (done/total), start, due, labels, assignee, sprint, URL. Rows in tree order when
+- **List**: `GET …/issues/export.csv` with the list endpoint's full filter set (`q` and the separate project,
+  assignee, state … parameters), so the file holds exactly the rows the list shows → key, type, parent key, title,
+  state, priority, effort, child effort, progress (done/total), start, due, labels, assignee, sprint, URL. Rows in tree order when
   [task 061](061-list-table-mode.md)'s `order=tree` is given. Capped at 10,000 rows with a clear error past it.
-- **Plan**: `GET …/plan/export.csv?from&to&project` → one row per epic and feature card: project, key, type, title,
-  state, start, due, effort, remaining ([task 062](062-plan-remaining-work.md) when built), progress, health flags.
+- **Plan**: `GET …/plan/export.csv?from&to&project&epic` → one row per epic and feature card in that range, project
+  and epic focus (`?epic=`, as on screen; folding is display only, so folded features are still rows): project, key,
+  type, title, state, start, due, effort, remaining ([task 062](062-plan-remaining-work.md) when built), progress,
+  health flags.
 - Who: Members and guests (guests already read everything, [ADR-013](../docs/adr/ADR-013-seats-billing.md)).
 - Parity: CLI `kupro issue export [query] -o file.csv`, `kupro plan --csv`. MCP opts out with a reason in the parity
   test: an agent gets the same rows from `search_issues` and `get_plan`.
@@ -39,7 +42,8 @@ purpose: 'Implementation spec for task 064.'
 ## Acceptance criteria
 
 - [ ] The CSV of a filtered list opens in Excel (Danish locale) with æøå intact and the same rows as the screen.
-- [ ] The plan CSV has one row per card shown, with the same effort and progress as the cards.
+- [ ] The plan CSV has one row per epic and feature card in its range, project and focus, folded ones included, with
+      the same effort and progress as the cards.
 - [ ] A guest can export; a token from another workspace gets 404.
 - [ ] The parity test passes with the MCP opt-out recorded.
 

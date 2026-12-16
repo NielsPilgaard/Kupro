@@ -34,8 +34,9 @@ purpose: 'Implementation spec for task 063.'
 
 ### 2. Plan
 
-- **Milestone marker**: shows "12 open" when open issues (any type, tasks included) in the shown projects are due on
-  or before it, and not before the previous milestone. Click → the list filtered with `due:` for that window.
+- **Milestone marker**: shows "12 open" when open issues (any type, tasks included) are due on or before it, earlier
+  overdue ones included: in the milestone's own project for a project milestone, in the shown projects for a workspace
+  milestone. Click → the list filtered with `due:<=` and the same project scope.
 - **Feature card** health flag: "3 tasks due by Workshop still open" for the nearest milestone with open work, and
   "some tasks undated" when the feature has dated and undated open tasks.
 - Plan health ([delivery-plan.md](../docs/delivery-plan.md)) lists both flags with the existing ones.

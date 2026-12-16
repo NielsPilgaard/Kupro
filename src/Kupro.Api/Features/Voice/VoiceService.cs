@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -62,7 +63,7 @@ public sealed partial class VoiceService(
     public async Task<IssueResult<VoiceInterpretation>> InterpretAudioAsync(Stream wav, VoiceAudioQuery query, CancellationToken ct)
     {
         var language = query.Language ?? await LanguageAsync(ct);
-        var heard = await TranscribeAsync(wav, language, ct);
+        var heard = await TranscribeAsync(wav, language, hinted: true, ct);
         if (heard.Error is { } error)
         {
             return error;
@@ -77,7 +78,8 @@ public sealed partial class VoiceService(
     public async Task<IssueResult<VoiceTranscription>> TranscribeAsync(Stream wav, VoiceTranscribeQuery query, CancellationToken ct)
     {
         var language = query.Language ?? await LanguageAsync(ct);
-        var heard = await TranscribeAsync(wav, language, ct);
+        // No hint: with one, a dictated lone name reads as the hint echoed on noise and would be dropped.
+        var heard = await TranscribeAsync(wav, language, hinted: false, ct);
         if (heard.Error is { } error)
         {
             return error;
@@ -90,7 +92,7 @@ public sealed partial class VoiceService(
 
     // ---------------------------------------------------------------- audio
 
-    private async Task<IssueResult<string>> TranscribeAsync(Stream wav, string language, CancellationToken ct)
+    private async Task<IssueResult<string>> TranscribeAsync(Stream wav, string language, bool hinted, CancellationToken ct)
     {
         if (await router.ResolveAsync(AiCapability.Transcription, language, ct) is not { } route)
         {
@@ -113,7 +115,7 @@ public sealed partial class VoiceService(
         Transcription transcription;
         try
         {
-            transcription = await speech.TranscribeAsync(wav, language, options.Value.TranscriptionHint ? await HintAsync(ct) : null, route.Route, ct);
+            transcription = await speech.TranscribeAsync(wav, language, hinted && options.Value.TranscriptionHint ? await HintAsync(ct) : null, route.Route, ct);
         }
         catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
         {
@@ -137,11 +139,26 @@ public sealed partial class VoiceService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var keys = await db.Projects.AsNoTracking().OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
         var people = (await ProposalValues.PeopleAsync(db, ct)).Where(p => p.Kind == MemberKind.Human).Select(p => p.Name);
-        var hint = string.Join(", ", keys.Concat(people));
-        // Cut at a separator, so no name reaches the vendor half-spelled.
-        return hint.Length == 0 ? null
-            : hint.Length <= HintMaxLength ? hint
-            : hint[..Math.Max(hint.LastIndexOf(", ", HintMaxLength, StringComparison.Ordinal), 0)] is { Length: > 0 } cut ? cut : null;
+        return Hint(keys.Concat(people));
+    }
+
+    /// <summary>Whole entries joined until the next would pass the limit, so no name reaches the vendor half-spelled
+    /// (a name may itself hold ", "); null for none.</summary>
+    public static string? Hint(IEnumerable<string> entries, int maxLength = HintMaxLength)
+    {
+        var hint = new StringBuilder();
+        foreach (var entry in entries.Where(e => !string.IsNullOrWhiteSpace(e)))
+        {
+            var separator = hint.Length == 0 ? "" : ", ";
+            if (hint.Length + separator.Length + entry.Length > maxLength)
+            {
+                break;
+            }
+
+            hint.Append(separator).Append(entry);
+        }
+
+        return hint.Length == 0 ? null : hint.ToString();
     }
 
     /// <summary>Null when no model can tidy (none set up, refused, over budget or failing) or its answer changed words.</summary>

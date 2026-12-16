@@ -249,8 +249,8 @@ Replaces `KeywordVoiceInterpreter`'s regexes for operations; still offline, dete
   2026-12-16, the 71 recording lines read by Windows' synthetic voices (Helle, Mark; `notes/stt-eval/tts-commands/`),
   whisper-large-v3: issue keys heard 5/39 → 14/39, WER 21.2 % → 19.8 %. "Q12" became "kub 12", "midte" became
   "Mette", but "kub 21" once became "kub 1 og 20". On 3 s of room noise the hint echoes ("Kupro, Kupro, …" every
-  time), so `WhisperNoise` now drops a transcript made only of hint words. Switch it on once real recordings confirm
-  the gain.
+  time), so `WhisperNoise` now drops a transcript made only of hint words; dictation sends no hint, so a dictated
+  lone name stays. Switch it on once real recordings confirm the gain.
 - **Recent changes** (built 2026-12-15): the speaker's own voice changes of the last 5 minutes (at most 3, from the
   activity log, so only what was applied) reach the model as `recent`, for "den også" and "the same for". The prompt
   also says a word that sounds like a listed key, name, sprint or title is probably that one, misheard. Measure both

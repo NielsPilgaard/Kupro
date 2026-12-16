@@ -33,7 +33,10 @@ using Kupro.Api.Features.Meetings;
 var root = FindRoot();
 var evalDir = Path.Combine(root, "notes", "stt-eval");
 string[] valued = ["--fetch-fleurs", "--corpus", "--limit"];
-string? Flag(string name) => Array.IndexOf(args, name) is var at and >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+// Absent → null; present without a value → an error, never the default (a bare --limit must not run every clip).
+string? Flag(string name) => Array.IndexOf(args, name) is var at && at < 0 ? null
+    : at + 1 < args.Length && !args[at + 1].StartsWith("--", StringComparison.Ordinal) ? args[at + 1]
+    : throw new ArgumentException($"{name} needs a value.");
 var positional = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || !valued.Contains(args[i - 1]))).ToList();
 
 if (Flag("--fetch-fleurs") is { } fetch)
@@ -61,6 +64,11 @@ if (positional.Count == 0)
 // Fixture keys and names from recordings.md: what a workspace would send as a hint.
 const string HintText = "KUP, KCM, Kupro, Søren Kjærgaard, Mette Ærtebjerg, Anne-Marie Holm, Anna Lund, Anna Bech, Sprint 49, Sprint 50, Safari, CSV, onboarding";
 var engines = positional.SelectMany(spec => Engine.From(root, spec)).ToList();
+if (engines.GroupBy(e => e.Name).FirstOrDefault(g => g.Count() > 1) is { } twice)
+{
+    throw new InvalidOperationException($"Two vendors are both named {twice.Key}: rename one env file so their results stay apart.");
+}
+
 Console.WriteLine($"{clips.Count} clips ({string.Join(", ", clips.GroupBy(c => c.Corpus).Select(g => $"{g.Key} {g.Count()}"))}), hint {(hint ? "on" : "off")}");
 
 using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
@@ -77,7 +85,8 @@ foreach (var engine in engines)
         try
         {
             text = (await engine.TranscribeAsync(http, audio, Path.GetFileName(clip.Path), clip.Lang, hint ? HintText : null, ct)).Trim();
-            text = WhisperNoise.IsNoise(text) ? "" : text;
+            // Production's filter, hint included, so the score is what a command would read.
+            text = WhisperNoise.IsNoise(text, hint ? HintText : null) ? "" : text;
         }
         catch (Exception ex)
         {
@@ -123,7 +132,13 @@ foreach (var clip in results.GroupBy(r => r.Clip.Path).OrderByDescending(g => g.
 }
 
 Directory.CreateDirectory(evalDir);
-var file = Path.Combine(evalDir, $"report-{DateTime.Now:yyyyMMdd-HHmm}{(hint ? "-hint" : "")}.md");
+var stamp = $"report-{DateTime.Now:yyyyMMdd-HHmmss}{(hint ? "-hint" : "")}";
+var file = Path.Combine(evalDir, $"{stamp}.md");
+for (var n = 2; File.Exists(file); n++)
+{
+    file = Path.Combine(evalDir, $"{stamp}-{n}.md");
+}
+
 await File.WriteAllTextAsync(file, report.ToString());
 Console.WriteLine($"Per-clip transcripts: {file}");
 
@@ -189,7 +204,8 @@ static string FindRoot()
 {
     for (var dir = Directory.GetCurrentDirectory(); dir is not null; dir = Path.GetDirectoryName(dir))
     {
-        if (File.Exists(Path.Combine(dir, "AGENTS.md")) && Directory.Exists(Path.Combine(dir, "notes")))
+        // notes/ is gitignored, so a fresh checkout has none yet: found by tracked files instead.
+        if (File.Exists(Path.Combine(dir, "AGENTS.md")) && File.Exists(Path.Combine(dir, "scripts", "stt-eval.cs")))
         {
             return dir;
         }
@@ -417,9 +433,13 @@ sealed class Corti(string clientId, string secret, string tenant, string environ
                 transcript = await SendAsync(http, HttpMethod.Get, $"{api}/interactions/{interaction}/transcripts/{transcript["id"]}", null, ct);
             }
 
-            if (transcript?["status"]?.GetValue<string>() is "failed")
+            switch (transcript?["status"]?.GetValue<string>())
             {
-                throw new InvalidOperationException("Corti transcript failed.");
+                case "failed":
+                    throw new InvalidOperationException("Corti transcript failed.");
+                case "processing":
+                    // Unfinished is an error, not a transcript that heard nothing.
+                    throw new TimeoutException("Corti transcript still processing after 60 s.");
             }
 
             return string.Join(" ", transcript?["transcripts"]?.AsArray().Select(t => t?["text"]?.GetValue<string>()?.Trim()) ?? []);
@@ -430,9 +450,10 @@ sealed class Corti(string clientId, string secret, string tenant, string environ
             {
                 await SendAsync(http, HttpMethod.Delete, $"{api}/interactions/{interaction}", null, CancellationToken.None);
             }
-            catch (HttpRequestException)
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
             {
-                // Best effort: the clip is public test audio or the owner's own recording.
+                // Best effort, and never at the cost of the transcript; the ID lets the owner delete it by hand.
+                Console.Error.WriteLine($"Corti interaction {interaction} not deleted: {ex.Message.ReplaceLineEndings(" ")}");
             }
         }
     }

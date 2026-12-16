@@ -540,7 +540,7 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
-    public async Task The_transcription_hint_sends_project_keys_and_names_only_when_switched_on()
+    public async Task The_transcription_hint_sends_project_keys_and_names_only_when_switched_on_and_never_for_dictation()
     {
         var w = await WorkspaceAsync();
         _speech.Next = "open KUP-1";
@@ -551,10 +551,24 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = w.Client.DefaultRequestHeaders.Authorization;
         await AudioAsync(w with { Client = client });
+        await TranscribeAsync(w with { Client = client }, tidy: false);
 
-        _speech.Hints.Count.ShouldBe(2);
+        _speech.Hints.Count.ShouldBe(3);
         _speech.Hints[0].ShouldBeNull("off by default until the recordings show it helps");
         _speech.Hints[1].ShouldBe("KUP, Test User");
+        _speech.Hints[2].ShouldBeNull("a dictated lone name would read as the hint echoed and be dropped");
+    }
+
+    [Theory]
+    [InlineData("Smith, Anna")]
+    [InlineData("Anna Larsen")]
+    public void The_transcription_hint_is_cut_between_entries_never_inside_a_name(string last)
+    {
+        var first = new string('a', 590);
+
+        VoiceService.Hint([first, last]).ShouldBe(first, "the second name would pass 600 characters, so all of it goes");
+        VoiceService.Hint(["KUP", last]).ShouldBe($"KUP, {last}");
+        VoiceService.Hint([]).ShouldBeNull();
     }
 
     // ---------------------------------------------------------------- helpers

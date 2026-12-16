@@ -59,7 +59,8 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
 3. **Seams**: `ISpeechToText` and `IProposalExtractor`, the only interfaces the feature adds (external systems that
    tests replace). Both default to an OpenAI-compatible HTTP implementation.
 4. **Per-language routing**: configuration maps a meeting language to endpoint + model for each seam, with a default
-   (`MeetingAgent:Transcription:Languages:da = { Endpoint, Model, ApiKey }`). Danish can move to Hviske, or English to
+   (`MeetingAgent:Transcription:Languages:da = { Endpoint, Model, ApiKey, EuroPerAudioMinute }`; a route to another vendor
+   or model without its own rate fails closed, so the budget is never metered at the wrong price). Danish can move to Hviske, or English to
    another model, without touching the feature code. These server routes are Kupro's default; a workspace can
    route a capability to its own connection instead ([ADR-022](ADR-022-ai-providers-byok.md)).
 
@@ -102,7 +103,9 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
   Corti 12.8 % / 4.5 % / 2.8 s (three batch calls) / 0.34; part of its gap is formatting ("1-3", "30%", "1.976" for
   a year), part real errors. Still to run: the voice-command recordings (keys, names, English words in Danish).
   **Owner, 2026-12-15**: stay with Whisper for Danish and English, for speed (0.8 s against 2.6 s) and price (2.7–8×
-  cheaper); fix what it mishears downstream with workspace context (task 048). Hviske 6 on syv.ai stays the fallback
+  cheaper); fix what it mishears downstream with workspace context: voice commands in task 048. Meetings already give
+  the extractor issues and people, but not 048's "a word that sounds like a key or name is probably that one"; that
+  stays open until the meeting recordings show whether it is needed. Hviske 6 on syv.ai stays the fallback
   if the recordings show Danish keys and names still go wrong; it needs only a language route (decision 4).
   Vendor facts from their public docs, 2026-12-15:
   - **syv.ai** (platform.syv.ai): OpenAI-compatible `/v1/audio/transcriptions` with `language`, `prompt` (used as a
