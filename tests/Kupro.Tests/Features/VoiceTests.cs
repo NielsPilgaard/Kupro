@@ -222,6 +222,44 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task A_new_sprint_follows_the_series_waits_for_a_tap_and_undoes_by_deleting_it()
+    {
+        var w = await WorkspaceAsync();
+        var sprints = $"/api/v1/workspaces/{w.Slug}/sprints";
+
+        var op = (await InterpretAsync(w, new VoiceInterpretRequest("lad os lave et nyt sprint for 2027", Project: "KUP", Language: "da")))
+            .Operations.ShouldHaveSingleItem();
+
+        op.Operation.ShouldBe(ProposalOperation.CreateSprint);
+        (op.Value, op.CreateSprint).ShouldBe(("Sprint 3", new CreateSprintRequest("KUP", "Sprint 3", new(2027, 1, 4), new(2027, 1, 17))));
+        op.Held.ShouldBe([VoiceHold.CreateSprint], "a new sprint always waits for a tap (D9)");
+        (op.Issue, op.Update, op.Undo, op.Create).ShouldBe((null, null, null, null));
+        (await GetAsync<List<SprintResponse>>(w.Client, sprints)).Count.ShouldBe(2, "interpreting changes nothing");
+
+        var created = await ReadAsync<SprintResponse>(await w.Client.PostAsJsonAsync(sprints, op.CreateSprint, Json.Options, Ct), HttpStatusCode.Created);
+        (await GetAsync<List<SprintResponse>>(w.Client, sprints)).Count.ShouldBe(3);
+        (await w.Client.DeleteAsync($"{sprints}/{created.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await GetAsync<List<SprintResponse>>(w.Client, sprints)).Select(s => s.Name).ShouldBe(["Sprint 1", "Sprint 2"]);
+    }
+
+    [Fact]
+    public async Task A_new_sprint_without_a_date_follows_the_last_one_and_needs_a_project()
+    {
+        var w = await WorkspaceAsync();
+        var last = (await GetAsync<List<SprintResponse>>(w.Client, $"/api/v1/workspaces/{w.Slug}/sprints")).Max(s => s.EndDate);
+
+        var sprint = (await InterpretAsync(w, new VoiceInterpretRequest("create a new sprint", Project: "KUP"))).Operations.ShouldHaveSingleItem().CreateSprint!;
+        var nowhere = await InterpretAsync(w, new VoiceInterpretRequest("create a new sprint"));
+        var elsewhere = await InterpretAsync(w, new VoiceInterpretRequest("create a new sprint", Issue: "KUP-1"));
+
+        sprint.StartDate.ShouldBeInRange(last.AddDays(1), last.AddDays(3));
+        sprint.StartDate.DayOfWeek.ShouldNotBeOneOf(DayOfWeek.Saturday, DayOfWeek.Sunday);
+        (sprint.EndDate.DayNumber - sprint.StartDate.DayNumber).ShouldBe(13, "as long as the last sprint");
+        (nowhere.Kind, nowhere.Reason).ShouldBe((VoiceKind.None, VoiceReason.ProjectNeeded));
+        elsewhere.Operations.ShouldHaveSingleItem().CreateSprint!.Project.ShouldBe("KUP", "the issue on screen names the project");
+    }
+
+    [Fact]
     public async Task A_guest_cannot_rename_by_voice()
     {
         var w = await WorkspaceAsync();

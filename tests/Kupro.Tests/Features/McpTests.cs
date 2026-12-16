@@ -361,6 +361,17 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
         var closed = await CallAsync(mcp, "manage_sprint", new() { ["action"] = "close", ["id"] = id, ["moveUnfinishedTo"] = "backlog" });
         closed.GetProperty("moved").GetInt32().ShouldBe(1);
+
+        var oops = (await CallAsync(mcp, "manage_sprint", new()
+        {
+            ["action"] = "create",
+            ["project"] = "MCP",
+            ["name"] = "Oops",
+            ["startDate"] = "2027-03-01",
+            ["endDate"] = "2027-03-12",
+        })).GetProperty("id").GetString();
+        (await TextAsync(mcp, "manage_sprint", new() { ["action"] = "delete", ["id"] = oops })).ShouldContain("deleted");
+        (await CallAsync(mcp, "list_sprints", new() { ["project"] = "MCP" })).EnumerateArray().ShouldHaveSingleItem().GetProperty("name").GetString().ShouldBe("Agent sprint");
     }
 
     [Fact]

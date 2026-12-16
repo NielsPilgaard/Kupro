@@ -41,6 +41,9 @@ public enum ProposalOperation
 
     /// <summary>An issue's new title (task 057).</summary>
     Title,
+
+    /// <summary>A new sprint for a project: voice only (task 048 D9); meetings never propose it.</summary>
+    CreateSprint,
 }
 
 public enum ProposalStatus

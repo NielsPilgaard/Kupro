@@ -269,18 +269,18 @@ public sealed partial class KuproTools(
     }
 
     [McpServerTool(Name = "manage_sprint"), Description(
-        "Create, start or close a sprint. create needs project, name, startDate, endDate. close applies an outcome per " +
-        "unfinished issue, in one transaction: read get_sprint_review first, then pass `items`, each with issue (key) and " +
+        "Create, start, close or delete (planned, empty) a sprint. create needs project, name, startDate, endDate. close applies an outcome per " +
+        "unfinished issue, in one transaction: read get_sprint_review, then pass `items`, each with issue (key) and " +
         "outcome: carry (to the target sprint), split (needs hoursLeft: above 0, below the issue's effort; no child " +
         "issues; the original becomes Done with the hours done, a new issue takes the hours left to the target), backlog, " +
         "cancel or done. So 'close sprint 14, split what's in review at half its effort' is one split item per In Review " +
         "issue with hoursLeft = effort / 2. Issues not listed follow moveUnfinishedTo: next (default) or backlog. target " +
-        "defaults to the next planned sprint; startNext starts it after closing. The response lists new keys in splits, " +
-        "and in skipped any listed issue that was no longer unfinished.")]
-    [CoversOperations("createSprint", "startSprint", "closeSprint")]
+        "defaults to the next planned sprint; startNext starts it after. The response lists new keys in splits; " +
+        "skipped: listed issues no longer unfinished.")]
+    [CoversOperations("createSprint", "startSprint", "closeSprint", "deleteSprint")]
     public async Task<object> ManageSprint(
-        [Description("create, start or close.")] string action,
-        [Description("Sprint id (start, close).")] Guid? id = null,
+        [Description("create, start, close or delete.")] string action,
+        [Description("Sprint id (not create).")] Guid? id = null,
         [Description("Project key (create).")] string? project = null,
         [Description("Name (create).")] string? name = null,
         [Description("First day, YYYY-MM-DD (create).")] DateOnly? startDate = null,
@@ -301,7 +301,8 @@ public sealed partial class KuproTools(
             "start" when id is { } startId => Unwrap(await sprints.StartAsync(startId, ct)),
             "close" when id is { } closeId => Unwrap(await sprints.CloseAsync(closeId,
                 new CloseSprintRequest(moveUnfinishedTo ?? UnfinishedDestination.Next, target, items, startNext), ct)),
-            _ => throw new McpException("invalid_arguments: create needs project, name, startDate, endDate; start and close need id."),
+            "delete" when id is { } deleteId => await sprints.DeleteAsync(deleteId, ct) is { } error ? throw new McpException(Message(error)) : "deleted",
+            _ => throw new McpException("invalid_arguments: create needs project, name, startDate, endDate; start, close and delete need id."),
         };
     }
 

@@ -653,7 +653,8 @@
       "estimate": "Estimat",
       "comment": "Kommentar",
       "createIssue": "Ny opgave",
-      "title": "Titel"
+      "title": "Titel",
+      "createSprint": "Nyt sprint"
     },
     "micOn": "Lyt med mikrofonen",
     "micOff": "Stop mikrofonen",
@@ -1405,6 +1406,7 @@
     "autoApply": "Udfør sikre ændringer uden at spørge fremover",
     "pick": "Hvilken opgave?",
     "newIssue": "Ny opgave",
+    "newSprint": "Nyt sprint",
     "newTitle": "Ny titel",
     "typeLabel": "Eller skriv det",
     "typePlaceholder": "Flyt KUP-12 til næste sprint",
@@ -1413,7 +1415,8 @@
       "lowConfidence": "Hørte jeg rigtigt?",
       "ambiguous": "Vælg opgaven",
       "destructive": "Annullerer opgaven, så Kupro spørger først",
-      "createIssue": "Ved nye opgaver spørger Kupro altid først"
+      "createIssue": "Ved nye opgaver spørger Kupro altid først",
+      "createSprint": "Ved nye sprints spørger Kupro altid først"
     },
     "applied_one": "Ændrede {{keys}}",
     "applied_other": "Lavede {{count}} ændringer på {{keys}}",

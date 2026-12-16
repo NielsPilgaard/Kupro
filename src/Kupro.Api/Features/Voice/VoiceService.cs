@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
@@ -30,6 +31,7 @@ public sealed partial class VoiceService(
     MeetingBudget budget,
     IOptions<VoiceOptions> options,
     VoiceMetrics metrics,
+    TimeProvider clock,
     ILogger<VoiceService> logger)
 {
     /// <summary>Below this, a change waits for a tap even with "apply without asking" on (as full auto, task 015).</summary>
@@ -205,22 +207,25 @@ public sealed partial class VoiceService(
         var people = await ProposalValues.PeopleAsync(db, ct);
         var context = await ContextAsync(db, language, projects.Select(p => $"{p.Key}: {p.Name}").ToList(), people, project?.Id, project?.Key,
             current is null ? null : new IssueHint(current.Key, current.Title, ProposalValues.Camel(current.State),
-                people.FirstOrDefault(p => p.Id == current.AssigneeId)?.Name), text, ct);
+                people.FirstOrDefault(p => p.Id == current.AssigneeId)?.Name), text, SprintService.LocalDay(clock.GetUtcNow()), ct);
 
         var (reading, extractor, spent) = await ReadModelAsync(context, ct);
 
         var operations = new List<VoiceOperation>();
-        var (unchanged, failed) = (false, false);
+        var why = new List<VoiceReason>();
         foreach (var action in reading.Actions)
         {
-            var (operation, same) = await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct);
+            var (operation, reason) = action.Operation == ProposalOperation.CreateSprint
+                ? await NewSprintAsync(db, action, project?.Key, projects.Select(p => (p.Id, p.Key, p.Name)).ToList(), context.Today!.Value, ct)
+                : await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct);
             if (operation is not null)
             {
                 operations.Add(operation);
             }
-
-            unchanged |= same;
-            failed |= operation is null && !same;
+            else
+            {
+                why.Add(reason);
+            }
         }
 
         if (operations.Count > 0)
@@ -237,9 +242,11 @@ public sealed partial class VoiceService(
                 : None(text, reason, extractor, spent);
         }
 
-        // Heard changes that are all already so, or one whose issue, person or sprint isn't here.
-        return None(text, unchanged && !failed ? VoiceReason.Unchanged : reading.Actions.Count > 0 ? VoiceReason.NotFound : VoiceReason.NotUnderstood,
-            extractor, spent);
+        // Heard changes that are all already so, a new sprint with no project, or one whose issue, person or sprint isn't here.
+        return None(text, why.Count == 0 ? VoiceReason.NotUnderstood
+            : why.All(r => r == VoiceReason.Unchanged) ? VoiceReason.Unchanged
+            : why.Contains(VoiceReason.ProjectNeeded) ? VoiceReason.ProjectNeeded
+            : VoiceReason.NotFound, extractor, spent);
     }
 
     /// <summary>
@@ -324,10 +331,10 @@ public sealed partial class VoiceService(
     };
 
     /// <summary>
-    /// One heard change as a proposal with its diff, or null when its value can't be used here. <c>Unchanged</c>: the
-    /// issue already is so (a rename to the title it has).
+    /// One heard change as a proposal with its diff, or null and why: <c>unchanged</c> when the issue already is so (a
+    /// rename to the title it has), else <c>notFound</c>.
     /// </summary>
-    private async Task<(VoiceOperation? Operation, bool Unchanged)> OperationAsync(KuproDbContext db, ExtractedAction action, IReadOnlyList<IssueHint> hints,
+    private async Task<(VoiceOperation? Operation, VoiceReason Why)> OperationAsync(KuproDbContext db, ExtractedAction action, IReadOnlyList<IssueHint> hints,
         Guid? currentId, Guid? projectId, string? projectKey, IReadOnlyList<string> projectKeys, CancellationToken ct)
     {
         Guid? issueId = null;
@@ -337,7 +344,7 @@ public sealed partial class VoiceService(
             (issueId, candidates) = await IssueAsync(db, action.IssueReference.Trim(), hints, currentId, projectKey, ct);
             if (issueId is null && candidates.Count == 0)
             {
-                return (null, false);
+                return (null, VoiceReason.NotFound);
             }
         }
         else
@@ -351,7 +358,7 @@ public sealed partial class VoiceService(
 
             if (projectKey is null)
             {
-                return (null, false);
+                return (null, VoiceReason.NotFound);
             }
         }
 
@@ -361,13 +368,13 @@ public sealed partial class VoiceService(
             : projectId;
         if (await ProposalValues.NormalizeAsync(db, issueProject, workspace.MemberId, action.Operation, action.Value, ct) is not { } value)
         {
-            return (null, false);
+            return (null, VoiceReason.NotFound);
         }
 
         var before = issueId is { } id ? await ProposalValues.CurrentAsync(db, id, action.Operation, ct) : null;
         if (action.Operation == ProposalOperation.Title && before == value)
         {
-            return (null, true);
+            return (null, VoiceReason.Unchanged);
         }
 
         var confidence = issueId is null && action.Operation != ProposalOperation.CreateIssue ? Math.Min(action.Confidence, 0.5) : action.Confidence;
@@ -409,7 +416,38 @@ public sealed partial class VoiceService(
             held,
             isField ? ProposalValues.Change(action.Operation, value) : null,
             isField && before is not null ? ProposalValues.Change(action.Operation, before) : null,
-            action.Operation == ProposalOperation.CreateIssue ? new CreateIssueRequest(projectKey!, value, State: IssueState.Todo) : null), false);
+            action.Operation == ProposalOperation.CreateIssue ? new CreateIssueRequest(projectKey!, value, State: IssueState.Todo) : null), default);
+    }
+
+    /// <summary>
+    /// A new sprint (task 048 D9) for the project said, else the one on screen: the next name in its series, its usual
+    /// length, and the first day said or the day after its last sprint (<see cref="SprintSeries"/>). Always waits for a tap.
+    /// </summary>
+    private static async Task<(VoiceOperation? Operation, VoiceReason Why)> NewSprintAsync(KuproDbContext db, ExtractedAction action,
+        string? projectKey, IReadOnlyList<(Guid Id, string Key, string Name)> projects, DateOnly today, CancellationToken ct)
+    {
+        var said = action.IssueReference.Trim();
+        var project = said.Length > 0
+            ? projects.FirstOrDefault(p => p.Key.Equals(said, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(said, StringComparison.OrdinalIgnoreCase))
+            : projects.FirstOrDefault(p => p.Key == projectKey);
+        if (project.Key is null)
+        {
+            return (null, said.Length > 0 ? VoiceReason.NotFound : VoiceReason.ProjectNeeded);
+        }
+
+        var start = SaidStart(action.Value?.Trim() ?? "");
+        var sprints = await db.Sprints.AsNoTracking().Where(s => s.ProjectId == project.Id)
+            .Select(s => new SprintInSeries(s.Name, s.StartDate, s.EndDate)).ToListAsync(ct);
+        var next = SprintSeries.Next(sprints, today, start);
+        var held = new List<VoiceHold> { VoiceHold.CreateSprint };
+        if (action.Confidence < SureConfidence)
+        {
+            held.Insert(0, VoiceHold.LowConfidence);
+        }
+
+        return (new VoiceOperation(null, [], ProposalOperation.CreateSprint, next.Name, next.Name, null, null,
+            ProposalValues.Truncate(action.Snippet, 1000), action.Confidence, false, held, null, null, null,
+            new CreateSprintRequest(project.Key, next.Name, next.Start, next.End)), default);
     }
 
     /// <summary>
@@ -512,8 +550,15 @@ public sealed partial class VoiceService(
 
     private static (VoiceTarget?, VoiceReason) Page(VoiceView view) => (new VoiceTarget(view, null, null, null, null, null), default);
 
+    /// <summary>A new sprint's first day as heard: a day, or a year or month alone (its first Monday); anything else is no date.</summary>
+    internal static DateOnly? SaidStart(string value) =>
+        YearOnly().IsMatch(value) ? SprintSeries.FirstMonday(int.Parse(value, CultureInfo.InvariantCulture))
+        : DateOnly.TryParseExact(value, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ? SprintSeries.FirstMonday(month)
+        : DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day
+        : null;
+
     private static async Task<VoiceContext> ContextAsync(KuproDbContext db, string language, IReadOnlyList<string> projects,
-        IReadOnlyList<MemberRef> people, Guid? projectId, string? projectKey, IssueHint? current, string utterance, CancellationToken ct)
+        IReadOnlyList<MemberRef> people, Guid? projectId, string? projectKey, IssueHint? current, string utterance, DateOnly today, CancellationToken ct)
     {
         var active = new[] { IssueState.Backlog, IssueState.Todo, IssueState.InProgress, IssueState.InReview };
         var hints = await db.Issues.AsNoTracking()
@@ -542,7 +587,8 @@ public sealed partial class VoiceService(
                 .ToList(),
             projectKey,
             current,
-            utterance);
+            utterance,
+            today);
     }
 
     /// <summary>A value as people read it: sprint and member names; null for "none".</summary>
@@ -601,6 +647,9 @@ public sealed partial class VoiceService(
 
     [GeneratedRegex(@"\b[A-Z][A-Z0-9]{1,9}-\d+\b")]
     private static partial Regex SaidKey();
+
+    [GeneratedRegex(@"^20\d{2}$")]
+    private static partial Regex YearOnly();
 
     [GeneratedRegex(@"\w+")]
     private static partial Regex Word();

@@ -43,6 +43,15 @@ public sealed class SprintsController(SprintService sprints) : ControllerBase
     public async Task<ActionResult<SprintResponse>> Update(Guid id, UpdateSprintRequest request, CancellationToken ct) =>
         this.ToResult(await sprints.UpdateAsync(id, request, ct));
 
+    /// <summary>Delete a planned sprint with no issues in it, such as one just created by mistake. Started sprints stay.</summary>
+    [HttpDelete("{id:guid}", Name = "deleteSprint")]
+    [WorkspaceRole(WorkspaceRole.Member)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
+        await sprints.DeleteAsync(id, ct) is { } error ? this.ToProblem(error) : NoContent();
+
     /// <summary>Start a planned sprint. A project has at most one active sprint.</summary>
     [HttpPost("{id:guid}/start", Name = "startSprint")]
     [WorkspaceRole(WorkspaceRole.Member)]

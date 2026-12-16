@@ -110,6 +110,11 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         closed.GetProperty("movedTo").GetProperty("name").GetString().ShouldBe("Two");
         var list = await RunJsonAsync("issue", "list", "--sprint", closed.GetProperty("movedTo").GetProperty("id").GetString()!);
         list.GetProperty("items")[0].GetProperty("key").GetString().ShouldBe(issue.GetProperty("key").GetString());
+
+        var oops = (await RunJsonAsync("sprint", "create", "-p", "CLI", "--name", "Oops", "--start", "2027-02-01", "--end", "2027-02-12")).GetProperty("id").GetString()!;
+        var deleted = await RunAsync(false, "sprint", "delete", oops);
+        (deleted.Exit, deleted.Out.Trim()).ShouldBe((0, "Deleted."), deleted.Error);
+        (await RunJsonAsync("sprint", "list", "-p", "CLI")).EnumerateArray().Select(s => s.GetProperty("name").GetString()).ShouldBe(["One", "Two"]);
     }
 
     [Fact]

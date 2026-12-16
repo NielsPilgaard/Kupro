@@ -88,7 +88,6 @@ The loop that makes the offline reader take over what the model does today:
 Step 4 must not send captured text to a vendor outside the EU (ADR-006): run it on the reviewed corpus lines only,
 after a person has removed names and anything personal, or on an EU-hosted model.
 
-Cases tagged `pending` wait for D9 (`createSprint`); remove the tag when it is built.
 Cases tagged `model` need meaning the offline reader can't have ("the customer portal" is Kundeportal).
 
 Built 2026-12-10: `Voice:ModelTimeout` (3 s; the AI client's own cap is one 5 s attempt since #93): a command the
@@ -114,7 +113,26 @@ Built 2026-12-14: D7, every page (corpus now 723 cases). Choices made, to check:
   sample (€0.33 per 1,000), [55 of 55 page cases](../artifacts/voice-eval/2026-12-14-deepseek-v4.1-flash-none-Model-55.md),
   all negatives unchanged.
 
-Next, in order: D9 (a new operation, API/CLI/MCP parity, the card), §5
+Built 2026-12-16: D9, a new sprint (corpus now 755 cases; the `pending` cases are `clear` now). `DELETE /sprints/{id}`,
+`kupro sprint delete` and `manage_sprint` action `delete` take only a planned sprint with no issues; the card's Undo
+uses it. The sprints page has no delete button (not asked). Choices made, to check:
+
+- The name follows the latest numbered sprint ("Sprint 7" → "Sprint 8", "Q1 2" → "Q1 3"), else "Sprint {count + 1}".
+  The length is the latest sprint's (14 days when there is none).
+- With no date said, the sprint starts the day after the last one ends, moved past a weekend; if that is past, next
+  Monday. A said year or month is its first Monday; a day and month already past is next year's.
+- The card shows the name and dates, with the year when it isn't this one ("Sprint 3 4 Jan – 17 Jan 2027").
+- The offline reader understands ISO dates, day and month ("1. marts", "March 1st"), a month, a year or "næste år/next
+  year", a weekday, "next week", today and tomorrow. Anything else left over makes it unsure, so the model is asked.
+- A cue without a verb ("nyt sprint for 2027") must open the sentence: "det nye sprint starter på mandag" is a remark,
+  and so is any negation. Another project can be named ("new sprint for the mobile app"); else the one on screen.
+- The model answers `createSprint` with the value "2027", "2027-03" or an ISO date. Runs of 2026-12-15 on the final
+  prompt: [Model 34 of 34](../artifacts/voice-eval/2026-12-15-deepseek-v4.1-flash-none-Model-34.md) and
+  [OfflineFirst 34 of 34](../artifacts/voice-eval/2026-12-15-deepseek-v4.1-flash-none-OfflineFirst-34.md) new-sprint
+  cases; on the 132-case sample (an earlier prompt) OfflineFirst 132 of 132, Model 95.5 % (failures that were there
+  before, plus one since fixed), all negatives unchanged.
+
+Next, in order: §5
 (near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
 reasoning low vs none), then the transcription hint once the recordings exist.
 

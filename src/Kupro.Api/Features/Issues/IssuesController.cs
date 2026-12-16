@@ -121,7 +121,7 @@ internal static class IssueResults
                 or "meeting_not_found" or "proposal_not_found" or "export_not_found"
                 or "import_not_found" or "run_not_found" or "conflict_not_found" or "time_entry_not_found"
                 or "ai_connection_not_found" or "ai_route_not_found" => StatusCodes.Status404NotFound,
-            "relation_exists" or "issue_conflict" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned"
+            "relation_exists" or "issue_conflict" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
                 or "no_next_sprint" or "upload_missing" or "meeting_ended" or "meeting_not_live" or "proposal_not_pending"
                 or "proposal_not_applied" or "changed_since_applied" or "meeting_budget_spent" or "meeting_time_limit"
                 or "import_closed" or "import_busy" or "conflict_resolved" or "no_snapshot" or "no_mapping"

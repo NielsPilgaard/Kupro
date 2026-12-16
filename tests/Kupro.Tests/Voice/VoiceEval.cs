@@ -28,7 +28,8 @@ public sealed record VoiceScreen(string? Project, string? Issue);
 
 public sealed record VoiceExpect(string Kind, List<VoiceExpectOp>? Ops, string? View, string? Issue, string? Project, string? Assignee, string? Sprint);
 
-public sealed record VoiceExpectOp(string Op, string? Issue, List<string>? Candidates, string? Project, string Value);
+/// <param name="Start">For <c>createSprint</c>: the first day, when the case pins one.</param>
+public sealed record VoiceExpectOp(string Op, string? Issue, List<string>? Candidates, string? Project, string Value, string? Start = null);
 
 public sealed record VoiceResult(VoiceCase Case, bool Pass, bool Changed, string Got, double Milliseconds, ExtractorKind Extractor);
 
@@ -254,6 +255,14 @@ public static class VoiceEval
                 return false;
             }
         }
+        else if (want.Op == "createSprint")
+        {
+            if (got.CreateSprint is not { } sprint || sprint.Project != (want.Project ?? c.Screen?.Project ?? "KUP")
+                || (want.Start is not null && sprint.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) != want.Start))
+            {
+                return false;
+            }
+        }
         else if (got.Issue?.Key != want.Issue)
         {
             return false;
@@ -280,7 +289,7 @@ public static class VoiceEval
     public static string Describe(VoiceInterpretation r) => r.Kind switch
     {
         VoiceKind.Operations => string.Join("; ", r.Operations.Select(o =>
-            $"{o.Operation} {o.Issue?.Key ?? (o.Create is { } create ? create.Project : "?" + string.Join(',', o.Candidates.Select(x => x.Key)))} {o.ValueDisplay ?? o.Value}")),
+            $"{o.Operation} {o.Issue?.Key ?? (o.Create?.Project ?? o.CreateSprint?.Project ?? "?" + string.Join(',', o.Candidates.Select(x => x.Key)))} {o.ValueDisplay ?? o.Value}")),
         VoiceKind.Navigate => $"go {r.Navigate!.View} {r.Navigate.Issue ?? r.Navigate.Project} {r.Navigate.Assignee?.Name} {r.Navigate.SprintName}".TrimEnd(),
         _ => $"none ({r.Reason})",
     };

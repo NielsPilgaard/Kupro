@@ -1,3 +1,4 @@
+using System.Globalization;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Voice;
 
@@ -461,6 +462,70 @@ public sealed class VoiceReaderTests
         var reading = Read(said);
         reading.Kind.ShouldNotBe(VoiceKind.None, said);
         reading.Unsure.ShouldBe(unsure, said);
+    }
+
+    /// <summary>Wednesday 16 December 2026.</summary>
+    private static VoiceReading ReadOn(string said) => VoiceReader.Read(new VoiceContext(
+        "da", ["KUP: Kupro", "KCM: Kundeportal"], [], ["Sprint 49", "Sprint 50"], Issues, "KUP", null, said, new DateOnly(2026, 12, 16)));
+
+    [Theory]
+    [InlineData("Lad os lave et nyt sprint for 2027", "", "2027-01-04")]
+    [InlineData("Nyt sprint", "", "")]
+    [InlineData("opret et sprint", "", "")]
+    [InlineData("lav endnu et sprint i kundeportalen", "KCM", "")]
+    [InlineData("Opret et nyt sprint for KCM der starter 1. februar 2027", "KCM", "2027-02-01")]
+    [InlineData("lav et nyt sprint fra den 4. januar", "", "2027-01-04")]
+    [InlineData("lav et nyt sprint fra 20. december", "", "2026-12-20")]
+    [InlineData("nyt sprint fra næste mandag", "", "2026-12-21")]
+    [InlineData("nyt sprint på fredag", "", "2026-12-18")]
+    [InlineData("planlæg et nyt sprint i næste uge", "", "2026-12-21")]
+    [InlineData("opret et nyt sprint i marts", "", "2027-03-01")]
+    [InlineData("lav et nyt sprint for næste år", "", "2027-01-04")]
+    [InlineData("nyt sprint i morgen", "", "2026-12-17")]
+    [InlineData("Create a new sprint starting next Monday", "", "2026-12-21")]
+    [InlineData("Create a new sprint for KCM starting February 1st 2027", "KCM", "2027-02-01")]
+    [InlineData("Can you set up a new sprint starting January 4th, 2027", "", "2027-01-04")]
+    [InlineData("add another sprint from 2027-02-15", "", "2027-02-15")]
+    [InlineData("new sprint on the 4th of January", "", "2027-01-04")]
+    public void A_new_sprint_names_its_project_and_first_day(string said, string project, string start)
+    {
+        var reading = ReadOn(said);
+        var action = reading.Actions.ShouldHaveSingleItem(said);
+        (action.Operation, action.IssueReference, action.Value).ShouldBe((ProposalOperation.CreateSprint, project, start), said);
+        reading.Unsure.ShouldBeFalse(said);
+    }
+
+    [Theory]
+    [InlineData("skal vi lave et nyt sprint?")]
+    [InlineData("lad være med at lave et nyt sprint")]
+    [InlineData("lav ikke et nyt sprint")]
+    [InlineData("vi har lavet et nyt sprint")]
+    [InlineData("vi talte om et nyt sprint")]
+    [InlineData("det nye sprint starter på mandag")]
+    [InlineData("Don't create a new sprint")]
+    [InlineData("I created a new sprint yesterday")]
+    [InlineData("The new sprint starts on Monday")]
+    [InlineData("flyt KUP-3 til et nyt sprint")]
+    public void Talk_about_a_new_sprint_creates_nothing(string said) =>
+        ReadOn(said).Actions.ShouldBeEmpty(said);
+
+    [Theory]
+    [InlineData("2027-02-15", "2027-02-15")]
+    [InlineData("2027", "2027-01-04")]
+    [InlineData("2027-03", "2027-03-01")]
+    [InlineData("", null)]
+    [InlineData("Sprint 51", null)]
+    [InlineData("2027-02-30", null)]
+    public void A_new_sprints_heard_start_is_a_day_or_the_first_monday_of_a_year_or_month(string heard, string? start) =>
+        VoiceService.SaidStart(heard).ShouldBe(start is null ? null : DateOnly.Parse(start, CultureInfo.InvariantCulture));
+
+    [Fact]
+    public void A_new_sprint_with_words_the_reader_cannot_place_asks_the_model()
+    {
+        var reading = ReadOn("create a new sprint for the customer portal");
+
+        reading.Actions.ShouldHaveSingleItem().Operation.ShouldBe(ProposalOperation.CreateSprint);
+        reading.Unsure.ShouldBeTrue();
     }
 
     [Theory]

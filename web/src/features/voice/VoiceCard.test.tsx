@@ -77,6 +77,30 @@ describe('VoiceCard', () => {
     expect(onApply).toHaveBeenCalledWith([{ op: vague, key: 'KUP-57' }]);
   });
 
+  it('a new sprint shows its name and dates and says it asks first', () => {
+    const newSprint: VoiceOperation = {
+      ...sprint,
+      issue: null,
+      operation: 'createSprint',
+      value: 'Sprint 51',
+      valueDisplay: 'Sprint 51',
+      before: null,
+      beforeDisplay: null,
+      held: ['createSprint'],
+      update: null,
+      undo: null,
+      createSprint: { project: 'KUP', name: 'Sprint 51', startDate: '2099-01-05', endDate: '2099-01-18' },
+    };
+    const { onApply } = show(reading([newSprint], { text: 'create a new sprint for 2099' }));
+
+    expect(screen.getByText('New sprint')).toBeInTheDocument();
+    expect(screen.getByText('Sprint 51')).toBeInTheDocument();
+    expect(screen.getByText(/Jan 5.*Jan 18 2099/)).toBeInTheDocument();
+    expect(screen.getByText('New sprints always ask first')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 change' }));
+    expect(onApply).toHaveBeenCalledWith([{ op: newSprint, key: undefined }]);
+  });
+
   it('a change can be left out', () => {
     const comment: VoiceOperation = { ...sprint, operation: 'comment', value: 'Shipped behind a flag', update: null, undo: null };
     const { onApply } = show(reading([sprint, comment]));

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Sprints;
 
 namespace Kupro.Api.Features.Voice;
 
@@ -26,12 +27,18 @@ internal static partial class VoiceReader
         var (text, polite) = Opening(context.Utterance);
         // A new title is cut off first: its words are no command and no question ("omdøb KUP-3 til Hvorfor er login langsomt?").
         var rename = Rename(text, context);
-        if (text.Length == 0 || (NotYet().Match(text) is { Success: true } notYet && !(rename?.Index < notYet.Index)))
+        if (text.Length == 0)
         {
             return Nothing;
         }
 
         var question = !polite && IsQuestion(rename is not null && IsOrder(text[..rename.Index]) ? text[..rename.Index] : text);
+        // A new sprint is never a move or a place ("lav et nyt sprint" is not "the sprint"): created, or nothing (D9).
+        if (NewSprintCue().Match(text) is { Success: true } sprintCue && !(rename?.Index < sprintCue.Index))
+        {
+            return question ? Nothing : NewSprint(text, sprintCue, context, projects);
+        }
+
         var negated = false;
         var unsure = false;
         List<ExtractedAction> actions = question ? [] : Changes(text, rename, context, projects, out negated, out unsure);
@@ -493,6 +500,112 @@ internal static partial class VoiceReader
 
         return context.CurrentIssue is { } current ? new Ref(current.Key, ScreenConfidence) : null;
     }
+
+    // ---------------------------------------------------------------- new sprints
+
+    /// <summary>
+    /// "Lad os lave et nyt sprint for 2027", "new sprint for KCM starting next Monday" (task 048 D9). Only an opening may
+    /// come before the cue, so "vi talte om et nyt sprint" is chat. The value is the first day said, as
+    /// YYYY-MM-DD, or "": the service fills in the name, the length and a start that follows the last sprint.
+    /// </summary>
+    private static VoiceReading NewSprint(string text, Match cue, VoiceContext context, List<(string Key, string Name)> projects)
+    {
+        var before = Tokenize(text[..cue.Index]);
+        var beforeUsed = new bool[before.Count];
+        Consume(before, beforeUsed, Fillers);
+        // Without a verb the cue opens the sentence: "nyt sprint fra mandag", not "the new sprint starts on Monday".
+        var opening = cue.Groups["verb"].Success ? (Func<Token, bool>)(x => Stop.Contains(x.Word)) : _ => false;
+        if (before.Where((x, i) => !beforeUsed[i] && !opening(x)).Any() || Tokenize(text).Any(x => Negations.Contains(x.Word)))
+        {
+            return Nothing;
+        }
+
+        var (start, rest) = SprintStart(text[(cue.Index + cue.Length)..], context.Today ?? DateOnly.FromDateTime(DateTime.UtcNow));
+        var t = Tokenize(rest);
+        var used = new bool[t.Count];
+        var project = MatchProject(t, used, projects) ?? "";
+        Consume(t, used, Fillers);
+        Consume(t, used, SprintLeads);
+        var unsure = t.Where((x, i) => !used[i] && !Stop.Contains(x.Word)).Any();
+        return new VoiceReading(VoiceKind.Operations,
+            [new ExtractedAction(ProposalOperation.CreateSprint, project, start?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+                unsure ? PartialConfidence : KeyConfidence, text.Trim())],
+            null, null, unsure);
+    }
+
+    /// <summary>The first day said after the cue, and the words left. A date without a year that has passed is next year's.</summary>
+    private static (DateOnly? Start, string Left) SprintStart(string tail, DateOnly today)
+    {
+        DateOnly? Upcoming(int month, int day, string year)
+        {
+            var y = year.Length > 0 ? int.Parse(year, CultureInfo.InvariantCulture) : today.Year;
+            if (day > DateTime.DaysInMonth(y, month))
+            {
+                return null;
+            }
+
+            var date = new DateOnly(y, month, day);
+            return year.Length == 0 && date < today ? date.AddYears(1) : date;
+        }
+
+        string Cut(Match m) => tail.Remove(m.Index, m.Length);
+
+        if (IsoDate().Match(tail) is { Success: true } iso
+            && DateOnly.TryParseExact(iso.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var isoDay))
+        {
+            return (isoDay, Cut(iso));
+        }
+
+        if ((DayMonth().Match(tail) is { Success: true } dm ? dm : MonthDay().Match(tail)) is { Success: true } date
+            && Upcoming(Month(date.Groups["m"].Value), int.Parse(date.Groups["d"].Value, CultureInfo.InvariantCulture), date.Groups["y"].Value) is { } exact)
+        {
+            return (exact, Cut(date));
+        }
+
+        if (MonthAlone().Match(tail) is { Success: true } month)
+        {
+            return (SprintSeries.FirstMonday(Upcoming(Month(month.Groups["m"].Value), 1, month.Groups["y"].Value)!.Value), Cut(month));
+        }
+
+        if (YearSaid().Match(tail) is { Success: true } year)
+        {
+            var y = year.Groups["y"].Success ? int.Parse(year.Groups["y"].Value, CultureInfo.InvariantCulture) : today.Year + 1;
+            return (SprintSeries.FirstMonday(y), Cut(year));
+        }
+
+        if (Weekday().Match(tail) is { Success: true } weekday)
+        {
+            var wanted = Array.FindIndex(WeekdayNames, n => n.Split('|').Contains(Fold(weekday.Groups["w"].Value))) % 7;
+            var ahead = (wanted - (int)today.DayOfWeek + 7) % 7;
+            return (today.AddDays(ahead == 0 ? 7 : ahead), Cut(weekday));
+        }
+
+        if (NextWeek().Match(tail) is { Success: true } week)
+        {
+            var ahead = ((int)DayOfWeek.Monday - (int)today.DayOfWeek + 7) % 7;
+            return (today.AddDays(ahead == 0 ? 7 : ahead), Cut(week));
+        }
+
+        if (TodayOrTomorrow().Match(tail) is { Success: true } soon)
+        {
+            return (soon.Groups["tomorrow"].Success ? today.AddDays(1) : today, Cut(soon));
+        }
+
+        return (null, tail);
+    }
+
+    private static int Month(string said) =>
+        Array.FindIndex(MonthNames, n => n.Split('|').Contains(Fold(said).TrimEnd('.'))) + 1;
+
+    /// <summary>Sunday first, as <see cref="DayOfWeek"/>.</summary>
+    private static readonly string[] WeekdayNames =
+        ["søndag|sunday", "mandag|monday", "tirsdag|tuesday", "onsdag|wednesday", "torsdag|thursday", "fredag|friday", "lørdag|saturday"];
+
+    private static readonly string[] MonthNames =
+    [
+        "januar|january|jan", "februar|february|feb", "marts|march|mar", "april|apr", "maj|may", "juni|june|jun", "juli|july|jul",
+        "august|aug", "september|sept|sep", "oktober|october|okt|oct", "november|nov", "december|dec",
+    ];
 
     // ---------------------------------------------------------------- places
 
@@ -1311,6 +1424,11 @@ internal static partial class VoiceReader
     private static readonly string[][] CreateVerbs = Phrases(
         "opret", "oprette", "opretter", "lav", "lave", "laver", "tilføj", "tilføje", "tilføjer", "create", "creating", "make", "add", "adding");
 
+    /// <summary>Words that lead into a new sprint's start: "der starter", "starting", "beginning".</summary>
+    private static readonly string[][] SprintLeads = Phrases(
+        "der starter", "som starter", "starter", "starte", "startende", "med start", "begynder", "starting", "starts", "start",
+        "beginning", "begins", "which starts", "that starts", "kaldt", "uge", "week");
+
     private static readonly string[][] NewWords = Phrases("ny", "nyt", "nye", "new", "another", "endnu et", "endnu en");
 
     private static readonly string[][] MemberWords = Phrases(
@@ -1515,9 +1633,42 @@ internal static partial class VoiceReader
     [GeneratedRegex(@"\b(?:omdøb\w*|renam\w*|retitle|titlen|hedde|hedder|the\s+title\s+(?:of|on|is)|(?:be|is|was)\s+(?:called|named|titled))\b", Options, 200)]
     private static partial Regex TitleTalk();
 
-    /// <summary>Creating a sprint (task 048 D9) is not a voice operation yet: read as nothing, not as a move.</summary>
-    [GeneratedRegex(@"\b(?:(?:opret\w*|lav\w*|create|make|start|add|planlæg\w*|plan)\s+(?:et\s+|a\s+|an\s+)?(?:nyt|new)\s+sprint)", Options, 200)]
-    private static partial Regex NotYet();
+    /// <summary>
+    /// A new sprint (task 048 D9): "lav et nyt sprint", "nyt sprint", "create another sprint", "opret et sprint". Only the
+    /// imperative and present: "vi har lavet et nyt sprint" and "created a new sprint" tell what was done.
+    /// </summary>
+    [GeneratedRegex(@"(?:\b(?<verb>opret|oprette|opretter|lav|lave|laver|create|make|start|add|planlæg|planlægge|planlægger|plan|tilføj|tilføje|tilføjer|set\s+up)\s+(?:(?:lige|just|please)\s+)?)?\b(?:(?:et|a|an|en)\s+)?(?:nyt|nye|ny|new|another|endnu\s+et|one\s+more)\s+sprint\b|\b(?<verb>opret|oprette|lav|lave|create|make|add|tilføj)\s+(?:(?:lige|just|please)\s+)?(?:et|a|an)\s+sprint\b", Options, 200)]
+    private static partial Regex NewSprintCue();
+
+    [GeneratedRegex(@"\b20\d{2}-\d{2}-\d{2}\b", Options, 200)]
+    private static partial Regex IsoDate();
+
+    private const string Months = @"januar|january|jan|februar|february|feb|marts|march|mar|april|apr|maj|may|juni|june|jun|juli|july|jul|august|aug|september|sept|sep|oktober|october|okt|oct|november|nov|december|dec";
+
+    /// <summary>"4. januar", "den 4. januar 2027", "the 4th of January".</summary>
+    [GeneratedRegex(@"\b(?:(?:den|the)\s+)?(?<d>\d{1,2})(?:\.|st|nd|rd|th)?\s+(?:of\s+)?(?<m>" + Months + @")\b\.?(?:\s+(?<y>20\d{2})\b)?", Options, 200)]
+    private static partial Regex DayMonth();
+
+    /// <summary>"January 4", "March 1st, 2027".</summary>
+    [GeneratedRegex(@"\b(?<m>" + Months + @")\b\.?\s+(?:the\s+)?(?<d>\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(?<y>20\d{2})\b)?", Options, 200)]
+    private static partial Regex MonthDay();
+
+    /// <summary>"i februar", "in March 2027": the month's first Monday.</summary>
+    [GeneratedRegex(@"\b(?<m>januar|january|februar|february|marts|march|april|juni|june|juli|july|august|september|oktober|october|november|december)\b(?:\s+(?<y>20\d{2})\b)?", Options, 200)]
+    private static partial Regex MonthAlone();
+
+    /// <summary>"for 2027", "next year": the year's first Monday.</summary>
+    [GeneratedRegex(@"\b(?:(?<y>20\d{2})|næste\s+år|next\s+year)\b", Options, 200)]
+    private static partial Regex YearSaid();
+
+    [GeneratedRegex(@"\b(?:(?:næste|på|kommende|next|on|this|coming|this\s+coming)\s+)?(?<w>mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", Options, 200)]
+    private static partial Regex Weekday();
+
+    [GeneratedRegex(@"\b(?:næste\s+uge|next\s+week|ugen\s+efter|the\s+week\s+after)\b", Options, 200)]
+    private static partial Regex NextWeek();
+
+    [GeneratedRegex(@"\b(?:i\s+dag|today|(?<tomorrow>i\s+morgen|tomorrow))\b", Options, 200)]
+    private static partial Regex TodayOrTomorrow();
 
     [GeneratedRegex(@"\b(?:skriv(?:e)?(?:\s+en\s+(?:kommentar|note))?|kommentér|kommenter|kommentar|tilføj\s+(?:en\s+)?(?:kommentar|note)|lav\s+en\s+(?:kommentar|note)|notér|noter|comment|add\s+(?:a\s+)?(?:comment|note)|leave\s+a\s+(?:comment|note)|write(?:\s+a\s+(?:comment|note))?|note)\b", Options, 200)]
     private static partial Regex CommentCue();
