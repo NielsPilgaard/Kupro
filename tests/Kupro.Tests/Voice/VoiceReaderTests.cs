@@ -472,4 +472,39 @@ public sealed class VoiceReaderTests
     [InlineData("kupro er fint", "kupro er fint")]
     public void Spoken_keys_become_keys(string heard, string normalized) =>
         VoiceReader.NormalizeKeys(heard, ["KUP", "KCM"]).ShouldBe(normalized);
+
+    [Theory]
+    [InlineData("kub 12 er færdig", "KUP-12 er færdig")]
+    [InlineData("Flyt cup 33 til næste sprint", "Flyt KUP-33 til næste sprint")]
+    [InlineData("Sæt Q12 i gang", "Sæt KUP-12 i gang")]
+    [InlineData("KUB 7 tager ca. 3 timer", "KUP-7 tager ca. 3 timer")]
+    [InlineData("Åbn KUP'en", "Åbn KUP'en")]
+    [InlineData("Flyt det til Q3", "Flyt det til Q3")]
+    [InlineData("give me a cup to go", "give me a cup to go")]
+    [InlineData("kop 3 timer", "kop 3 timer")]
+    [InlineData("estimér den til kun 3 timer", "estimér den til kun 3 timer")]
+    [InlineData("giv den to timer", "giv den to timer")]
+    [InlineData("go 3 steps back", "go 3 steps back")]
+    [InlineData("Sprint 49", "Sprint 49")]
+    public void Keys_heard_as_sound_alikes_become_keys(string heard, string normalized) =>
+        VoiceReader.NormalizeKeys(heard, ["KUP", "KCM"]).ShouldBe(normalized);
+
+    [Fact]
+    public void A_sound_alike_of_two_keys_is_left_as_heard() =>
+        VoiceReader.NormalizeKeys("kub 3 er færdig", ["KUP", "KOB"]).ShouldBe("kub 3 er færdig");
+
+    [Theory]
+    [InlineData("Opgave 12 er færdig", "KUP", "KUP-12 er færdig")]
+    [InlineData("luk sagen nummer tre", "KUP", "luk KUP-3")]
+    [InlineData("close task #12", "KUP", "close KUP-12")]
+    [InlineData("issue twelve is done", "KUP", "KUP-12 is done")]
+    [InlineData("Giv bug 4 til Søren", "KCM", "Giv KCM-4 til Søren")]
+    [InlineData("Opgave 12 er færdig", null, "Opgave 12 er færdig")]
+    [InlineData("opret en ny opgave 3 dage frem", "KUP", "opret en ny opgave 3 dage frem")]
+    [InlineData("estimér opgaven 12 timer", "KUP", "estimér opgaven 12 timer")]
+    [InlineData("opgave 3 dagen frem", "KUP", "opgave 3 dagen frem")]
+    [InlineData("tjek sag 3 gange", "KUP", "tjek sag 3 gange")]
+    [InlineData("I have 5 tasks 3 of them done", "KUP", "I have 5 tasks 3 of them done")]
+    public void An_issue_number_said_with_a_noun_means_the_project_here(string heard, string? here, string normalized) =>
+        VoiceReader.NormalizeKeys(heard, ["KUP", "KCM"], here).ShouldBe(normalized);
 }
