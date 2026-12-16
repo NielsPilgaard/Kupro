@@ -15,6 +15,11 @@ namespace Kupro.Api.Data.Migrations
     [DbContext(typeof(KuproDbContext))]
     partial class KuproDbContextModelSnapshot : ModelSnapshot
     {
+        // If you encounter a merge conflict in the line below, it means you need to
+        // discard one of the migration branches and recreate its migrations on top of
+        // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
+        public override string LastMigrationId => "20261214205208_VoiceReports";
+
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
@@ -2491,6 +2496,122 @@ namespace Kupro.Api.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Kupro.Api.Features.Voice.Reports.VoiceReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("AudioSeconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("audio_seconds");
+
+                    b.Property<bool>("CorpusCase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("corpus_case");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
+                    b.Property<DateTimeOffset?>("RemindedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminded_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("trigger");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_voice_reports");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_voice_reports_created_at");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_voice_reports_workspace_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_voice_reports_user_id_created_at");
+
+                    b.ToTable("voice_reports", (string)null);
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Voice.Reports.VoiceReportConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<string>("Surface")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("surface");
+
+                    b.Property<string>("TextLanguage")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("text_language");
+
+                    b.Property<int>("TextVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("text_version");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_voice_report_consents");
+
+                    b.HasIndex("DeletedAt")
+                        .HasDatabaseName("ix_voice_report_consents_deleted_at");
+
+                    b.HasIndex("UserId", "At")
+                        .HasDatabaseName("ix_voice_report_consents_user_id_at");
+
+                    b.ToTable("voice_report_consents", (string)null);
+                });
+
             modelBuilder.Entity("Kupro.Api.Features.Workspaces.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2625,6 +2746,14 @@ namespace Kupro.Api.Data.Migrations
                     b.Property<bool>("TimeRegistration")
                         .HasColumnType("boolean")
                         .HasColumnName("time_registration");
+
+                    b.Property<string>("VoiceReports")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("Allowed")
+                        .HasColumnName("voice_reports");
 
                     b.HasKey("Id")
                         .HasName("pk_workspaces");
@@ -3285,6 +3414,33 @@ namespace Kupro.Api.Data.Migrations
                         .HasForeignKey("WorkspaceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_api_tokens_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Voice.Reports.VoiceReport", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_reports_users_user_id");
+
+                    b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_reports_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Kupro.Api.Features.Voice.Reports.VoiceReportConsent", b =>
+                {
+                    b.HasOne("Kupro.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voice_report_consents_users_user_id");
                 });
 
             modelBuilder.Entity("Kupro.Api.Features.Workspaces.Member", b =>

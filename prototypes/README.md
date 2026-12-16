@@ -40,6 +40,7 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | [phone-nav/](phone-nav/index.html) | Getting around on a phone: a drawer, a bottom tab bar or a "Go to" sheet: three directions, and 04 (picked) joining the last two | [Task 042](../tasks/completed/042-phone-navigation.md) |
 | [import-epics/](import-epics/index.html) | Import wizard: which Epics become projects: a third choice next to the folds, a step of its own, or inside the Projects step (picked) | [Task 055](../tasks/055-import-epics-as-projects.md) |
 | [project-budget/](project-budget/index.html) | A project's hour budget: in the plan, on a budgets page or in project settings: three directions | [Task 058](../tasks/058-project-hour-budget.md) |
+| [voice-report/](voice-report/index.html) | Send a failed voice command to Kupro, with consent: in the card, a second step or a dialog, plus the person's own list with the workspace switch, and the operator review | [Task 059](../tasks/059-voice-reports.md) |
 
 ## Conventions
 

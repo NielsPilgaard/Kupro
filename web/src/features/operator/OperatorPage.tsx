@@ -7,6 +7,7 @@ import {
   listOperatorActionsInfiniteOptions,
   listOperatorHoursRequestsOptions,
   listOperatorInvitesInfiniteOptions,
+  getOperatorVoiceReportSummaryOptions,
   listOperatorOutboxOptions,
   listOperatorWaitlistInfiniteOptions,
   listOperatorWaitlistOptions,
@@ -34,6 +35,7 @@ import { paging, useRefresh } from './lists';
 import { Outbox } from './OutboxView';
 import { Chip, field, Head, More, Table, td, th } from './parts';
 import type { OperatorView } from './views';
+import { VoiceReports } from './VoiceReportsView';
 
 const statuses: WaitlistStatus[] = ['waiting', 'unconfirmed', 'invited', 'accepted'];
 const teamSizes: TeamSize[] = ['one', 'twoToFive', 'sixToTwenty', 'twentyOnePlus'];
@@ -52,6 +54,7 @@ export function OperatorPage() {
   const { data: counts } = useQuery(listOperatorWaitlistOptions({ query: { limit: 1 } }));
   const { data: hours } = useQuery(listOperatorHoursRequestsOptions({ query: { status: 'open', limit: 1 } }));
   const { data: outbox } = useQuery(listOperatorOutboxOptions({ query: { limit: 1 } }));
+  const { data: reports } = useQuery({ ...getOperatorVoiceReportSummaryOptions(), enabled: isOperator });
 
   if (!isOperator) {
     return (
@@ -89,6 +92,7 @@ export function OperatorPage() {
         {tab('hours', hours?.open)}
         {tab('usage')}
         {tab('outbox', outbox?.total)}
+        {tab('voiceReports', reports?.new)}
         {tab('log')}
         <p className="mt-auto hidden p-2.5 text-xs opacity-70 md:block">{t('operator.metadataOnly')}</p>
         <Link to="/" className="hidden p-2.5 text-xs underline opacity-70 md:block">
@@ -102,6 +106,7 @@ export function OperatorPage() {
         {view === 'hours' && <HoursRequests />}
         {view === 'usage' && <AiUsage />}
         {view === 'outbox' && <Outbox />}
+        {view === 'voiceReports' && <VoiceReports />}
         {view === 'log' && <Log />}
       </main>
     </div>

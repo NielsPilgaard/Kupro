@@ -12,12 +12,14 @@ import {
   listApiTokensQueryKey,
   listExportsOptions,
   listExportsQueryKey,
+  getWorkspaceOptions,
   listWorkspacesOptions,
   revokeApiTokenMutation,
   updateMeMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
 import { CopyText } from '../../components/CopyText';
 import { Button } from '../../components/ui';
+import { SentReports } from '../voice/SentReports';
 import { VoiceSettings } from '../voice/VoiceSettings';
 import { hostedApp, installCommands, shellHere, type Shell } from '../../lib/cli';
 import { useDate, useDateTime } from '../../lib/format';
@@ -69,13 +71,18 @@ export function AgentsPage() {
   );
 }
 
-/** Settings → Voice: the talk button and when sure changes apply (task 036). */
+/** Settings → Voice: the talk button and when sure changes apply (task 036), and the recordings sent to Kupro (task 059). */
 export function VoicePage() {
   const { t } = useTranslation();
+  const { workspace } = useParams({ strict: false }) as { workspace: string };
   const { data: me } = useQuery(getMeOptions());
+  const { data: info } = useQuery(getWorkspaceOptions({ path: { workspace } }));
   return (
     <SettingsArea title={t('nav.voice')}>
-      <main className={page}>{me && <VoiceSettings me={me} />}</main>
+      <main className={page}>
+        {me && <VoiceSettings me={me} />}
+        <SentReports offered={info?.voiceReports != null} />
+      </main>
     </SettingsArea>
   );
 }

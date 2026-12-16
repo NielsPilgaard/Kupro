@@ -18,6 +18,7 @@ import { useDate, useDateTime, useHours } from '../../lib/format';
 import { errorText, useRefreshAi } from './ai';
 import { AiWizard, ConnectionStatus, StatusChip, Untested, type WizardMode } from './AiWizard';
 import { HoursAsk } from './HoursAsk';
+import { VoiceReportsSwitch } from '../voice/VoiceReportsSwitch';
 
 const card = 'flex flex-col gap-3 rounded-r2 border border-line bg-panel p-4';
 
@@ -86,6 +87,7 @@ export function AiSettingsPage() {
             )}
           </>
         )}
+        <VoiceReportsSwitch workspace={workspace} />
       </main>
       {wizard && data && <AiWizard workspace={workspace} mode={wizard} routes={data.routes} onClose={() => setWizard(null)} />}
     </SettingsArea>

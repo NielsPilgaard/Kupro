@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Realtime;
+using Kupro.Api.Features.Voice.Reports;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,10 +24,15 @@ public sealed record CreateWorkspaceRequest(
 /// <param name="Name">New display name.</param>
 /// <param name="HoursPerWeek">Capacity per person per week used by the delivery plan.</param>
 /// <param name="TimeRegistration">Turn time registration on or off (ADR-021). Off keeps existing entries.</param>
+/// <param name="VoiceReports">
+/// Whether members are offered to send Kupro a voice command that went wrong, one recording at a time. <c>off</c> hides
+/// the offer; reports already sent stay the person's own to delete.
+/// </param>
 public sealed record UpdateWorkspaceRequest(
     [StringLength(100, MinimumLength = 1)] string? Name = null,
     [Range(1, 80)] decimal? HoursPerWeek = null,
-    bool? TimeRegistration = null);
+    bool? TimeRegistration = null,
+    VoiceReportSetting? VoiceReports = null);
 
 /// <param name="Id">Workspace id.</param>
 /// <param name="Slug">URL id used in every workspace route.</param>
@@ -45,6 +52,7 @@ public sealed record WorkspaceSummary(Guid Id, string Slug, string Name, Workspa
 /// <param name="TimeRegistration">Whether members log time on issues (ADR-021).</param>
 /// <param name="Agents">Active agent members.</param>
 /// <param name="AgentLimit">Most agents the seats allow (1 per seat on hosted Kupro); null when uncapped.</param>
+/// <param name="VoiceReports">Whether members are offered to send Kupro a failed voice command; null when this server takes none.</param>
 public sealed record WorkspaceResponse(
     Guid Id,
     string Slug,
@@ -57,7 +65,8 @@ public sealed record WorkspaceResponse(
     bool CanManageBilling,
     bool TimeRegistration,
     int Agents = 0,
-    int? AgentLimit = null);
+    int? AgentLimit = null,
+    VoiceReportSetting? VoiceReports = null);
 
 /// <param name="Email">Who to invite.</param>
 /// <param name="Role">Role they get on accepting.</param>
@@ -170,7 +179,9 @@ public sealed partial class WorkspaceService(
     IOptions<MembersOptions> options,
     WorkspaceConnections connections,
     WorkspaceCache cache,
-    IEntitlements entitlements)
+    IEntitlements entitlements,
+    IOptions<VoiceReportOptions> voiceReports,
+    ObjectStorage storage)
 {
     public const decimal DefaultHoursPerWeek = 37m;
 
@@ -334,6 +345,7 @@ public sealed partial class WorkspaceService(
                 w.Name,
                 w.HoursPerWeek,
                 w.TimeRegistration,
+                w.VoiceReports,
                 Seats = db.Members.Count(IsSeat),
                 Guests = db.Members.Count(IsGuest),
                 Agents = db.Members.Count(IsActiveAgent),
@@ -341,7 +353,7 @@ public sealed partial class WorkspaceService(
             .SingleAsync(ct);
         return new WorkspaceResponse(id, row.Slug, row.Name, row.HoursPerWeek, workspace.Role, row.Seats, row.Guests,
             row.Seats * options.Value.GuestsPerSeat, workspace.CanManageBilling, row.TimeRegistration, row.Agents,
-            row.Seats * entitlements.AgentsPerSeat);
+            row.Seats * entitlements.AgentsPerSeat, VoiceReportService.Offer(row.VoiceReports, voiceReports.Value, storage));
     }
 
     public async Task<WorkspaceResponse> UpdateAsync(UpdateWorkspaceRequest request, CancellationToken ct)
@@ -352,6 +364,7 @@ public sealed partial class WorkspaceService(
             current.Name = request.Name?.Trim() ?? current.Name;
             current.HoursPerWeek = request.HoursPerWeek ?? current.HoursPerWeek;
             current.TimeRegistration = request.TimeRegistration ?? current.TimeRegistration;
+            current.VoiceReports = request.VoiceReports ?? current.VoiceReports;
             await db.SaveChangesAsync(ct);
         }
 

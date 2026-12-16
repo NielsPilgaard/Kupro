@@ -229,6 +229,12 @@ public sealed partial class OperatorService(
     public const int DefaultLimit = 50;
     public const int MaxLimit = 200;
 
+    private static readonly OperatorActionKind[] VoiceReportKinds =
+    [
+        OperatorActionKind.ListVoiceReports, OperatorActionKind.OpenVoiceReport, OperatorActionKind.ListenVoiceReport,
+        OperatorActionKind.UpdateVoiceReport, OperatorActionKind.DeleteVoiceReport,
+    ];
+
     public async Task<OperatorWorkspacePage> ListWorkspacesAsync(string? search, int? limit, string? cursor, CancellationToken ct)
     {
         var (offset, take) = Page(limit, cursor);
@@ -346,12 +352,17 @@ public sealed partial class OperatorService(
         return new OperatorInvitePage([.. rows.Select(r => ToInvite(r, now))], total, Next(offset, take, total));
     }
 
-    public async Task<OperatorLogPage> ListActionsAsync(int? limit, string? cursor, CancellationToken ct)
+    /// <param name="voiceReports">
+    /// False for an operator's agent: what was done with which voice report is not counts, and MCP gets only counts
+    /// (task 059 D5).
+    /// </param>
+    public async Task<OperatorLogPage> ListActionsAsync(int? limit, string? cursor, CancellationToken ct, bool voiceReports = true)
     {
         var (offset, take) = Page(limit, cursor);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var total = await db.OperatorActions.CountAsync(ct);
-        var rows = await LogRows(db, db.OperatorActions).Skip(offset).Take(take).ToListAsync(ct);
+        var actions = voiceReports ? db.OperatorActions : db.OperatorActions.Where(a => !VoiceReportKinds.Contains(a.Kind));
+        var total = await actions.CountAsync(ct);
+        var rows = await LogRows(db, actions).Skip(offset).Take(take).ToListAsync(ct);
         return new OperatorLogPage(rows, total, Next(offset, take, total));
     }
 

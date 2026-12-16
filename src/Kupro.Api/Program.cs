@@ -20,6 +20,7 @@ using Kupro.Api.Features.Realtime;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Time;
 using Kupro.Api.Features.Voice;
+using Kupro.Api.Features.Voice.Reports;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Mcp;
 using Kupro.Api.Tenancy;
@@ -121,6 +122,10 @@ builder.Services.AddScoped<AiConnectionService>();
 builder.Services.AddSingleton<IVoiceInterpreter, OpenAiVoiceInterpreter>();
 builder.Services.AddSingleton<VoiceMetrics>();
 builder.Services.AddScoped<VoiceService>();
+builder.Services.Configure<VoiceReportOptions>(builder.Configuration.GetSection(VoiceReportOptions.Section));
+builder.Services.AddSingleton<VoiceReportMetrics>();
+builder.Services.AddScoped<VoiceReportService>();
+builder.Services.AddHostedService<VoiceReportRetentionJob>();
 builder.Services.AddSignalR().AddJsonProtocol(options =>
     options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services

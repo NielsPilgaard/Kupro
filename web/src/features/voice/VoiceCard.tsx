@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { IssueState, VoiceInterpretation, VoiceOperation } from '../../api/gen/types.gen';
+import type { IssueState, VoiceInterpretation, VoiceOperation, VoiceReportTrigger } from '../../api/gen/types.gen';
 import { useMeetingSettings } from '../../api/meetings';
 import { Button } from '../../components/ui';
 import { HoursAsk } from '../ai/HoursAsk';
+import type { Utterance } from '../../api/voiceReports';
 import { blockedKeys, tidyDiff } from './voice';
+import { ReportOffer } from './VoiceReport';
 
 /** What the card shows: one utterance's way through listening, thinking and its result (task 036). */
 export type CardState =
   | { kind: 'listening'; dictating: boolean }
   | { kind: 'thinking' }
-  | { kind: 'reading'; reading: VoiceInterpretation }
-  | { kind: 'blocked'; code: string }
+  | { kind: 'reading'; reading: VoiceInterpretation; utterance?: Utterance }
+  | { kind: 'blocked'; code: string; utterance?: Utterance }
+  /** "Tell us what went wrong" from the undo toast (task 059): the undone command, with the question open. */
+  | { kind: 'report'; utterance: Utterance }
   | { kind: 'tidy'; said: string; tidied: string };
 
 /** One change to apply; `key` is the issue picked for a proposal with candidates. */
@@ -34,15 +38,38 @@ interface Props {
   /** "Apply sure changes without asking": the card offers to turn it on, so auto mode is one tick away. */
   autoApply?: boolean;
   onAutoApply?(on: boolean): void;
+  /** Set when the person may send a failed command to Kupro (task 059); resolves true once sent. */
+  onReport?(trigger: VoiceReportTrigger, utterance: Utterance, note: string): Promise<boolean>;
+}
+
+/** What went wrong on a card that can offer a report, or null when it offers none. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function reportTrigger(state: CardState): VoiceReportTrigger | null {
+  if (!('utterance' in state) || !state.utterance) return null;
+  if (state.kind === 'report') return 'undone';
+  if (state.kind === 'blocked') return state.code === 'failed' ? 'slowOrFailed' : null;
+  if (state.kind !== 'reading') return null;
+  const { reading } = state;
+  if (reading.kind === 'operations') return 'wrongReading';
+  if (reading.kind !== 'none') return null;
+  if (reading.reason === 'notUnderstood' || reading.reason === 'notFound') return 'notUnderstood';
+  // Nothing heard in a recording worth keeping; a press too short to record has no recording, so no offer.
+  return reading.reason === 'nothingHeard' && state.utterance.audio ? 'nothingHeard' : null;
 }
 
 /** The confirmation card or bottom sheet: the diff, why a change waits, Enter applies, Escape closes. */
-export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose, workspace, autoApply, onAutoApply }: Props) {
+export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClose, workspace, autoApply, onAutoApply, onReport }: Props) {
   const { t } = useTranslation();
   const sheet = variant === 'sheet';
   const frame = sheet
     ? 'fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-auto rounded-t-[var(--r2)] border-t border-line bg-panel p-4 pb-6 text-lg shadow-float'
-    : 'fixed top-[calc(var(--topbar)+8px)] left-1/2 z-40 max-h-[70vh] w-[min(560px,calc(100vw-24px))] -translate-x-1/2 overflow-auto rounded-r2 border border-line bg-panel p-4 shadow-float';
+    : 'fixed top-[calc(var(--topbar)+8px)] left-1/2 z-40 max-h-[calc(100vh-var(--topbar)-24px)] w-[min(560px,calc(100vw-24px))] -translate-x-1/2 overflow-auto rounded-r2 border border-line bg-panel p-4 shadow-float';
+
+  const trigger = onReport ? reportTrigger(state) : null;
+  const offer =
+    trigger && 'utterance' in state && state.utterance ? (
+      <ReportOffer trigger={trigger} utterance={state.utterance} sheet={sheet} open={state.kind === 'report'} onSend={onReport!} />
+    ) : null;
 
   return (
     <div
@@ -69,11 +96,24 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
           onClose={onClose}
           autoApply={autoApply}
           onAutoApply={onAutoApply}
+          offer={offer}
         />
+      )}
+      {state.kind === 'report' && (
+        <div className="flex flex-col gap-3">
+          {state.utterance.text && (
+            <p className="text-mute italic">
+              <span className="not-italic">{t('voice.said')}:</span> “{state.utterance.text}”
+            </p>
+          )}
+          {offer}
+          <Footer sheet={sheet} onClose={onClose} />
+        </div>
       )}
       {state.kind === 'blocked' && (
         <>
           {state.code === 'ai_budget_spent' && workspace ? <BudgetSpent workspace={workspace} /> : <Blocked code={state.code} />}
+          {offer && <div className="mt-3">{offer}</div>}
           <TypeInstead sheet={sheet} onType={onType} focus />
           <Footer sheet={sheet} onClose={onClose} />
         </>
@@ -109,6 +149,7 @@ function Reading({
   onClose,
   autoApply,
   onAutoApply,
+  offer,
 }: {
   reading: VoiceInterpretation;
   sheet: boolean;
@@ -118,6 +159,8 @@ function Reading({
   onClose(): void;
   autoApply?: boolean;
   onAutoApply?(on: boolean): void;
+  /** Task 059's offer to send this command to Kupro: under the message, or under the changes. */
+  offer?: ReactNode;
 }) {
   const { t } = useTranslation();
   const ops = reading.operations;
@@ -231,6 +274,7 @@ function Reading({
           <span>{t('voice.autoApply')}</span>
         </label>
       )}
+      {offer}
       {reading.kind === 'none' && <TypeInstead sheet={sheet} onType={onType} />}
       <div className={`flex flex-wrap items-center gap-2 ${sheet ? '[&>button]:h-12 [&>button]:flex-1 [&>button]:justify-center' : ''}`}>
         {ops.length > 0 && (

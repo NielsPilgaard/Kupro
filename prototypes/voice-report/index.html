@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice reports: three directions</title>
+<meta name="claude:search" content="Clickable prototype for Kupro, an issue tracker, of sending one failed voice command to its makers after a clear yes. An overview page that compares three ways to ask and links to each, plus the settings and operator pages.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  /* Densities follow the 1.25× type scale (task 046). */
+  --row: 41px;
+  --nav-item: 34px;
+  --topbar: 54px;
+  --control: 36px;
+  --sidebar: 240px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+} }
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/22px var(--font-ui); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 1px; }
+h1 { font: 700 24px/32px var(--font-display); margin: 0; } h2 { font-size: 20px; line-height: 28px; margin: 0; } h3 { font-size: 16px; margin: 0; }
+p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; } a, .link { color: var(--acc-ink); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 16px; background: var(--side); color: var(--side-ink); font-size: 14px; }
+.bar a { color: var(--side-ink); } .bar .sp { margin-left: auto; } .bar label { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--side-ink); border-radius: var(--r1); overflow: hidden; }
+.seg button { background: none; border: 0; padding: 4px 10px; } .seg button[aria-pressed=true] { background: var(--side-sel); font-weight: 600; }
+.hint { padding: 8px 16px; color: var(--mute); font-size: 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.mute { color: var(--mute); } .sm { font-size: 14px; line-height: 20px; } .b { font-weight: 600; } .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bad { color: var(--bad); } .col { display: flex; flex-direction: column; gap: 12px; } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { height: var(--control); border-radius: var(--r1); border: 1px solid var(--line); background: var(--panel); padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn:hover { border-color: var(--acc); } .btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.btn.even { border-color: var(--acc); color: var(--acc-ink); font-weight: 600; flex: 1; } .btn:disabled { opacity: .5; cursor: default; }
+.link { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.quiet { color: var(--mute); font-size: 14px; } .quiet:hover { color: var(--acc-ink); }
+input[type=text], select, textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); padding: 6px 8px; } input[type=text], select { height: var(--control); }
+.bar select { width: auto; background: var(--side); color: var(--side-ink); border-color: var(--side-ink); height: 32px; }
+textarea { resize: vertical; display: block; }
+
+/* The app behind the card. */
+.stage { position: relative; height: max(720px, calc(100vh - 92px)); overflow: hidden; display: grid; grid-template-columns: var(--sidebar) 1fr; background: var(--bg); }
+.stage[data-dev=phone] { grid-template-columns: 1fr; width: min(360px, 100%); height: 740px; margin: 16px auto; border: 1px solid var(--line); border-radius: 18px; }
+.side { background: var(--side); color: var(--side-ink); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.side b { padding: 4px 8px 12px; } .side span { height: var(--nav-item); padding: 0 8px; display: flex; align-items: center; border-radius: var(--r1); } .side .on { background: var(--side-sel); font-weight: 600; }
+[data-dev=phone] .side { display: none; }
+.top { height: var(--topbar); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--panel); }
+.top .search { margin-left: auto; width: 220px; height: var(--control); border: 1px solid var(--line); border-radius: var(--r1); padding: 6px 10px; color: var(--mute); } [data-dev=phone] .top .search { display: none; }
+.mic { width: 44px; height: var(--control); border-radius: 99px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; }
+[data-dev=phone] .mic { position: absolute; right: 16px; bottom: 16px; width: 64px; height: 64px; background: var(--acc); color: var(--on-acc); border: 0; } [data-dev=phone] .mic svg { width: 28px; height: 28px; }
+.iss { display: flex; gap: 12px; align-items: center; height: var(--row); padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); } .iss span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .iss span:last-child { margin-left: auto; white-space: nowrap; }
+
+/* Card (desktop) and bottom sheet (phone), as in web/src/features/voice/VoiceCard.tsx. */
+.vcard { position: absolute; z-index: 4; top: calc(var(--topbar) + 8px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 80px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 16px; box-shadow: var(--shadow-float); }
+[data-dev=phone] .vcard { top: auto; bottom: 0; left: 0; right: 0; width: auto; transform: none; max-height: 92%; border-width: 1px 0 0; border-radius: var(--r2) var(--r2) 0 0; padding: 16px 16px 24px; }
+[data-dev=phone] .vcard .btn, [data-dev=phone] .dlg .btn { height: 48px; } [data-dev=phone] .foot .btn { flex: 1; } [data-dev=phone] .vcard input[type=text] { height: 48px; } [data-dev=phone] .offer { min-height: 44px; }
+.said { color: var(--mute); font-style: italic; } .said span { font-style: normal; }
+.op { border-block: 1px solid var(--line); padding: 8px 0; display: flex; gap: 12px; align-items: flex-start; } .op s { color: var(--mute); }
+.toast { position: absolute; z-index: 6; right: 16px; bottom: 16px; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); border-radius: var(--r2); padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; box-shadow: var(--shadow-float); }
+.toast .link { color: inherit; font-weight: 600; } [data-dev=phone] .toast { bottom: 96px; }
+
+/* The consent block, shared by the three directions. */
+.facts { display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 21px; }
+.play { display: flex; align-items: center; gap: 12px; } .play .pb { flex: none; width: 40px; height: 40px; border-radius: 99px; border: 1px solid var(--acc); color: var(--acc-ink); background: var(--panel); display: grid; place-items: center; }
+[data-dev=phone] .play .pb { width: 48px; height: 48px; }
+.wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 32px; } .wave i { flex: 1; border-radius: 2px; background: var(--line); } .wave i.on { background: var(--acc); }
+.lab { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; } .lab span { font-weight: 400; color: var(--mute); }
+.even2 { display: flex; gap: 8px; }
+.sunk { background: var(--sunk); border-radius: var(--r2); padding: 14px; }
+.scrim { position: absolute; inset: 0; z-index: 5; background: var(--scrim); display: grid; place-items: center; padding: 12px; }
+.dlg { width: min(460px, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 20px; box-shadow: var(--shadow-float); }
+.dlg .play { padding: 14px; background: var(--sunk); border-radius: var(--r2); } .dlg .wave { height: 48px; } .dlg .pb { width: 48px; height: 48px; background: var(--acc); color: var(--on-acc); }
+[data-dev=phone] .dlg { padding: 16px; }
+
+/* Settings, lists and the operator page. */
+main { max-width: 1120px; margin: 24px auto 64px; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+main[data-dev=phone] { max-width: 360px; } .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); } .pad { padding: 16px; }
+.rep { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; } .rep .act { margin-left: auto; }
+main[data-dev=phone] .rep .act { margin-left: 0; width: 100%; } main[data-dev=phone] .btn { min-height: 44px; } main[data-dev=phone] .rep .act .btn { flex: 1; }
+.tag { border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; font-size: 14px; line-height: 22px; white-space: nowrap; }
+.lede { color: var(--mute); max-width: 68ch; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; } .opts a { color: inherit; text-decoration: none; padding: 16px; display: flex; flex-direction: column; gap: 8px; } .opts a:hover { border-color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="bar"><span>Kupro prototype, sample data, no sound</span></div>
+<main>
+<div><h1>How do we ask for a failed recording?</h1><p class="lede">A voice command went wrong. One quiet link on the card lets the person send that one recording to Kupro. Pick how the question is asked: 01, 02 or 03. In each, "What happened" in the bar switches between not understood, a wrong reading, an undone change and a typed miss.</p></div>
+<div class="opts">
+<a class="card" href="01-inline.html"><h2>01 In the card</h2><p>The link opens the question right under the message. Everything else on the card stays.</p><p class="sm mute"><b>For:</b> no change of place, and typing the command again stays in reach.</p><p class="sm mute"><b>Against:</b> the longest card: it scrolls, most of all on a phone, and has two Send buttons, one for the typing field.</p></a>
+<a class="card" href="02-second-step.html"><h2>02 A second step</h2><p>The card turns to the question, with a way back.</p><p class="sm mute"><b>For:</b> one thing to decide at a time, and it fits a phone best. Recommended.</p><p class="sm mute"><b>Against:</b> the message and the typing field are one tap away.</p></a>
+<a class="card" href="03-dialog.html"><h2>03 A dialog</h2><p>A dialog over the card, led by a large player.</p><p class="sm mute"><b>For:</b> the recording is hard to miss, so people hear what they send.</p><p class="sm mute"><b>Against:</b> feels heavier than the quiet link promises, and puts a layer on a layer.</p></a>
+</div>
+<div class="opts two">
+<a class="card" href="04-recordings-you-sent.html"><h2>04 Recordings you sent</h2><p>Profile → Voice lists, plays and deletes what the person sent. The bar also shows the switch Owners get under Workspace settings → AI.</p><p class="sm mute">One direction: say what to change.</p></a>
+<a class="card" href="05-operator-review.html"><h2>05 Operator review</h2><p>The list, the player, what was heard and understood, and closing or deleting a report.</p><p class="sm mute">One direction: say what to change.</p></a>
+</div>
+<div class="sunk col" style="gap:6px"><p class="b">The same in 01 to 03</p><p>The consent text is version 1, whole and in the open, in English and Danish. Playing the recording is offered, not required. Send and Don’t send look the same. Nothing is sent before Send, and Don’t send drops the recording.</p></div>
+</main>
+</body>
+</html>
