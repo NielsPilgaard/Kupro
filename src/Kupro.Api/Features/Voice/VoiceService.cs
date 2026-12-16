@@ -138,7 +138,10 @@ public sealed partial class VoiceService(
         var keys = await db.Projects.AsNoTracking().OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
         var people = (await ProposalValues.PeopleAsync(db, ct)).Where(p => p.Kind == MemberKind.Human).Select(p => p.Name);
         var hint = string.Join(", ", keys.Concat(people));
-        return hint.Length == 0 ? null : hint[..Math.Min(hint.Length, HintMaxLength)];
+        // Cut at a separator, so no name reaches the vendor half-spelled.
+        return hint.Length == 0 ? null
+            : hint.Length <= HintMaxLength ? hint
+            : hint[..Math.Max(hint.LastIndexOf(", ", HintMaxLength, StringComparison.Ordinal), 0)] is { Length: > 0 } cut ? cut : null;
     }
 
     /// <summary>Null when no model can tidy (none set up, refused, over budget or failing) or its answer changed words.</summary>
@@ -577,7 +580,8 @@ public sealed partial class VoiceService(
         var since = clock.GetUtcNow() - RecentWindow;
         var memberId = workspace.MemberId;
         var entries = await db.Activity.AsNoTracking()
-            .Where(a => a.ActorId == memberId && a.Via == Surface.Voice && a.Said != null && a.CreatedAt >= since)
+            .Where(a => a.ActorId == memberId && a.Via == Surface.Voice && a.Said != null && a.CreatedAt >= since
+                && db.Issues.Any(i => i.Id == a.IssueId))
             .OrderByDescending(a => a.CreatedAt).Take(RecentLimit * 4)
             .Select(a => new { a.Said, a.Kind, a.Data, Key = db.Issues.Where(i => i.Id == a.IssueId).Select(i => i.Key).FirstOrDefault() })
             .ToListAsync(ct);
