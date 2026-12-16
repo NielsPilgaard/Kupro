@@ -7,6 +7,7 @@ import {
   delta,
   effortNeeded,
   formatBytes,
+  furthest,
   groupTypesByName,
   matchOf,
   mergeProposal,
@@ -15,6 +16,7 @@ import {
   phaseOf,
   pickedColumns,
   sparkBars,
+  stepStatus,
   stepToOpen,
   stepsFor,
   decideEpic,
@@ -22,6 +24,7 @@ import {
   epicsByProject,
   openEpicsToProjects,
   proposeEpicProject,
+  type StepId,
 } from './wizard';
 
 const count = (n: number) => ({ count: n, samples: [] });
@@ -89,6 +92,16 @@ describe('import wizard steps', () => {
     expect(blockerOf('projects', { connected: true, plan: plan({ projectKeysTaken: ['WEB'] }), decided })).toBe('projectKeys');
     expect(blockerOf('projects', { connected: true, plan: plan({ projectsMissing: ['OPS'] }), decided })).toBe('projectsMissing');
     expect(blockerOf('source', { connected: false, decided })).toBe('source');
+  });
+
+  it('keeps the ticks on later steps when the owner goes back', () => {
+    const ctx = { connected: true, plan: plan(), decided: { fold: true, effort: true } };
+    const reached = furthest(furthest('projects', 'review'), 'types');
+    const status = (s: StepId) => stepStatus(s, { ...ctx, current: 'types', reached });
+    expect(reached).toBe('review');
+    expect((['projects', 'types', 'states', 'effort', 'review'] as const).map(status)).toEqual(['done', 'todo', 'done', 'done', 'done']);
+    expect(stepStatus('states', { ...ctx, current: 'types', reached: 'types' })).toBe('todo');
+    expect(stepStatus('states', { ...ctx, connected: false, current: 'source', reached })).toBe('locked');
   });
 });
 

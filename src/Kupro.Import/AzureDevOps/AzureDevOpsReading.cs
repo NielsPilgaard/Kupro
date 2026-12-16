@@ -48,7 +48,7 @@ internal sealed class AzureDevOpsReading(Catalog catalog, Uri collection)
 
         string? parent = null;
         var links = new List<SourceLink>();
-        foreach (var relation in raw.Relations)
+        foreach (var relation in raw.Relations.Where(r => r.IsComplete))
         {
             switch (relation.Rel)
             {
@@ -121,7 +121,7 @@ internal sealed class AzureDevOpsReading(Catalog catalog, Uri collection)
     /// </summary>
     public IEnumerable<ISnapshotRecord> Related(AdoWorkItem raw, SourceItem item)
     {
-        foreach (var relation in raw.Relations)
+        foreach (var relation in raw.Relations.Where(r => r.IsComplete))
         {
             var other = Ado.WorkItemId(relation.Url);
             var name = Ado.Text(relation.Attributes, "name");
@@ -239,7 +239,7 @@ internal sealed class AzureDevOpsReading(Catalog catalog, Uri collection)
                 };
             }
 
-            foreach (var (relation, added) in relations.Removed.Select(r => (r, false)).Concat(relations.Added.Select(r => (r, true))))
+            foreach (var (relation, added) in relations.Removed.Select(r => (r, false)).Concat(relations.Added.Select(r => (r, true))).Where(p => p.r.IsComplete))
             {
                 if (relation.Rel is HierarchyReverse or HierarchyForward || Ado.WorkItemId(relation.Url) is not { } other)
                 {
