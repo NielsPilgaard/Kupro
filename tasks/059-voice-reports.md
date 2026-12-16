@@ -44,9 +44,9 @@ purpose: 'Implementation spec for task 059. Draft: grill before building.'
   workspace data: legal basis consent (GDPR Art. 6(1)(a)), purpose limited to improving voice understanding and
   transcription. It is not used to identify speakers, so it is not biometric data in the Art. 9 sense; the privacy
   page says so. Needs the owner's legal review (manual step).
-- **D4 — The workspace can say no.** A workspace Owner can switch the offer off for everyone in the workspace
-  (`voiceReports: allowed | off`, default `allowed`). A company that forbids sending audio outside its tools gets that
-  without asking each member. Off hides the offer; it doesn't delete reports already sent (each person still can).
+- **D4 — The offer is always on.** No workspace or personal switch turns the offer off: every person can always
+  send a report, and nothing is ever sent without their yes (D1). A workspace can't take that choice away from a
+  member, and since nothing goes without consent there is nothing for it to protect. *Owner decision 2026-12-16.*
 - **D5 — Operators only, and every listen is logged.** Only the `kupro-operator` role can list, play or download
   reports, as an `OperatorAction`. Workspace Owners and members never see another person's report.
 - **D6 — Audio is short-lived; text may last longer.** Audio is deleted by day 90 after it was sent (§3), or sooner
@@ -72,7 +72,7 @@ The offer shows on the voice card (top bar style) and the bottom sheet (thumb st
 | Undone | Undo within 30 s of applying a voice change: the toast gains "Tell us what went wrong", which opens the offer |
 | Slow or failed | the card shows a reading after the 3 s model timeout fell back, or the call failed: the offer is on that card |
 
-Not offered when: the workspace has reports off (D4), the recording is gone (D2: the offer ended, a new utterance
+Not offered when: the recording is gone (D2: the offer ended, a new utterance
 started, the page reloaded), the person is over the daily limit (§3), or the recorder kept nothing. A press shorter
 than the minimum speech length gives `nothingHeard` with no recording (`recordUtterance().stop()` returns `null`), so
 there is nothing to play or send; the recorder contract stays as it is.
@@ -101,18 +101,17 @@ Payload (`POST api/v1/workspaces/{workspace}/voice/reports`, multipart):
   applied-then-undone operation if any, route pattern (never IDs or query values, as in task 047), UI and speech
   language, button style, browser and OS, app version, transcription and model route names (not keys), the latency
   per step, the optional note, and `consentTextVersion`.
-- The server re-checks D4 and the limits, derives the person and workspace from the session (never from the body),
+- The server re-checks the limits, derives the person and workspace from the session (never from the body),
   and stores the audio under a server-made key.
 
 ### 3. API (`Features/Voice/Reports/`)
 
-- `POST …/voice/reports` → `201` with the report id. `403 voice_reports_off` when the workspace has them off.
+- `POST …/voice/reports` → `201` with the report id.
   `429` over the limit: 10 reports a person a day, in configuration. `audio` is absent for a typed miss.
 - `GET api/v1/me/voice-reports` → the person's own reports (date, workspace, trigger, transcript, status, the day
   the audio goes), newest first, paginated. `GET …/me/voice-reports/{id}/audio` plays the person's own recording.
 - `DELETE api/v1/me/voice-reports/{id}` → deletes the audio and the text now; keeps only the consent record (§5).
   This is also withdrawing consent.
-- Workspace setting `voiceReports` (`allowed | off`) on the existing workspace settings endpoint, Owners only.
 - Operator (`Features/Operators/`, `[Operator]`): `GET operator/voice-reports` (filters: trigger, language, status,
   date), `GET operator/voice-reports/{id}`, `GET …/{id}/audio`, `PATCH …/{id}` (status `new | triaged | corpus |
   closed`, a private note), `DELETE …/{id}`. Closing a report is where the reviewer removes names and anything
@@ -134,15 +133,14 @@ Payload (`POST api/v1/workspaces/{workspace}/voice/reports`, multipart):
 
 - **Web**: the offer and consent in `VoiceCard` and the bottom sheet; the microphone module keeps the last utterance
   in memory and drops it on close, on the next utterance and on unload; profile settings → Voice gains "Recordings you
-  sent" (list, play, delete, when each goes); workspace settings → AI gains the `voiceReports` switch; the operator
+  sent" (list, play, delete, when each goes); the operator
   backoffice gains a Voice reports table (play, transcript, readings side by side, status, note). EN and DA, brand
   voice ([branding](../docs/branding.md)), testids on every control.
 - **CLI** ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro say` gains `--report` after a miss (text only, same
   consent prompt in the terminal, `--yes` does **not** answer it: consent can't be scripted away). `kupro me
-  voice-reports list|delete <id>`; `kupro workspace update --voice-reports allowed|off` (Owners); `kupro operator
+  voice-reports list|delete <id>`; `kupro operator
   voice-reports list|show|audio|update|delete`.
-- **MCP**: an explicit opt-out for sending reports (agents don't speak, and an agent can't give a person's consent).
-  The workspace setting is in the existing workspace settings tool. Operator reads join the read-only `operator` tool.
+- **MCP**: an explicit opt-out for sending reports (agents don't speak, and an agent can't give a person's consent). Operator reads join the read-only `operator` tool.
 - **Audio upload**: web-only, as in task 036 (CLI and MCP opt-outs for audio).
 
 ### 5. Consent record
@@ -171,7 +169,7 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
 |---|---|---|
 | The offer and consent on a miss | 01 an inline line under "not understood" that expands into the consent block in the card · 02 a second step in the card/sheet: play, what is sent, Send / Don't send · 03 a small dialog over the card, led by the playback | — |
 | "That's not what I said" and the undo toast | in each of 01 to 03 | — |
-| Recordings you sent (profile) and the workspace switch | 04 | — |
+| Recordings you sent (profile) | 04 | — |
 | Operator review: list, play, readings side by side, status | 05 | — |
 
 ## Open questions
@@ -192,7 +190,6 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
       stores one report with audio and text; Don't send stores nothing.
 - [ ] Without a tap on Send, nothing about the utterance reaches storage: task 036's "audio is never stored" test
       still passes, plus a test that closing the card, a new utterance and a reload drop the audio in the browser.
-- [ ] A workspace with reports off shows no offer, and the API refuses a report with `403 voice_reports_off`.
 - [ ] The person sees their reports in profile settings, plays and deletes them; deletion removes the audio object
       and the text, and keeps only the consent record.
 - [ ] Only operators can list or play other people's reports; each play is an `OperatorAction`. A workspace Owner gets
@@ -205,8 +202,7 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
 
 ## Testing
 
-- API (`VoiceReportTests.cs`): create with and without audio; size and length limits; daily limit → 429; workspace
-  off → 403; person and workspace come from the session, a body that names another workspace is ignored; own list,
+- API (`VoiceReportTests.cs`): create with and without audio; size and length limits; daily limit → 429; person and workspace come from the session, a body that names another workspace is ignored; own list,
   audio and delete; another person's id → 404; operator list, play and status with `OperatorAction` rows; a
   workspace Owner can't reach operator routes; retention deletes audio and text at their deadlines and orphans; the
   consent record survives deletion with no audio or text; no call to a workspace's own key.
@@ -214,8 +210,7 @@ and Theme in the bar, built on the `prototypes/voice-control/` card and sheet.
   short to record; the buffer outlives an applied card until the Undo toast goes (at most 30 s) and no longer; Don't
   send drops it; close, next utterance and unload drop it; a typed miss gets the text-only offer; Send posts once; the "what is sent" text matches the payload fields.
 - E2E (Playwright, `@flow:voice-report`, desktop and the `mobile` project): a not-understood utterance (fake
-  microphone), play, Send, the report in profile settings, delete; an operator sees and plays a report; the
-  workspace switch hides the offer.
+  microphone), play, Send, the report in profile settings, delete; an operator sees and plays a report.
 
 ## Manual steps
 
