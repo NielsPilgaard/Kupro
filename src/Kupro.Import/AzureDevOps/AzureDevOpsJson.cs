@@ -132,6 +132,9 @@ internal sealed record AdoRelation
 {
     public string Rel { get; init; } = "";
     public string Url { get; init; } = "";
+
+    /// <summary>Has both a kind and a URL; null counts as missing.</summary>
+    public bool IsComplete => !string.IsNullOrEmpty(Rel) && !string.IsNullOrEmpty(Url);
     public Dictionary<string, JsonElement> Attributes { get; set; } = [];
 }
 

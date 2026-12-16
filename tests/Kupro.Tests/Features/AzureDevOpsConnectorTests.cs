@@ -250,7 +250,7 @@ public sealed class AzureDevOpsConnectorTests
         var task = ado.AddItem(ops, 2, "Task", "To Do", "Task", T0).Link("System.LinkTypes.Hierarchy-Reverse", 1, "Parent");
         task.Relations.Add(new JsonObject { ["rel"] = "Hyperlink", ["attributes"] = new JsonObject() });
         var noUrl = new JsonObject { ["rel"] = "System.LinkTypes.Related", ["attributes"] = new JsonObject { ["name"] = "Related" } };
-        task.Update(T0.AddDays(1), Sofie(), [("System.Title", "Task", "Task 2")], added: [noUrl], removed: [new JsonObject { ["attributes"] = new JsonObject() }]);
+        task.Update(T0.AddDays(1), Sofie(), [("System.Title", "Task", "Task 2")], added: [noUrl], removed: [new JsonObject { ["rel"] = null, ["url"] = null, ["attributes"] = new JsonObject() }]);
 
         var records = await Connect(ado).ReadAsync(new ReadScope(), null, Ct).ToListAsync(Ct);
 
