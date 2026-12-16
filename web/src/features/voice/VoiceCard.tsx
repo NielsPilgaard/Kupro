@@ -266,14 +266,17 @@ function Diff({ op }: { op: VoiceOperation }) {
     return display ?? value;
   };
   if (op.operation === 'createSprint' && op.createSprint) {
-    // "Sprint 1 4 Jan – 17 Jan 2027": the year only when it isn't this one ("a new sprint for 2027").
-    const year = op.createSprint.endDate.slice(0, 4);
+    // "Jan 4 – Jan 17 2027": a year only when it isn't this one, and on both days when they differ.
+    const { startDate, endDate } = op.createSprint;
+    const [from, to] = [startDate.slice(0, 4), endDate.slice(0, 4)];
+    const thisYear = String(new Date().getFullYear());
     return (
       <span>
         <span className="font-semibold">{op.value}</span>{' '}
         <span className="text-mute">
-          {date(op.createSprint.startDate)} – {date(op.createSprint.endDate)}
-          {year === String(new Date().getFullYear()) ? '' : ` ${year}`}
+          {date(startDate)}
+          {from === to ? '' : ` ${from}`} – {date(endDate)}
+          {from === to && to === thisYear ? '' : ` ${to}`}
         </span>
       </span>
     );

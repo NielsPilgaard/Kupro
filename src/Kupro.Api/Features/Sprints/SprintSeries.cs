@@ -41,7 +41,8 @@ public static partial class SprintSeries
             : OnOrAfterMonday(today);
     }
 
-    private static DateOnly OnOrAfterMonday(DateOnly day) => day.AddDays(((int)DayOfWeek.Monday - (int)day.DayOfWeek + 7) % 7);
+    /// <summary>The day itself when it is a Monday, else the Monday after it.</summary>
+    public static DateOnly OnOrAfterMonday(DateOnly day) => day.AddDays(((int)DayOfWeek.Monday - (int)day.DayOfWeek + 7) % 7);
 
     /// <summary>"Sprint 50" is followed by "Sprint 51": the latest numbered name's prefix, one past its highest number.</summary>
     private static string Name(List<SprintInSeries> ordered)

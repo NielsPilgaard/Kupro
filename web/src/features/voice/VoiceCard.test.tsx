@@ -101,6 +101,25 @@ describe('VoiceCard', () => {
     expect(onApply).toHaveBeenCalledWith([{ op: newSprint, key: undefined }]);
   });
 
+  it('a new sprint across new year shows both years', () => {
+    const newSprint: VoiceOperation = {
+      ...sprint,
+      issue: null,
+      operation: 'createSprint',
+      value: 'Sprint 51',
+      valueDisplay: 'Sprint 51',
+      before: null,
+      beforeDisplay: null,
+      held: ['createSprint'],
+      update: null,
+      undo: null,
+      createSprint: { project: 'KUP', name: 'Sprint 51', startDate: '2098-12-29', endDate: '2099-01-11' },
+    };
+    show(reading([newSprint]));
+
+    expect(screen.getByText(/Dec 29 2098.*Jan 11 2099/)).toBeInTheDocument();
+  });
+
   it('a change can be left out', () => {
     const comment: VoiceOperation = { ...sprint, operation: 'comment', value: 'Shipped behind a flag', update: null, undo: null };
     const { onApply } = show(reading([sprint, comment]));

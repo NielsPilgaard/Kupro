@@ -526,6 +526,19 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task Kupro_say_creates_a_sprint()
+    {
+        var w = await WorkspaceAsync();
+        var token = await NewTokenAsync(w.Client, new Kupro.Api.Features.Tokens.CreateApiTokenRequest("cli", Kupro.Api.Features.Tokens.ApiTokenKind.Personal));
+
+        var (exit, output, error) = await CliAsync(token.Secret, w.Slug, null, "say", "--yes", "--project", "KUP", "create a new sprint for 2027");
+
+        exit.ShouldBe(0, error);
+        output.ShouldContain("new");
+        (await GetAsync<List<SprintResponse>>(w.Client, $"/api/v1/workspaces/{w.Slug}/sprints")).Select(s => s.Name).ShouldContain("Sprint 3");
+    }
+
+    [Fact]
     public async Task A_change_by_voice_quotes_what_was_said_in_the_activity_feed()
     {
         var w = await WorkspaceAsync();

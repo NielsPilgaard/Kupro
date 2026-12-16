@@ -539,7 +539,7 @@ internal static partial class VoiceReader
         DateOnly? Upcoming(int month, int day, string year)
         {
             var y = year.Length > 0 ? int.Parse(year, CultureInfo.InvariantCulture) : today.Year;
-            if (day > DateTime.DaysInMonth(y, month))
+            if (day < 1 || day > DateTime.DaysInMonth(y, month))
             {
                 return null;
             }
@@ -556,15 +556,22 @@ internal static partial class VoiceReader
             return (isoDay, Cut(iso));
         }
 
-        if ((DayMonth().Match(tail) is { Success: true } dm ? dm : MonthDay().Match(tail)) is { Success: true } date
-            && Upcoming(Month(date.Groups["m"].Value), int.Parse(date.Groups["d"].Value, CultureInfo.InvariantCulture), date.Groups["y"].Value) is { } exact)
+        if ((DayMonth().Match(tail) is { Success: true } dm ? dm : MonthDay().Match(tail)) is { Success: true } date)
         {
-            return (exact, Cut(date));
+            // A day the month doesn't have ("29. februar" in 2027) is no date: the words stay, so the reading is unsure.
+            return Upcoming(Month(date.Groups["m"].Value), int.Parse(date.Groups["d"].Value, CultureInfo.InvariantCulture), date.Groups["y"].Value) is { } exact
+                ? (exact, Cut(date))
+                : (null, tail);
         }
 
         if (MonthAlone().Match(tail) is { Success: true } month)
         {
-            return (SprintSeries.FirstMonday(Upcoming(Month(month.Groups["m"].Value), 1, month.Groups["y"].Value)!.Value), Cut(month));
+            // Its first Monday. A month without a year is the coming one; this month, once its first Monday has passed, starts next Monday.
+            var (m, saidYear) = (Month(month.Groups["m"].Value), month.Groups["y"].Value);
+            var first = new DateOnly(saidYear.Length > 0 ? int.Parse(saidYear, CultureInfo.InvariantCulture) : today.Year, m, 1);
+            first = saidYear.Length == 0 && m < today.Month ? first.AddYears(1) : first;
+            var monday = SprintSeries.FirstMonday(first);
+            return (saidYear.Length == 0 && monday < today ? SprintSeries.OnOrAfterMonday(today) : monday, Cut(month));
         }
 
         if (YearSaid().Match(tail) is { Success: true } year)
@@ -1653,8 +1660,11 @@ internal static partial class VoiceReader
     [GeneratedRegex(@"\b(?<m>" + Months + @")\b\.?\s+(?:the\s+)?(?<d>\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(?<y>20\d{2})\b)?", Options, 200)]
     private static partial Regex MonthDay();
 
-    /// <summary>"i februar", "in March 2027": the month's first Monday.</summary>
-    [GeneratedRegex(@"\b(?<m>januar|january|februar|february|marts|march|april|juni|june|juli|july|august|september|oktober|october|november|december)\b(?:\s+(?<y>20\d{2})\b)?", Options, 200)]
+    /// <summary>
+    /// "i februar", "in March 2027", "i maj": the month's first Monday. English "may" only after "in". "jan", "mar",
+    /// "jun" and "jul" are left out: a name, a verb, and "jul" is Christmas.
+    /// </summary>
+    [GeneratedRegex(@"\b(?<m>januar|january|februar|february|feb|marts|march|april|apr|maj|(?<=\bin\s+)may|juni|june|juli|july|august|aug|september|sept|sep|oktober|october|okt|oct|november|nov|december|dec)\b\.?(?:\s+(?<y>20\d{2})\b)?", Options, 200)]
     private static partial Regex MonthAlone();
 
     /// <summary>"for 2027", "next year": the year's first Monday.</summary>

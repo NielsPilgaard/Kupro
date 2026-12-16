@@ -38,7 +38,7 @@ internal static class VoiceCommands
 
             var operations = reading.Operations ?? [];
             await c.Out.ListAsync(operations, ["ISSUE", "CHANGE", "FROM", "TO", "NOTE"], o =>
-                [o.Issue?.Key ?? (o.Operation == ProposalOperation.CreateIssue ? "new" : "?"), Cli.Dashed(o.Operation.ToString()!),
+                [o.Issue?.Key ?? (o.Operation is ProposalOperation.CreateIssue or ProposalOperation.CreateSprint ? "new" : "?"), Cli.Dashed(o.Operation.ToString()!),
                     o.BeforeDisplay, o.ValueDisplay ?? o.Value, Note(o)]);
             if (reading.BudgetSpent == true)
             {
@@ -66,7 +66,7 @@ internal static class VoiceCommands
         });
     }
 
-    /// <summary>Through the same issue endpoints the web uses; the proposal carries each body.</summary>
+    /// <summary>Through the same issue and sprint endpoints the web uses; the proposal carries each body.</summary>
     private static async Task ApplyAsync(Api.Api.V1.Workspaces.Item.WithWorkspaceItemRequestBuilder api, VoiceOperation o, CancellationToken ct)
     {
         switch (o.Operation)
@@ -76,6 +76,9 @@ internal static class VoiceCommands
                 break;
             case ProposalOperation.CreateIssue:
                 await api.Issues.PostAsync(o.Create!, cancellationToken: ct);
+                break;
+            case ProposalOperation.CreateSprint:
+                await api.Sprints.PostAsync(o.CreateSprint!, cancellationToken: ct);
                 break;
             default:
                 await api.Issues[o.Issue!.Key!].PatchAsync(o.Update!, cancellationToken: ct);

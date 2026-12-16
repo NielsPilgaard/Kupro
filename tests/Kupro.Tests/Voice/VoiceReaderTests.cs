@@ -480,6 +480,8 @@ public sealed class VoiceReaderTests
     [InlineData("nyt sprint på fredag", "", "2026-12-18")]
     [InlineData("planlæg et nyt sprint i næste uge", "", "2026-12-21")]
     [InlineData("opret et nyt sprint i marts", "", "2027-03-01")]
+    [InlineData("nyt sprint i december", "", "2026-12-21")]
+    [InlineData("new sprint in November", "", "2027-11-01")]
     [InlineData("lav et nyt sprint for næste år", "", "2027-01-04")]
     [InlineData("nyt sprint i morgen", "", "2026-12-17")]
     [InlineData("Create a new sprint starting next Monday", "", "2026-12-21")]
@@ -487,6 +489,9 @@ public sealed class VoiceReaderTests
     [InlineData("Can you set up a new sprint starting January 4th, 2027", "", "2027-01-04")]
     [InlineData("add another sprint from 2027-02-15", "", "2027-02-15")]
     [InlineData("new sprint on the 4th of January", "", "2027-01-04")]
+    [InlineData("lav et nyt sprint i maj", "", "2027-05-03")]
+    [InlineData("new sprint in May", "", "2027-05-03")]
+    [InlineData("nyt sprint i feb.", "", "2027-02-01")]
     public void A_new_sprint_names_its_project_and_first_day(string said, string project, string start)
     {
         var reading = ReadOn(said);
@@ -519,13 +524,18 @@ public sealed class VoiceReaderTests
     public void A_new_sprints_heard_start_is_a_day_or_the_first_monday_of_a_year_or_month(string heard, string? start) =>
         VoiceService.SaidStart(heard).ShouldBe(start is null ? null : DateOnly.Parse(start, CultureInfo.InvariantCulture));
 
-    [Fact]
-    public void A_new_sprint_with_words_the_reader_cannot_place_asks_the_model()
+    [Theory]
+    [InlineData("create a new sprint for the customer portal")]
+    [InlineData("nyt sprint fra 29. februar")]
+    [InlineData("nyt sprint fra 0. marts")]
+    [InlineData("create a new sprint starting 00 January")]
+    public void A_new_sprint_with_words_the_reader_cannot_place_asks_the_model(string said)
     {
-        var reading = ReadOn("create a new sprint for the customer portal");
+        var reading = ReadOn(said);
 
-        reading.Actions.ShouldHaveSingleItem().Operation.ShouldBe(ProposalOperation.CreateSprint);
-        reading.Unsure.ShouldBeTrue();
+        var action = reading.Actions.ShouldHaveSingleItem(said);
+        (action.Operation, action.Value).ShouldBe((ProposalOperation.CreateSprint, ""), said);
+        reading.Unsure.ShouldBeTrue(said);
     }
 
     [Theory]
