@@ -97,7 +97,7 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 ## Not in v1 yet
 
 - Dragging a card to another project row (an issue's project is fixed in the API today).
-- "Target date past its milestone" health flag.
+- "Target date past its milestone" health flag: replaced by open work due by a milestone ([task 063](../tasks/063-milestone-health.md)).
 
 ## Related
 

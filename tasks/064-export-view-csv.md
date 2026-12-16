@@ -1,0 +1,49 @@
+---
+title: 'Task 064: Export the current list or plan as CSV'
+description: >-
+  Download what you are looking at, the filtered issue list or the plan's cards, as a CSV that opens in Excel. For
+  members and guests, on web, REST and CLI; MCP opts out because agents read the same data as JSON.
+status: 'Todo'
+phase: 1
+depends_on: ['009', '011', '016']
+purpose: 'Implementation spec for task 064.'
+---
+
+# Task 064: Export the current list or plan as CSV
+
+## TL;DR
+
+- **Why**: people who used to own the plan in a spreadsheet still need it there now and then: to report upward, to
+  work offline, to paste into a funding report. Today only an Owner can export, and only the whole workspace
+  ([task 016](completed/016-workspace-export.md)).
+- **What**: an **Export CSV** action on the list (current filter) and the plan (current projects and horizon).
+- **Where**: a small `Features/Exports` endpoint reusing task 016's CSV writer, `web/src/features/issues`,
+  `web/src/features/plan`, `kupro issue export`, `kupro plan --csv`.
+- **Not**: xlsx, colours or formatting, import of the file back (that is CSV import, [ADR-019](../docs/adr/ADR-019-import.md)),
+  scheduled exports.
+
+## Scope
+
+- Format as task 016: UTF-8 with BOM, CRLF, RFC 4180, formulas neutralised, dates `yyyy-MM-dd`, invariant decimal
+  point (`.`).
+- **List**: `GET …/issues/export.csv?q=<same query as search>` → key, type, parent key, title, state, priority,
+  effort, child effort, progress (done/total), start, due, labels, assignee, sprint, URL. Rows in tree order when
+  [task 061](061-list-table-mode.md)'s `order=tree` is given. Capped at 10,000 rows with a clear error past it.
+- **Plan**: `GET …/plan/export.csv?from&to&project` → one row per epic and feature card: project, key, type, title,
+  state, start, due, effort, remaining ([task 062](062-plan-remaining-work.md) when built), progress, health flags.
+- Who: Members and guests (guests already read everything, [ADR-013](../docs/adr/ADR-013-seats-billing.md)).
+- Parity: CLI `kupro issue export [query] -o file.csv`, `kupro plan --csv`. MCP opts out with a reason in the parity
+  test: an agent gets the same rows from `search_issues` and `get_plan`.
+- Filename: `<workspace>-<view>-<yyyy-MM-dd>.csv`.
+
+## Acceptance criteria
+
+- [ ] The CSV of a filtered list opens in Excel (Danish locale) with æøå intact and the same rows as the screen.
+- [ ] The plan CSV has one row per card shown, with the same effort and progress as the cards.
+- [ ] A guest can export; a token from another workspace gets 404.
+- [ ] The parity test passes with the MCP opt-out recorded.
+
+## Testing
+
+- API: columns and escaping, formula neutralising, the row cap, guest access, tenancy.
+- E2E: download from list and plan, file opened and parsed.

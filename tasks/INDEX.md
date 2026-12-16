@@ -44,6 +44,9 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Todo |
+| 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
+| 63 | [063 What is still open for a milestone](063-milestone-health.md) | P1 | 1 | 009, 011 | Todo |
+| 61 | [061 Table mode for the issue list](061-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
 | 50 | [050 Public site polish: language auto-pick, English meeting mock, standout features](050-site-polish.md) | P1 | 1 | — | In progress |
 | 53 | [053 Public site story: one promise, a features page, a founder note](053-site-story.md) | P1 | 1 | 050 | In progress |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
@@ -53,6 +56,8 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
 | 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
 | 60 | [060 Delete an issue](060-delete-issue.md) | P2 | 1 | 004, 010, 034 | Todo |
+| 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058 | Todo: decide D1 and D2 first |
+| 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016 | Todo |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
@@ -61,7 +66,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
 understanding: D10 new-issue form, D8 renaming (057) and D7 pages built; D9 new sprint (with a delete for planned, empty sprints, for its Undo), then §5; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
-(picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
+(picks recorded in the task); 049's prototypes; 061 and 065 prototypes, 063 and 064 (spreadsheet planners). 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 is built (landing page C3,
 Features page B4, founder note) and waits for the owner's review of PR #105. 056 (voice parity) comes
 after 048's D7 and D9; its open questions need grilling first. Every other open row waits on a person.
@@ -89,6 +94,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 059 | Spec drafted 2026-12-14; D4 decided 2026-12-16: the offer is always on, no workspace switch; consent per recording stays | The owner's answers to D1 to D3 and D5 to D8 and the open questions; then any agent can make the prototypes (`prototypes/voice-report/`). Shipping waits on the legal review (manual step) |
 | 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
+| 061, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
+| 063 | Spec written 2026-12-16; no prototypes needed | Nothing |
+| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
+| 064 | Spec written 2026-12-16 | Nothing (uses 061's tree order when it exists) |
 
 ## Completed
 
@@ -149,6 +158,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
   context attached, or the reports don't come. One widget serves both.
 - **048 is P1**: voice is the core product; a clear command that does nothing loses the person. Understanding is
   measured on a Danish and English corpus, with real model runs.
+- **061, 063, 065 are P1**: leads who plan in spreadsheets only give the sheet up when Kupro gives the same overview
+  and control: a sheet-like table, a roadmap for stakeholders, and "what's open for the next milestone". The delivery
+  plan is the differentiator, and these make it usable for them. 062 and 064 are P2: useful, but the sheet can be
+  dropped without them.
 - **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 
