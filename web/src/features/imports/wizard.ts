@@ -125,6 +125,25 @@ export function stepToOpen(steps: StepId[], ctx: { wanted?: StepId; saved?: stri
   return steps.find((s) => s === ctx.saved) ?? 'projects';
 }
 
+export type StepStatus = 'done' | 'attn' | 'todo' | 'locked';
+
+/** The later of two steps: the furthest one reached so far. */
+export const furthest = (a: StepId, b: StepId): StepId => (allSteps.indexOf(b) > allSteps.indexOf(a) ? b : a);
+
+/**
+ * A step's mark in the stepper. Every step up to the furthest one reached is done, so going back to an earlier step
+ * keeps the ticks on the later ones; the open step itself isn't, and a step with a blocker needs attention.
+ */
+export function stepStatus(
+  step: StepId,
+  ctx: Parameters<typeof blockerOf>[1] & { current: StepId; reached: StepId },
+): StepStatus {
+  if (step === 'source') return ctx.connected ? 'done' : 'todo';
+  if (!ctx.connected) return 'locked';
+  if (blockerOf(step, ctx)) return 'attn';
+  return step !== ctx.current && allSteps.indexOf(step) <= allSteps.indexOf(ctx.reached) ? 'done' : 'todo';
+}
+
 export type Blocker = 'source' | 'fold' | 'effort' | 'projectKeys' | 'projectsMissing' | 'columns';
 
 /**

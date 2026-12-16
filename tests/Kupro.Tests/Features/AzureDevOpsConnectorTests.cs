@@ -240,6 +240,26 @@ public sealed class AzureDevOpsConnectorTests
     }
 
     [Fact]
+    public async Task Links_without_a_url_are_skipped_instead_of_failing_the_read()
+    {
+        // Production 2026-12-16: an update listed a relation with no url, and every dry run failed on it.
+        var ado = new FakeAzureDevOps();
+        ado.Fields.AddRange(FakeAzureDevOps.StandardFields());
+        var ops = ado.AddProject("Ops", FakeProcess.Basic, 3);
+        ado.AddItem(ops, 1, "Epic", "To Do", "Epic", T0);
+        var task = ado.AddItem(ops, 2, "Task", "To Do", "Task", T0).Link("System.LinkTypes.Hierarchy-Reverse", 1, "Parent");
+        task.Relations.Add(new JsonObject { ["rel"] = "Hyperlink", ["attributes"] = new JsonObject() });
+        var noUrl = new JsonObject { ["rel"] = "System.LinkTypes.Related", ["attributes"] = new JsonObject { ["name"] = "Related" } };
+        task.Update(T0.AddDays(1), Sofie(), [("System.Title", "Task", "Task 2")], added: [noUrl], removed: [new JsonObject { ["attributes"] = new JsonObject() }]);
+
+        var records = await Connect(ado).ReadAsync(new ReadScope(), null, Ct).ToListAsync(Ct);
+
+        var item = records.OfType<SourceItem>().Single(i => i.Id == "2");
+        (item.Parent, item.Links.Count).ShouldBe(("1", 0));
+        records.OfType<SourceChange>().Where(c => c.Item == "2").Select(c => c.Field).ShouldBe(["title"]);
+    }
+
+    [Fact]
     public async Task A_project_over_the_wiql_cap_is_read_completely_in_id_ranges()
     {
         var ado = new FakeAzureDevOps();

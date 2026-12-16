@@ -54,16 +54,19 @@ import {
   decisionsOf,
   delta,
   formatBytes,
+  furthest,
   mergeProposal,
   openDecisions,
   peopleCounts,
   phaseOf,
   runPhases,
+  stepStatus,
   stepToOpen,
   stepsFor,
   type Blocker,
   type Decisions,
   type StepId,
+  type StepStatus,
 } from './wizard';
 
 export interface WizardSearch {
@@ -120,6 +123,9 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
   // A setup left half-way opens where it was left, on any machine. Changing a finished one starts from the top.
   const step = stepToOpen(steps, { wanted, saved: hadCommit ? null : mapping?.setup?.step, connected, failed: described.isError });
   const index = steps.indexOf(step);
+  // Going back keeps the ticks on the steps already done.
+  const [reached, setReached] = useState<StepId>(step);
+  if (furthest(reached, step) !== reached) setReached(step);
   const ctx = { connected, mapping, plan, decided, description: described.data };
   const open = openDecisions(steps, ctx);
   const blocker = blockerOf(step, ctx);
@@ -367,7 +373,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
       />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
         <section aria-label={t('importWizard.setup')} className="flex min-h-0 min-w-0 flex-col">
-          <Stepper steps={steps} current={step} status={(s) => (s === 'source' ? (connected ? 'done' : 'todo') : !connected ? 'locked' : blockerOf(s, ctx) ? 'attn' : steps.indexOf(s) < index ? 'done' : 'todo')} onGo={go} />
+          <Stepper steps={steps} current={step} status={(s) => stepStatus(s, { ...ctx, current: step, reached })} onGo={go} />
           <div className="@container flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6 max-[900px]:overflow-visible">
             {view}
             {(error || described.error) && step === 'source' && (
@@ -415,8 +421,6 @@ function problemText(e: unknown): string | undefined {
   const p = e as { detail?: string; title?: string; message?: string } | null | undefined;
   return p?.detail ?? p?.title ?? p?.message ?? undefined;
 }
-
-type StepStatus = 'done' | 'attn' | 'todo' | 'locked';
 
 /** Numbered pills joined by rules; scrolls sideways, never wraps (design guide: stepper). */
 function Stepper({ steps, current, status, onGo }: { steps: StepId[]; current: StepId; status(s: StepId): StepStatus; onGo(s: StepId): void }) {
