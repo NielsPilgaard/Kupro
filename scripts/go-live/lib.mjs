@@ -96,6 +96,7 @@ function createProdEnv(kit) {
         "MEMBERS_AGENTS_PER_SEAT=1",
         "BETA_INVITE_ONLY=true",
         `BETA_OPERATOR_EMAIL=contact@${domain}`,
+        "VOICE_REPORTS_ENABLED=",
         `STORAGE_URL=https://${s3}`,
         `STORAGE_REGION=${region}`,
         "STORAGE_BUCKET=kupro-attachments",

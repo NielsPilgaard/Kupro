@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VoiceInterpretation, VoiceOperation } from '../../api/gen/types.gen';
 import i18n from '../../i18n';
@@ -197,5 +197,88 @@ describe('VoiceCard', () => {
     expect(screen.getByRole('button', { name: 'Use tidied text' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Keep as said' }));
     expect(onTidy).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('VoiceCard: sending a failed command (task 059, prototype 01)', () => {
+  const wav = new Blob(['RIFF'], { type: 'audio/wav' });
+  const notUnderstood = (audio: Blob | null): CardState => {
+    const r: VoiceInterpretation = { kind: 'none', text: 'but print labels in the next spring', operations: [], navigate: null, reason: 'notUnderstood', extractor: 'model', budgetSpent: false };
+    return { kind: 'reading', reading: r, utterance: { audio, text: r.text, reading: r, latencyMs: 900, workspace: 'acme' } };
+  };
+  function offer(state: CardState) {
+    const onReport = vi.fn(() => Promise.resolve(true));
+    render(<VoiceCard state={state} variant="card" onApply={vi.fn()} onType={vi.fn()} onTidy={vi.fn()} onClose={vi.fn()} onReport={onReport} />);
+    return onReport;
+  }
+
+  beforeEach(() => {
+    void i18n.changeLanguage('en');
+    URL.createObjectURL = vi.fn(() => 'blob:recording');
+    URL.revokeObjectURL = vi.fn();
+  });
+  afterEach(cleanup);
+
+  it('a quiet link opens the question in place, with the recording and the whole consent text', () => {
+    offer(notUnderstood(wav));
+    fireEvent.click(screen.getByRole('button', { name: 'Send this recording to Kupro' }));
+    expect(screen.getByRole('heading', { name: 'Send this recording to Kupro?' })).toHaveFocus();
+    expect(screen.getByLabelText('The recording')).toBeInTheDocument();
+    expect(screen.getByText(/never to train AI models/)).toBeInTheDocument();
+    expect(screen.getByText('Don’t send it if other people can be heard.')).toBeInTheDocument();
+    // Typing the command again stays in reach.
+    expect(screen.getByLabelText('Or type it')).toBeInTheDocument();
+  });
+
+  it('Don’t send sends nothing and folds the question back into the link', () => {
+    const onReport = offer(notUnderstood(wav));
+    fireEvent.click(screen.getByRole('button', { name: 'Send this recording to Kupro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Don’t send' }));
+    expect(onReport).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'Send this recording to Kupro?' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send this recording to Kupro' })).toHaveFocus();
+  });
+
+  it('Send passes the note, the command and what went wrong', () => {
+    const state = notUnderstood(wav);
+    const onReport = offer(state);
+    fireEvent.click(screen.getByRole('button', { name: 'Send this recording to Kupro' }));
+    fireEvent.change(screen.getByLabelText(/What did you mean/), { target: { value: 'Put Print labels in the next sprint' } });
+    // The typing field has a Send of its own: this one is in the question.
+    fireEvent.click(within(screen.getByTestId('voice-report-consent')).getByRole('button', { name: 'Send' }));
+    expect(onReport).toHaveBeenCalledWith('notUnderstood', (state as { utterance: unknown }).utterance, 'Put Print labels in the next sprint');
+  });
+
+  it('typed text gets the text-only question, without a player', () => {
+    offer(notUnderstood(null));
+    fireEvent.click(screen.getByRole('button', { name: 'Send this text to Kupro' }));
+    expect(screen.getByRole('heading', { name: 'Send this text to Kupro?' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('The recording')).toBeNull();
+    expect(screen.getByText(/what you typed/)).toBeInTheDocument();
+    expect(screen.queryByText('Don’t send it if other people can be heard.')).toBeNull();
+  });
+
+  it('a wrong reading is offered as “That’s not what I said”', () => {
+    const r = (reading([sprint]) as { reading: VoiceInterpretation }).reading;
+    const onReport = offer({ kind: 'reading', reading: r, utterance: { audio: wav, text: r.text, reading: r, latencyMs: 800, workspace: 'acme' } });
+    fireEvent.click(screen.getByRole('button', { name: 'That’s not what I said' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onReport).toHaveBeenCalledWith('wrongReading', expect.anything(), '');
+  });
+
+  it('offers nothing without a yes to ask for: no setting, no recording, or a press too short', () => {
+    show(notUnderstood(wav));
+    expect(screen.queryByRole('button', { name: 'Send this recording to Kupro' })).toBeNull();
+    cleanup();
+    const r: VoiceInterpretation = { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false };
+    offer({ kind: 'reading', reading: r, utterance: { audio: null, text: '', reading: r, latencyMs: null, workspace: 'acme' } });
+    expect(screen.queryByTestId('voice-report-offer')).toBeNull();
+  });
+
+  it('from the undo toast, the question is open at once', () => {
+    const onReport = offer({ kind: 'report', utterance: { audio: wav, text: 'set KUP-12 to done', reading: null, latencyMs: 700, workspace: 'acme' } });
+    expect(screen.getByRole('heading', { name: 'Send this recording to Kupro?' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onReport).toHaveBeenCalledWith('undone', expect.anything(), '');
   });
 });

@@ -134,7 +134,7 @@
         "tags": [
           "Workspaces"
         ],
-        "summary": "Rename a workspace, change its hours per person per week, or turn time registration on or off.",
+        "summary": "Rename a workspace, change its hours per person per week, or turn time registration or voice reports on or off.",
         "operationId": "updateWorkspace",
         "parameters": [
           {
@@ -948,6 +948,570 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/voice/reports": {
+      "post": {
+        "tags": [
+          "VoiceReports"
+        ],
+        "summary": "Send one failed voice command to Kupro's team, after showing the person the consent text and getting their yes to\nthis one. Deleted within 30 days. 403 `voice_reports_off` when the server or the workspace has reports off.",
+        "operationId": "createVoiceReport",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVoiceReportRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVoiceReportRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVoiceReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyVoiceReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/voice-reports": {
+      "get": {
+        "tags": [
+          "MyVoiceReports"
+        ],
+        "summary": "Voice reports you sent, newest first, with the day each is gone by.",
+        "operationId": "listMyVoiceReports",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyVoiceReportPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/voice-reports/{id}": {
+      "get": {
+        "tags": [
+          "MyVoiceReports"
+        ],
+        "summary": "One report you sent, with everything that was sent in it.",
+        "operationId": "getMyVoiceReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyVoiceReportDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MyVoiceReports"
+        ],
+        "summary": "Delete a report you sent: the recording and the text are gone at once. This withdraws your consent. 503 while object storage is off.",
+        "operationId": "deleteMyVoiceReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/voice-reports/{id}/audio": {
+      "get": {
+        "tags": [
+          "MyVoiceReports"
+        ],
+        "summary": "The recording in a report you sent, as WAV.",
+        "operationId": "getMyVoiceReportAudio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileStreamResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/voice-reports": {
+      "get": {
+        "tags": [
+          "OperatorVoiceReports"
+        ],
+        "summary": "Voice reports to review: metadata only, unreviewed first, the one that is deleted first on top.",
+        "operationId": "listOperatorVoiceReports",
+        "parameters": [
+          {
+            "name": "trigger",
+            "in": "query",
+            "description": "Only this kind of failure.",
+            "schema": {
+              "$ref": "#/components/schemas/VoiceReportTrigger"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Spoken language: en or da.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "new, fixing or closed.",
+            "schema": {
+              "$ref": "#/components/schemas/VoiceReportStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-200, default 50.",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "nextCursor from the previous page.",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorVoiceReportPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/voice-reports/summary": {
+      "get": {
+        "tags": [
+          "OperatorVoiceReports"
+        ],
+        "summary": "How many voice reports wait, are being worked on and are closed, and the days the oldest unreviewed one has left.",
+        "operationId": "getOperatorVoiceReportSummary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorVoiceReportSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/voice-reports/{id}": {
+      "get": {
+        "tags": [
+          "OperatorVoiceReports"
+        ],
+        "summary": "Open one report: what was heard, understood and noted. Logged.",
+        "operationId": "getOperatorVoiceReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorVoiceReportDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "OperatorVoiceReports"
+        ],
+        "summary": "Change a report's status, corpus mark or note. `closed` deletes the recording and the text at once (503 while object storage is off). Logged.",
+        "operationId": "updateOperatorVoiceReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVoiceReportRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVoiceReportRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVoiceReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorVoiceReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "OperatorVoiceReports"
+        ],
+        "summary": "Delete a report that can't be used, such as one where someone else is heard. Logged. 503 while object storage is off.",
+        "operationId": "deleteOperatorVoiceReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operator/voice-reports/{id}/audio": {
+      "get": {
+        "tags": [
+          "OperatorVoiceReports"
+        ],
+        "summary": "Listen to a report's recording, as WAV. Logged.",
+        "operationId": "getOperatorVoiceReportAudio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileStreamResult"
                 }
               }
             }
@@ -10027,6 +10591,111 @@
           }
         }
       },
+      "CreateVoiceReportRequest": {
+        "required": [
+          "trigger",
+          "consentTextVersion",
+          "consentTextLanguage",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "description": "What went wrong.",
+            "$ref": "#/components/schemas/VoiceReportTrigger"
+          },
+          "consentTextVersion": {
+            "type": "integer",
+            "description": "Version of the consent text the person said yes to (docs/voice-report-consent.md).",
+            "format": "int32"
+          },
+          "consentTextLanguage": {
+            "type": "string",
+            "description": "The language it was shown in: `en` or `da`."
+          },
+          "language": {
+            "type": "string",
+            "description": "Spoken language: `en` or `da`."
+          },
+          "transcript": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What Kupro heard, or what was typed."
+          },
+          "audio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The recording: 16 kHz mono 16-bit WAV of about 25 s at most. Leave out for a typed command.",
+            "format": "byte"
+          },
+          "reading": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What Kupro understood, if it answered.",
+                "$ref": "#/components/schemas/VoiceReportReading"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the person meant, in their own words."
+          },
+          "route": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The type of page, as a route pattern such as `/$workspace/issues/$key`; never ids."
+          },
+          "button": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Push-to-talk button style."
+          },
+          "browser": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Browser name and version."
+          },
+          "os": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Operating system."
+          },
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Version of the web app or CLI."
+          },
+          "latencyMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How long the answer took.",
+            "format": "int32"
+          }
+        },
+        "description": "One failed voice command, sent because the person said yes to this one. Who and where come from the session and the\nroute, never from here."
+      },
       "CreateWorkspaceRequest": {
         "required": [
           "name",
@@ -10495,6 +11164,10 @@
           "multi-select",
           "user"
         ]
+      },
+      "FileStreamResult": {
+        "type": "string",
+        "format": "binary"
       },
       "FoldCounts": {
         "required": [
@@ -12971,6 +13644,107 @@
           }
         }
       },
+      "MyVoiceReport": {
+        "required": [
+          "id",
+          "workspace",
+          "trigger",
+          "status",
+          "language",
+          "audioSeconds",
+          "sentAt",
+          "deletesBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The report.",
+            "format": "uuid"
+          },
+          "workspace": {
+            "type": "string",
+            "description": "The workspace it was said in."
+          },
+          "trigger": {
+            "description": "What went wrong.",
+            "$ref": "#/components/schemas/VoiceReportTrigger"
+          },
+          "status": {
+            "description": "new, fixing or closed. A closed report's recording and text are already deleted.",
+            "$ref": "#/components/schemas/VoiceReportStatus"
+          },
+          "language": {
+            "type": "string",
+            "description": "Spoken language."
+          },
+          "audioSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Length of the recording; null when there is none.",
+            "format": "double"
+          },
+          "sentAt": {
+            "type": "string",
+            "description": "When you sent it.",
+            "format": "date-time"
+          },
+          "deletesBy": {
+            "type": "string",
+            "description": "Everything is deleted by then at the latest.",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyVoiceReportDetail": {
+        "required": [
+          "report",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "description": "The report.",
+            "$ref": "#/components/schemas/MyVoiceReport"
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What was sent with it; null once closed.",
+                "$ref": "#/components/schemas/VoiceReportContent"
+              }
+            ]
+          }
+        }
+      },
+      "MyVoiceReportPage": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyVoiceReport"
+            },
+            "description": "This page, newest first."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
       "OperationStats": {
         "required": [
           "operation",
@@ -13011,7 +13785,12 @@
           "grantHours",
           "declineHours",
           "retryOutbox",
-          "deleteOutbox"
+          "deleteOutbox",
+          "listVoiceReports",
+          "openVoiceReport",
+          "listenVoiceReport",
+          "updateVoiceReport",
+          "deleteVoiceReport"
         ]
       },
       "OperatorAiUsage": {
@@ -13702,6 +14481,162 @@
           "hoursGranted": {
             "type": "integer",
             "description": "Hours granted.",
+            "format": "int32"
+          }
+        }
+      },
+      "OperatorVoiceReport": {
+        "required": [
+          "id",
+          "trigger",
+          "status",
+          "language",
+          "audioSeconds",
+          "corpusCase",
+          "sentAt",
+          "daysLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The report.",
+            "format": "uuid"
+          },
+          "trigger": {
+            "description": "What went wrong.",
+            "$ref": "#/components/schemas/VoiceReportTrigger"
+          },
+          "status": {
+            "description": "new, fixing or closed.",
+            "$ref": "#/components/schemas/VoiceReportStatus"
+          },
+          "language": {
+            "type": "string",
+            "description": "Spoken language."
+          },
+          "audioSeconds": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Length of the recording; null when there is none.",
+            "format": "double"
+          },
+          "corpusCase": {
+            "type": "boolean",
+            "description": "Rewritten as a corpus case."
+          },
+          "sentAt": {
+            "type": "string",
+            "description": "When it was sent.",
+            "format": "date-time"
+          },
+          "daysLeft": {
+            "type": "integer",
+            "description": "Whole days until everything is deleted.",
+            "format": "int32"
+          }
+        },
+        "description": "A report as an operator sees it. Who sent it, and from which workspace, isn't shown: the work doesn't need it."
+      },
+      "OperatorVoiceReportDetail": {
+        "required": [
+          "report",
+          "content",
+          "operatorNote"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "description": "The report.",
+            "$ref": "#/components/schemas/OperatorVoiceReport"
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What was sent with it; null once closed.",
+                "$ref": "#/components/schemas/VoiceReportContent"
+              }
+            ]
+          },
+          "operatorNote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The operators' own note; null once closed."
+          }
+        }
+      },
+      "OperatorVoiceReportPage": {
+        "required": [
+          "items",
+          "total",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorVoiceReport"
+            },
+            "description": "This page: new first, then fixing, then closed; the one that goes first on top."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Rows matching the filter.",
+            "format": "int32"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `cursor` for the next page; null on the last."
+          }
+        }
+      },
+      "OperatorVoiceReportSummary": {
+        "required": [
+          "new",
+          "fixing",
+          "closed",
+          "corpusCases",
+          "oldestNewDaysLeft"
+        ],
+        "type": "object",
+        "properties": {
+          "new": {
+            "type": "integer",
+            "description": "Reports nobody has reviewed.",
+            "format": "int32"
+          },
+          "fixing": {
+            "type": "integer",
+            "description": "Reviewed and being worked on.",
+            "format": "int32"
+          },
+          "closed": {
+            "type": "integer",
+            "description": "Closed, with the recording and text deleted.",
+            "format": "int32"
+          },
+          "corpusCases": {
+            "type": "integer",
+            "description": "Of all these, how many became a corpus case.",
+            "format": "int32"
+          },
+          "oldestNewDaysLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Days until the oldest unreviewed report is deleted; null when there is none.",
             "format": "int32"
           }
         }
@@ -16929,6 +17864,36 @@
           }
         }
       },
+      "UpdateVoiceReportRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New status. `closed` deletes the recording and the text at once and can't be taken back.",
+                "$ref": "#/components/schemas/VoiceReportStatus"
+              }
+            ]
+          },
+          "corpusCase": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether it was rewritten as a corpus case."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The operators' own note; empty removes it."
+          }
+        }
+      },
       "UpdateWorkspaceRequest": {
         "type": "object",
         "properties": {
@@ -16953,6 +17918,17 @@
               "boolean"
             ],
             "description": "Turn time registration on or off (ADR-021). Off keeps existing entries."
+          },
+          "voiceReports": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whether members are offered to send Kupro a voice command that went wrong, one recording at a time. `off` hides\nthe offer; reports already sent stay the person's own to delete.",
+                "$ref": "#/components/schemas/VoiceReportSetting"
+              }
+            ]
           }
         }
       },
@@ -17219,6 +18195,205 @@
           "timeOff"
         ]
       },
+      "VoiceReportContent": {
+        "required": [
+          "transcript",
+          "reading",
+          "note",
+          "route",
+          "button",
+          "browser",
+          "os",
+          "appVersion",
+          "latencyMs"
+        ],
+        "type": "object",
+        "properties": {
+          "transcript": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What Kupro heard, or what was typed."
+          },
+          "reading": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What Kupro understood.",
+                "$ref": "#/components/schemas/VoiceReportReading"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the person meant."
+          },
+          "route": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The type of page."
+          },
+          "button": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Push-to-talk button style."
+          },
+          "browser": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Browser name and version."
+          },
+          "os": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Operating system."
+          },
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Version of the web app or CLI."
+          },
+          "latencyMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How long the answer took.",
+            "format": "int32"
+          }
+        },
+        "description": "The part of a report that can hold personal words: one object beside the audio, never in the database (D10)."
+      },
+      "VoiceReportOperation": {
+        "required": [
+          "operation",
+          "issue",
+          "confidence",
+          "held"
+        ],
+        "type": "object",
+        "properties": {
+          "operation": {
+            "description": "The kind of change.",
+            "$ref": "#/components/schemas/ProposalOperation"
+          },
+          "issue": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Key of the issue it was for; null when none was chosen."
+          },
+          "confidence": {
+            "type": "number",
+            "description": "0–1.",
+            "format": "double"
+          },
+          "held": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/VoiceHold"
+            },
+            "description": "Why it waited for a tap."
+          }
+        },
+        "description": "One change Kupro understood, without the workspace's content: no titles, names or values (D9)."
+      },
+      "VoiceReportReading": {
+        "required": [
+          "kind",
+          "reason",
+          "view",
+          "extractor",
+          "operations"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "Changes, a place, or nothing.",
+            "$ref": "#/components/schemas/VoiceKind"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For `none`: why.",
+                "$ref": "#/components/schemas/VoiceReason"
+              }
+            ]
+          },
+          "view": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For `navigate`: the kind of page.",
+                "$ref": "#/components/schemas/VoiceView"
+              }
+            ]
+          },
+          "extractor": {
+            "description": "What read it: the model, or the offline reader.",
+            "$ref": "#/components/schemas/ExtractorKind"
+          },
+          "operations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/VoiceReportOperation"
+            },
+            "description": "For `operations`: the changes."
+          }
+        },
+        "description": "What Kupro understood, as the card showed it, without the workspace's content."
+      },
+      "VoiceReportSetting": {
+        "enum": [
+          "allowed",
+          "off"
+        ]
+      },
+      "VoiceReportStatus": {
+        "enum": [
+          "new",
+          "fixing",
+          "closed"
+        ]
+      },
+      "VoiceReportTrigger": {
+        "enum": [
+          "notUnderstood",
+          "nothingHeard",
+          "wrongReading",
+          "undone",
+          "slowOrFailed"
+        ],
+        "description": "What went wrong with the voice command."
+      },
       "VoiceTarget": {
         "required": [
           "view",
@@ -17472,6 +18647,17 @@
             ],
             "description": "Most agents the seats allow (1 per seat on hosted Kupro); null when uncapped.",
             "format": "int32"
+          },
+          "voiceReports": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whether members are offered to send Kupro a failed voice command; null when this server takes none.",
+                "$ref": "#/components/schemas/VoiceReportSetting"
+              }
+            ]
           }
         }
       },
@@ -17566,10 +18752,16 @@
       "name": "Members"
     },
     {
+      "name": "MyVoiceReports"
+    },
+    {
       "name": "Operator"
     },
     {
       "name": "OperatorOutbox"
+    },
+    {
+      "name": "OperatorVoiceReports"
     },
     {
       "name": "Plan"
@@ -17591,6 +18783,9 @@
     },
     {
       "name": "Voice"
+    },
+    {
+      "name": "VoiceReports"
     },
     {
       "name": "Waitlist"

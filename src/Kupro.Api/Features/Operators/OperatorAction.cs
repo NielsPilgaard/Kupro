@@ -37,10 +37,25 @@ public enum OperatorActionKind
 
     /// <summary>Deleted a message the outbox gave up on, so it is never sent. The note says its kind.</summary>
     DeleteOutbox,
+
+    /// <summary>Listed voice reports (task 059 D5): metadata only. The note is the filters and the page.</summary>
+    ListVoiceReports,
+
+    /// <summary>Opened a voice report: what a person said and what Kupro understood (task 059). The note is its id.</summary>
+    OpenVoiceReport,
+
+    /// <summary>Listened to a voice report's recording.</summary>
+    ListenVoiceReport,
+
+    /// <summary>Changed a voice report's status, corpus mark or note. Closing deletes its recording and text.</summary>
+    UpdateVoiceReport,
+
+    /// <summary>Deleted a voice report that couldn't be used.</summary>
+    DeleteVoiceReport,
 }
 
 /// <summary>
-/// Every operator write, for the log (ADR-013 "Operator"). Points at the invite rather than copying its address, so
+/// Every operator write, and every look into a voice report, for the log (ADR-013 "Operator"). Points at the invite rather than copying its address, so
 /// removing someone from the waitlist leaves no email behind here.
 /// </summary>
 public sealed class OperatorAction

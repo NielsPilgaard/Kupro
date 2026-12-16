@@ -678,6 +678,16 @@ U += [
             "the offline reading was used."),
 ]
 y += 8
+# Voice reports (task 059): counts only. sent, then one of withdrawn (by the person), closed or expired.
+voice_reports = ts("Voice reports per day by outcome", [prom(f'sum by (outcome) (increase(kupro_voice_reports_total{{{JOB}}}[1d]))',
+                                                            legend="{{outcome}}")],
+                   0, y, w=12, h=8, draw="bars",
+                   desc="Failed voice commands people chose to send us. withdrawn: the person deleted it. closed: an operator "
+                        "closed or deleted it. expired: nobody did within 30 days, so a case was lost.")
+U.append(voice_reports)
+U.append(ts("Voice reports per day by what went wrong", [prom(f'sum by (trigger) (increase(kupro_voice_reports_total{{{JOB}, outcome="sent"}}[1d]))',
+                                                              legend="{{trigger}}")], 12, y, w=12, h=8, draw="bars", stack=True))
+y += 8
 
 usage = dashboard("kupro-usage", "Kupro – Usage",
                   "Requests by feature area and caller (web/MCP session, API token, agent token), from the request log in Loki.",
@@ -899,6 +909,16 @@ alerts = {"apiVersion": 1, "groups": [{"orgId": 1, "name": "kupro-api", "folder"
         "again, or delete those that no longer make sense. The alert stays on until none are left; each is deleted 30 "
         "days after it was written. Deploy runbook: 'Outbox'.",
         health, outbox_dead),
+    rule("kupro-voice-report-purge-silent", "Kupro voice report retention not running", "C", [
+        q_prom("A", f'time() - max(max_over_time(kupro_voice_report_purge_last_success_seconds{{{JOB}}}[6h]))', 600),
+        q_reduce("B", "A", zero_if_empty=False),
+        q_threshold("C", "B", "gt", 3 * 3600),
+    ], "15m", "critical",
+        "Voice report retention last finished {{ humanizeDuration $values.B.Value }} ago.",
+        "The hourly job deletes voice reports a day before the 30 days people are promised (task 059). Check 'Errors "
+        "and warnings' for 'Voice report retention run failed': usually object storage or the database. No data means "
+        "it hasn't finished in 6 hours, or the API is down.",
+        usage, voice_reports, no_data="Alerting", exec_err="Alerting"),
 ]}]}
 
 for name, d in [("health", health), ("usage", usage), ("errors", errors)]:

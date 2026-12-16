@@ -40,7 +40,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
-| 59 | [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](059-voice-reports.md) | P1 | 2 | 036, 048, 040 | Todo: draft, grill before building |
+| 59 | [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](059-voice-reports.md) | P1 | 2 | 036, 048, 040 | In progress: built, legal review passed; waits for PR #120 and turning it on |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | Todo |
@@ -64,7 +64,7 @@ panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's
 (picks recorded in the task); 049's prototypes. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 is built (landing page C3,
 Features page B4, founder note) and waits for the owner's review of PR #105. 056 (voice parity) comes
-now that 048's D7 and D9 are built; its open questions need grilling first. Every other open row waits on a person.
+now that 048's D7 and D9 are built; its open questions need grilling first. 059 is built and its legal review passed; it waits on the owner (PR #120 review, then turning it on). Every other open row waits on a person.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
@@ -86,7 +86,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
 | 048 | Corpus (755 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout, `scripts/voice-eval.ps1` and D7–D10 built; OfflineFirst 100 % on the 132-case sample (2026-12-15) | Any agent: §5, then the model comparison. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
-| 059 | Spec drafted 2026-12-14; decisions D1 to D8 proposed | The owner's answers to D1 to D8 and the open questions; then any agent can make the prototypes (`prototypes/voice-report/`). Shipping waits on the legal review (manual step) |
+| 059 | Built to prototype 01 (API, CLI, MCP, web, tests, docs); legal review passed 2026-12-15, wording on the privacy page; PR #120 | The owner's review of PR #120, then the manual step (tell Owners, turn it on); off until then |
 | 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 

@@ -34,7 +34,8 @@ internal static class WorkspaceCommands
                 ("Billing access", w.CanManageBilling == true ? "yes" : "no"), ("Seats", w.Seats?.ToString()),
                 ("Guests", w.GuestLimit is { } limit ? $"{w.Guests} of {limit}" : w.Guests?.ToString()),
                 ("Agents", w.AgentLimit is { } agentLimit ? $"{w.Agents} of {agentLimit}" : w.Agents?.ToString()),
-                ("Hours/week", w.HoursPerWeek?.ToString()), ("Time registration", w.TimeRegistration == true ? "on" : "off"));
+                ("Hours/week", w.HoursPerWeek?.ToString()), ("Time registration", w.TimeRegistration == true ? "on" : "off"),
+                ("Voice reports", w.VoiceReports is { } reports ? Cli.Dashed(reports.ToString()) : null));
         }));
 
         var slug = new Argument<string>("slug") { Description = "URL id: lowercase letters, digits, dashes." };
@@ -49,11 +50,18 @@ internal static class WorkspaceCommands
 
         var hours = new Option<double?>("--hours-per-week") { Description = "Capacity per person per week (delivery plan)." };
         var time = new Option<bool?>("--time-registration") { Description = "Turn time registration on (true) or off (false)." };
-        workspace.Subcommands.Add(new ApiCommand("update", "Rename the workspace, change hours per week, or turn time registration on or off.", "updateWorkspace") { name, hours, time }
+        var voiceReports = Cli.EnumOption<VoiceReportSetting>("--voice-reports", "Whether members are offered to send Kupro a failed voice command");
+        workspace.Subcommands.Add(new ApiCommand("update", "Rename the workspace, change hours per week, or turn time registration or voice reports on or off.", "updateWorkspace") { name, hours, time, voiceReports }
             .Handle(async (c, ct) =>
             {
                 var w = await (await c.InWorkspaceAsync(ct)).PatchAsync(
-                    new UpdateWorkspaceRequest { Name = c.Get(name), HoursPerWeek = c.Get(hours), TimeRegistration = c.Get(time) }, cancellationToken: ct);
+                    new UpdateWorkspaceRequest
+                    {
+                        Name = c.Get(name),
+                        HoursPerWeek = c.Get(hours),
+                        TimeRegistration = c.Get(time),
+                        VoiceReports = c.Get(voiceReports),
+                    }, cancellationToken: ct);
                 await c.Out.DoneAsync(w!, "Workspace updated.");
             }));
 

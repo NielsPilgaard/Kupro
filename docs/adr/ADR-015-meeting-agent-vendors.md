@@ -127,7 +127,11 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
   not in the repo. A route without a key counts as not configured: no microphone, keyword fallback for proposals.
 - **IMP-004**: Voice activity detection runs in the browser instead of the API (decision 1): the browser cuts
   utterances and posts each as 16 kHz WAV to `POST …/meetings/{id}/audio`. Simpler than binary streaming over
-  SignalR, smaller uploads, and the same privacy: the API still keeps audio in memory only.
+  SignalR, smaller uploads, and the same privacy: the API still keeps audio in memory only. Since
+  [task 059](../../tasks/059-voice-reports.md) there is one exception, for voice commands and never for meetings: a
+  person can send Kupro the recording of a command that went wrong, with a yes for each one. It is a separate upload,
+  stored at OVHcloud, heard by Kupro's operators only, never transcribed again or used to train a model, and deleted
+  within 30 days.
 - **IMP-005**: Online calls (Teams, Meet, Zoom): the browser can mix a shared tab's or screen's audio into the
   microphone stream (`getDisplayMedia`, Chromium only), so one person captures the whole call. No call-platform bot or
   integration, so no US vendor in the register. Several microphones in one room hear the same sentence; the API drops

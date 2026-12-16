@@ -128,6 +128,7 @@ internal static class AccountCommands
             }, cancellationToken: ct);
             await c.Out.DoneAsync(profile!, "Profile updated.");
         }));
+        me.Subcommands.Add(VoiceReportCommands.Mine());
         return me;
     }
 }

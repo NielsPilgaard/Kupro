@@ -1648,7 +1648,8 @@
       "log": "Log",
       "hours": "Timeanmodninger",
       "usage": "Forbrug",
-      "outbox": "Udbakke"
+      "outbox": "Udbakke",
+      "voiceReports": "Stemmerapporter"
     },
     "empty": "Ingen passer på filtrene.",
     "more": "Vis flere",
@@ -1783,7 +1784,12 @@
       "grantHours": "Gav AI-timer til {{email}}",
       "declineHours": "Afslog flere AI-timer til {{email}}",
       "retryOutbox": "Prøvede igen med en e-mail, Kupro havde opgivet",
-      "deleteOutbox": "Slettede en e-mail, Kupro havde opgivet"
+      "deleteOutbox": "Slettede en e-mail, Kupro havde opgivet",
+      "listVoiceReports": "Så listen over stemmerapporter",
+      "openVoiceReport": "Åbnede en stemmerapport",
+      "listenVoiceReport": "Lyttede til en stemmerapport",
+      "updateVoiceReport": "Ændrede en stemmerapport",
+      "deleteVoiceReport": "Slettede en stemmerapport"
     },
     "removedAddress": "en fjernet adresse",
     "hours": {
@@ -1931,8 +1937,133 @@
         "import-sync-off": "Importsynk slået fra",
         "export-ready": "Eksport klar",
         "hours-request": "Anmodning om timer",
-        "hours-decision": "Svar på timer"
+        "hours-decision": "Svar på timer",
+        "voice-reports-waiting": "Stemmerapporter venter"
       }
+    },
+    "voiceReports": {
+      "lede": "Mislykkede stemmekommandoer, folk har sendt os. Det vises ikke, hvem der sendte dem. Det logges, når du åbner og lytter.",
+      "new": "Nye",
+      "fixing": "I gang",
+      "closed": "Lukkede",
+      "corpusCases": "Blev til test",
+      "status": {
+        "new": "Ny",
+        "fixing": "I gang",
+        "closed": "Lukket"
+      },
+      "anyTrigger": "Alt, der gik galt",
+      "anyLanguage": "Alle sprog",
+      "sent": "Sendt",
+      "what": "Hvad gik galt",
+      "language": "Sprog",
+      "length": "Længde",
+      "statusCol": "Status",
+      "left": "Tilbage",
+      "days_one": "{{count}} dag",
+      "days_other": "{{count}} dage",
+      "test": "test",
+      "pick": "Vælg en rapport for at åbne den.",
+      "heard": "Hørt:",
+      "understood": "Forstået:",
+      "theirNote": "Deres note:",
+      "context": "Side og app:",
+      "contentGone": "Lukket: optagelsen og teksten er slettet.",
+      "corpusCase": "Skrevet om til en test i korpusset",
+      "ourNote": "Vores note",
+      "saveNote": "Gem note",
+      "startFixing": "Gå i gang",
+      "close": "Luk rapporten",
+      "closeConfirm": "Når du lukker, slettes optagelsen og teksten nu. Det kan ikke fortrydes.",
+      "delete": "Slet",
+      "deleteConfirm": "Slet nu, for eksempel fordi en anden kan høres? Det kan ikke fortrydes.",
+      "yes": "Ja, slet dem",
+      "saved": "Gemt.",
+      "deleted": "Optagelsen og teksten er slettet."
+    }
+  },
+  "voiceReport": {
+    "offer": "Send denne optagelse til Kupro",
+    "offerTyped": "Send denne tekst til Kupro",
+    "notSaid": "Det var ikke det, jeg sagde",
+    "tell": "Fortæl os, hvad der gik galt",
+    "privacy": "Sådan behandler vi optagelser",
+    "note": "Hvad mente du?",
+    "optional": "(valgfrit)",
+    "send": "Send",
+    "dontSend": "Send ikke",
+    "play": "Optagelsen",
+    "listen": "Lyt ({{seconds}} s)",
+    "listenFailed": "Optagelsen kunne ikke hentes. Prøv igen.",
+    "sent": "Sendt. Tak.",
+    "see": "Se, hvad du har sendt",
+    "limit": "Du har sendt så mange, du kan i dag. Prøv igen i morgen.",
+    "off": "Stemmerapporter er slået fra i dette arbejdsområde, så intet blev sendt.",
+    "failed": "Den kunne ikke sendes. Prøv igen.",
+    "consent": {
+      "question": "Send denne optagelse til Kupro?",
+      "questionTyped": "Send denne tekst til Kupro?",
+      "why": "Vi bruger den til at gøre stemmekommandoer bedre, aldrig til at træne AI-modeller.",
+      "getLead": "Det får vi:",
+      "get": "optagelsen, hvad Kupro hørte og forstod, hvilken type side du var på, dit sprog, din browser og appens version, og din note, hvis du skriver en.",
+      "getTypedLead": "Det får vi:",
+      "getTyped": "det, du skrev, hvad Kupro forstod, hvilken type side du var på, dit sprog, din browser og appens version, og din note, hvis du skriver en.",
+      "whoLead": "Hvem hører den:",
+      "who": "kun Kupros eget team.",
+      "whoTypedLead": "Hvem læser den:",
+      "whoTyped": "kun Kupros eget team.",
+      "longLead": "Hvor længe:",
+      "long": "vi sletter den inden for 30 dage. Du kan selv slette den før i dine indstillinger.",
+      "publish": "Vi kan offentliggøre sætningen som en test, hvor navne og titler er skiftet ud.",
+      "others": "Send den ikke, hvis andre kan høres på den."
+    },
+    "trigger": {
+      "notUnderstood": "Ikke forstået",
+      "nothingHeard": "Intet hørt",
+      "wrongReading": "Forstået forkert",
+      "undone": "Fortrudt",
+      "slowOrFailed": "Langsom eller fejlet"
+    },
+    "language": {
+      "en": "Engelsk",
+      "da": "Dansk"
+    },
+    "seconds": "{{seconds}} s",
+    "textOnly": "Kun tekst",
+    "understood": {
+      "none": "Ingenting",
+      "navigate": "Åbn en side: {{view}}"
+    },
+    "mine": {
+      "title": "Optagelser, du har sendt",
+      "lede": "Stemmekommandoer, du har valgt at sende til Kupros team. Kun de kan åbne dem. Alt slettes inden for 30 dage.",
+      "empty": "Du har ikke sendt noget.",
+      "status": {
+        "new": "Ikke gennemgået endnu",
+        "fixing": "Vi arbejder på den",
+        "closed": "Færdig, allerede slettet"
+      },
+      "deletesBy": "Slettes senest {{date}}",
+      "show": "Vis",
+      "hide": "Skjul",
+      "delete": "Slet",
+      "confirm": "Slet den nu? Kupros team kan ikke åbne den bagefter.",
+      "keep": "Behold",
+      "deleted": "Slettet: optagelsen og teksten er væk.",
+      "deleteFailed": "Den kunne ikke slettes. Prøv igen.",
+      "heard": "Kupro hørte:",
+      "understood": "Kupro forstod:",
+      "note": "Din note:",
+      "also": "Også sendt:"
+    },
+    "setting": {
+      "title": "Stemmerapporter",
+      "label": "Folk må sende mislykkede stemmekommandoer til Kupro",
+      "hint": "Når en stemmekommando går galt, kan den, der sagde den, sende netop den optagelse til Kupros team efter et tydeligt ja hver gang. Slå det fra for at skjule tilbuddet for alle i arbejdsområdet. Optagelser, der allerede er sendt, hører til dem, der sendte dem, og de kan slette dem.",
+      "ownersOnly": "Kun ejere kan ændre det.",
+      "turnedOn": "Folk i {{name}} må sende mislykkede stemmekommandoer til Kupro",
+      "turnedOff": "Stemmerapporter er slået fra i {{name}}",
+      "failed": "Det blev ikke gemt. Prøv igen."
     }
   }
 }

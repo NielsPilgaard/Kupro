@@ -110,7 +110,9 @@ running a fleet of agents.
   the API and CLI, and a web backoffice, the operator lists workspaces with their owners, seat, guest and agent
   counts, access state and AI usage, works the waitlist and sends invites; once trials open, the operator also
   extends trials and grants or ends free access. The operator sees no workspace content (issues, comments, files,
-  meetings), and every operator action is logged.
+  meetings), and every operator action is logged. One exception: a voice command that a person chose to send to Kupro
+  ([task 059](../../tasks/059-voice-reports.md)), which an operator can open and play, without seeing who sent it or from
+  which workspace. Each opening and each listen is logged, and the MCP `operator` tool gives only the counts.
 - **Self-hosted**: no seat limit. Entitlement checks resolve to "unlimited" when no access or billing configuration is present.
 - **Non-profits and education** (decided 2026-10-18): the paid plan free on request, without the meeting agent (an AI
   allowance of 0 hours). Seats cost us next to nothing, but every meeting hour is about €0.69 in vendor fees

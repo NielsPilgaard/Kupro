@@ -8,6 +8,7 @@ using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Projects;
+using Kupro.Api.Features.Users;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Kupro.Tests.Infrastructure;
@@ -224,13 +225,17 @@ public sealed class PlaceholderTests(PostgresFixture postgres)
         foreignKeys.ShouldContain($"{nameof(ActivityEntry)}.{nameof(ActivityEntry.ActorId)}");
         foreignKeys.ShouldContain($"{nameof(WorkspaceImport)}.{nameof(WorkspaceImport.CreatedById)}");
 
+        // A key to the person's account, such as a voice report's sender, isn't a member: a merge has nothing to move there.
+        var accountKeys = db.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys())
+            .Where(fk => fk.PrincipalEntityType.ClrType == typeof(User))
+            .Select(fk => $"{fk.DeclaringEntityType.ClrType.Name}.{fk.Properties[^1].Name}").ToHashSet();
         var looksLikeAMember = new Regex("(Actor|Assignee|Author|Speaker|Agent|Member|Owner|User|.+By)Id$");
         var uncovered = db.Model.GetEntityTypes()
             .Where(t => typeof(ITenantOwned).IsAssignableFrom(t.ClrType))
             .SelectMany(t => t.GetProperties().Select(p => (Name: $"{t.ClrType.Name}.{p.Name}", p.Name, p.ClrType)))
             .Where(p => (p.ClrType == typeof(Guid) || p.ClrType == typeof(Guid?)) && looksLikeAMember.IsMatch(p.Name))
             .Select(p => p.Item1)
-            .Where(name => !foreignKeys.Contains(name) && !MemberMerge.ColumnsWithoutForeignKey.Contains(name) && name != $"{nameof(Member)}.{nameof(Member.UserId)}")
+            .Where(name => !foreignKeys.Contains(name) && !accountKeys.Contains(name) && !MemberMerge.ColumnsWithoutForeignKey.Contains(name) && name != $"{nameof(Member)}.{nameof(Member.UserId)}")
             .ToList();
 
         uncovered.ShouldBeEmpty("a member reference needs a foreign key, or a line in MemberMerge");

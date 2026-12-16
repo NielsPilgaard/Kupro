@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
 import { Mic } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getMeOptions, getMeQueryKey, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
-import type { MeResponse, VoiceInterpretation, VoiceTarget } from '../../api/gen/types.gen';
+import { getMeOptions, getMeQueryKey, getWorkspaceOptions, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
+import type { MeResponse, VoiceInterpretation, VoiceReportTrigger, VoiceTarget } from '../../api/gen/types.gen';
 import { applyOperation, interpretAudio, interpretText, refreshIssues, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
+import { sendVoiceReport, type Utterance } from '../../api/voiceReports';
 import { useToast } from '../../components/Toasts';
 import { useUi } from '../../app/UiContext';
 import { recordUtterance, type Recording } from '../../lib/microphone';
@@ -32,6 +33,9 @@ export const useVoice = () => useContext(VoiceContext);
 /** A short tap latches the microphone open until the next tap, for people who can't hold a button. */
 const TAP_MS = 300;
 
+/** After a change applies, its command can still be reported from the undo toast (task 059): as long as toasts with an action stay up, and a little longer. */
+const KEEP_AFTER_APPLY_MS = 9000;
+
 /**
  * Voice control everywhere in a workspace (task 036): push to talk with the person's button style or by holding
  * Ctrl+Space. A focused text field gets dictation; otherwise the utterance is read into changes (shown on a card, applied
@@ -43,10 +47,14 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const toast = useToast();
   const ui = useUi();
   const navigate = useNavigate();
+  const router = useRouter();
   const { project } = useParams({ strict: false }) as { project?: string };
   const { issue } = useSearch({ strict: false }) as { issue?: string };
   const { data: me } = useQuery(getMeOptions());
   const style = me?.voiceButton ?? 'topBar';
+  // Task 059: only where the server takes reports and the workspace allows them, and only for its people, never guests.
+  const { data: info } = useQuery(getWorkspaceOptions({ path: { workspace } }));
+  const reportsAllowed = info?.voiceReports === 'allowed' && info.role !== 'guest';
   const { mutate: saveMe, mutateAsync: saveMeAsync } = useMutation({ ...updateMeMutation(), onSuccess: (profile) => qc.setQueryData(getMeQueryKey(), profile) });
 
   const [phase, setPhaseState] = useState<Phase>('idle');
@@ -60,10 +68,34 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const dictated = useRef<{ field: DictationField; range: { start: number; end: number }; said: string; tidied: string } | null>(null);
   // Read synchronously by press and release, which can come faster than a render.
   const phaseRef = useRef<Phase>('idle');
+  // The last applied command, kept in memory only while its undo toast can still offer a report (task 059 D2).
+  const applied = useRef<Utterance | null>(null);
+  const appliedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keepApplied = useCallback((utterance: Utterance | null) => {
+    clearTimeout(appliedTimer.current);
+    applied.current = utterance;
+    if (utterance) appliedTimer.current = setTimeout(() => (applied.current = null), KEEP_AFTER_APPLY_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(appliedTimer.current), []);
   const setPhase = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhaseState(next);
   }, []);
+  // A command belongs to the workspace it was said in: another workspace drops its card and the recording kept for it.
+  const [cardWorkspace, setCardWorkspace] = useState(workspace);
+  if (cardWorkspace !== workspace) {
+    setCardWorkspace(workspace);
+    setCard(null);
+  }
+  useEffect(() => {
+    keepApplied(null);
+    // A recording still going is dropped too, not read or reported in this workspace. One already let go keeps its own.
+    const pending = recording.current;
+    if (!pending || phaseRef.current !== 'listening') return;
+    recording.current = null;
+    void pending.then((rec) => rec?.cancel());
+    setPhase('idle');
+  }, [workspace, keepApplied, setPhase]);
 
   const language = i18n.language === 'da' ? 'da' : 'en';
   const screen = useMemo<VoiceScreen>(() => ({ issue, project, language }), [issue, project, language]);
@@ -73,13 +105,13 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     field.current?.focus();
   }, []);
 
-  const failed = useCallback((error: unknown) => {
+  const failed = useCallback((error: unknown, utterance?: Utterance) => {
     const code = error instanceof VoiceError ? error.code : 'failed';
     const key = blockedKeys[code];
-    setCard({ kind: 'blocked', code: key ? code : 'failed' });
+    setCard({ kind: 'blocked', code: key ? code : 'failed', utterance: reportsAllowed ? utterance : undefined });
     // Says why, as the card does: "try again" would be wrong when the server has no speech model or the budget is spent.
     setAnnounce(t(key ? `voice.blocked.${key}Title` : 'voice.blocked.failed'));
-  }, [t]);
+  }, [t, reportsAllowed]);
 
   const placeName = useCallback(
     (target: VoiceTarget) => {
@@ -91,7 +123,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   );
 
   const apply = useCallback(
-    async (selections: Selection[], auto = false) => {
+    async (selections: Selection[], auto = false, utterance?: Utterance) => {
       setBusy(true);
       const undos: (() => Promise<void>)[] = [];
       try {
@@ -104,6 +136,15 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       }
       if (undos.length === 0) return;
       setCard(null);
+      // Undone, the command may be worth telling Kupro about: the undone toast offers this one, while it is still kept.
+      // Kept only where a report can be offered (D2).
+      const kept = reportsAllowed ? (utterance ?? null) : null;
+      keepApplied(kept);
+      const tell = () => {
+        if (!kept || applied.current !== kept) return;
+        keepApplied(null);
+        setCard({ kind: 'report', utterance: kept });
+      };
       const keys = [...new Set(selections.slice(0, undos.length).map((s) => s.key ?? (s.op.operation === 'createSprint' ? s.op.value : t('voice.newIssue'))))].join(', ');
       const message = t('voice.applied', { count: undos.length, keys });
       setAnnounce(message);
@@ -113,7 +154,10 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           void (async () => {
             try {
               for (const undo of undos.reverse()) await undo();
-              toast.info(t('voice.undone'));
+              if (kept && applied.current === kept) {
+                keepApplied(kept);
+                toast.info(t('voice.undone'), { label: t('voiceReport.tell'), run: tell });
+              } else toast.info(t('voice.undone'));
             } catch {
               toast.error(t('voice.undoFailed'));
             } finally {
@@ -130,11 +174,11 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         );
       toast.info(message, auto ? [undoAll, { label: t('voice.askFirst'), run: stopAutoApply }] : undoAll);
     },
-    [workspace, qc, toast, t, saveMeAsync],
+    [workspace, qc, toast, t, saveMeAsync, keepApplied, reportsAllowed],
   );
 
   const handle = useCallback(
-    (reading: VoiceInterpretation) => {
+    (reading: VoiceInterpretation, utterance: Utterance) => {
       if (reading.kind === 'navigate' && reading.navigate?.view === 'newIssue') {
         setCard(null);
         ui.setCreateOpen(true, reading.navigate.project ?? '');
@@ -155,18 +199,21 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         void apply(
           reading.operations.map((op) => ({ op })),
           true,
+          utterance,
         );
         return;
       }
-      setCard({ kind: 'reading', reading });
+      setCard({ kind: 'reading', reading, utterance: reportsAllowed ? utterance : undefined });
       setAnnounce(reading.kind === 'none' ? t(`voice.none.${reading.reason ?? 'notUnderstood'}`) : reading.text);
     },
-    [workspace, navigate, placeName, toast, t, apply, qc, ui],
+    [workspace, navigate, placeName, toast, t, apply, qc, ui, reportsAllowed],
   );
 
   const press = useCallback(() => {
     if (phaseRef.current !== 'idle') return;
     field.current = dictationField(document.activeElement);
+    // A new command: the last one can no longer be reported (D2).
+    keepApplied(null);
     setPhase('listening');
     setCard(style === 'topBar' || field.current ? { kind: 'listening', dictating: !!field.current } : null);
     setAnnounce(t(field.current ? 'voice.status.dictating' : 'voice.status.listening'));
@@ -178,7 +225,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       setAnnounce(t(`voice.blocked.${key}Title`));
       return null;
     });
-  }, [style, t, setPhase]);
+  }, [style, t, setPhase, keepApplied]);
 
   const release = useCallback(() => {
     if (phaseRef.current !== 'listening' || !recording.current) return;
@@ -215,7 +262,13 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           } else setCard(null);
           return;
         }
-        handle(await interpretAudio(workspace, screen, wav));
+        const started = Date.now();
+        try {
+          const reading = await interpretAudio(workspace, screen, wav);
+          handle(reading, { audio: wav, text: reading.text, reading, latencyMs: Date.now() - started, workspace });
+        } catch (error) {
+          failed(error, { audio: wav, text: '', reading: null, latencyMs: Date.now() - started, workspace });
+        }
       } catch (error) {
         failed(error);
       } finally {
@@ -232,11 +285,34 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     (text: string) => {
       setPhase('thinking');
       setCard({ kind: 'thinking' });
+      keepApplied(null);
+      const started = Date.now();
       interpretText(workspace, screen, text)
-        .then(handle, failed)
+        .then((reading) => handle(reading, { audio: null, text, reading, latencyMs: Date.now() - started, workspace }), (error: unknown) => failed(error))
         .finally(() => setPhase('idle'));
     },
-    [workspace, screen, handle, failed, setPhase],
+    [workspace, screen, handle, failed, setPhase, keepApplied],
+  );
+
+  const report = useCallback(
+    async (trigger: VoiceReportTrigger, utterance: Utterance, note: string) => {
+      try {
+        // The page as its route pattern, never its ids (task 047's rule).
+        const route = router.state.matches.at(-1)?.fullPath ?? null;
+        await sendVoiceReport(trigger, utterance, note, { language, route, button: style });
+      } catch (error) {
+        const code = error instanceof VoiceError ? error.code : '';
+        toast.error(t(code === 'voice_report_limit' ? 'voiceReport.limit' : code === 'voice_reports_off' ? 'voiceReport.off' : 'voiceReport.failed'));
+        return false;
+      }
+      setCard(null);
+      toast.info(t('voiceReport.sent'), {
+        label: t('voiceReport.see'),
+        run: () => void navigate({ to: '/w/$workspace/settings/voice', params: { workspace } }),
+      });
+      return true;
+    },
+    [workspace, language, style, router, toast, t, navigate],
   );
 
   const tidy = useCallback(
@@ -295,10 +371,11 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           state={card}
           variant={style === 'thumb' ? 'sheet' : 'card'}
           busy={busy}
-          onApply={(s) => void apply(s)}
+          onApply={(s) => void apply(s, false, card.kind === 'reading' ? card.utterance : undefined)}
           onType={type}
           onTidy={tidy}
           onClose={close}
+          onReport={reportsAllowed ? report : undefined}
           workspace={workspace}
           autoApply={me?.voiceAutoApply ?? false}
           onAutoApply={

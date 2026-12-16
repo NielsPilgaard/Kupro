@@ -434,7 +434,7 @@ public sealed partial class HoursMail(IConfiguration configuration)
             {(r.RanOutAt is { } ran ? $"Ran out on {ran.ToString("d MMMM", English)}." : "Not used up yet.")}
             {(note is null ? "No note." : $"Note: \"{note}\"")}
             {(automaticHours > 0 ? $"This was their first request, so Kupro added {automaticHours} hours at once. Nothing to do unless you want to change that." : "Grant or decline it in the queue:")}
-            {AppUrl}/operator/hours
+            {AppUrl}/operator?view=hours
             """);
     }
 

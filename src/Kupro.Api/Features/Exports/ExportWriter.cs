@@ -15,6 +15,7 @@ using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Time;
+using Kupro.Api.Features.Voice.Reports;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,6 +52,8 @@ internal static class ExportWriter
     {
         typeof(WorkspaceExport), typeof(MeetingUsage), typeof(AiConnection), typeof(AiRoute),
         typeof(AiHoursRequest), typeof(AiHoursAsker), typeof(AiHoursGrant),
+        // A voice report is the person's, sent to Kupro with their consent, not the workspace's (task 059).
+        typeof(VoiceReport),
     };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

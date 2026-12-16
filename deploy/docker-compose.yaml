@@ -377,6 +377,7 @@ services:
       Beta__InviteOnly: "${BETA_INVITE_ONLY}"
       Beta__SiteUrl: "${SITE_PUBLIC_URL}"
       Beta__OperatorEmail: "${BETA_OPERATOR_EMAIL}"
+      VoiceReports__Enabled: "${VOICE_REPORTS_ENABLED}"
       Imports__TrelloKey: "${TRELLO_API_KEY}"
     depends_on:
       migrations:
