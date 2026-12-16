@@ -75,8 +75,19 @@ import { legalDateText } from '../date';
     <p>Kupro lytter kun, når du har trykket på mikrofonen eller holder taletasten nede, aldrig i baggrunden. Din browser sender det,
       du siger, til vores servere, én sætning ad gangen. Vi sender det til Scaleway i Paris til transskription og teksten til en
       sprogmodel samme sted for at forstå, hvad du bad om, og smider derefter lyden væk. <b>Lyden ligger kun i hukommelsen og
-      skrives aldrig til disk.</b> En ændring, du laver med stemmen, beholder de ord, du sagde, på sin linje i historikken, ligesom
+      skrives aldrig til disk</b>, medmindre du vælger at sende os en optagelse. En ændring, du laver med stemmen, beholder de ord, du sagde, på sin linje i historikken, ligesom
       selve ændringen.</p>
+    <p>Når en stemmekommando går galt, kan du vælge at sende os netop den optagelse eller den tekst, du skrev. Vi spørger
+      hver gang, og intet bliver sendt, medmindre du trykker på Send. For disse rapporter er Kupro dataansvarlig, og vi
+      bygger på dit samtykke (art. 6, stk. 1, litra a).</p>
+    <p>En rapport indeholder optagelsen, hvad Kupro hørte og forstod, hvilken type side du var på, dit sprog, din browser og
+      appens version, og din note, hvis du skriver en. Vi bruger den til én ting: at gøre Kupro bedre til at forstå
+      stemmekommandoer. Vi bruger den aldrig til at træne AI-modeller eller til at finde ud af, hvem der taler. Kun Kupros
+      eget team kan åbne den, og hver gang bliver logget. Ejerne af dit arbejdsområde kan ikke se, at du har sendt den.</p>
+    <p>Vi opbevarer rapporter hos OVHcloud i EU og sletter dem inden for 30 dage. Du kan altid afspille og slette dine egne
+      under Indstillinger → Tale, og dermed trækker du også dit samtykke tilbage. Vi kan skrive sætningen ind i vores offentlige
+      test, hvor alle navne og titler er skiftet ud, så ingen kan genkendes. Vi gemmer en registrering af, at du sagde ja, og
+      hvornår rapporten blev slettet, uden dens indhold, i 12 måneder efter sletningen.</p>
 
     <h2 id="waitlist">Venteliste til betaen</h2>
     <p>Mens Kupro er i lukket beta, kan du bede om en plads på betasiden eller i appen. Vi gemmer din e-mail i Kupros egen database,
@@ -121,6 +132,8 @@ import { legalDateText } from '../date';
         <tr><td>Plads på ventelisten, du bekræftede, men som vi aldrig inviterede</td><td>12 måneder efter du bekræftede</td></tr>
         <tr><td>En invitation, du tog imod, med dine svar fra ventelisten</td><td>Så længe din konto findes: den viser, hvilket arbejdsområde der er gratis under betaen. Selve pladsen på ventelisten slettes, når du tager imod invitationen</td></tr>
         <tr><td>Anmodninger om flere AI-timer og AI-forbruget bag dem</td><td>Så længe arbejdsområdet findes. En anmodning nævner de medlemmer, der spurgte; deres navn erstattes som ved enhver anden ændring i arbejdsområdets historik</td></tr>
+        <tr><td>Stemmekommandoer, du sender os</td><td>Højst 30 dage, eller til du sletter dem</td></tr>
+        <tr><td>Dokumentation for dit samtykke til at sende dem, uden indholdet</td><td>12 måneder efter rapporten blev slettet</td></tr>
         <tr><td>En mail eller anden besked, der venter på at blive sendt (adressen, emnet og selve beskeden, krypteret)</td><td>Indtil den er sendt, som regel inden for sekunder. Kan den stadig ikke sendes efter et døgn, gemmer vi den, så vi kan undersøge det og sende den igen. Den slettes, når den er sendt, når vi beslutter ikke at sende den, eller senest efter 30 dage</td></tr>
       </tbody>
     </table></div>

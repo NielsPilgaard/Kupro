@@ -17,6 +17,7 @@ using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Time;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Users;
+using Kupro.Api.Features.Voice.Reports;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +75,8 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<AiHoursAsker> AiHoursAskers => Set<AiHoursAsker>();
     public DbSet<AiHoursGrant> AiHoursGrants => Set<AiHoursGrant>();
+    public DbSet<VoiceReport> VoiceReports => Set<VoiceReport>();
+    public DbSet<VoiceReportConsent> VoiceReportConsents => Set<VoiceReportConsent>();
 
     /// <summary>
     /// Workspace of the current request; null outside a workspace route, which makes every tenant-owned query empty

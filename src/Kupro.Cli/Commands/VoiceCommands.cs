@@ -18,8 +18,9 @@ internal static class VoiceCommands
         var project = new Option<string?>("--project", "-p") { Description = "Project key for \"next sprint\" and new issues." };
         var language = new Option<string?>("--language", "-l") { Description = "Language: en or da (default: your profile's)." };
         language.AcceptOnlyFromAmong("en", "da");
+        var report = new Option<bool>("--report") { Description = "If Kupro doesn't understand it, offer to send the command to Kupro's team. Always asks first." };
         yield return new ApiCommand("say", "Tell Kupro what to change in plain words; shows the changes and applies them after you confirm.",
-            "interpretVoice") { text, yes, issue, project, language }.Handle(async (c, ct) =>
+            "interpretVoice", "createVoiceReport") { text, yes, issue, project, language, report }.Handle(async (c, ct) =>
         {
             var api = await c.InWorkspaceAsync(ct);
             var reading = (await api.Voice.Interpret.PostAsync(new VoiceInterpretRequest
@@ -33,6 +34,11 @@ internal static class VoiceCommands
             if (reading.Kind != VoiceKind.Operations)
             {
                 await c.Out.DoneAsync(reading, reading.Kind == VoiceKind.Navigate ? Place(reading.Navigate!) : Nothing(reading.Reason));
+                if (c.Get(report) && reading.Reason is VoiceReason.NotUnderstood or VoiceReason.NotFound)
+                {
+                    await VoiceReportCommands.OfferAsync(c, string.Join(' ', c.Get(text)!), c.Get(language), reading, ct);
+                }
+
                 return;
             }
 

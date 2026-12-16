@@ -71,6 +71,7 @@ internal static class OperatorCommands
         command.Subcommands.Add(Hours());
         command.Subcommands.Add(Usage());
         command.Subcommands.Add(Outbox());
+        command.Subcommands.Add(VoiceReportCommands.Operator());
 
         var limit = new Option<int?>("--limit") { Description = "Page size 1-200 (default 50)." };
         var cursor = new Option<string?>("--cursor") { Description = "Next page, from the previous output." };

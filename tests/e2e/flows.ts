@@ -56,6 +56,7 @@ export const flows: Flow[] = [
 
   { id: 'voice', area: 'Voice', name: 'Voice control with the keyboard (Ctrl+Space, type instead, apply, open)' },
   { id: 'voice-phone', area: 'Voice', name: 'Voice control on a 360 px phone (thumb button, sheet, undo, dictation)' },
+  { id: 'voice-report', area: 'Voice', name: 'Send a failed command to Kupro, delete it, operator review, workspace switch' },
   { id: 'phone-nav', area: 'Shell', name: 'Phone navigation: tab bar, Projects and More sheets, over an issue' },
 
   { id: 'operator-waitlist', area: 'Beta', name: 'Operator: waitlist with filters' },

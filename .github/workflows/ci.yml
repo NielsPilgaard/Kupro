@@ -371,7 +371,9 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:latest
-          build-args: VITE_KEYCLOAK_URL=${{ vars.KEYCLOAK_PUBLIC_URL }}
+          build-args: |
+            VITE_KEYCLOAK_URL=${{ vars.KEYCLOAK_PUBLIC_URL }}
+            VITE_APP_VERSION=${{ github.sha }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
 

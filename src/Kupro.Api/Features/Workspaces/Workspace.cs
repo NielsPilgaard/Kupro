@@ -1,4 +1,5 @@
 using Kupro.Api.Features.Users;
+using Kupro.Api.Features.Voice.Reports;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,6 +18,9 @@ public sealed class Workspace
 
     /// <summary>Time registration (ADR-021): off by default, an Owner turns it on. Off keeps existing entries readable.</summary>
     public bool TimeRegistration { get; set; }
+
+    /// <summary>Whether members are offered to send Kupro a failed voice command (task 059). An Owner can turn it off.</summary>
+    public VoiceReportSetting VoiceReports { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 }
@@ -89,6 +93,7 @@ internal sealed class WorkspaceConfiguration : IEntityTypeConfiguration<Workspac
         builder.Property(w => w.Slug).HasMaxLength(40);
         builder.Property(w => w.Name).HasMaxLength(100);
         builder.Property(w => w.HoursPerWeek).HasPrecision(5, 2);
+        builder.Property(w => w.VoiceReports).HasConversion<string>().HasMaxLength(8).HasDefaultValue(VoiceReportSetting.Allowed);
     }
 }
 

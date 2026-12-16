@@ -75,8 +75,19 @@ import { legalDateText } from '../date';
     <p>Kupro listens only after you press the microphone or hold the talk key, never in the background. Your browser sends
       what you said to our servers, one sentence at a time. We send it to Scaleway in Paris for transcription, and the text
       to a language model there to work out what you asked for, then drop the audio. <b>Audio is held in memory only and
-      never written to disk.</b> A change you make by voice keeps the words you said on its entry in the history, like the
+      never written to disk</b>, unless you choose to send us a recording. A change you make by voice keeps the words you said on its entry in the history, like the
       change itself.</p>
+    <p>When a voice command goes wrong, you can choose to send us that one recording, or the text you typed. We ask every
+      time, and nothing is sent unless you press Send. For these reports Kupro is the controller, and we rely on your
+      consent (Art. 6(1)(a)).</p>
+    <p>A report holds the recording, what Kupro heard and understood, the type of page you were on, your language, browser and
+      app version, and your note if you write one. We use it for one thing: to make Kupro better at understanding voice
+      commands. We never use it to train AI models or to work out who is speaking. Only Kupro's own team can open it, and
+      each time they do is logged. Your workspace's Owners can't see that you sent it.</p>
+    <p>We store reports with OVHcloud in the EU and delete them within 30 days. You can play and delete yours at any time
+      under Settings → Voice, which also withdraws your consent. We may write the sentence into our public tests, with every
+      name and title replaced, so that nobody can be recognised. We keep a record that you said yes and when the report was
+      deleted, without its content, for 12 months after the deletion.</p>
 
     <h2 id="waitlist">Beta waitlist</h2>
     <p>While Kupro is in private beta, you can ask for a place on the beta page or in the app. We store your email in Kupro's own
@@ -120,6 +131,8 @@ import { legalDateText } from '../date';
         <tr><td>Waitlist entry you confirmed but we never invited</td><td>12 months after you confirmed</td></tr>
         <tr><td>An invite you accepted, with your waitlist answers</td><td>While your account exists: it records which workspace is free during the beta. The waitlist entry itself is deleted when you accept</td></tr>
         <tr><td>AI hours requests and the AI usage behind them</td><td>While the workspace exists. A request names the members who asked; their name is replaced like any other change in the workspace's history</td></tr>
+        <tr><td>Voice commands you send us</td><td>30 days at most, or until you delete them</td></tr>
+        <tr><td>Proof of your consent to send them, without the content</td><td>12 months after the report was deleted</td></tr>
         <tr><td>An email or other message waiting to be sent (the address, the subject and the message itself, encrypted)</td><td>Until it is sent, usually within seconds. If it still can't be sent after a day, we keep it so we can look into it and send it again. It is deleted once it is sent, once we decide not to send it, or after 30 days at the latest</td></tr>
       </tbody>
     </table></div>

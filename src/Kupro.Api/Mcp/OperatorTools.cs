@@ -21,12 +21,12 @@ public sealed partial class KuproTools
         "waitlist (status?, teamSize?, currentTool?, aiAgents?, language?, search?) | invites (inviteStatus?, search?) | " +
         "log | hours (hoursStatus?): requests for more AI hours with each month's numbers | usage (months?): AI hours " +
         "per workspace and month with the median and 90th percentile per seat, for pricing | outbox (failure?): emails " +
-        "Kupro gave up on after a day of retries, with why. Granting and declining hours, and retrying or deleting " +
-        "emails, are not here. Lists page with limit and cursor (nextCursor).")]
+        "Kupro gave up on after a day of retries, with why | voiceReports: how many wait for review, and days left. " +
+        "Granting and declining hours, retrying or deleting emails, and what people said in voice reports are not here. Lists page with limit and cursor (nextCursor).")]
     [CoversOperations("listOperatorWorkspaces", "getOperatorWorkspace", "listOperatorWaitlist", "listOperatorInvites", "listOperatorActions",
-        "listOperatorHoursRequests", "getOperatorAiUsage", "listOperatorOutbox")]
+        "listOperatorHoursRequests", "getOperatorAiUsage", "listOperatorOutbox", "getOperatorVoiceReportSummary")]
     public async Task<object> Operator(
-        [Description("workspaces, workspace, waitlist, invites, log, hours, usage or outbox.")] string action,
+        [Description("workspaces, workspace, waitlist, invites, log, hours, usage, outbox or voiceReports.")] string action,
         [Description("workspace: its slug.")] string? slug = null,
         [Description("workspaces, waitlist, invites: text the name, slug or email contains.")] string? search = null,
         [Description("waitlist: unconfirmed, waiting, invited or accepted.")] WaitlistStatus? status = null,
@@ -55,11 +55,12 @@ public sealed partial class KuproTools
             "waitlist" => await operators.ListWaitlistAsync(
                 new WaitlistQuery(status, teamSize, currentTool, aiAgents, language, search), limit, cursor, ct),
             "invites" => await operators.ListInvitesAsync(inviteStatus, search, limit, cursor, ct),
-            "log" => await operators.ListActionsAsync(limit, cursor, ct),
+            "log" => await operators.ListActionsAsync(limit, cursor, ct, voiceReports: false),
             "hours" => await operatorHours.ListAsync(hoursStatus, limit, cursor, ct),
             "usage" => await operatorHours.UsageAsync(months ?? 6, ct),
             "outbox" => await outbox.ListDeadAsync(failure, limit, cursor, ct),
-            _ => throw new McpException($"unknown_action: {action}. Use workspaces, workspace, waitlist, invites, log, hours, usage or outbox."),
+            "voiceReports" => await voiceReports.SummaryAsync(ct),
+            _ => throw new McpException($"unknown_action: {action}. Use workspaces, workspace, waitlist, invites, log, hours, usage, outbox or voiceReports."),
         };
     }
 }
