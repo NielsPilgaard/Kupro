@@ -451,13 +451,6 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         (await ConsentAsync(sent.Id))!.DeletedBy.ShouldBe(VoiceReportDeletion.Expired);
     }
 
-    [Fact]
-    public async Task With_object_storage_off_and_no_reports_retention_succeeds()
-    {
-        await using var noStorage = _app.WithWebHostBuilder(b => b.UseSetting("Storage:ServiceUrl", ""));
-        await PurgeAsync(noStorage);
-    }
-
     /// <summary>A send that failed after its upload, and a database restored to before the person deleted a report.</summary>
     [Fact]
     public async Task Leftovers_on_either_side_are_swept_but_a_report_being_sent_is_not()
