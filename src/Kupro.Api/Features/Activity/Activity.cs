@@ -68,6 +68,9 @@ internal sealed class ActivityEntryConfiguration : IEntityTypeConfiguration<Acti
         builder.Property(a => a.Said).HasMaxLength(WorkspaceAccessFilter.SaidMaxLength);
         builder.HasOne<MeetingProposal>().WithMany().HasWorkspaceForeignKey(a => a.ProposalId).OnDelete(DeleteBehavior.SetNull);
         builder.HasIndex(a => new { a.WorkspaceId, a.IssueId, a.CreatedAt });
+
+        // A person's latest changes: voice's "den også" reads the last few minutes on every command (task 048).
+        builder.HasIndex(a => new { a.WorkspaceId, a.ActorId, a.CreatedAt });
     }
 }
 

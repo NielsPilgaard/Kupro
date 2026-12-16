@@ -1,6 +1,9 @@
 using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
@@ -30,12 +33,21 @@ public sealed partial class VoiceService(
     MeetingBudget budget,
     IOptions<VoiceOptions> options,
     VoiceMetrics metrics,
+    TimeProvider clock,
     ILogger<VoiceService> logger)
 {
     /// <summary>Below this, a change waits for a tap even with "apply without asking" on (as full auto, task 015).</summary>
     public const double SureConfidence = MeetingService.AutoApplyConfidence;
 
     private const int IssueHintLimit = 60;
+
+    /// <summary>How far back the speaker's own voice changes count as "recent" for "den også" (task 048).</summary>
+    private static readonly TimeSpan RecentWindow = TimeSpan.FromMinutes(5);
+
+    private const int RecentLimit = 3;
+
+    /// <summary>Whisper reads only the last 224 tokens of a prompt; this keeps the hint well inside that.</summary>
+    private const int HintMaxLength = 600;
 
     /// <summary>Tidy-up may fix a word's spelling, not swap it: at most this share of a word's letters may change.</summary>
     private const double MaxSpellingChange = 0.34;
@@ -101,7 +113,7 @@ public sealed partial class VoiceService(
         Transcription transcription;
         try
         {
-            transcription = await speech.TranscribeAsync(wav, language, route.Route, ct);
+            transcription = await speech.TranscribeAsync(wav, language, options.Value.TranscriptionHint ? await HintAsync(ct) : null, route.Route, ct);
         }
         catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
         {
@@ -117,6 +129,16 @@ public sealed partial class VoiceService(
 
         await budget.RecordAudioAsync(transcription.AudioSeconds, route, ct, AiFeature.Voice);
         return transcription.Text;
+    }
+
+    /// <summary>The workspace's project keys and people's names, for speech-to-text to spell (task 048 §4).</summary>
+    private async Task<string?> HintAsync(CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var keys = await db.Projects.AsNoTracking().OrderBy(p => p.Key).Select(p => p.Key).ToListAsync(ct);
+        var people = (await ProposalValues.PeopleAsync(db, ct)).Where(p => p.Kind == MemberKind.Human).Select(p => p.Name);
+        var hint = string.Join(", ", keys.Concat(people));
+        return hint.Length == 0 ? null : hint[..Math.Min(hint.Length, HintMaxLength)];
     }
 
     /// <summary>Null when no model can tidy (none set up, refused, over budget or failing) or its answer changed words.</summary>
@@ -206,6 +228,7 @@ public sealed partial class VoiceService(
         var context = await ContextAsync(db, language, projects.Select(p => $"{p.Key}: {p.Name}").ToList(), people, project?.Id, project?.Key,
             current is null ? null : new IssueHint(current.Key, current.Title, ProposalValues.Camel(current.State),
                 people.FirstOrDefault(p => p.Id == current.AssigneeId)?.Name), text, ct);
+        context = context with { Recent = await RecentAsync(db, ct) };
 
         var (reading, extractor, spent) = await ReadModelAsync(context, ct);
 
@@ -543,6 +566,44 @@ public sealed partial class VoiceService(
             projectKey,
             current,
             utterance);
+    }
+
+    /// <summary>
+    /// The speaker's own voice changes of the last few minutes, newest first, one per thing said and issue; null when
+    /// none. From the activity log, so only what they applied counts, not what was merely proposed.
+    /// </summary>
+    private async Task<IReadOnlyList<RecentChange>?> RecentAsync(KuproDbContext db, CancellationToken ct)
+    {
+        var since = clock.GetUtcNow() - RecentWindow;
+        var memberId = workspace.MemberId;
+        var entries = await db.Activity.AsNoTracking()
+            .Where(a => a.ActorId == memberId && a.Via == Surface.Voice && a.Said != null && a.CreatedAt >= since)
+            .OrderByDescending(a => a.CreatedAt).Take(RecentLimit * 4)
+            .Select(a => new { a.Said, a.Kind, a.Data, Key = db.Issues.Where(i => i.Id == a.IssueId).Select(i => i.Key).FirstOrDefault() })
+            .ToListAsync(ct);
+        var recent = entries.Where(e => e.Key is not null)
+            .GroupBy(e => (e.Said, e.Key), (k, g) => new RecentChange(k.Said!, k.Key!, Change(g.Select(e => (e.Kind, e.Data)))))
+            .Take(RecentLimit).ToList();
+        return recent.Count == 0 ? null : recent;
+
+        // One thing said can make several entries (state and sprint): their kinds and changed fields together.
+        static string Change(IEnumerable<(string Kind, string? Data)> entries) => string.Join("; ", entries
+            .GroupBy(e => e.Kind)
+            .Select(g => g.Key == "updated"
+                ? $"updated: {string.Join(", ", g.SelectMany(e => Fields(e.Data)).Distinct())}"
+                : g.Key));
+
+        static IEnumerable<string> Fields(string? data)
+        {
+            try
+            {
+                return data is null ? [] : JsonNode.Parse(data) is JsonObject o ? o.Select(p => p.Key) : [];
+            }
+            catch (JsonException)
+            {
+                return [];
+            }
+        }
     }
 
     /// <summary>A value as people read it: sprint and member names; null for "none".</summary>

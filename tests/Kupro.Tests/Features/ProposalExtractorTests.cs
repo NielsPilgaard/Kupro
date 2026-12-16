@@ -191,6 +191,16 @@ public sealed class ProposalExtractorTests
     public void A_subtitle_credit_whisper_hears_in_silence_is_nothing_said(string text, bool noise) =>
         WhisperNoise.IsNoise(text).ShouldBe(noise);
 
+    [Theory]
+    [InlineData("Kupro, Kupro, Kupro, Kupro, Kupro", true)]
+    [InlineData("Mette.", true)]
+    [InlineData(",", true)]
+    [InlineData("Danske tekster af Jesper Buhl", true)]
+    [InlineData("Fjern Mette fra KUP 15", false)]
+    [InlineData("sæt kub 12 i gang", false)]
+    public void Whisper_repeating_its_hint_on_noise_is_nothing_said(string text, bool noise) =>
+        WhisperNoise.IsNoise(text, "KUP, KCM, Kupro, Mette Ærtebjerg, Søren Kjærgaard").ShouldBe(noise);
+
     private sealed class FakeModel(string content, JsonNode? usage = null) : HttpMessageHandler
     {
         public JsonNode? Request { get; private set; }

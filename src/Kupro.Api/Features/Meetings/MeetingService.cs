@@ -224,7 +224,7 @@ public sealed partial class MeetingService(
         Transcription transcription;
         try
         {
-            transcription = await speech.TranscribeAsync(wav, language, route.Route, ct);
+            transcription = await speech.TranscribeAsync(wav, language, null, route.Route, ct);
         }
         catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
         {

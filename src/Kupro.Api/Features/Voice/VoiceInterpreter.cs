@@ -14,6 +14,8 @@ namespace Kupro.Api.Features.Voice;
 /// <param name="Projects">"KEY: Name" for each project in the workspace.</param>
 /// <param name="Project">Key of the project on screen, if any.</param>
 /// <param name="CurrentIssue">The issue on screen: what "this one" means.</param>
+/// <param name="Recent">The speaker's own changes by voice in the last few minutes, newest first: what "den også" and
+/// "the same for" point at. Null when there are none.</param>
 public sealed record VoiceContext(
     string Language,
     IReadOnlyList<string> Projects,
@@ -22,7 +24,14 @@ public sealed record VoiceContext(
     IReadOnlyList<IssueHint> Issues,
     string? Project,
     IssueHint? CurrentIssue,
-    string Utterance);
+    string Utterance,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<RecentChange>? Recent = null);
+
+/// <summary>One change the speaker made by voice a moment ago.</summary>
+/// <param name="Said">The words they said for it.</param>
+/// <param name="Issue">The changed issue's key.</param>
+/// <param name="Change">What changed: <c>updated: state, assignee</c>, <c>commented</c>, <c>created</c>.</param>
+public sealed record RecentChange(string Said, string Issue, string Change);
 
 /// <summary>A place heard in the utterance, before it is checked against the workspace. Empty strings mean "not said".</summary>
 /// <param name="Sprint"><c>next</c>, <c>current</c> or a sprint name.</param>
@@ -210,7 +219,11 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
         English, often mixed ("sæt den til done"), transcribed by speech recognition that may mishear words and names.
         The user message is JSON: the language, the workspace's projects ("KEY: Name"), its people, the sprints of the
         project on screen, issues (key, title, state, assignee; keys that were said are included from any project), the
-        project and the issue on screen ("this one", "den her", "it"), and the utterance.
+        project and the issue on screen ("this one", "den her", "it"), the utterance, and maybe "recent": the speaker's own
+        changes by voice in the last few minutes, newest first (what they said, the issue, what changed). "Den også",
+        "samme for", "that one too" and "it" with nothing on screen point at the newest recent change's issue; the issue
+        on screen still wins for "den her" and "this one". A word that sounds like a listed key, name, sprint or issue
+        title is probably that one, misheard.
         Decide what the utterance asks for, exactly one kind:
         - "operations": change issues. Operations and their value:
           - state: backlog, todo, inProgress, inReview, done or canceled. "klar"/"ready" is inReview; "genåbn"/"reopen"
@@ -259,6 +272,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
         - "hvordan får jeg vores Trello-board herind?" → navigate: newImport
         - "where do I invite a colleague?" → navigate: members
         - "lad være med at lukke WEB-3" → none
+        - "sæt den også i gang", nothing on screen, recent newest "giv WEB-8 til Jonas" on WEB-8 → operations: state WEB-8 inProgress
         """;
 
     private const string TidyPrompt = """

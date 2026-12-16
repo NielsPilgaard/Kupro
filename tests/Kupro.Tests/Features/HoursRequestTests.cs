@@ -842,7 +842,7 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
 
     private sealed class TenSecondSpeech : ISpeechToText
     {
-        public Task<Transcription> TranscribeAsync(Stream wav, string language, ModelRoute route, CancellationToken ct) =>
+        public Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct) =>
             Task.FromResult(new Transcription("KUP-1 is done.", 10));
     }
 
