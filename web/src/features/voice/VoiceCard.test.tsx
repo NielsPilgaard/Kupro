@@ -161,7 +161,7 @@ describe('VoiceCard: sending a failed command (task 059, prototype 01)', () => {
   const wav = new Blob(['RIFF'], { type: 'audio/wav' });
   const notUnderstood = (audio: Blob | null): CardState => {
     const r: VoiceInterpretation = { kind: 'none', text: 'but print labels in the next spring', operations: [], navigate: null, reason: 'notUnderstood', extractor: 'model', budgetSpent: false };
-    return { kind: 'reading', reading: r, utterance: { audio, text: r.text, reading: r, latencyMs: 900 } };
+    return { kind: 'reading', reading: r, utterance: { audio, text: r.text, reading: r, latencyMs: 900, workspace: 'acme' } };
   };
   function offer(state: CardState) {
     const onReport = vi.fn(() => Promise.resolve(true));
@@ -217,7 +217,7 @@ describe('VoiceCard: sending a failed command (task 059, prototype 01)', () => {
 
   it('a wrong reading is offered as “That’s not what I said”', () => {
     const r = (reading([sprint]) as { reading: VoiceInterpretation }).reading;
-    const onReport = offer({ kind: 'reading', reading: r, utterance: { audio: wav, text: r.text, reading: r, latencyMs: 800 } });
+    const onReport = offer({ kind: 'reading', reading: r, utterance: { audio: wav, text: r.text, reading: r, latencyMs: 800, workspace: 'acme' } });
     fireEvent.click(screen.getByRole('button', { name: 'That’s not what I said' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onReport).toHaveBeenCalledWith('wrongReading', expect.anything(), '');
@@ -228,12 +228,12 @@ describe('VoiceCard: sending a failed command (task 059, prototype 01)', () => {
     expect(screen.queryByRole('button', { name: 'Send this recording to Kupro' })).toBeNull();
     cleanup();
     const r: VoiceInterpretation = { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false };
-    offer({ kind: 'reading', reading: r, utterance: { audio: null, text: '', reading: r, latencyMs: null } });
+    offer({ kind: 'reading', reading: r, utterance: { audio: null, text: '', reading: r, latencyMs: null, workspace: 'acme' } });
     expect(screen.queryByTestId('voice-report-offer')).toBeNull();
   });
 
   it('from the undo toast, the question is open at once', () => {
-    const onReport = offer({ kind: 'report', utterance: { audio: wav, text: 'set KUP-12 to done', reading: null, latencyMs: 700 } });
+    const onReport = offer({ kind: 'report', utterance: { audio: wav, text: 'set KUP-12 to done', reading: null, latencyMs: 700, workspace: 'acme' } });
     expect(screen.getByRole('heading', { name: 'Send this recording to Kupro?' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onReport).toHaveBeenCalledWith('undone', expect.anything(), '');

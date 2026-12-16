@@ -38,6 +38,9 @@ public enum OperatorActionKind
     /// <summary>Deleted a message the outbox gave up on, so it is never sent. The note says its kind.</summary>
     DeleteOutbox,
 
+    /// <summary>Listed voice reports (task 059 D5): metadata only. The note is the filters and the page.</summary>
+    ListVoiceReports,
+
     /// <summary>Opened a voice report: what a person said and what Kupro understood (task 059). The note is its id.</summary>
     OpenVoiceReport,
 

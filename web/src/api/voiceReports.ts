@@ -16,6 +16,8 @@ export interface Utterance {
   text: string;
   reading: VoiceInterpretation | null;
   latencyMs: number | null;
+  /** The workspace it was said in: a report goes there, under that workspace's switch, wherever the person is now. */
+  workspace: string;
 }
 
 export interface ReportContext {
@@ -77,11 +79,11 @@ export function browserAndOs(ua: string) {
 
 const appVersion = (import.meta.env.VITE_APP_VERSION as string | undefined)?.slice(0, 12) || null;
 
-/** Sends one report, after the person pressed Send. Who and which workspace come from the session, not from here. */
-export async function sendVoiceReport(workspace: string, trigger: VoiceReportTrigger, utterance: Utterance, note: string, context: ReportContext) {
+/** Sends one report, after the person pressed Send. Who comes from the session; the workspace is the utterance's. */
+export async function sendVoiceReport(trigger: VoiceReportTrigger, utterance: Utterance, note: string, context: ReportContext) {
   const { browser, os } = browserAndOs(navigator.userAgent);
   const { data, error } = await createVoiceReport({
-    path: { workspace },
+    path: { workspace: utterance.workspace },
     body: {
       trigger,
       consentTextVersion: CONSENT_TEXT_VERSION,

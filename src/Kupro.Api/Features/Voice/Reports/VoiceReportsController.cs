@@ -69,15 +69,14 @@ public sealed class MyVoiceReportsController(VoiceReportService reports) : Contr
     public async Task<IActionResult> Audio(Guid id, CancellationToken ct) =>
         this.ToAudio(await reports.GetMyAudioAsync(User.GetUserId(), id, ct));
 
-    /// <summary>Delete a report you sent: the recording and the text are gone at once. This withdraws your consent.</summary>
+    /// <summary>Delete a report you sent: the recording and the text are gone at once. This withdraws your consent. 503 while object storage is off.</summary>
     [HttpDelete("{id:guid}", Name = "deleteMyVoiceReport")]
     [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
-        await reports.DeleteMineAsync(User.GetUserId(), id, ct)
-            ? NoContent()
-            : this.Problem(StatusCodes.Status404NotFound, "voice_report_not_found");
+        await reports.DeleteMineAsync(User.GetUserId(), id, ct) is { } error ? this.ToProblem(error) : NoContent();
 }
 
 /// <summary>
@@ -104,7 +103,7 @@ public sealed class OperatorVoiceReportsController(VoiceReportService reports) :
         [FromQuery] VoiceReportTrigger? trigger, [FromQuery, AllowedValues("en", "da", null)] string? language,
         [FromQuery] VoiceReportStatus? status, [FromQuery, Range(1, OperatorService.MaxLimit)] int? limit,
         [FromQuery, StringLength(20)] string? cursor, CancellationToken ct) =>
-        reports.ListAsync(trigger, language, status, limit, cursor, ct);
+        reports.ListAsync(User.GetUserId(), trigger, language, status, limit, cursor, ct);
 
     /// <summary>How many voice reports wait, are being worked on and are closed, and the days the oldest unreviewed one has left.</summary>
     [HttpGet("summary", Name = "getOperatorVoiceReportSummary")]
@@ -126,24 +125,24 @@ public sealed class OperatorVoiceReportsController(VoiceReportService reports) :
     public async Task<IActionResult> Audio(Guid id, CancellationToken ct) =>
         this.ToAudio(await reports.ListenAsync(User.GetUserId(), id, ct));
 
-    /// <summary>Change a report's status, corpus mark or note. <c>closed</c> deletes the recording and the text at once. Logged.</summary>
+    /// <summary>Change a report's status, corpus mark or note. <c>closed</c> deletes the recording and the text at once (503 while object storage is off). Logged.</summary>
     [HttpPatch("{id:guid}", Name = "updateOperatorVoiceReport")]
     [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<OperatorVoiceReport>> Update(Guid id, UpdateVoiceReportRequest request, CancellationToken ct) =>
         this.ToResult(await reports.UpdateAsync(User.GetUserId(), id, request, ct));
 
-    /// <summary>Delete a report that can't be used, such as one where someone else is heard. Logged.</summary>
+    /// <summary>Delete a report that can't be used, such as one where someone else is heard. Logged. 503 while object storage is off.</summary>
     [HttpDelete("{id:guid}", Name = "deleteOperatorVoiceReport")]
     [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
-        await reports.DeleteAsync(User.GetUserId(), id, ct)
-            ? NoContent()
-            : this.Problem(StatusCodes.Status404NotFound, "voice_report_not_found");
+        await reports.DeleteAsync(User.GetUserId(), id, ct) is { } error ? this.ToProblem(error) : NoContent();
 }
 
 internal static class VoiceReportResults

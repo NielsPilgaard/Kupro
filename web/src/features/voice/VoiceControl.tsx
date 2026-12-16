@@ -77,6 +77,13 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     if (utterance) appliedTimer.current = setTimeout(() => (applied.current = null), KEEP_AFTER_APPLY_MS);
   }, []);
   useEffect(() => () => clearTimeout(appliedTimer.current), []);
+  // A command belongs to the workspace it was said in: another workspace drops its card and the recording kept for it.
+  const [cardWorkspace, setCardWorkspace] = useState(workspace);
+  if (cardWorkspace !== workspace) {
+    setCardWorkspace(workspace);
+    setCard(null);
+  }
+  useEffect(() => keepApplied(null), [workspace, keepApplied]);
   const setPhase = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhaseState(next);
@@ -250,9 +257,9 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         const started = Date.now();
         try {
           const reading = await interpretAudio(workspace, screen, wav);
-          handle(reading, { audio: wav, text: reading.text, reading, latencyMs: Date.now() - started });
+          handle(reading, { audio: wav, text: reading.text, reading, latencyMs: Date.now() - started, workspace });
         } catch (error) {
-          failed(error, { audio: wav, text: '', reading: null, latencyMs: Date.now() - started });
+          failed(error, { audio: wav, text: '', reading: null, latencyMs: Date.now() - started, workspace });
         }
       } catch (error) {
         failed(error);
@@ -273,7 +280,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       keepApplied(null);
       const started = Date.now();
       interpretText(workspace, screen, text)
-        .then((reading) => handle(reading, { audio: null, text, reading, latencyMs: Date.now() - started }), (error: unknown) => failed(error))
+        .then((reading) => handle(reading, { audio: null, text, reading, latencyMs: Date.now() - started, workspace }), (error: unknown) => failed(error))
         .finally(() => setPhase('idle'));
     },
     [workspace, screen, handle, failed, setPhase, keepApplied],
@@ -284,7 +291,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       try {
         // The page as its route pattern, never its ids (task 047's rule).
         const route = router.state.matches.at(-1)?.fullPath ?? null;
-        await sendVoiceReport(workspace, trigger, utterance, note, { language, route, button: style });
+        await sendVoiceReport(trigger, utterance, note, { language, route, button: style });
       } catch (error) {
         const code = error instanceof VoiceError ? error.code : '';
         toast.error(t(code === 'voice_report_limit' ? 'voiceReport.limit' : code === 'voice_reports_off' ? 'voiceReport.off' : 'voiceReport.failed'));

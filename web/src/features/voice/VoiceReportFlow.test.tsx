@@ -64,7 +64,10 @@ const sure: VoiceInterpretation = {
   budgetSpent: false,
 };
 
-/** A workspace with reports allowed or off; records what was posted as a report. */
+/** Shows the provider in another workspace, as switching workspaces does. */
+let switchTo: (workspace: string) => void = () => {};
+
+/** A workspace with reports allowed or off; records what was posted as a report. Another workspace, nord, allows them. */
 async function show(voiceReports: 'allowed' | 'off' = 'allowed', voiceAutoApply = false) {
   const sent: CreateVoiceReportRequest[] = [];
   const profile: MeResponse = {
@@ -85,25 +88,29 @@ async function show(voiceReports: 'allowed' | 'off' = 'allowed', voiceAutoApply 
       const path = new URL(request.url).pathname;
       if (path === '/api/v1/me') return Response.json(profile);
       if (path === '/api/v1/workspaces/fjord') return Response.json({ slug: 'fjord', name: 'Fjord Labs', role: 'member', voiceReports });
+      if (path === '/api/v1/workspaces/nord') return Response.json({ slug: 'nord', name: 'Nord', role: 'member', voiceReports: 'allowed' });
       if (path === '/api/v1/workspaces/fjord/voice/reports' && request.method === 'POST') {
         sent.push((await request.json()) as CreateVoiceReportRequest);
         return Response.json({ id: 'r1' }, { status: 201 });
       }
+      if (path === '/api/v1/workspaces/nord/voice/reports') throw new Error('a fjord recording was sent to nord');
       return Response.json({}, { status: 404 });
     },
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const app = (workspace: string) => (
     <QueryClientProvider client={qc}>
       <ToastProvider>
         <UiProvider>
-          <VoiceProvider workspace="fjord">
+          <VoiceProvider workspace={workspace}>
             <p>app</p>
           </VoiceProvider>
         </UiProvider>
       </ToastProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(app('fjord'));
+  switchTo = (workspace) => rerender(app(workspace));
   await waitFor(() => expect(qc.getQueryCache().findAll().every((q) => q.state.status !== 'pending')).toBe(true));
   return sent;
 }
@@ -168,6 +175,28 @@ describe('voice reports in the voice control (task 059)', () => {
     await speak();
     expect(await screen.findByLabelText('Or type it')).toBeInTheDocument();
     expect(screen.queryByTestId('voice-report-offer')).toBeNull();
+  });
+
+  it('another workspace drops the card and its recording', async () => {
+    await show();
+    await speak();
+    await screen.findByRole('button', { name: 'Send this recording to Kupro' });
+    switchTo('nord');
+    await waitFor(() => expect(screen.queryByTestId('voice-report-offer')).toBeNull());
+  });
+
+  it('a recording read after a switch is still sent to the workspace it was said in', async () => {
+    let read: (reading: VoiceInterpretation) => void = () => {};
+    vi.mocked(interpretAudio).mockReturnValue(new Promise((resolve) => (read = resolve)));
+    const sent = await show();
+    await speak();
+    switchTo('nord');
+    await waitFor(() => expect(screen.getByText('app')).toBeInTheDocument());
+    read(none);
+    fireEvent.click(await screen.findByRole('button', { name: 'Send this recording to Kupro' }));
+    fireEvent.click(within(consent()).getByRole('button', { name: 'Send' }));
+    await screen.findByText('Sent. Thank you.');
+    expect(sent).toHaveLength(1);
   });
 
   it('a typed miss is offered as text, without audio', async () => {

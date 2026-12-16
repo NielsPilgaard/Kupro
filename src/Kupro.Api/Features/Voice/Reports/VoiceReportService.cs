@@ -60,6 +60,10 @@ public sealed partial class VoiceReportService(
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
+    /// <summary>Object storage is off: nothing is marked deleted that isn't, or a database restore could bring it back.</summary>
+    private static readonly IssueError Unavailable = new("voice_reports_unavailable",
+        "Object storage is unavailable, so the recording and text can't be deleted now. Try again later.");
+
     /// <summary>The stored text object: what the person sent, and the operators' note about it.</summary>
     private sealed record StoredText(VoiceReportContent Content, string? OperatorNote);
 
@@ -193,27 +197,36 @@ public sealed partial class VoiceReportService(
             : NotFound(id);
     }
 
-    /// <summary>Deletes the recording and the text now, which withdraws the consent. False when it isn't the person's.</summary>
-    public Task<bool> DeleteMineAsync(Guid userId, Guid id, CancellationToken ct) =>
-        LockedAsync(id, async (db, report, counts) =>
-        {
-            if (report is null || report.UserId != userId)
+    /// <summary>
+    /// Deletes the recording and the text now, which withdraws the consent. Not found when it isn't the person's;
+    /// unavailable while object storage is off, as nothing is marked deleted that isn't.
+    /// </summary>
+    public Task<IssueError?> DeleteMineAsync(Guid userId, Guid id, CancellationToken ct) =>
+        storage.Enabled
+            ? LockedAsync<IssueError?>(id, async (db, report, counts) =>
             {
-                return false;
-            }
+                if (report is null || report.UserId != userId)
+                {
+                    return NotFound(id);
+                }
 
-            await EraseAsync(db, report, VoiceReportDeletion.Person, counts, ct);
-            db.VoiceReports.Remove(report);
-            return true;
-        }, ct);
+                await EraseAsync(db, report, VoiceReportDeletion.Person, counts, ct);
+                db.VoiceReports.Remove(report);
+                return null;
+            }, ct)
+            : Task.FromResult<IssueError?>(Unavailable);
 
     // ---------------------------------------------------------------- operators
 
-    public async Task<OperatorVoiceReportPage> ListAsync(VoiceReportTrigger? trigger, string? language, VoiceReportStatus? status,
-        int? limit, string? cursor, CancellationToken ct)
+    /// <summary>Metadata only, but which reports exist is a look too (D5): logged with the filters.</summary>
+    public async Task<OperatorVoiceReportPage> ListAsync(Guid operatorId, VoiceReportTrigger? trigger, string? language,
+        VoiceReportStatus? status, int? limit, string? cursor, CancellationToken ct)
     {
         var (offset, take) = Page(limit, cursor);
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        Log(db, operatorId, OperatorActionKind.ListVoiceReports,
+            $"trigger={trigger?.ToString().ToLowerInvariant() ?? "any"} language={language ?? "any"} status={status?.ToString().ToLowerInvariant() ?? "any"} from={offset}");
+        await db.SaveChangesAsync(ct);
         var rows = Reports(db).AsNoTracking()
             .Where(r => (trigger == null || r.Trigger == trigger) && (language == null || r.Language == language) && (status == null || r.Status == status));
         var total = await rows.CountAsync(ct);
@@ -285,6 +298,11 @@ public sealed partial class VoiceReportService(
 
             if (request.Status == VoiceReportStatus.Closed)
             {
+                if (!storage.Enabled)
+                {
+                    return Unavailable;
+                }
+
                 await EraseAsync(db, report, VoiceReportDeletion.Operator, counts, ct);
             }
             else if (request.Note is { } note)
@@ -303,28 +321,31 @@ public sealed partial class VoiceReportService(
             return ForOperator(report);
         }, ct);
 
-    /// <summary>For a report that can't be used, such as one with someone else's voice. False when there is none.</summary>
-    public Task<bool> DeleteAsync(Guid operatorId, Guid id, CancellationToken ct) =>
-        LockedAsync(id, async (db, report, counts) =>
-        {
-            if (report is null)
+    /// <summary>For a report that can't be used, such as one with someone else's voice. Unavailable while object storage is off.</summary>
+    public Task<IssueError?> DeleteAsync(Guid operatorId, Guid id, CancellationToken ct) =>
+        storage.Enabled
+            ? LockedAsync<IssueError?>(id, async (db, report, counts) =>
             {
-                return false;
-            }
+                if (report is null)
+                {
+                    return NotFound(id);
+                }
 
-            await EraseAsync(db, report, VoiceReportDeletion.Operator, counts, ct);
-            db.VoiceReports.Remove(report);
-            Log(db, operatorId, OperatorActionKind.DeleteVoiceReport, id);
-            return true;
-        }, ct);
+                await EraseAsync(db, report, VoiceReportDeletion.Operator, counts, ct);
+                db.VoiceReports.Remove(report);
+                Log(db, operatorId, OperatorActionKind.DeleteVoiceReport, id);
+                return null;
+            }, ct)
+            : Task.FromResult<IssueError?>(Unavailable);
 
     // ---------------------------------------------------------------- retention
 
     /// <summary>
     /// The hourly run: reports whose days are up, what a failed send or a database restore left behind, and consents
     /// past their own retention. One report that fails doesn't keep the others; the run then throws, so it is logged
-    /// and tried again. Runs with the feature off too, or turning it off would keep what was sent. With object storage
-    /// off the rows and consents still go; the objects are then swept as orphans once storage is back.
+    /// and tried again. Runs with the feature off too, or turning it off would keep what was sent. Consents past their
+    /// retention go even with object storage off; reports don't, as their objects can't be deleted, so the run fails
+    /// (and the purge alert fires) until storage is back.
     /// </summary>
     internal async Task<int> PurgeAsync(CancellationToken ct)
     {
@@ -332,22 +353,20 @@ public sealed partial class VoiceReportService(
         var failures = new List<Exception>();
         var deleted = 0;
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var purgeBefore = now.AddDays(-PurgeAfterDays);
-        foreach (var id in await Reports(db).Where(r => r.CreatedAt <= purgeBefore).Select(r => r.Id).ToListAsync(ct))
-        {
-            await TryAsync(() => ExpireAsync(id, ct));
-        }
-
         var consentsBefore = now.AddMonths(-ConsentRetentionMonths);
         await db.VoiceReportConsents.Where(c => c.DeletedAt < consentsBefore).ExecuteDeleteAsync(ct);
         if (!storage.Enabled)
         {
-            if (deleted > 0)
-            {
-                LogObjectsLeft(logger, deleted);
-            }
+            // A server that never had storage has no reports, and nothing to fail on.
+            return await Reports(db).AnyAsync(ct)
+                ? throw new InvalidOperationException("Object storage is off: voice reports can't be deleted or checked until it is back")
+                : 0;
+        }
 
-            return Done();
+        var purgeBefore = now.AddDays(-PurgeAfterDays);
+        foreach (var id in await Reports(db).Where(r => r.CreatedAt <= purgeBefore).Select(r => r.Id).ToListAsync(ct))
+        {
+            await TryAsync(() => ExpireAsync(id, ct));
         }
 
         // A restored database brings back rows of deleted reports, objects can outlive a send that failed half-way, and
@@ -487,16 +506,20 @@ public sealed partial class VoiceReportService(
         return result;
     }
 
-    /// <summary>Deletes the recording and the text, and notes on the consent when and by whom. The row is the caller's.</summary>
+    /// <summary>
+    /// Deletes the recording and the text, and notes on the consent when and by whom. The row is the caller's. Callers
+    /// check that object storage is on: nothing is marked deleted that isn't, or a database restore could bring it back.
+    /// </summary>
     private async Task EraseAsync(KuproDbContext db, VoiceReport report, VoiceReportDeletion by, List<(VoiceReportTrigger, string)> counts,
         CancellationToken ct)
     {
-        // Storage off: the objects can't be reached now; the sweep deletes them as orphans once it is back.
-        if (storage.Enabled)
+        if (!storage.Enabled)
         {
-            await storage.DeleteAsync(AudioKey(report), ct);
-            await storage.DeleteAsync(TextKey(report), ct);
+            throw new InvalidOperationException("Object storage is off: a voice report can't be erased");
         }
+
+        await storage.DeleteAsync(AudioKey(report), ct);
+        await storage.DeleteAsync(TextKey(report), ct);
 
         if (report.Status == VoiceReportStatus.Closed)
         {
@@ -513,8 +536,9 @@ public sealed partial class VoiceReportService(
         }));
     }
 
+    /// <summary>A closed report's recording is deleted, and stays unplayable should a copy have survived.</summary>
     private async Task<IssueResult<Stream>> AudioAsync(VoiceReport report, CancellationToken ct) =>
-        report.AudioSeconds is not null && await storage.OpenReadAsync(AudioKey(report), ct) is { } audio
+        report.AudioSeconds is not null && report.Status != VoiceReportStatus.Closed && await storage.OpenReadAsync(AudioKey(report), ct) is { } audio
             ? new IssueResult<Stream>(audio, null)
             : new IssueError("voice_report_no_audio", "This report has no recording, or it is deleted.");
 
@@ -550,12 +574,15 @@ public sealed partial class VoiceReportService(
     private int DaysLeft(DateTimeOffset createdAt) =>
         Math.Max(0, (int)(createdAt.AddDays(PurgeAfterDays) - clock.GetUtcNow()).TotalDays);
 
-    private void Log(KuproDbContext db, Guid operatorId, OperatorActionKind kind, Guid id, string? what = null) => db.OperatorActions.Add(new OperatorAction
+    private void Log(KuproDbContext db, Guid operatorId, OperatorActionKind kind, Guid id, string? what = null) =>
+        Log(db, operatorId, kind, what is null ? id.ToString() : $"{id}: {what}");
+
+    private void Log(KuproDbContext db, Guid operatorId, OperatorActionKind kind, string note) => db.OperatorActions.Add(new OperatorAction
     {
         Id = Guid.CreateVersion7(),
         OperatorId = operatorId,
         Kind = kind,
-        Note = what is null ? id.ToString() : $"{id}: {what}",
+        Note = note,
         At = clock.GetUtcNow(),
     });
 
@@ -582,7 +609,4 @@ public sealed partial class VoiceReportService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} voice reports wait for review and are about to be deleted: no Beta:OperatorEmail, so no email")]
     private static partial void LogNoOperatorEmail(ILogger logger, int count);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Deleted {Count} voice reports with object storage off: their objects go once storage is back")]
-    private static partial void LogObjectsLeft(ILogger logger, int count);
 }

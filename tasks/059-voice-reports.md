@@ -143,14 +143,17 @@ types it):
   `PATCH …/{id}` (status `new | fixing | closed`, "became a corpus case", a private note), `DELETE …/{id}`.
   `fixing` keeps the audio so the operator can listen again while working on it; `closed` deletes audio and text at once
   (the metadata row stays until day 29, so the counts hold). Operators see neither the sender nor the workspace. A
-  recording with someone else's voice is deleted, not used. Every open, listen and change is an `OperatorAction`.
+  recording with someone else's voice is deleted, not used. Every list, open, listen and change is an `OperatorAction`.
+  A closed report's recording can't be played, even if a copy survived.
 - Storage: a `voice_reports` table with `WorkspaceId` and `UserId` ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)),
   metadata only; `voice-reports/{workspaceId}/{reportId}.wav` and `.json` in Object Storage. Not in the workspace export
   (task 016): it is the person's, not the workspace's.
 - Retention job (hourly): deletes what is 29 days old or older, so everything is gone by day 30 with a day's margin for
   an outage. It also deletes stored objects without a live report (a failed create, a database restore). It runs with
-  the feature off too, so turning it off never strands a report; with object storage off it still deletes the rows and
-  consents, and the objects go as orphans once storage is back. First run 5 minutes after start, so frequent deploys
+  the feature off too, so turning it off never strands a report. Consent records past 12 months go even with object
+  storage off; reports don't. Nothing is marked deleted while its objects remain, or a database restore could bring a
+  withdrawn report back: with storage off, deleting or closing a report answers 503, and the retention run fails (so
+  the alert below fires) until storage is back. First run 5 minutes after start, so frequent deploys
   can't postpone it. Failed runs are logged as errors, and "Kupro voice report retention not running" alerts when no run
   has finished for 3 hours ([ADR-014](../docs/adr/ADR-014-observability.md)).
 - Reminder: one email to Kupro's inbox when the oldest `new` report has 7 days left; no content, no names.
@@ -237,7 +240,7 @@ Choices made while building:
 - Sends from one person take a lock, so two at once can't pass the daily limit together.
 - With no operator address set, the reminder marks nothing, so the email goes once the address is set.
 
-Next: the owner merges PR #120, then the manual step (telling Owners, turning it on).
+Next: the manual step (telling Owners), then the owner merges PR #120; the deploy turns reports on (D11).
 
 ## Open questions
 

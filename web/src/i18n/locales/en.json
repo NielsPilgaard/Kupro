@@ -1782,6 +1782,7 @@
       "declineHours": "Declined more AI hours for {{email}}",
       "retryOutbox": "Retried an email Kupro gave up on",
       "deleteOutbox": "Deleted an email Kupro gave up on",
+      "listVoiceReports": "Listed voice reports",
       "openVoiceReport": "Opened a voice report",
       "listenVoiceReport": "Listened to a voice report",
       "updateVoiceReport": "Changed a voice report",

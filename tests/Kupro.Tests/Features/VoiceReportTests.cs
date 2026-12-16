@@ -49,6 +49,7 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
     private readonly TestClock _clock = new();
     private readonly RecordingEmail _email = new();
     private WebApplicationFactory<Program> _app = null!;
+    private TestUser _olga = null!;
     private string _operatorToken = null!;
     private HttpClient _operator = null!;
     private HttpClient _anna = null!;
@@ -64,7 +65,8 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
             s.AddSingleton<TimeProvider>(_clock);
             s.AddSingleton<IEmailSender>(_email);
         }));
-        _operatorToken = KuproApiFactory.CreateJwt(TestUser.New("Olga Operator"), realmRoles: ["kupro-operator"]);
+        _olga = TestUser.New("Olga Operator");
+        _operatorToken = KuproApiFactory.CreateJwt(_olga, realmRoles: ["kupro-operator"]);
         _operator = Client(_operatorToken);
         (_, _workspace, _annaUser) = await NewWorkspaceAsync();
         _anna = Client(KuproApiFactory.CreateJwt(_annaUser));
@@ -300,6 +302,12 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         list.ShouldNotContain("Birgitte");
         (await GetAsync<OperatorVoiceReportPage>(_operator, $"{Review}?language=en&limit=200")).Items.ShouldNotContain(r => r.Id == sent.Id);
         (await LogAsync(sent.Id)).ShouldBeEmpty("the list shows metadata only");
+        await using (var db = await DbAsync())
+        {
+            var olga = await db.Users.Where(u => u.ExternalId == _olga.Subject).Select(u => u.Id).SingleAsync(Ct);
+            (await db.OperatorActions.Where(a => a.OperatorId == olga && a.Kind == OperatorActionKind.ListVoiceReports).OrderBy(a => a.Id).Select(a => a.Note).ToListAsync(Ct))
+                .ShouldBe(["trigger=notunderstood language=da status=new from=0", "trigger=any language=en status=any from=0"], "listing is logged too (D5)");
+        }
 
         var opened = await GetAsync<OperatorVoiceReportDetail>(_operator, $"{Review}/{sent.Id}");
         opened.Content!.Transcript.ShouldBe(Secret);
@@ -333,6 +341,12 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         mine.Content.ShouldBeNull();
         await ShouldBeProblemAsync(await PatchAsync(sent.Id, new UpdateVoiceReportRequest(VoiceReportStatus.New)), HttpStatusCode.Conflict, "voice_report_closed");
         await ShouldBeProblemAsync(await PatchAsync(sent.Id, new UpdateVoiceReportRequest(Note: "x")), HttpStatusCode.Conflict, "voice_report_closed");
+
+        // A copy that survived, such as from a bucket restored behind the database, still can't be played.
+        await Storage.PutBytesAsync($"voice-reports/{_workspace.Id}/{sent.Id}.wav", Utterance(1), "audio/wav", Ct);
+        await ShouldBeProblemAsync(await _anna.GetAsync($"{Mine}/{sent.Id}/audio", Ct), HttpStatusCode.NotFound, "voice_report_no_audio");
+        await ShouldBeProblemAsync(await _operator.GetAsync($"{Review}/{sent.Id}/audio", Ct), HttpStatusCode.NotFound, "voice_report_no_audio");
+        await Storage.DeleteAsync($"voice-reports/{_workspace.Id}/{sent.Id}.wav", Ct);
 
         // The sweep doesn't take a closed report for one that lost its objects.
         _clock.Now += TimeSpan.FromHours(2);
@@ -410,21 +424,38 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         (await ObjectsAsync(sent.Id)).ShouldBeEmpty();
     }
 
+    /// <summary>Nothing is marked deleted that isn't: a database restore would bring back a report whose objects stayed.</summary>
     [Fact]
-    public async Task Retention_deletes_rows_with_object_storage_off_and_sweeps_the_objects_once_it_is_back()
+    public async Task With_object_storage_off_nothing_is_marked_deleted_and_retention_fails_until_it_is_back()
     {
-        var sent = await SendAsync(Request());
+        var sent = await SendAsync(Request(audio: Utterance(1)));
         _clock.Now = sent.SentAt.AddDays(29).AddMinutes(1);
         await using (var noStorage = _app.WithWebHostBuilder(b => b.UseSetting("Storage:ServiceUrl", "")))
         {
-            await PurgeAsync(noStorage);
+            var anna = Client(KuproApiFactory.CreateJwt(_annaUser), noStorage);
+            var olga = Client(_operatorToken, noStorage);
+            await ShouldBeProblemAsync(await anna.DeleteAsync($"{Mine}/{sent.Id}", Ct), HttpStatusCode.ServiceUnavailable, "voice_reports_unavailable");
+            await ShouldBeProblemAsync(await olga.PatchAsJsonAsync($"{Review}/{sent.Id}", new UpdateVoiceReportRequest(VoiceReportStatus.Closed), Json.Options, Ct),
+                HttpStatusCode.ServiceUnavailable, "voice_reports_unavailable");
+            await ShouldBeProblemAsync(await olga.DeleteAsync($"{Review}/{sent.Id}", Ct), HttpStatusCode.ServiceUnavailable, "voice_reports_unavailable");
+            await Should.ThrowAsync<InvalidOperationException>(() => PurgeAsync(noStorage), "a run that left the objects isn't a success");
         }
 
-        (await RowExistsAsync(sent.Id)).ShouldBeFalse();
-        (await ConsentAsync(sent.Id))!.DeletedAt.ShouldNotBeNull();
+        (await RowExistsAsync(sent.Id)).ShouldBeTrue();
+        (await ConsentAsync(sent.Id))!.DeletedAt.ShouldBeNull();
+        (await ObjectsAsync(sent.Id)).Count.ShouldBe(2);
 
         await PurgeAsync();
+        (await RowExistsAsync(sent.Id)).ShouldBeFalse();
         (await ObjectsAsync(sent.Id)).ShouldBeEmpty();
+        (await ConsentAsync(sent.Id))!.DeletedBy.ShouldBe(VoiceReportDeletion.Expired);
+    }
+
+    [Fact]
+    public async Task With_object_storage_off_and_no_reports_retention_succeeds()
+    {
+        await using var noStorage = _app.WithWebHostBuilder(b => b.UseSetting("Storage:ServiceUrl", ""));
+        await PurgeAsync(noStorage);
     }
 
     /// <summary>A send that failed after its upload, and a database restored to before the person deleted a report.</summary>

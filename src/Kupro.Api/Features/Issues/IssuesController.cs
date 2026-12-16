@@ -134,7 +134,7 @@ internal static class IssueResults
                 => StatusCodes.Status403Forbidden,
             "voice_report_limit" => StatusCodes.Status429TooManyRequests,
             "attachments_unavailable" or "transcription_unavailable" or "meeting_agent_unavailable" or "exports_unavailable"
-                or "imports_unavailable"
+                or "imports_unavailable" or "voice_reports_unavailable"
                 => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status400BadRequest,
         }, error.Code, error.Detail);
