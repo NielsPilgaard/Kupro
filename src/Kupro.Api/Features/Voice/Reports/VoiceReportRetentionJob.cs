@@ -2,19 +2,22 @@ namespace Kupro.Api.Features.Voice.Reports;
 
 /// <summary>Hourly: deletes voice reports within their 30 days, and reminds Kupro's inbox of unreviewed ones (task 059).</summary>
 public sealed partial class VoiceReportRetentionJob(
-    IServiceScopeFactory scopes, TimeProvider clock, ILogger<VoiceReportRetentionJob> logger) : BackgroundService
+    IServiceScopeFactory scopes, VoiceReportMetrics metrics, TimeProvider clock, ILogger<VoiceReportRetentionJob> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // First run after an hour: at startup the database may still be migrating.
+        // First run a few minutes after start, past migrations, so frequent deploys can't keep pushing it back an hour.
+        // A missed run alerts (kupro-voice-report-purge-silent).
+        await Task.Delay(TimeSpan.FromMinutes(5), clock, stoppingToken);
         using var timer = new PeriodicTimer(TimeSpan.FromHours(1), clock);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        do
         {
             await using var scope = scopes.CreateAsyncScope();
             var reports = scope.ServiceProvider.GetRequiredService<VoiceReportService>();
             try
             {
                 var deleted = await reports.PurgeAsync(stoppingToken);
+                metrics.Purged(clock.GetUtcNow());
                 if (deleted > 0)
                 {
                     LogPurged(logger, deleted);
@@ -34,6 +37,7 @@ public sealed partial class VoiceReportRetentionJob(
                 LogReminderFailed(logger, ex);
             }
         }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} voice reports or leftovers past their retention")]

@@ -166,6 +166,20 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
     }
 
     [Fact]
+    public async Task A_value_that_is_no_known_enum_member_is_refused()
+    {
+        var body = JsonSerializer.SerializeToNode(Request(), Json.Options)!;
+        body["trigger"] = 12345;
+        await ShouldBeProblemAsync(await PostRawAsync(body), HttpStatusCode.BadRequest, "validation");
+
+        var reading = new VoiceReportReading(VoiceKind.Operations, null, null, ExtractorKind.Model,
+            [new VoiceReportOperation(ProposalOperation.Assignee, "KUP-3", 0.7, [VoiceHold.LowConfidence])]);
+        body = JsonSerializer.SerializeToNode(Request(VoiceReportTrigger.WrongReading, reading: reading), Json.Options)!;
+        body["reading"]!["operations"]![0]!["held"]![0] = 99;
+        await ShouldBeProblemAsync(await PostRawAsync(body), HttpStatusCode.BadRequest, "validation");
+    }
+
+    [Fact]
     public async Task A_typed_command_is_sent_without_audio_and_an_empty_report_is_refused()
     {
         var typed = await SendAsync(Request());
@@ -232,9 +246,9 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
     }
 
     [Fact]
-    public async Task A_server_that_has_not_turned_reports_on_offers_and_takes_none()
+    public async Task A_server_that_turned_reports_off_offers_and_takes_none()
     {
-        await using var selfHosted = _app.WithWebHostBuilder(b => b.UseSetting("VoiceReports:Enabled", ""));
+        await using var selfHosted = _app.WithWebHostBuilder(b => b.UseSetting("VoiceReports:Enabled", "false"));
         var anna = Client(KuproApiFactory.CreateJwt(_annaUser), selfHosted);
 
         (await GetAsync<WorkspaceResponse>(anna, Ws)).VoiceReports.ShouldBeNull();
@@ -393,6 +407,23 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
 
         await PurgeAsync(off);
 
+        (await ObjectsAsync(sent.Id)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Retention_deletes_rows_with_object_storage_off_and_sweeps_the_objects_once_it_is_back()
+    {
+        var sent = await SendAsync(Request());
+        _clock.Now = sent.SentAt.AddDays(29).AddMinutes(1);
+        await using (var noStorage = _app.WithWebHostBuilder(b => b.UseSetting("Storage:ServiceUrl", "")))
+        {
+            await PurgeAsync(noStorage);
+        }
+
+        (await RowExistsAsync(sent.Id)).ShouldBeFalse();
+        (await ConsentAsync(sent.Id))!.DeletedAt.ShouldNotBeNull();
+
+        await PurgeAsync();
         (await ObjectsAsync(sent.Id)).ShouldBeEmpty();
     }
 

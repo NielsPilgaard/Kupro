@@ -11,7 +11,7 @@ const HOSTED = domain => ({
     BETA_INVITE_ONLY: "true",
     // Requests for more AI hours (task 043) go to the mailbox people read.
     BETA_OPERATOR_EMAIL: `contact@${domain}`,
-    // Voice reports (task 059) stay off until the owner's legal review is done.
+    // Voice reports (task 059): empty is on; "false" turns them off.
     VOICE_REPORTS_ENABLED: "",
     SITE_PUBLIC_URL: `https://${domain}`,
     // The app's own emails; the domain is verified in Scaleway TEM by 'email'. Replies go to a mailbox people read.

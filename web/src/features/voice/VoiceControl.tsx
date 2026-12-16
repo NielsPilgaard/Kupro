@@ -93,10 +93,10 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   const failed = useCallback((error: unknown, utterance?: Utterance) => {
     const code = error instanceof VoiceError ? error.code : 'failed';
     const key = blockedKeys[code];
-    setCard({ kind: 'blocked', code: key ? code : 'failed', utterance });
+    setCard({ kind: 'blocked', code: key ? code : 'failed', utterance: reportsAllowed ? utterance : undefined });
     // Says why, as the card does: "try again" would be wrong when the server has no speech model or the budget is spent.
     setAnnounce(t(key ? `voice.blocked.${key}Title` : 'voice.blocked.failed'));
-  }, [t]);
+  }, [t, reportsAllowed]);
 
   const placeName = useCallback(
     (target: VoiceTarget) => {
@@ -122,7 +122,8 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       if (undos.length === 0) return;
       setCard(null);
       // Undone, the command may be worth telling Kupro about: the undone toast offers this one, while it is still kept.
-      const kept = utterance ?? null;
+      // Kept only where a report can be offered (D2).
+      const kept = reportsAllowed ? (utterance ?? null) : null;
       keepApplied(kept);
       const tell = () => {
         if (!kept || applied.current !== kept) return;
@@ -138,7 +139,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
           void (async () => {
             try {
               for (const undo of undos.reverse()) await undo();
-              if (reportsAllowed && kept && applied.current === kept) {
+              if (kept && applied.current === kept) {
                 keepApplied(kept);
                 toast.info(t('voice.undone'), { label: t('voiceReport.tell'), run: tell });
               } else toast.info(t('voice.undone'));
@@ -187,10 +188,10 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         );
         return;
       }
-      setCard({ kind: 'reading', reading, utterance });
+      setCard({ kind: 'reading', reading, utterance: reportsAllowed ? utterance : undefined });
       setAnnounce(reading.kind === 'none' ? t(`voice.none.${reading.reason ?? 'notUnderstood'}`) : reading.text);
     },
-    [workspace, navigate, placeName, toast, t, apply, qc, ui],
+    [workspace, navigate, placeName, toast, t, apply, qc, ui, reportsAllowed],
   );
 
   const press = useCallback(() => {

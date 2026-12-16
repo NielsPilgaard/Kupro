@@ -65,14 +65,14 @@ public sealed partial class VoiceReportService(
 
     /// <summary>What clients see of the workspace's setting: null while this server doesn't take reports at all.</summary>
     internal static VoiceReportSetting? Offer(VoiceReportSetting setting, VoiceReportOptions options, ObjectStorage storage) =>
-        options.Enabled == true && storage.Enabled ? setting : null;
+        options.Enabled != false && storage.Enabled ? setting : null;
 
     // ---------------------------------------------------------------- the person
 
     /// <summary>Stores one report. The caller has shown the consent text and the person has said yes to this recording.</summary>
     public async Task<IssueResult<MyVoiceReport>> CreateAsync(WorkspaceContext workspace, CreateVoiceReportRequest request, CancellationToken ct)
     {
-        if (options.Value.Enabled != true || !storage.Enabled)
+        if (options.Value.Enabled == false || !storage.Enabled)
         {
             return ReportsOff("This server doesn't take voice reports.");
         }
@@ -86,6 +86,12 @@ public sealed partial class VoiceReportService(
         if (request.Audio is { } audio && !VoiceReportAudio.IsUtterance(audio))
         {
             return new IssueError("invalid_audio", "The recording must be a 16 kHz mono 16-bit WAV of about 25 seconds at most.");
+        }
+
+        // JSON takes enums as numbers too: an undefined one would be stored, shown and become a metric label.
+        if (!Defined(request))
+        {
+            return new IssueError("validation", "A value in the report isn't one Kupro knows.");
         }
 
         var now = clock.GetUtcNow();
@@ -317,15 +323,11 @@ public sealed partial class VoiceReportService(
     /// <summary>
     /// The hourly run: reports whose days are up, what a failed send or a database restore left behind, and consents
     /// past their own retention. One report that fails doesn't keep the others; the run then throws, so it is logged
-    /// and tried again. Runs with the feature off too, or turning it off would keep what was sent.
+    /// and tried again. Runs with the feature off too, or turning it off would keep what was sent. With object storage
+    /// off the rows and consents still go; the objects are then swept as orphans once storage is back.
     /// </summary>
     internal async Task<int> PurgeAsync(CancellationToken ct)
     {
-        if (!storage.Enabled)
-        {
-            return 0;
-        }
-
         var now = clock.GetUtcNow();
         var failures = new List<Exception>();
         var deleted = 0;
@@ -334,6 +336,18 @@ public sealed partial class VoiceReportService(
         foreach (var id in await Reports(db).Where(r => r.CreatedAt <= purgeBefore).Select(r => r.Id).ToListAsync(ct))
         {
             await TryAsync(() => ExpireAsync(id, ct));
+        }
+
+        var consentsBefore = now.AddMonths(-ConsentRetentionMonths);
+        await db.VoiceReportConsents.Where(c => c.DeletedAt < consentsBefore).ExecuteDeleteAsync(ct);
+        if (!storage.Enabled)
+        {
+            if (deleted > 0)
+            {
+                LogObjectsLeft(logger, deleted);
+            }
+
+            return Done();
         }
 
         // A restored database brings back rows of deleted reports, objects can outlive a send that failed half-way, and
@@ -359,9 +373,9 @@ public sealed partial class VoiceReportService(
             });
         }
 
-        var consentsBefore = now.AddMonths(-ConsentRetentionMonths);
-        await db.VoiceReportConsents.Where(c => c.DeletedAt < consentsBefore).ExecuteDeleteAsync(ct);
-        return failures.Count == 0 ? deleted : throw new AggregateException("Some voice reports couldn't be deleted", failures);
+        return Done();
+
+        int Done() => failures.Count == 0 ? deleted : throw new AggregateException("Some voice reports couldn't be deleted", failures);
 
         async Task TryAsync(Func<Task<bool>> delete)
         {
@@ -403,8 +417,10 @@ public sealed partial class VoiceReportService(
             var waiting = Reports(db).Where(r => r.Status == VoiceReportStatus.New);
             if (beta.Value.OperatorEmail is not { Length: > 0 } to)
             {
-                // Not marked: once the address is set, the next run sends the email.
-                if (await waiting.AnyAsync(r => r.RemindedAt == null && r.CreatedAt <= dueBefore, ct))
+                // Not marked: once the address is set, the next run sends the email. Logged in the hour a report
+                // becomes due, not on every hourly run until it is deleted.
+                var newlyDue = dueBefore - TimeSpan.FromHours(1);
+                if (await waiting.AnyAsync(r => r.RemindedAt == null && r.CreatedAt <= dueBefore && r.CreatedAt > newlyDue, ct))
                 {
                     LogNoOperatorEmail(logger, await waiting.CountAsync(ct));
                 }
@@ -475,8 +491,13 @@ public sealed partial class VoiceReportService(
     private async Task EraseAsync(KuproDbContext db, VoiceReport report, VoiceReportDeletion by, List<(VoiceReportTrigger, string)> counts,
         CancellationToken ct)
     {
-        await storage.DeleteAsync(AudioKey(report), ct);
-        await storage.DeleteAsync(TextKey(report), ct);
+        // Storage off: the objects can't be reached now; the sweep deletes them as orphans once it is back.
+        if (storage.Enabled)
+        {
+            await storage.DeleteAsync(AudioKey(report), ct);
+            await storage.DeleteAsync(TextKey(report), ct);
+        }
+
         if (report.Status == VoiceReportStatus.Closed)
         {
             return;
@@ -549,8 +570,19 @@ public sealed partial class VoiceReportService(
 
     private static IssueError ReportsOff(string why) => new("voice_reports_off", why);
 
+    private static bool Defined(CreateVoiceReportRequest r) =>
+        Enum.IsDefined(r.Trigger)
+        && (r.Reading is not { } reading
+            || (Enum.IsDefined(reading.Kind) && Enum.IsDefined(reading.Extractor)
+                && (reading.Reason is not { } reason || Enum.IsDefined(reason))
+                && (reading.View is not { } view || Enum.IsDefined(view))
+                && (reading.Operations ?? []).All(o => Enum.IsDefined(o.Operation) && (o.Held ?? []).All(Enum.IsDefined))));
+
     private static IssueError NotFound(Guid id) => new("voice_report_not_found", $"No voice report {id}.");
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} voice reports wait for review and are about to be deleted: no Beta:OperatorEmail, so no email")]
     private static partial void LogNoOperatorEmail(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Deleted {Count} voice reports with object storage off: their objects go once storage is back")]
+    private static partial void LogObjectsLeft(ILogger logger, int count);
 }

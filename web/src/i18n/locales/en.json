@@ -1993,7 +1993,7 @@
     "listenFailed": "Couldn’t load the recording. Try again.",
     "sent": "Sent. Thank you.",
     "see": "See what you sent",
-    "limit": "You’ve sent 10 today, the most in a day. Try again tomorrow.",
+    "limit": "You’ve sent as many as you can today. Try again tomorrow.",
     "off": "Voice reports are off in this workspace, so nothing was sent.",
     "failed": "Couldn’t send it. Try again.",
     "consent": {

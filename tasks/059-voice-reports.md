@@ -8,7 +8,7 @@ description: >-
 status: 'In progress'
 phase: 2
 depends_on: ['036', '048', '040']
-purpose: 'Implementation spec for task 059. Decisions settled with the owner 2026-12-14; prototype 01 picked 2026-12-15. Built; legal review passed 2026-12-15; turning it on is a manual step.'
+purpose: 'Implementation spec for task 059. Decisions settled with the owner 2026-12-14; prototype 01 picked 2026-12-15. Built; legal review passed 2026-12-15; on by default; telling workspace Owners before the merge is a manual step.'
 ---
 
 # Task 059: Voice reports — send a failed push-to-talk recording to Kupro, with consent
@@ -68,8 +68,9 @@ purpose: 'Implementation spec for task 059. Decisions settled with the owner 202
   in Postgres: database backups keep 35 days ([ADR-016](../docs/adr/ADR-016-postgres-backups.md)), so text there would
   outlive the promise, and a restore would bring back what a person deleted. Postgres holds metadata only, and lists
   show no transcript.
-- **D11 — Hosted only, off until approved.** `VoiceReports:Enabled` is off by default, so self-hosted installs never
-  offer it (Kupro isn't their controller). The owner turns it on for kupro.dk after the legal review.
+- **D11 — Always offered.** `VoiceReports:Enabled` is on unless set to `false` (owner, 2026-12-16): the ability to send
+  is always there, and consent per recording is unchanged, so nothing is sent without the person's yes. A workspace
+  Owner can still turn the offer off for their workspace.
 - **D12 — Commands only.** Dictation is free text, more sensitive, and can't become a command case.
 
 ## Scope
@@ -148,7 +149,10 @@ types it):
   (task 016): it is the person's, not the workspace's.
 - Retention job (hourly): deletes what is 29 days old or older, so everything is gone by day 30 with a day's margin for
   an outage. It also deletes stored objects without a live report (a failed create, a database restore). It runs with
-  the feature off too, so turning it off never strands a report. Failed runs are logged as errors ([ADR-014](../docs/adr/ADR-014-observability.md)).
+  the feature off too, so turning it off never strands a report; with object storage off it still deletes the rows and
+  consents, and the objects go as orphans once storage is back. First run 5 minutes after start, so frequent deploys
+  can't postpone it. Failed runs are logged as errors, and "Kupro voice report retention not running" alerts when no run
+  has finished for 3 hours ([ADR-014](../docs/adr/ADR-014-observability.md)).
 - Reminder: one email to Kupro's inbox when the oldest `new` report has 7 days left; no content, no names.
 - Kupro has no account or workspace deletion yet (ADR-016 NEG-004). When it gets one, it deletes reports with it.
 - Observability: `kupro.voice.reports{trigger, outcome}` counts `sent`, then `withdrawn` (the person), `closed` (an
@@ -213,7 +217,7 @@ the privacy page (EN, DA), naming the list as Settings → Voice, where it is in
 - API in `Features/Voice/Reports/`: intake, the person's own list, audio and delete, the operator routes with
   `OperatorAction` rows, the workspace switch, the hourly retention job (29 days, orphans, consent records after 12
   months), the reminder email, the metric. Migration `VoiceReports`. `VoiceReports:Enabled` in the AppHost, compose and
-  runbook, off by default.
+  runbook, on unless `false`.
 - CLI, MCP, `VoiceReportTests.cs`; docs (consent file, ADRs, task 048, manual steps, dashboard panels).
 - Web, to prototype 01: the offer and question in the card and sheet (`VoiceReport.tsx`), the utterance kept by
   `VoiceControl.tsx`, Settings → Voice "Recordings you sent" (`SentReports.tsx`), Settings → AI switch
@@ -255,7 +259,7 @@ the consent text and the consent record's 12 months.
 - [x] The retention job deletes audio and text by day 30 (selected at 29 days) and on close, orphaned objects, and the
       consent record 12 months after the deletion.
 - [x] No transcript, reading or note is in Postgres; a reading with titles, names or values is stored without them.
-- [x] With `VoiceReports:Enabled` unset, nothing is offered and the API refuses.
+- [x] With `VoiceReports:Enabled` set to `false`, nothing is offered and the API refuses.
 - [x] MCP can read the counts and nothing else about reports.
 - [x] EN and DA; keyboard and screen reader (Play, Send, Don't send are reachable and announced); 360 px phone.
 - [x] The parity test passes, with the opt-outs above. `--yes` doesn't send a CLI report.

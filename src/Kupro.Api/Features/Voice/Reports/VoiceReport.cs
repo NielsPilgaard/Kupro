@@ -13,8 +13,8 @@ public sealed class VoiceReportOptions
     public const string Section = "VoiceReports";
 
     /// <summary>
-    /// Hosted Kupro only, once the legal review is done (D11): a self-hosted install isn't Kupro's to listen to.
-    /// Nullable, because an unset deploy variable arrives as an empty string, which a bool can't be read from.
+    /// On unless <c>false</c> (D11): the offer is always there, and nothing is sent without the person's yes to that
+    /// recording. Nullable, because an unset deploy variable arrives as an empty string, which a bool can't be read from.
     /// </summary>
     public bool? Enabled { get; set; }
 

@@ -143,8 +143,8 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("Beta__SiteUrl", sitePublicUrl)
         .WithEnvironment("Beta__OperatorEmail", builder.AddParameter("beta-operator-email"));
 
-    // Voice reports (task 059): whether people may send Kupro the recording of a voice command that went wrong. Empty or
-    // false: never offered, as when self-hosting.
+    // Voice reports (task 059): whether people may send Kupro the recording of a voice command that went wrong. On unless
+    // false.
     api.WithEnvironment("VoiceReports__Enabled", builder.AddParameter("voice-reports-enabled"));
 
     // Kupro's Trello API key (ADR-019 Source access): Trello pairs it with each user's token. Empty: Trello imports
