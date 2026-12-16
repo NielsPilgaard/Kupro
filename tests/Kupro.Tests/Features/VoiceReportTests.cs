@@ -316,6 +316,8 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
 
         await ReadAsync<OperatorVoiceReport>(await PatchAsync(sent.Id, new UpdateVoiceReportRequest(VoiceReportStatus.Fixing, Note: "støj")));
         (await GetAsync<OperatorVoiceReportDetail>(_operator, $"{Review}/{sent.Id}")).OperatorNote.ShouldBe("støj");
+        await ShouldBeProblemAsync(await _operator.PatchAsync($"{Review}/{sent.Id}",
+            new StringContent("""{"status":9}""", System.Text.Encoding.UTF8, "application/json"), Ct), HttpStatusCode.BadRequest, "validation");
         (await GetAsync<MyVoiceReportDetail>(_anna, $"{Mine}/{sent.Id}")).Report.Status.ShouldBe(VoiceReportStatus.Fixing);
         (await _anna.GetStringAsync($"{Mine}/{sent.Id}", Ct)).ShouldNotContain("operatorNote");
         (await ObjectsAsync(sent.Id)).Count.ShouldBe(2, "fixing keeps the recording, to listen again");
@@ -376,7 +378,8 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
     [Fact]
     public async Task An_operators_agent_gets_the_counts_and_nothing_people_said()
     {
-        await SendAsync(Request());
+        var sent = await SendAsync(Request());
+        await GetAsync<OperatorVoiceReportDetail>(_operator, $"{Review}/{sent.Id}");
         await using var mcp = await McpAsync(_operatorToken);
 
         var result = await mcp.CallToolAsync("operator", new Dictionary<string, object?> { ["action"] = "voiceReports" }, cancellationToken: Ct);
@@ -384,6 +387,12 @@ public sealed class VoiceReportTests(PostgresFixture postgres, StorageFixture st
         var text = string.Concat(result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text));
         JsonNode.Parse(text)!["new"]!.GetValue<int>().ShouldBeGreaterThan(0);
         text.ShouldNotContain("Birgitte");
+
+        // Nor which report was opened: the log an agent reads leaves voice reports out.
+        var log = await mcp.CallToolAsync("operator", new Dictionary<string, object?> { ["action"] = "log", ["limit"] = 200 }, cancellationToken: Ct);
+        string.Concat(log.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text)).ShouldNotContain(sent.Id.ToString());
+        (await _operator.GetStringAsync("/api/v1/operator/actions?limit=200", Ct)).ShouldContain(sent.Id.ToString(), Case.Insensitive,
+            "the backoffice log keeps them");
     }
 
     // ---------------------------------------------------------------- retention

@@ -77,17 +77,25 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     if (utterance) appliedTimer.current = setTimeout(() => (applied.current = null), KEEP_AFTER_APPLY_MS);
   }, []);
   useEffect(() => () => clearTimeout(appliedTimer.current), []);
+  const setPhase = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    setPhaseState(next);
+  }, []);
   // A command belongs to the workspace it was said in: another workspace drops its card and the recording kept for it.
   const [cardWorkspace, setCardWorkspace] = useState(workspace);
   if (cardWorkspace !== workspace) {
     setCardWorkspace(workspace);
     setCard(null);
   }
-  useEffect(() => keepApplied(null), [workspace, keepApplied]);
-  const setPhase = useCallback((next: Phase) => {
-    phaseRef.current = next;
-    setPhaseState(next);
-  }, []);
+  useEffect(() => {
+    keepApplied(null);
+    // A recording still going is dropped too, not read or reported in this workspace. One already let go keeps its own.
+    const pending = recording.current;
+    if (!pending || phaseRef.current !== 'listening') return;
+    recording.current = null;
+    void pending.then((rec) => rec?.cancel());
+    setPhase('idle');
+  }, [workspace, keepApplied, setPhase]);
 
   const language = i18n.language === 'da' ? 'da' : 'en';
   const screen = useMemo<VoiceScreen>(() => ({ issue, project, language }), [issue, project, language]);

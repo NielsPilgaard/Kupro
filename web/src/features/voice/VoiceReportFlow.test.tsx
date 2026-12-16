@@ -182,7 +182,17 @@ describe('voice reports in the voice control (task 059)', () => {
     await speak();
     await screen.findByRole('button', { name: 'Send this recording to Kupro' });
     switchTo('nord');
-    await waitFor(() => expect(screen.queryByTestId('voice-report-offer')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Talk' })).toBeNull());
+    expect(screen.queryByTestId('voice-report-offer')).toBeNull();
+  });
+
+  it('a recording still going when the workspace changes is dropped, not read in the new one', async () => {
+    await show();
+    fireEvent.keyDown(window, { code: 'Space', ctrlKey: true });
+    switchTo('nord');
+    fireEvent.keyUp(window, { code: 'Space' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Talk' })).toBeNull());
+    expect(interpretAudio).not.toHaveBeenCalled();
   });
 
   it('a recording read after a switch is still sent to the workspace it was said in', async () => {

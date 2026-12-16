@@ -144,7 +144,8 @@ types it):
   `fixing` keeps the audio so the operator can listen again while working on it; `closed` deletes audio and text at once
   (the metadata row stays until day 29, so the counts hold). Operators see neither the sender nor the workspace. A
   recording with someone else's voice is deleted, not used. Every list, open, listen and change is an `OperatorAction`.
-  A closed report's recording can't be played, even if a copy survived.
+  A closed report's recording can't be played, even if a copy survived. The operator log an agent reads over MCP leaves
+  voice report actions out (D5: counts only).
 - Storage: a `voice_reports` table with `WorkspaceId` and `UserId` ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)),
   metadata only; `voice-reports/{workspaceId}/{reportId}.wav` and `.json` in Object Storage. Not in the workspace export
   (task 016): it is the person's, not the workspace's.

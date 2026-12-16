@@ -290,6 +290,12 @@ public sealed partial class VoiceReportService(
                 return NotFound(id);
             }
 
+            // JSON takes enums as numbers too: an undefined status would leave every count and slip past "closed".
+            if (request.Status is { } status && !Enum.IsDefined(status))
+            {
+                return new IssueError("validation", "That status isn't one Kupro knows: new, fixing or closed.");
+            }
+
             if (report.Status == VoiceReportStatus.Closed
                 && (request.Note is not null || request.Status is VoiceReportStatus.New or VoiceReportStatus.Fixing))
             {
@@ -357,8 +363,10 @@ public sealed partial class VoiceReportService(
         await db.VoiceReportConsents.Where(c => c.DeletedAt < consentsBefore).ExecuteDeleteAsync(ct);
         if (!storage.Enabled)
         {
-            // A server that never had storage has no reports, and nothing to fail on.
-            return await Reports(db).AnyAsync(ct)
+            // Reports, or sends within their days, mean objects may be left (a send that failed after its upload leaves
+            // no row). A server that never had storage has neither, and nothing to fail on.
+            var sentSince = now.AddDays(-RetentionDays);
+            return await Reports(db).AnyAsync(ct) || await db.VoiceReportConsents.AnyAsync(c => c.At > sentSince, ct)
                 ? throw new InvalidOperationException("Object storage is off: voice reports can't be deleted or checked until it is back")
                 : 0;
         }

@@ -55,7 +55,7 @@ public sealed partial class KuproTools
             "waitlist" => await operators.ListWaitlistAsync(
                 new WaitlistQuery(status, teamSize, currentTool, aiAgents, language, search), limit, cursor, ct),
             "invites" => await operators.ListInvitesAsync(inviteStatus, search, limit, cursor, ct),
-            "log" => await operators.ListActionsAsync(limit, cursor, ct),
+            "log" => await operators.ListActionsAsync(limit, cursor, ct, voiceReports: false),
             "hours" => await operatorHours.ListAsync(hoursStatus, limit, cursor, ct),
             "usage" => await operatorHours.UsageAsync(months ?? 6, ct),
             "outbox" => await outbox.ListDeadAsync(failure, limit, cursor, ct),
