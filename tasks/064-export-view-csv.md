@@ -5,7 +5,7 @@ description: >-
   members and guests, on web, REST and CLI; MCP opts out because agents read the same data as JSON.
 status: 'Todo: decide D1 first'
 phase: 1
-depends_on: ['009', '011', '016', '061']
+depends_on: ['009', '011', '016', '066']
 purpose: 'Implementation spec for task 064.'
 ---
 
@@ -29,7 +29,7 @@ purpose: 'Implementation spec for task 064.'
 - **List**: `GET …/issues/export.csv` with the list endpoint's full filter set (`q` and the separate project,
   assignee, state … parameters), so the file holds exactly the rows the list shows → key, type, parent key, title,
   state, priority, effort, child effort, progress (done/total), start, due, labels, assignee, sprint, URL. Rows in tree order when
-  [task 061](061-list-table-mode.md)'s `order=tree` is given. Capped at 10,000 rows with a clear error past it.
+  [task 066](066-list-table-mode.md)'s `order=tree` is given. Capped at 10,000 rows with a clear error past it.
 - **Plan**: `GET …/plan/export.csv?from&to&project&epic` → one row per epic and feature card in that range, project
   and epic focus (`?epic=`, as on screen; folding is display only, so folded features are still rows): project, key,
   type, title, state, start, due, effort, remaining ([task 062](062-plan-remaining-work.md) when built), progress,
@@ -37,7 +37,7 @@ purpose: 'Implementation spec for task 064.'
 - Who: Members and guests (guests already read everything, [ADR-013](../docs/adr/ADR-013-seats-billing.md)).
 - Parity: CLI `kupro issue export [query] -o file.csv`, `kupro plan --csv`. MCP opts out with a reason in the parity
   test: an agent gets the same rows from `search_issues` and `get_plan`. The list's child effort and progress come from
-  [task 061](061-list-table-mode.md)'s roll-ups on `IssueSummary`, which `search_issues` returns too, so the list export
+  [task 066](066-list-table-mode.md)'s roll-ups on `IssueSummary`, which `search_issues` returns too, so the list export
   waits for them.
 - Filename: `<workspace>-<view>-<yyyy-MM-dd>.csv`.
 

@@ -1,15 +1,15 @@
 ---
-title: 'Task 061: Table mode for the issue list'
+title: 'Task 066: Table mode for the issue list'
 description: >-
   A spreadsheet-like mode of the issue list: grouped by epic and feature, fixed columns for state, effort with roll-up,
   progress, start and due, edited inline from the keyboard. For leads who plan in spreadsheets today. Prototypes first.
 status: 'Todo'
 phase: 1
 depends_on: ['004', '007']
-purpose: 'Implementation spec for task 061.'
+purpose: 'Implementation spec for task 066.'
 ---
 
-# Task 061: Table mode for the issue list
+# Task 066: Table mode for the issue list
 
 ## TL;DR
 
