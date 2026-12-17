@@ -238,7 +238,12 @@ One JSONL file per area, one case per line:
 Replaces `KeywordVoiceInterpreter`'s regexes for operations; still offline, deterministic and fast (< 5 ms).
 
 - **Normalize**: case, punctuation, spoken keys (`NormalizeKeys`), number words → digits, Danish and English fillers
-  removed, diacritics folded for matching only.
+  removed, diacritics folded for matching only. Since 2026-12-16 also keys Whisper heard as a sound-alike with digits
+  ("kub 12", "cup 33", "Q12" but not Q1 to Q4; b/p, c/g/k and o/u fold together; only when one project key matches,
+  never before a unit as in "kop 3 timer") and "opgave 12", "sagen nummer tre", "task 12", "issue 12" for the project
+  on screen, or the only one. On the 71 recording lines read by synthetic voices (see the transcription hint below),
+  whisper-large-v3: 30/39 keys after normalizing (31/39 with the hint), against 5/39 before (14/39 with the hint), so
+  the hint adds little for keys once this is in.
 - **Clauses**: split on "og/and/, og så/then" where each side holds an intent; a pronoun in a later clause means the
   earlier clause's issue.
 - **Intent and slots**: per language, lexicons of verbs, state words, sprint words, assignment and estimate cues; an

@@ -191,7 +191,11 @@ public sealed partial class VoiceService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var projects = await db.Projects.AsNoTracking().OrderBy(p => p.Key).Select(p => new { p.Id, p.Key, p.Name }).ToListAsync(ct);
-        text = VoiceReader.NormalizeKeys(text, projects.Select(p => p.Key));
+        // "opgave 12" means the project on screen, or the only one.
+        var screenKey = issueKey?.Trim() is { } k && k.LastIndexOf('-') is > 0 and var dash ? k[..dash] : projectKey?.Trim();
+        var here = projects.Count == 1 ? projects[0].Key
+            : projects.FirstOrDefault(p => p.Key.Equals(screenKey, StringComparison.OrdinalIgnoreCase))?.Key;
+        text = VoiceReader.NormalizeKeys(text, projects.Select(p => p.Key), here);
 
         if (text.Length == 0)
         {

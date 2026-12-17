@@ -1092,29 +1092,84 @@ internal static partial class VoiceReader
     // ---------------------------------------------------------------- spoken keys
 
     /// <summary>
-    /// Keys as Whisper writes them: "kup tolv", "K U P 12", "kup-12", "kcm fire" become KUP-12 and KCM-4. Only the
-    /// workspace's own project keys are touched. Best effort: a key whose match times out is left as heard.
+    /// Keys as Whisper writes them: "kup tolv", "K U P 12", "kup-12", "kcm fire" become KUP-12 and KCM-4; so do keys
+    /// it heard as a sound-alike with digits ("kub 12", "cup 33", "Q12"), and with <paramref name="here"/> (the
+    /// project on screen, or the only one) "opgave 12", "task 12" and "issue 12". Only the workspace's own project keys
+    /// are touched. Best effort: a pass that times out leaves the text as it was.
     /// </summary>
-    public static string NormalizeKeys(string text, IEnumerable<string> projectKeys)
+    public static string NormalizeKeys(string text, IEnumerable<string> projectKeys, string? here = null)
     {
-        foreach (var key in projectKeys.Where(k => k.Length > 0))
+        var keys = projectKeys.Where(k => k.Length > 0).ToList();
+        foreach (var key in keys)
         {
             var letters = string.Join(@"[\s.\-]*", key.Select(c => Regex.Escape(c.ToString())));
             // A two-letter key ("IT") only takes digits: "it to" is not IT-2.
             var number = key.Length >= 3 ? $@"\d+|{SpokenNumbers}" : @"\d+";
             var pattern = $@"(?<![\p{{L}}\d]){letters}(?:[\s.\-]*|\s+(?:nummer|number|nr\.?|no\.?)\s*)(?<n>{number})(?![\p{{L}}\d])";
+            text = Replace(text, () => Regex.Replace(text, pattern, m => $"{key}-{KeyNumber(m)}", Options, TimeSpan.FromMilliseconds(100)));
+        }
+
+        // Sound-alikes: only a key of three letters or more, and only when one key sounds like the word.
+        var sounds = keys.Where(k => k.Length >= 3).Select(k => (Key: k, Sound: Sound(k))).ToList();
+        text = Replace(text, () => SoundAlikeKey.Replace(text, m =>
+            sounds.Where(k => SoundsLike(m.Groups["w"].Value, k.Sound, int.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture))).ToList() is [var only]
+                ? $"{only.Key}-{m.Groups["n"].Value}"
+                : m.Value));
+
+        return here is null ? text : Replace(text, () => IssueNoun.Replace(text, m => $"{here}-{KeyNumber(m)}"));
+
+        // Under load the 100 ms budget can run out on short input; the reader then gets that pass's input as it was.
+        static string Replace(string text, Func<string> replace)
+        {
             try
             {
-                text = Regex.Replace(text, pattern, m => $"{key}-{(int)(Number(m.Groups["n"].Value.ToLowerInvariant().Replace(' ', '-')) ?? 0)}",
-                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+                return replace();
             }
             catch (RegexMatchTimeoutException)
             {
-                // Under load the 100 ms budget can run out on short input; the reader still gets the words as heard.
+                return text;
+            }
+        }
+    }
+
+    private static int KeyNumber(Match m) => (int)(Number(m.Groups["n"].Value.ToLowerInvariant().Replace(' ', '-')) ?? 0);
+
+    /// <summary>
+    /// Whether a heard word sounds like a key: "kub", "cup" and "KUB" sound like KUP (Danish b/p, c/k and o/u blur).
+    /// "Q" is "ku", KUP with its last stop swallowed; not for Q1 to Q4, which are quarters.
+    /// </summary>
+    private static bool SoundsLike(string word, string keySound, int number)
+    {
+        var sound = Sound(word);
+        return sound == keySound
+               || (number > 4 && word.Contains('q', StringComparison.OrdinalIgnoreCase) && keySound.Length > 2
+                   && keySound[^1] is 'p' or 't' or 'k' && sound == keySound[..^1]);
+    }
+
+    private static string Sound(string word)
+    {
+        var s = word.ToLowerInvariant().Replace("ph", "f", StringComparison.Ordinal).Replace("ck", "k", StringComparison.Ordinal)
+            .Replace("x", "ks", StringComparison.Ordinal).Replace("q", "ku", StringComparison.Ordinal);
+        var sb = new StringBuilder(s.Length);
+        foreach (var c in s)
+        {
+            var folded = c switch
+            {
+                'c' or 'g' => 'k',
+                'b' => 'p',
+                'd' => 't',
+                'w' => 'v',
+                'z' => 's',
+                'o' or 'å' => 'u',
+                _ => c,
+            };
+            if (sb.Length == 0 || sb[^1] != folded)
+            {
+                sb.Append(folded);
             }
         }
 
-        return text;
+        return sb.ToString();
     }
 
     // ---------------------------------------------------------------- questions and openings
@@ -1557,6 +1612,29 @@ internal static partial class VoiceReader
     private static readonly string SpokenNumbers = string.Join('|', NumberWords.Keys
         .Where(k => k is not ("a" or "an" or "et"))
         .OrderByDescending(k => k.Length).Select(k => Regex.Escape(k).Replace("-", @"[\s-]")));
+
+    // After SpokenNumbers, which they use: static fields start in the order they are written.
+    /// <summary>A short word, then digits that are no amount: "kub 12", "Q12"; not "kop 3 timer" or "cup to".</summary>
+    private static readonly Regex SoundAlikeKey = new(
+        $@"(?<![\p{{L}}\d'’])(?<w>\p{{L}}{{1,5}})(?:[\s.\-]*|\s+(?:nummer|number|nr\.?|no\.?)\s*)(?<n>\d{{1,6}})(?![\p{{L}}\d]){NotAnAmount}",
+        Options, TimeSpan.FromMilliseconds(100));
+
+    /// <summary>A number followed by a unit is an amount: "3 timer", "2 dagen", "3 gange", "5 %".</summary>
+    private const string NotAnAmount =
+        @"(?!\s*(?:timer?|timen|t|hours?|hrs?|h|dag|dage|dagen|dages|days?|d|uger?|ugen|weeks?|minut|minutter|minutes?|min|point|points?|%|procent|percent|gange?|times)(?![\p{L}\d]))";
+
+    /// <summary>Number words after "opgave" or "bug", without "to" and "en": "the Safari bug to Søren" is no bug 2.</summary>
+    private static readonly string NounNumbers = string.Join('|', NumberWords.Keys
+        .Where(k => k is not ("a" or "an" or "et" or "en" or "to"))
+        .OrderByDescending(k => k.Length).Select(k => Regex.Escape(k).Replace("-", @"[\s-]")));
+
+    /// <summary>
+    /// "opgave 12", "sagen nummer 3", "task #12", "issue twelve"; not "en ny opgave 3 …", "opgaven 12 timer" (an
+    /// estimate) or "5 opgaver".
+    /// </summary>
+    private static readonly Regex IssueNoun = new(
+        $@"(?<!\b(?:en|et|a|an|ny|nyt|new|\d+)\s+)(?<![\p{{L}}\d])(?:opgaven|opgave|sagen|sag|issue|task|ticket|bug)\b(?:\s+(?:nummer|number|nr\.?|no\.?))?\s*#?\s*(?<n>\d+|{NounNumbers})(?![\p{{L}}\d]){NotAnAmount}",
+        Options, TimeSpan.FromMilliseconds(100));
 
     private static Dictionary<string, decimal> BuildNumbers()
     {

@@ -127,10 +127,14 @@ internal sealed record AdoWorkItem
     public IReadOnlyList<AdoRelation> Relations { get; set; } = [];
 }
 
+/// <summary>A link. Azure DevOps leaves out <c>url</c> (or <c>rel</c>) on some, mostly in updates; those are skipped.</summary>
 internal sealed record AdoRelation
 {
-    public required string Rel { get; init; }
-    public required string Url { get; init; }
+    public string Rel { get; init; } = "";
+    public string Url { get; init; } = "";
+
+    /// <summary>Has both a kind and a URL; null counts as missing.</summary>
+    public bool IsComplete => !string.IsNullOrEmpty(Rel) && !string.IsNullOrEmpty(Url);
     public Dictionary<string, JsonElement> Attributes { get; set; } = [];
 }
 
