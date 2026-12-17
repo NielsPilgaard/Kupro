@@ -501,9 +501,9 @@ public sealed partial class MeetingService(
             ? new ProposalModelInfo(model, router.Tested(model))
             : null;
 
-    /// <summary>One row per operation, in enum order, zeros where nothing was decided.</summary>
+    /// <summary>One row per operation a meeting can propose, in enum order, zeros where nothing was decided.</summary>
     private static List<OperationStats> AllOperations(IEnumerable<OperationStats> decided) =>
-        Enum.GetValues<ProposalOperation>()
+        Enum.GetValues<ProposalOperation>().Where(op => op != ProposalOperation.CreateSprint)
             .Select(op => decided.FirstOrDefault(s => s.Operation == op) ?? new OperationStats(op, 0, 0, 0, 0)).ToList();
 
     /// <summary>This month's meeting hours; null when the server sets no AI budget.</summary>
@@ -515,6 +515,11 @@ public sealed partial class MeetingService(
         if (request.FullAutoOperations?.Any(AlwaysWaits) == true)
         {
             return new IssueError("invalid_operation", "Creating and renaming issues always wait for approval.");
+        }
+
+        if (request.FullAutoOperations?.Contains(ProposalOperation.CreateSprint) == true)
+        {
+            return new IssueError("invalid_operation", "Meetings never propose a new sprint.");
         }
 
         await using (var db = await dbFactory.CreateDbContextAsync(ct))

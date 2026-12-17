@@ -205,6 +205,7 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
     [Theory]
     [InlineData(ProposalOperation.Title)]
     [InlineData(ProposalOperation.CreateIssue)]
+    [InlineData(ProposalOperation.CreateSprint)]
     public async Task Full_auto_cannot_be_allowed_to_write_titles(ProposalOperation operation) =>
         await ShouldBeProblemAsync(await _client.PatchAsJsonAsync($"{Ws}/meeting-settings",
             new UpdateMeetingSettingsRequest(FullAutoOperations: [ProposalOperation.State, operation]), Json.Options, Ct),
@@ -229,6 +230,7 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         var settings = await GetAsync<MeetingSettingsResponse>(_client, $"{Ws}/meeting-settings");
 
         settings.FullAutoEnabled.ShouldBeFalse();
+        settings.Stats.ShouldNotContain(s => s.Operation == ProposalOperation.CreateSprint);
         settings.Stats.Single(s => s.Operation == ProposalOperation.State).ShouldBe(new OperationStats(ProposalOperation.State, 3, 1, 1, 1));
         (await GetAsync<MeetingResponse>(_client, $"{Ws}/meetings/{meeting.Id}")).Counts.ShouldBe(new MeetingCounts(0, 2, 1, 0));
     }

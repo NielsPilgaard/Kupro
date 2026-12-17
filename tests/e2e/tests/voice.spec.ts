@@ -91,6 +91,28 @@ test('voice with the keyboard: hold Ctrl+Space, type instead, Enter applies, Esc
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(titleOf).toBe(oldTitle);
 
+  // A new sprint (task 048 D9) for the project on screen: always waits for a tap; Undo deletes it.
+  const sprintNames = async () =>
+    ((await (await page.request.get(`/api/v1/workspaces/${workspace}/sprints?project=${project}`, { headers: { authorization } })).json()) as {
+      name: string;
+    }[]).map((s) => s.name);
+  await talkLongEnough(page, async () => {
+    await page.keyboard.down('Control');
+    await page.keyboard.down('Space');
+  });
+  await page.keyboard.up('Space');
+  await page.keyboard.up('Control');
+  await expect(card.getByLabel('Or type it')).toBeFocused();
+  await page.keyboard.type('new sprint for 2027');
+  await page.keyboard.press('Enter');
+  await expect(card.getByText('New sprints always ask first')).toBeVisible();
+  await expect(card.getByText('Sprint 1', { exact: true })).toBeVisible();
+  await card.getByRole('button', { name: /^Apply/ }).click();
+  await expect(card).toBeHidden();
+  await expect.poll(sprintNames).toEqual(['Sprint 1']);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(sprintNames).toEqual([]);
+
   // Navigation from the keyboard.
   await talkLongEnough(page, async () => {
     await page.keyboard.down('Control');

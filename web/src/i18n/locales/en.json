@@ -653,7 +653,8 @@
       "estimate": "Estimate",
       "comment": "Comment",
       "createIssue": "New issue",
-      "title": "Title"
+      "title": "Title",
+      "createSprint": "New sprint"
     },
     "micOn": "Listen with microphone",
     "micOff": "Stop microphone",
@@ -1405,6 +1406,7 @@
     "autoApply": "From now on, apply sure changes without asking",
     "pick": "Which issue?",
     "newIssue": "New issue",
+    "newSprint": "New sprint",
     "newTitle": "New title",
     "typeLabel": "Or type it",
     "typePlaceholder": "Move KUP-12 to next sprint",
@@ -1413,7 +1415,8 @@
       "lowConfidence": "Not sure I heard right",
       "ambiguous": "Pick the issue",
       "destructive": "Cancels the issue, so it asks first",
-      "createIssue": "New issues always ask first"
+      "createIssue": "New issues always ask first",
+      "createSprint": "New sprints always ask first"
     },
     "applied_one": "Changed {{keys}}",
     "applied_other": "Made {{count}} changes on {{keys}}",

@@ -35,7 +35,7 @@ Checked against `VoiceDtos.cs`, `Meeting.cs` (`ProposalOperation`) and `VoiceSer
 | Comments | Add | Edit and delete (leave out, see tier 4) |
 | Time | — | Log time, change or delete an entry |
 | Relations | — | Add and remove |
-| Sprints | Open one | Create (048 D9), rename and move dates, start, close |
+| Sprints | Open one | Create (048 D9, built), rename and move dates, start, close |
 | Plan | Open it | Milestones, capacity, an epic's dates |
 | Meetings | — | Start, pause, end |
 | Open a page | Issue, my issues, list, board, sprints, plan, new issue, settings, AI settings, imports, new import, members, new project, time, team time (048 D7) | The personal settings pages (profile, agents, voice, exports) |

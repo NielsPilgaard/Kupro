@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
+using Kupro.Api.Features.Sprints;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Kupro.Api.Features.Voice;
@@ -32,6 +33,9 @@ public enum VoiceHold
 
     /// <summary>Creating an issue always waits.</summary>
     CreateIssue,
+
+    /// <summary>Creating a sprint always waits (task 048 D9).</summary>
+    CreateSprint,
 }
 
 /// <summary>Where a navigation goes. Every view is in the person's own workspace.</summary>
@@ -152,7 +156,7 @@ public sealed class VoiceTranscribeQuery
 /// </summary>
 /// <param name="Issue">Target issue; null when the reference was ambiguous (see <c>Candidates</c>) or for a new issue.</param>
 /// <param name="Candidates">Issues a vague reference matched; applying needs one picked.</param>
-/// <param name="Value">Canonical new value: state name, sprint id, member id, hours, comment text or title.</param>
+/// <param name="Value">Canonical new value: state name, sprint id, member id, hours, comment text, title, or a new sprint's name.</param>
 /// <param name="ValueDisplay">The new value as people read it (sprint and member names).</param>
 /// <param name="Before">The field's current canonical value.</param>
 /// <param name="BeforeDisplay">The current value as people read it.</param>
@@ -163,6 +167,7 @@ public sealed class VoiceTranscribeQuery
 /// <param name="Update">For a field change: the body for <c>PATCH issues/{key}</c>.</param>
 /// <param name="Undo">For a field change: the body that puts the field back.</param>
 /// <param name="Create">For a new issue: the body for <c>POST issues</c>.</param>
+/// <param name="CreateSprint">For a new sprint: the body for <c>POST sprints</c>; undone with <c>DELETE sprints/{id}</c>.</param>
 public sealed record VoiceOperation(
     IssueRef? Issue,
     IReadOnlyList<IssueRef> Candidates,
@@ -177,7 +182,8 @@ public sealed record VoiceOperation(
     IReadOnlyList<VoiceHold> Held,
     UpdateIssueRequest? Update,
     UpdateIssueRequest? Undo,
-    CreateIssueRequest? Create);
+    CreateIssueRequest? Create,
+    CreateSprintRequest? CreateSprint = null);
 
 /// <summary>A place to open: structured, checked against this workspace, never a URL from the model.</summary>
 /// <param name="Issue">Issue key, for <c>issue</c>.</param>

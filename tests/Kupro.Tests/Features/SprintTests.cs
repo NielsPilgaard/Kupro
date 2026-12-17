@@ -90,6 +90,34 @@ public sealed class SprintTests(PostgresFixture postgres) : ApiTestBase(postgres
             HttpStatusCode.BadRequest, "invalid_sprint");
     }
 
+    [Fact]
+    public async Task Only_a_planned_empty_sprint_can_be_deleted_and_only_in_its_own_workspace_by_a_member()
+    {
+        var active = await CreateSprintAsync("Running", 0);
+        await _client.PostAsync($"{Ws}/sprints/{active.Id}/start", null, Ct);
+        var filled = await CreateSprintAsync("Filled", 14);
+        await CreateIssueAsync(new("SPR", "Planned work", Sprint: filled.Id.ToString()));
+        var empty = await CreateSprintAsync("Oops", 28);
+        var (stranger, theirs, _) = await NewWorkspaceAsync("Other");
+        var gus = TestUser.New("Gus");
+        var invite = await ReadAsync<MemberResponse>(await _client.PostAsJsonAsync($"{Ws}/members",
+            new InviteMemberRequest(gus.Email, WorkspaceRole.Guest), Json.Options, Ct), HttpStatusCode.Created);
+        var guest = Factory.CreateUserClient(gus);
+        (await guest.PostAsync($"/api/v1/invites/{invite.Id}/accept", null, Ct)).EnsureSuccessStatusCode();
+
+        await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/sprints/{active.Id}", Ct), HttpStatusCode.Conflict, "sprint_not_planned");
+        await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/sprints/{filled.Id}", Ct), HttpStatusCode.Conflict, "sprint_not_empty");
+        await ShouldBeProblemAsync(await stranger.DeleteAsync($"/api/v1/workspaces/{theirs.Slug}/sprints/{empty.Id}", Ct),
+            HttpStatusCode.NotFound, "sprint_not_found");
+        await ShouldBeProblemAsync(await guest.DeleteAsync($"{Ws}/sprints/{empty.Id}", Ct), HttpStatusCode.Forbidden, "insufficient_role");
+        (await GetAsync<List<SprintResponse>>(_client, $"{Ws}/sprints")).Count.ShouldBe(3, "nothing was deleted yet");
+
+        (await _client.DeleteAsync($"{Ws}/sprints/{empty.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await GetAsync<List<SprintResponse>>(_client, $"{Ws}/sprints")).Select(s => s.Name).ShouldBe(["Running", "Filled"]);
+        await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/sprints/{empty.Id}", Ct), HttpStatusCode.NotFound, "sprint_not_found");
+    }
+
     private async Task<SprintResponse> CreateSprintAsync(string name, int offsetDays)
     {
         var start = new DateOnly(2027, 1, 4).AddDays(offsetDays);
