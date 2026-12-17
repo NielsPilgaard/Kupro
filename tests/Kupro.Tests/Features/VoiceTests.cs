@@ -551,7 +551,11 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = w.Client.DefaultRequestHeaders.Authorization;
         await AudioAsync(w with { Client = client });
-        await TranscribeAsync(w with { Client = client }, tidy: false);
+        // A second workspace: the two utterances above spent the first one's AI budget.
+        var dictation = await WorkspaceAsync();
+        var dictationClient = app.CreateClient();
+        dictationClient.DefaultRequestHeaders.Authorization = dictation.Client.DefaultRequestHeaders.Authorization;
+        await TranscribeAsync(dictation with { Client = dictationClient }, tidy: false);
 
         _speech.Hints.Count.ShouldBe(3);
         _speech.Hints[0].ShouldBeNull("off by default until the recordings show it helps");
