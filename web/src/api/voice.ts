@@ -2,7 +2,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   addComment,
   createIssue,
+  createSprint,
   deleteComment,
+  deleteSprint,
   getIssue,
   interpretVoice,
   interpretVoiceAudio,
@@ -146,6 +148,22 @@ export async function applyOperation(
       });
     };
   }
+  if (op.operation === "createSprint") {
+    const { data, error } = await createSprint({
+      path: { workspace },
+      body: op.createSprint!,
+      headers,
+    });
+    if (!data) fail(error);
+    // Only a planned sprint with no issues can go (task 048 D9): one an issue joined since stays, and Undo says so.
+    return async () => {
+      await deleteSprint({
+        path: { workspace, id: data.id },
+        headers: viaVoice,
+        throwOnError: true,
+      });
+    };
+  }
   if (!key) throw new VoiceError("issue_required", "");
   if (op.operation === "comment") {
     const { data, error } = await addComment({
@@ -193,6 +211,7 @@ export function refreshIssues(qc: QueryClient) {
     (q.queryKey[0] as { _id?: string } | undefined)?._id ?? "";
   void qc.invalidateQueries({
     predicate: (q) =>
-      isIssueList(q) || ["getIssue", "listIssueActivity"].includes(op(q)),
+      isIssueList(q) ||
+      ["getIssue", "listIssueActivity", "listSprints"].includes(op(q)),
   });
 }

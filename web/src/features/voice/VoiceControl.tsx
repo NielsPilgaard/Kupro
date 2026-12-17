@@ -145,7 +145,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         keepApplied(null);
         setCard({ kind: 'report', utterance: kept });
       };
-      const keys = [...new Set(selections.slice(0, undos.length).map((s) => s.key ?? t('voice.newIssue')))].join(', ');
+      const keys = [...new Set(selections.slice(0, undos.length).map((s) => s.key ?? (s.op.operation === 'createSprint' ? s.op.value : t('voice.newIssue'))))].join(', ');
       const message = t('voice.applied', { count: undos.length, keys });
       setAnnounce(message);
       const undoAll = {

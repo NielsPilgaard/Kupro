@@ -5,7 +5,7 @@ using Microsoft.Kiota.Abstractions;
 
 namespace Kupro.Cli.Commands;
 
-/// <summary>sprint list|get|create|update|start|close|review|burndown.</summary>
+/// <summary>sprint list|get|create|update|delete|start|close|review|burndown.</summary>
 internal static class SprintCommands
 {
     public static IEnumerable<Command> Build()
@@ -15,6 +15,7 @@ internal static class SprintCommands
         sprint.Subcommands.Add(Get());
         sprint.Subcommands.Add(Create());
         sprint.Subcommands.Add(Update());
+        sprint.Subcommands.Add(Delete());
         sprint.Subcommands.Add(Start());
         sprint.Subcommands.Add(Close());
         sprint.Subcommands.Add(Review());
@@ -91,6 +92,16 @@ internal static class SprintCommands
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(s!, $"Updated {s!.Name}.");
             });
+    }
+
+    private static Command Delete()
+    {
+        var id = IdArgument();
+        return new ApiCommand("delete", "Delete a planned sprint with no issues in it.", "deleteSprint") { id }.Handle(async (c, ct) =>
+        {
+            await (await c.InWorkspaceAsync(ct)).Sprints[c.Get(id)].DeleteAsync(cancellationToken: ct);
+            await c.Out.MessageAsync("Deleted.");
+        });
     }
 
     private static Command Start()

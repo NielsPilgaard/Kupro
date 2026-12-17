@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { IssueState, VoiceInterpretation, VoiceOperation, VoiceReportTrigger } from '../../api/gen/types.gen';
 import { useMeetingSettings } from '../../api/meetings';
 import { Button } from '../../components/ui';
+import { useDate } from '../../lib/format';
 import { HoursAsk } from '../ai/HoursAsk';
 import type { Utterance } from '../../api/voiceReports';
 import { blockedKeys, tidyDiff } from './voice';
@@ -172,7 +173,7 @@ function Reading({
   const selections = ops
     .map((op, i) => ({ op: withTitle(op, titles[i] ?? ''), key: picked[i] ?? op.issue?.key, on: checked[i] }))
     // A title edited back to the old one changes nothing.
-    .filter((s) => s.on && s.op.value && !(s.op.operation === 'title' && s.op.value === s.op.before) && (s.key || s.op.operation === 'createIssue'))
+    .filter((s) => s.on && s.op.value && !(s.op.operation === 'title' && s.op.value === s.op.before) && (s.key || isCreate(s.op)))
     .map(({ op, key }) => ({ op, key }));
 
   // Enter applies: the Apply button has focus as soon as the card shows.
@@ -200,8 +201,8 @@ function Reading({
               />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate">
-                  {op.operation === 'createIssue' ? (
-                    <span className="font-semibold">{t('voice.newIssue')}</span>
+                  {isCreate(op) ? (
+                    <span className="font-semibold">{t(op.operation === 'createSprint' ? 'voice.newSprint' : 'voice.newIssue')}</span>
                   ) : (
                     op.issue && (
                       <>
@@ -290,6 +291,9 @@ function Reading({
   );
 }
 
+/** A new issue or sprint: nothing to pick, it is made when applied. */
+const isCreate = (op: VoiceOperation) => op.operation === 'createIssue' || op.operation === 'createSprint';
+
 /** The proposal with the title as edited on the card; other changes as they were. */
 function withTitle(op: VoiceOperation, edited: string): VoiceOperation {
   const title = edited.trim().replace(/\s+/g, ' ');
@@ -298,12 +302,29 @@ function withTitle(op: VoiceOperation, edited: string): VoiceOperation {
 
 function Diff({ op }: { op: VoiceOperation }) {
   const { t } = useTranslation();
+  const date = useDate();
   const show = (value: string | null | undefined, display: string | null | undefined) => {
     if (value == null || value === 'none') return t('feed.none');
     if (op.operation === 'state') return t(`state.${value as IssueState}`);
     if (op.operation === 'estimate') return `${value} h`;
     return display ?? value;
   };
+  if (op.operation === 'createSprint' && op.createSprint) {
+    // "Jan 4 – Jan 17 2027": a year only when it isn't this one, and on both days when they differ.
+    const { startDate, endDate } = op.createSprint;
+    const [from, to] = [startDate.slice(0, 4), endDate.slice(0, 4)];
+    const thisYear = String(new Date().getFullYear());
+    return (
+      <span>
+        <span className="font-semibold">{op.value}</span>{' '}
+        <span className="text-mute">
+          {date(startDate)}
+          {from === to ? '' : ` ${from}`} – {date(endDate)}
+          {from === to && to === thisYear ? '' : ` ${to}`}
+        </span>
+      </span>
+    );
+  }
   if (op.operation === 'comment' || op.operation === 'createIssue') {
     return (
       <span>

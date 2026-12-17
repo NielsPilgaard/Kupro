@@ -2636,6 +2636,66 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Sprints"
+        ],
+        "summary": "Delete a planned sprint with no issues in it, such as one just created by mistake. Started sprints stay.",
+        "operationId": "deleteSprint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/workspaces/{workspace}/sprints/{id}/start": {
@@ -15772,7 +15832,8 @@
           "estimate",
           "comment",
           "createIssue",
-          "title"
+          "title",
+          "createSprint"
         ],
         "description": "What a proposal does; the same operations the MCP tools offer."
       },
@@ -17883,7 +17944,8 @@
           "lowConfidence",
           "ambiguous",
           "destructive",
-          "createIssue"
+          "createIssue",
+          "createSprint"
         ],
         "description": "Why a proposed change waits for a tap even when the person lets Kupro apply without asking."
       },
@@ -18029,7 +18091,7 @@
           },
           "value": {
             "type": "string",
-            "description": "Canonical new value: state name, sprint id, member id, hours, comment text or title."
+            "description": "Canonical new value: state name, sprint id, member id, hours, comment text, title, or a new sprint's name."
           },
           "valueDisplay": {
             "type": [
@@ -18105,6 +18167,17 @@
               {
                 "description": "For a new issue: the body for `POST issues`.",
                 "$ref": "#/components/schemas/CreateIssueRequest"
+              }
+            ]
+          },
+          "createSprint": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "For a new sprint: the body for `POST sprints`; undone with `DELETE sprints/{id}`.",
+                "$ref": "#/components/schemas/CreateSprintRequest"
               }
             ]
           }

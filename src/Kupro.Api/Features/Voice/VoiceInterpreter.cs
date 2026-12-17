@@ -14,6 +14,7 @@ namespace Kupro.Api.Features.Voice;
 /// <param name="Projects">"KEY: Name" for each project in the workspace.</param>
 /// <param name="Project">Key of the project on screen, if any.</param>
 /// <param name="CurrentIssue">The issue on screen: what "this one" means.</param>
+/// <param name="Today">The workspace's date, for "next Monday" and the like; null in tests that don't need it.</param>
 public sealed record VoiceContext(
     string Language,
     IReadOnlyList<string> Projects,
@@ -22,7 +23,8 @@ public sealed record VoiceContext(
     IReadOnlyList<IssueHint> Issues,
     string? Project,
     IssueHint? CurrentIssue,
-    string Utterance);
+    string Utterance,
+    DateOnly? Today = null);
 
 /// <summary>A place heard in the utterance, before it is checked against the workspace. Empty strings mean "not said".</summary>
 /// <param name="Sprint"><c>next</c>, <c>current</c> or a sprint name.</param>
@@ -79,7 +81,7 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
                 "additionalProperties": false,
                 "required": ["operation", "issue", "value", "confidence", "snippet"],
                 "properties": {
-                  "operation": { "type": "string", "enum": ["state", "sprint", "assignee", "estimate", "comment", "createIssue", "title"] },
+                  "operation": { "type": "string", "enum": ["state", "sprint", "assignee", "estimate", "comment", "createIssue", "title", "createSprint"] },
                   "issue": { "type": "string" },
                   "value": { "type": "string" },
                   "confidence": { "type": "number" },
@@ -224,6 +226,11 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
           - createIssue: the new issue's title, word for word with a capital first letter
           - title: an existing issue's new title ("omdøb", "rename", "skal hedde"), word for word: everything after
             "til"/"to", also "og"/"and" and words that would be a command on their own. Only when the new title is said.
+          - createSprint: a new sprint when one is asked for ("lav et nyt sprint", "create a new sprint"; a remark about
+            "the new sprint" is none): the first day as YYYY-MM-DD when one
+            is said, from today in the input ("next Monday"); a year or month alone is "2027" or "2027-03"; else "". "issue"
+            is the project key when another project than the one on screen is named, else "". The name and length
+            follow the project's sprints.
           "issue" is the issue key when one is said or meant ("this one" is the issue on screen; "it"/"den" after an
           earlier change is that change's issue), otherwise the words used for it ("login-fejlen"); for createIssue it is
           the project key when another project than the one on screen is named, else "". "snippet" quotes the words
@@ -251,6 +258,9 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
         - "estimér WEB-4 til en halv dag" → operations: estimate WEB-4 "4"
         - "skriv på WEB-9: vi venter på kunden" → operations: comment WEB-9 "vi venter på kunden"
         - "new bug in the mobile app: the upload button is gone" → operations: createIssue issue "APP" value "The upload button is gone"
+        - "lad os lave et nyt sprint for 2027" → operations: createSprint issue "" value "2027"
+        - "new sprint for the mobile app starting March 1st" (today 2027-02-10) → operations: createSprint issue "APP" value "2027-03-01"
+        - "det nye sprint starter på mandag" → none
         - "omdøb WEB-5 til Flyt fakturaer til arkiv" → operations: title WEB-5 "Flyt fakturaer til arkiv" (nothing else)
         - "change the title of the export bug to Export fails on large files" → operations: title "the export bug" "Export fails on large files"
         - "titlen på WEB-5 er dårlig" → none

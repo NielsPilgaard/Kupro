@@ -174,6 +174,45 @@ public sealed class SprintService(
     }
 
     /// <summary>
+    /// Deletes a planned sprint that has no issues (task 048 D9: the Undo of a sprint created by voice). The row lock
+    /// orders it against issue writes, which lock the sprints they touch, so no issue joins it unseen.
+    /// </summary>
+    public async Task<IssueError?> DeleteAsync(Guid id, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        IssueError? error = null;
+        await db.Database.CreateExecutionStrategy().ExecuteAsync<object?, bool>(null, async (_, _, _) =>
+        {
+            db.ChangeTracker.Clear();
+            error = null;
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var sprint = await db.Sprints.FromSql($"SELECT * FROM sprints WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync(ct);
+            error = sprint is null ? NotFound(id)
+                : sprint.State != SprintState.Planned
+                    ? new IssueError("sprint_not_planned", $"{sprint.Name} is {sprint.State}; only planned sprints can be deleted.")
+                : await db.Issues.AnyAsync(i => i.SprintId == id, ct)
+                    ? new IssueError("sprint_not_empty", $"{sprint.Name} has issues. Move them out first.")
+                : null;
+            if (error is not null)
+            {
+                return false;
+            }
+
+            db.Sprints.Remove(sprint!);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return true;
+        }, async (_, _, _) => new ExecutionResult<bool>(!await db.Sprints.AnyAsync(s => s.Id == id, ct), true), ct);
+
+        if (error is null)
+        {
+            await realtime.ChangedAsync(ChangeTopic.Sprints);
+        }
+
+        return error;
+    }
+
+    /// <summary>
     /// Starts a planned sprint. Fails while the project has another active sprint. The row lock orders it against issue
     /// writes, so an issue joining at this moment lands in the baseline or gets its own ledger row.
     /// </summary>
@@ -519,7 +558,8 @@ public sealed class SprintService(
     private const string CopenhagenId = "Europe/Copenhagen";
     private static readonly TimeZoneInfo Copenhagen = TimeZoneInfo.FindSystemTimeZoneById(CopenhagenId);
 
-    private static DateOnly LocalDay(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Copenhagen).DateTime);
+    /// <summary>The workspace's calendar day at a moment: sprints are planned in Danish time.</summary>
+    internal static DateOnly LocalDay(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Copenhagen).DateTime);
 
     private sealed record LedgerTotal(DateOnly Day, Guid? AssigneeId, LedgerKind Kind, decimal Scope, decimal Remaining);
 

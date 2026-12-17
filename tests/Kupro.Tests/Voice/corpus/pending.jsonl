@@ -1,2 +1,0 @@
-{"id": "da-pending-006", "lang": "da", "said": "Lad os lave et nyt sprint for 2027", "expect": {"kind": "operations", "ops": [{"op": "createSprint", "project": "KUP", "value": "Sprint 51"}]}, "tags": ["pending", "create-sprint", "pending"]}
-{"id": "en-pending-004", "lang": "en", "said": "Create a new sprint starting next Monday", "expect": {"kind": "operations", "ops": [{"op": "createSprint", "project": "KUP", "value": "Sprint 51"}]}, "tags": ["pending", "create-sprint", "pending"]}
