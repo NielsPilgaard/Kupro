@@ -513,7 +513,7 @@ public sealed class AiConnectionTests(PostgresFixture postgres, StorageFixture s
         public List<string> Endpoints => [.. _calls.Select(c => c.Endpoint)];
         public List<string> Models => [.. _calls.Select(c => c.Model)];
 
-        public Task<Transcription> TranscribeAsync(Stream wav, string language, ModelRoute route, CancellationToken ct)
+        public Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct)
         {
             if (route.ApiKey!.StartsWith("revoked", StringComparison.Ordinal))
             {

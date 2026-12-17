@@ -30,4 +30,11 @@ public sealed class VoiceOptions
     /// (<see cref="Meetings.AiHttp.Timeout"/>): a person holding the button waits, and a slow provider is common.
     /// </summary>
     public TimeSpan ModelTimeout { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Send the workspace's project keys and people's names to speech-to-text as its <c>prompt</c>, so "KCM" and
+    /// Danish names are spelled right (task 048 §4). Off until the recordings show it helps: Whisper can echo a
+    /// prompt on near-silence.
+    /// </summary>
+    public bool TranscriptionHint { get; set; }
 }

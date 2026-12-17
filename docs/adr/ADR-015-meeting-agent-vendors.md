@@ -59,7 +59,8 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
 3. **Seams**: `ISpeechToText` and `IProposalExtractor`, the only interfaces the feature adds (external systems that
    tests replace). Both default to an OpenAI-compatible HTTP implementation.
 4. **Per-language routing**: configuration maps a meeting language to endpoint + model for each seam, with a default
-   (`MeetingAgent:Transcription:Languages:da = { Endpoint, Model, ApiKey }`). Danish can move to Hviske, or English to
+   (`MeetingAgent:Transcription:Languages:da = { Endpoint, Model, ApiKey, EuroPerAudioMinute }`; a route to another vendor
+   or model without its own rate fails closed, so the budget is never metered at the wrong price). Danish can move to Hviske, or English to
    another model, without touching the feature code. These server routes are Kupro's default; a workspace can
    route a capability to its own connection instead ([ADR-022](ADR-022-ai-providers-byok.md)).
 
@@ -95,7 +96,25 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
 
 - **IMP-001**: Accuracy check once the feature runs: 10 recorded standups (5 DA, 5 EN, with issue keys and names),
   compare WER and proposal precision for Whisper vs Hviske. If Danish proposal precision is below ~90 %, route Danish
-  transcription to Hviske (decision 4).
+  transcription to Hviske (decision 4). Harness: `scripts/stt-eval.cs` (WER, CER, issue keys heard, latency, cost per
+  vendor). First run 2026-12-15, 40 Danish FLEURS clips (read speech, ~600 words, so ±1–2 points), WER / CER /
+  p50 latency / € per audio hour: whisper-large-v3 14.4 % / 5.4 % / 0.8 s / 0.18; syv.ai hviske-v5.3 10.0 % / 4.7 % /
+  1.4 s / 0.48; hviske-v6 8.6 % / 3.4 % / 2.8 s / 0.48; Hviske Plus (`syv-transcribe`) 8.7 % / 3.7 % / 2.8 s / 1.45.
+  Corti 12.8 % / 4.5 % / 2.8 s (three batch calls) / 0.34; part of its gap is formatting ("1-3", "30%", "1.976" for
+  a year), part real errors. Still to run: the voice-command recordings (keys, names, English words in Danish).
+  **Owner, 2026-12-15**: stay with Whisper for Danish and English, for speed (0.8 s against 2.6 s) and price (2.7–8×
+  cheaper); fix what it mishears downstream with workspace context: voice commands in task 048. Meetings already give
+  the extractor issues and people, but not 048's "a word that sounds like a key or name is probably that one"; that
+  stays open until the meeting recordings show whether it is needed. Hviske 6 on syv.ai stays the fallback
+  if the recordings show Danish keys and names still go wrong; it needs only a language route (decision 4).
+  Vendor facts from their public docs, 2026-12-15:
+  - **syv.ai** (platform.syv.ai): OpenAI-compatible `/v1/audio/transcriptions` with `language`, `prompt` (used as a
+    vocabulary list, not sent to the model) and `vocab`; up to 1 GB / 4 h per file. Runs on Hetzner in Nuremberg with no
+    other AI vendor; audio is not stored. Self-service DPA on Datatilsynet's template. No ISO 27001 or SOC 2. Prices
+    per model are shown only after sign-in.
+  - **Corti**: not OpenAI-compatible (OAuth, then interaction, recording and transcript calls); Danish is a Premier
+    language; `keyterms` for vocabulary; $0.0065 per audio minute; EU region per project; no training on customer
+    data; DPA available. Healthcare-focused: the terms do not rule out general use, but get it in writing.
 - **IMP-006**: Extraction model spike, run 2026-10-15 to 2026-10-17 with typed samples (the IMP-001 recordings are
   still to come). 30 Danish and English utterances, including discussion that must produce nothing, issues named by
   title, "that one", code-switching and keys as Whisper writes them ("kup 12"), through the production extractor

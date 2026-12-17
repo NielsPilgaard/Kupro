@@ -56,7 +56,9 @@ public interface IProposalExtractor
 /// <summary>Transcribes one utterance. Which model, where and with whose key comes from <see cref="Ai.AiRouter"/>.</summary>
 public interface ISpeechToText
 {
-    Task<Transcription> TranscribeAsync(Stream wav, string language, ModelRoute route, CancellationToken ct);
+    /// <param name="hint">Words the speaker is likely to say (issue keys, people's names), sent as the vendor's
+    /// <c>prompt</c> so they are spelled right; null for none.</param>
+    Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct);
 }
 
 /// <summary>
@@ -205,7 +207,7 @@ public sealed class ModelRoute
 /// <summary>Whisper-style <c>/audio/transcriptions</c> (Scaleway, ADR-015).</summary>
 public sealed class OpenAiSpeechToText(IHttpClientFactory clients) : ISpeechToText
 {
-    public async Task<Transcription> TranscribeAsync(Stream wav, string language, ModelRoute route, CancellationToken ct)
+    public async Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct)
     {
         // Under 2 MB (the endpoint's limit): buffered so its length can be metered before it goes out.
         using var audio = new MemoryStream();
@@ -227,23 +229,36 @@ public sealed class OpenAiSpeechToText(IHttpClientFactory clients) : ISpeechToTe
             { new StringContent(spoken), "language" },
             { new StringContent("json"), "response_format" },
         };
+        if (!string.IsNullOrWhiteSpace(hint))
+        {
+            form.Add(new StringContent(hint), "prompt");
+        }
+
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{route.Endpoint!.TrimEnd('/')}/audio/transcriptions") { Content = form };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
         using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
         await AiHttp.EnsureSuccessAsync(response, ct);
         var body = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
         var text = body?["text"]?.GetValue<string>().Trim() ?? "";
-        return new Transcription(WhisperNoise.IsNoise(text) ? "" : text, seconds);
+        return new Transcription(WhisperNoise.IsNoise(text, hint) ? "" : text, seconds);
     }
 }
 
 /// <summary>
 /// Whisper learned from subtitled video, so on silence or noise it often "hears" a subtitle credit: "Danske tekster af
-/// Nicolai Winther", "Thanks for watching!". Such a whole utterance is nothing said.
+/// Nicolai Winther", "Thanks for watching!". Such a whole utterance is nothing said. With a hint it repeats the hint
+/// instead ("Kupro, Kupro, Kupro, …" on room noise, 2026-12-16), so text made only of hint words is nothing said too.
 /// </summary>
 public static partial class WhisperNoise
 {
-    public static bool IsNoise(string text) => Credit().IsMatch(text.Trim());
+    public static bool IsNoise(string text, string? hint = null) => Credit().IsMatch(text.Trim())
+        || (!string.IsNullOrWhiteSpace(hint) && Words(text).IsSubsetOf(Words(hint)));
+
+    private static HashSet<string> Words(string text) =>
+        Word().Matches(text).Select(m => m.Value.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+
+    [GeneratedRegex(@"[\p{L}\p{N}]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Word();
 
     [GeneratedRegex(
         @"^(?:(?:danske\s+)?(?:under)?tekst(?:er|ning)?(?:\s+af|:)\s.+|subtitles?\s+by\s.+|.*amara\.org.*|thank(?:s|\s+you)\s+for\s+watching[.!]*|tak\s+fordi\s+(?:du|i)\s+(?:så|kiggede)\s+med[.!]*)$",

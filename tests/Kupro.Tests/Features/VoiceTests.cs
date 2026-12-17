@@ -568,6 +568,64 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
             .ShouldBeNull("only a change made by voice carries what was said");
     }
 
+    [Fact]
+    public async Task The_speakers_own_voice_changes_of_the_last_minutes_reach_the_model_as_recent()
+    {
+        var w = await WorkspaceAsync();
+        using (var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/workspaces/{w.Slug}/issues/KUP-1")
+        {
+            Content = JsonContent.Create(new UpdateIssueRequest(State: IssueState.InProgress), options: Json.Options),
+        })
+        {
+            request.Headers.Add("X-Kupro-Client", "voice");
+            request.Headers.Add("X-Kupro-Said", Uri.EscapeDataString("Sæt KUP-1 i gang"));
+            (await w.Client.SendAsync(request, Ct)).EnsureSuccessStatusCode();
+        }
+
+        await PatchAsync(w, "KUP-2", new UpdateIssueRequest(State: IssueState.InReview));
+
+        await InterpretAsync(w, new VoiceInterpretRequest("giv den også til Test", Language: "da"));
+
+        var recent = _interpreter.LastContext!.Recent.ShouldNotBeNull().ShouldHaveSingleItem("a change not made by voice isn't recent");
+        recent.ShouldBe(new RecentChange("Sæt KUP-1 i gang", "KUP-1", "updated: state"));
+    }
+
+    [Fact]
+    public async Task The_transcription_hint_sends_project_keys_and_names_only_when_switched_on_and_never_for_dictation()
+    {
+        var w = await WorkspaceAsync();
+        _speech.Next = "open KUP-1";
+
+        await AudioAsync(w);
+        await using var app = _app.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.Configure<VoiceOptions>(o => o.TranscriptionHint = true)));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = w.Client.DefaultRequestHeaders.Authorization;
+        await AudioAsync(w with { Client = client });
+        // A second workspace: the two utterances above spent the first one's AI budget.
+        var dictation = await WorkspaceAsync();
+        var dictationClient = app.CreateClient();
+        dictationClient.DefaultRequestHeaders.Authorization = dictation.Client.DefaultRequestHeaders.Authorization;
+        await TranscribeAsync(dictation with { Client = dictationClient }, tidy: false);
+
+        _speech.Hints.Count.ShouldBe(3);
+        _speech.Hints[0].ShouldBeNull("off by default until the recordings show it helps");
+        _speech.Hints[1].ShouldBe("KUP, Test User");
+        _speech.Hints[2].ShouldBeNull("a dictated lone name would read as the hint echoed and be dropped");
+    }
+
+    [Theory]
+    [InlineData("Smith, Anna")]
+    [InlineData("Anna Larsen")]
+    public void The_transcription_hint_is_cut_between_entries_never_inside_a_name(string last)
+    {
+        var first = new string('a', 590);
+
+        VoiceService.Hint([first, last]).ShouldBe(first, "the second name would pass 600 characters, so all of it goes");
+        VoiceService.Hint(["KUP", last]).ShouldBe($"KUP, {last}");
+        VoiceService.Hint([]).ShouldBeNull();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private sealed record Ws(HttpClient Client, string Slug, Guid Next);
@@ -671,6 +729,7 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     private sealed class RecordingSpeech : ISpeechToText
     {
         private readonly ConcurrentQueue<string> _keys = new();
+        private readonly ConcurrentQueue<string?> _hints = new();
 
         public string Next { get; set; } = "";
 
@@ -678,8 +737,9 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
         public bool Down { get; set; }
 
         public List<string> Keys => [.. _keys];
+        public List<string?> Hints => [.. _hints];
 
-        public Task<Transcription> TranscribeAsync(Stream wav, string language, ModelRoute route, CancellationToken ct)
+        public Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct)
         {
             if (Down || route.ApiKey!.StartsWith("revoked", StringComparison.Ordinal))
             {
@@ -687,6 +747,7 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
             }
 
             _keys.Enqueue(route.ApiKey);
+            _hints.Enqueue(hint);
             return Task.FromResult(new Transcription(Next, 10));
         }
     }

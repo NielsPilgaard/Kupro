@@ -167,7 +167,7 @@ types it):
 
 - **Web**: the offer and consent in `VoiceCard` and the bottom sheet; the microphone module keeps the last utterance
   in memory and drops it on close, on the next utterance and on unload; profile settings → Voice gains "Recordings you
-  sent" (list, play, delete, when each goes); workspace settings → AI gains the `voiceReports` switch; the operator
+  sent" (list, play, delete, when each goes); the operator
   backoffice gains a Voice reports table (play, transcript, readings side by side, status, note). EN and DA, brand
   voice ([branding](../docs/branding.md)), testids on every control.
 - **CLI** ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro say` gains `--report`, offered after a not-understood
@@ -271,8 +271,7 @@ the consent text and the consent record's 12 months.
 
 ## Testing
 
-- API (`VoiceReportTests.cs`): create with and without audio; size and length limits; daily limit → 429; workspace
-  off → 403; person and workspace come from the session, a body that names another workspace is ignored; own list,
+- API (`VoiceReportTests.cs`): create with and without audio; size and length limits; daily limit → 429; person and workspace come from the session, a body that names another workspace is ignored; own list,
   audio and delete; another person's id → 404; operator list, play and status with `OperatorAction` rows; a
   workspace Owner can't reach operator routes; retention deletes audio and text at their deadlines and orphans; the
   consent record survives deletion with no audio or text; no call to a workspace's own key.
@@ -280,8 +279,7 @@ the consent text and the consent record's 12 months.
   short to record; the buffer outlives an applied card until the Undo toast goes (at most 30 s) and no longer; Don't
   send drops it; close, next utterance and unload drop it; a typed miss gets the text-only offer; Send posts once; the "what is sent" text matches the payload fields.
 - E2E (Playwright, `@flow:voice-report`, desktop and the `mobile` project): a not-understood utterance (fake
-  microphone), play, Send, the report in profile settings, delete; an operator sees and plays a report; the
-  workspace switch hides the offer.
+  microphone), play, Send, the report in profile settings, delete; an operator sees and plays a report.
 
 ## Manual steps
 

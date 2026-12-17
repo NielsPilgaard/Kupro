@@ -134,8 +134,8 @@ namespace Kupro.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_activity");
 
-                    b.HasIndex("WorkspaceId", "ActorId")
-                        .HasDatabaseName("ix_activity_workspace_id_actor_id");
+                    b.HasIndex("WorkspaceId", "ActorId", "CreatedAt")
+                        .HasDatabaseName("ix_activity_workspace_id_actor_id_created_at");
 
                     b.HasIndex("WorkspaceId", "ProposalId")
                         .HasDatabaseName("ix_activity_workspace_id_proposal_id");
