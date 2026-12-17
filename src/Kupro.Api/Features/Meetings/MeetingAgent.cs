@@ -185,7 +185,12 @@ public sealed class ModelRoute
 
         var sameVendor = route.Endpoint is null || route.Endpoint == Endpoint;
         var sameModel = sameVendor && (route.Model is null || route.Model == Model);
-        var priced = (route.EuroPerAudioMinute ?? route.EuroPerMillionInputTokens ?? route.EuroPerMillionOutputTokens) is not null;
+        // Its own value for every rate this route meters by (audio for speech, tokens for the LLM): a speech route
+        // priced only in tokens would meter its audio at zero.
+        var priced = (route.EuroPerAudioMinute ?? route.EuroPerMillionInputTokens ?? route.EuroPerMillionOutputTokens) is not null
+                     && (EuroPerAudioMinute is null || route.EuroPerAudioMinute is not null)
+                     && (EuroPerMillionInputTokens is null || route.EuroPerMillionInputTokens is not null)
+                     && (EuroPerMillionOutputTokens is null || route.EuroPerMillionOutputTokens is not null);
         return new ModelRoute
         {
             Endpoint = route.Endpoint ?? Endpoint,

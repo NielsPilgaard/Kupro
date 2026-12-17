@@ -58,7 +58,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
 | 60 | [060 Delete an issue](060-delete-issue.md) | P2 | 1 | 004, 010, 034 | Todo |
 | 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058 | Todo: decide D1 and D2 first |
-| 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016 | Todo |
+| 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016, 061 | Todo: decide D1 first |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
@@ -99,7 +99,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 061, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 063 | Spec written 2026-12-16; no prototypes needed | Nothing |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
-| 064 | Spec written 2026-12-16 | Nothing (uses 061's tree order when it exists) |
+| 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 061's roll-ups |
 
 ## Completed
 

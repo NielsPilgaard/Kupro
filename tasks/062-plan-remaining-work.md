@@ -42,7 +42,8 @@ purpose: 'Implementation spec for task 062.'
 - Budget: Planned keeps counting all estimates, Done included; only the band changes.
 - `get_plan` and `kupro plan` return `remainingHours` beside `effort` per card, and demand per month on the new rule.
 - Plan cache ([task 030](completed/030-plan-cache.md)): the result now depends on today's date; the cache key gets the
-  date.
+  date. An open plan in the browser refetches when the date changes (Copenhagen midnight), not only on plan or issue
+  events, so it never shows yesterday's demand.
 - Docs: ADR-008 Planning (what demand counts), delivery-plan.md capacity band.
 
 ## Acceptance criteria
@@ -59,3 +60,4 @@ purpose: 'Implementation spec for task 062.'
 - Unit (`demand.test.ts` and its .NET twin): D1 cases, D2 spreading, overdue, Canceled, epics with and without
   estimated features, a date change across a month boundary.
 - API: `get_plan` numbers before and after tasks finish; cache keyed by date.
+- Web: a plan left open across midnight (fake clock) shows the new day's demand without a reload.

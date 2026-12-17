@@ -253,7 +253,15 @@ public sealed partial class VoiceService(
         var context = await ContextAsync(db, language, projects.Select(p => $"{p.Key}: {p.Name}").ToList(), people, project?.Id, project?.Key,
             current is null ? null : new IssueHint(current.Key, current.Title, ProposalValues.Camel(current.State),
                 people.FirstOrDefault(p => p.Id == current.AssigneeId)?.Name), text, SprintService.LocalDay(clock.GetUtcNow()), ct);
-        context = context with { Recent = await RecentAsync(db, ct) };
+        try
+        {
+            context = context with { Recent = await RecentAsync(db, ct) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Only "den også" needs the history: without it, the command is read as if nothing was said before.
+            LogRecentFailed(logger, ex);
+        }
 
         var (reading, extractor, spent) = await ReadModelAsync(context, ct);
 
@@ -639,7 +647,8 @@ public sealed partial class VoiceService(
 
     /// <summary>
     /// The speaker's own voice changes of the last few minutes, newest first, one per thing said and issue; null when
-    /// none. From the activity log, so only what they applied counts, not what was merely proposed.
+    /// none. From the activity log, so only what they applied counts, not what was merely proposed; a change they undid
+    /// (the browser sends Undo by voice without the words) no longer counts.
     /// </summary>
     private async Task<IReadOnlyList<RecentChange>?> RecentAsync(KuproDbContext db, CancellationToken ct)
     {
@@ -647,7 +656,9 @@ public sealed partial class VoiceService(
         var memberId = workspace.MemberId;
         var entries = await db.Activity.AsNoTracking()
             .Where(a => a.ActorId == memberId && a.Via == Surface.Voice && a.Said != null && a.CreatedAt >= since
-                && db.Issues.Any(i => i.Id == a.IssueId))
+                && db.Issues.Any(i => i.Id == a.IssueId)
+                && !db.Activity.Any(u => u.IssueId == a.IssueId && u.ActorId == memberId && u.Via == Surface.Voice
+                    && u.Said == null && u.CreatedAt > a.CreatedAt))
             .OrderByDescending(a => a.CreatedAt).Take(RecentLimit * 4)
             .Select(a => new { a.Said, a.Kind, a.Data, Key = db.Issues.Where(i => i.Id == a.IssueId).Select(i => i.Key).FirstOrDefault() })
             .ToListAsync(ct);
@@ -725,6 +736,9 @@ public sealed partial class VoiceService(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Speech-to-text call failed; the microphone is off for this utterance")]
     private static partial void LogTranscriptionFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reading recent voice changes failed; the command is read without them")]
+    private static partial void LogRecentFailed(ILogger logger, Exception exception);
 
     /// <summary>"this one", "it", "den her": the issue on screen.</summary>
     [GeneratedRegex(@"^(?:this(?:\s+(?:one|issue|ticket|task))?|it|den\s+her|det\s+her|denne(?:\s+(?:sag|opgave))?)$", RegexOptions.IgnoreCase)]

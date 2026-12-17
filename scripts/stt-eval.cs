@@ -450,7 +450,9 @@ sealed class Corti(string clientId, string secret, string tenant, string environ
             {
                 await SendAsync(http, HttpMethod.Delete, $"{api}/interactions/{interaction}", null, CancellationToken.None);
             }
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+            // The DELETE may renew the token, and a failed renewal throws too (InvalidOperationException, JsonException).
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidOperationException
+                                           or System.Text.Json.JsonException)
             {
                 // Best effort, and never at the cost of the transcript; the ID lets the owner delete it by hand.
                 Console.Error.WriteLine($"Corti interaction {interaction} not deleted: {ex.Message.ReplaceLineEndings(" ")}");

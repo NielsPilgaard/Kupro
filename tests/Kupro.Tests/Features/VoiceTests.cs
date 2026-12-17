@@ -591,6 +591,34 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task A_voice_change_that_was_undone_is_no_longer_recent()
+    {
+        var w = await WorkspaceAsync();
+        async Task VoicePatchAsync(IssueState state, string? said)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/v1/workspaces/{w.Slug}/issues/KUP-1")
+            {
+                Content = JsonContent.Create(new UpdateIssueRequest(State: state), options: Json.Options),
+            };
+            request.Headers.Add("X-Kupro-Client", "voice");
+            if (said is not null)
+            {
+                request.Headers.Add("X-Kupro-Said", Uri.EscapeDataString(said));
+            }
+
+            (await w.Client.SendAsync(request, Ct)).EnsureSuccessStatusCode();
+        }
+
+        await VoicePatchAsync(IssueState.InProgress, "Sæt KUP-1 i gang");
+        // The browser's Undo: by voice, without the words.
+        await VoicePatchAsync(IssueState.Todo, null);
+
+        await InterpretAsync(w, new VoiceInterpretRequest("giv den også til Test", Language: "da"));
+
+        _interpreter.LastContext!.Recent.ShouldBeNull("the speaker took that change back");
+    }
+
+    [Fact]
     public async Task The_transcription_hint_sends_project_keys_and_names_only_when_switched_on_and_never_for_dictation()
     {
         var w = await WorkspaceAsync();
