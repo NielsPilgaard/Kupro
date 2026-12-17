@@ -28,7 +28,9 @@ purpose: 'Implementation spec for task 063.'
 ### 1. Search
 
 - New key `due` in the query language: `due:<=2027-01-31`, `due:<2027-04-01`, `due:>=…`, `due:none`. Also
-  `due:<=milestone:"Workshop"`, resolved to that milestone's date in the issue's project or the workspace.
+  `due:<=milestone:"Workshop"`, resolved to that milestone's date in the issue's project or the workspace. When the
+  name matches more than one milestone (two "Workshop"s on different dates), the search fails with an ambiguity error
+  that lists each match's date, so the person searches by that date instead.
 - Works in the list, the palette, `kupro issue list`, MCP `search_issues` (no new tool; [ADR-001](../docs/adr/ADR-001-agent-parity.md)).
 - Index: `(workspace_id, due_date)` if the query plan needs it ([ADR-010](../docs/adr/ADR-010-performance-budget.md)).
 
@@ -56,5 +58,6 @@ A small change to an existing screen (marker badge, card flag), so no prototypes
 
 ## Testing
 
-- Search parsing: every operator, `none`, unknown milestone, project vs workspace milestone of the same name.
+- Search parsing: every operator, `none`, unknown milestone, project vs workspace milestone of the same name, two
+  milestones of the same name in one project (ambiguity error with both dates).
 - Plan: counts per milestone window, canceled and done left out, realtime update.

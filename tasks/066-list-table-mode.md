@@ -1,15 +1,15 @@
 ---
-title: 'Task 061: Table mode for the issue list'
+title: 'Task 066: Table mode for the issue list'
 description: >-
   A spreadsheet-like mode of the issue list: grouped by epic and feature, fixed columns for state, effort with roll-up,
   progress, start and due, edited inline from the keyboard. For leads who plan in spreadsheets today. Prototypes first.
 status: 'Todo'
 phase: 1
 depends_on: ['004', '007']
-purpose: 'Implementation spec for task 061.'
+purpose: 'Implementation spec for task 066.'
 ---
 
-# Task 061: Table mode for the issue list
+# Task 066: Table mode for the issue list
 
 ## TL;DR
 
@@ -35,8 +35,9 @@ plan: 6 epics, 30 features, 300 tasks, some undated, some without effort. The ow
 ### 2. Rows and grouping
 
 - Group by: **State** (today) or **Parent** (new). The choice lives in the URL, beside the filters.
-- Parent grouping: epic rows, their features indented, tasks under each feature. Issues without a parent go under
-  "No epic" / "No feature". Each level folds; "collapse all" leaves epics and features.
+- Parent grouping: epic rows, their features indented, tasks under each feature. A task whose parent is an epic
+  ([ADR-008](../docs/adr/ADR-008-work-item-model.md) allows it) sits under that epic, after its features. Issues without
+  a parent go under "No epic" / "No feature". Each level folds; "collapse all" leaves epics and features.
 - Same filters and search as the list today (`project`, `label`, `state`, `parent`, …).
 
 ### 3. Columns (fixed set)
@@ -95,5 +96,6 @@ panel.
 
 - API: roll-ups with canceled children left out, the issue panel's `childEffort` too (today it counts them), so
   table and panel agree; tree order across pages, query count per page.
-- Web: keyboard navigation and editing, validation on the cell, read-only for guests.
+- Web: keyboard navigation and editing, validation on the cell, read-only for guests; parent grouping with a task
+  directly under an epic (under that epic) and a parentless one (under "No feature").
 - E2E: `@flow:list-table` on desktop; the phone fallback on the `mobile` project.

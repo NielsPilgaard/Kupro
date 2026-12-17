@@ -49,6 +49,20 @@ public sealed class ModelRouteTests
     }
 
     [Fact]
+    public void Another_vendor_priced_only_in_tokens_is_not_configured_for_speech()
+    {
+        var da = Server(new ModelRoute
+        {
+            Endpoint = "https://api.hviske.test/v1",
+            Model = "hviske-7",
+            ApiKey = "hviske-key",
+            EuroPerMillionInputTokens = 0.1m,
+        }).For("da");
+
+        da.IsConfigured.ShouldBeFalse("its audio would be metered at zero");
+    }
+
+    [Fact]
     public void Another_model_on_the_same_vendor_keeps_the_key_but_needs_its_own_rates()
     {
         var unpriced = Server(new ModelRoute { Model = "whisper-large-v3-turbo" }).For("da");
