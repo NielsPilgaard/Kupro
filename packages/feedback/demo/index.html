@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@kupro/feedback demo</title>
+<style>
+/* A stand-in host app for trying the widget (`bun run dev`); not shipped. Its colours are the host's, not the widget's. */
+:root { --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f; --side: #1c2a26; --side-ink: #cfe0da; --acc: #2c7a6a; --prog: #b5651f; color-scheme: light; }
+:root[data-theme=dark] { --bg: #0f1514; --panel: #161f1d; --sunk: #0b100f; --line: #25322e; --ink: #e2ece8; --mute: #8fa29b; --side: #0b100f; --side-ink: #b7cac3; --acc: #5bb8a3; --prog: #e08e52; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, sans-serif; display: flex; }
+nav { width: 220px; flex: none; background: var(--side); color: var(--side-ink); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+nav b { padding: 8px; margin-bottom: 8px; }
+nav a { color: inherit; text-decoration: none; padding: 6px 8px; border-radius: 5px; }
+nav a[aria-current] { background: color-mix(in srgb, var(--side-ink) 11%, transparent); font-weight: 600; }
+main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: auto; }
+header { height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 16px; margin: 0; flex: 1; }
+button.pri { background: var(--acc); color: var(--panel); border: 0; border-radius: 5px; height: 36px; padding: 0 12px; font: inherit; font-weight: 600; }
+.group { background: var(--sunk); padding: 10px 16px; font-weight: 600; }
+.row { display: flex; gap: 12px; align-items: center; height: 41px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.row .key { color: var(--mute); font-family: ui-monospace, monospace; font-size: 14px; }
+.row .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--prog); }
+.detail { display: grid; grid-template-columns: 1fr 260px; gap: 16px; padding: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+label { font-size: 14px; color: var(--mute); }
+textarea, input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px; }
+.person { display: flex; gap: 10px; align-items: center; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--prog); }
+@media (max-width: 640px) { nav { display: none; } .detail { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav aria-label="Workspace">
+  <b>Havnelab</b>
+  <a href="#">My issues</a><a href="#">Delivery plan</a><a href="#" aria-current="page">Kobber core</a><a href="#">Website</a><a href="#">Settings</a>
+</nav>
+<main>
+  <header><h1>Kobber core / Issues</h1><button class="pri" data-testid="new-issue">New issue</button></header>
+  <div class="group">In Progress</div>
+  <div class="row"><span class="dot"></span><span class="key">CORE-151</span><span>Board drops a card one column too far</span></div>
+  <div class="row"><span class="dot"></span><span class="key">CORE-148</span><span>Sprint burndown skips weekends</span></div>
+  <div class="row"><span class="dot"></span><span class="key">CORE-144</span><span>Import from Jira keeps the epic links</span></div>
+  <div class="row"><span class="dot"></span><span class="key">CORE-139</span><span>Danish dates in the delivery plan</span></div>
+  <div class="detail">
+    <div class="card">
+      <label for="comment">Comment on CORE-151</label>
+      <textarea id="comment" rows="3" data-testid="comment">Mette, can you call me on 20 30 40 50 about this?</textarea>
+      <label for="email">Notify</label>
+      <input id="email" type="email" value="mette@havnelab.dk">
+    </div>
+    <div class="card person" data-sensitive>
+      <span class="avatar" aria-hidden="true"></span>
+      <div><b>Mette Hansen</b><br><span>CPR 010203-1234</span></div>
+    </div>
+  </div>
+</main>
+<script type="module">
+import { createFeedback } from '../src/index.ts';
+
+const params = new URLSearchParams(location.search);
+if (params.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+window.feedback = createFeedback({
+  endpoint: params.get('endpoint') ?? 'https://api.kupro.test/api/v1/feedback',
+  key: params.get('key') ?? 'kfb_pub_demo0000000000000000000',
+  locale: params.get('lang') ?? undefined,
+  theme: params.get('theme') ?? 'auto',
+  reporter: () => ({ ref: 'u-17', name: 'Mette Hansen' }),
+  context: () => ({ appVersion: '2026.12.18', role: 'member' }),
+});
+</script>
+</body>
+</html>

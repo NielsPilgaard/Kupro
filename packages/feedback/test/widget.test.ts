@@ -1,0 +1,207 @@
+import { createFeedback, type Feedback } from '../src/index';
+
+vi.mock('../src/screenshot', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/screenshot')>()),
+  capture: vi.fn(async () => ({ contentType: 'image/jpeg', masked: 'TUFTS0VE', raw: 'UkFX', width: 1280, height: 800 })),
+}));
+
+const ENDPOINT = 'https://kupro.test/api/v1/feedback';
+const KEY = 'kfb_pub_abcdefghijklmnopqrstuvwx';
+
+type Call = { url: string; init?: RequestInit };
+
+function mockFetch(appearance: object | number = {}, report: { status: number; body?: object } = { status: 201, body: { reference: 'WEB-12' } }) {
+  const calls: Call[] = [];
+  window.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.includes('/config')) {
+      return typeof appearance === 'number'
+        ? new Response('', { status: appearance })
+        : Response.json({ trigger: 'floating', position: 'bottomRight', buttonText: null, accent: null, ...appearance });
+    }
+    if (url === ENDPOINT) return Response.json(report.body ?? {}, { status: report.status });
+    return new Response('{}', { status: 200 });
+  }) as unknown as typeof fetch;
+  return calls;
+}
+
+const shadow = () => document.querySelector('[data-kupro-feedback]')!.shadowRoot!;
+const $ = <T extends Element = HTMLElement>(testid: string) => shadow().querySelector<T>(`[data-testid=${testid}]`);
+
+describe('the widget', () => {
+  let feedback: Feedback | undefined;
+  const fetchBefore = window.fetch;
+
+  afterEach(() => {
+    feedback?.destroy();
+    feedback = undefined;
+    window.fetch = fetchBefore;
+    document.body.innerHTML = '';
+  });
+
+  it('reads its button from the key, then files a report with the mark, the screenshot and the key', async () => {
+    const calls = mockFetch({ position: 'bottomLeft', buttonText: 'Report a bug', accent: '#7a2c5e' });
+    document.body.innerHTML = `<button data-testid="board">Board</button>`;
+    const sent = vi.fn();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en', reporter: () => ({ ref: 'u-1', name: 'Mette' }), onSent: sent });
+    await feedback.ready;
+
+    expect(calls[0]!.url).toBe(`${ENDPOINT}/config?key=${KEY}`);
+    const fab = $<HTMLButtonElement>('feedback-open')!;
+    expect(fab.textContent).toBe('Report a bug');
+    expect(fab.classList.contains('left')).toBe(true);
+    expect(fab.style.getPropertyValue('--fab-bg')).toBe('#7a2c5e');
+
+    document.querySelector<HTMLButtonElement>('[data-testid=board]')!.click();
+    fab.click();
+    await vi.waitFor(() => expect($('feedback-dialog')).not.toBeNull());
+    expect($('feedback-dialog')!.getAttribute('aria-modal')).toBe('true');
+    expect(shadow().activeElement).toBe($('feedback-text'));
+
+    // A click on the screenshot marks the spot, as fractions of the picture.
+    const frame = $('feedback-screenshot')!.querySelector('.frame')!;
+    frame.getBoundingClientRect = () => ({ left: 100, top: 50, width: 400, height: 250, right: 500, bottom: 300, x: 100, y: 50, toJSON: () => ({}) });
+    $('feedback-screenshot')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 200, clientY: 175 }));
+    expect($('feedback-mark')!.style.left).toBe('25%');
+    expect($('feedback-mark')!.style.top).toBe('50%');
+
+    // Send with nothing written: asked for words first.
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-error')!.hidden).toBe(false));
+
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'The board drops cards one column too far.';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-toast')).not.toBeNull());
+
+    const post = calls.find((c) => c.url === ENDPOINT)!;
+    expect(post.init!.method).toBe('POST');
+    expect((post.init!.headers as Record<string, string>)['X-Kupro-Feedback-Key']).toBe(KEY);
+    const body = JSON.parse(post.init!.body as string);
+    expect(body).toMatchObject({
+      description: 'The board drops cards one column too far.',
+      screenshot: { contentType: 'image/jpeg', masked: 'TUFTS0VE', raw: 'UkFX' },
+      mark: { x: 0.25, y: 0.5 },
+      reporter: { ref: 'u-1', name: 'Mette' },
+      context: { route: '/' },
+    });
+    expect(body.actions.map((a: { label: string }) => a.label)).toContain('button (board)');
+    expect(JSON.stringify(body.actions)).not.toContain('feedback-open');
+    expect(JSON.parse(body.outline).tree).toContainEqual(expect.objectContaining({ id: 'board' }));
+    expect($('feedback-dialog')).toBeNull();
+    expect($('feedback-toast')!.textContent).toBe('Thanks, we got it. Reference WEB-12.');
+    expect(sent).toHaveBeenCalledWith('WEB-12');
+  });
+
+  it('places the mark with the keyboard: Enter in the centre, arrows move it', async () => {
+    const calls = mockFetch();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'da' });
+    await feedback.ready;
+    await feedback.open();
+    const shot = $('feedback-screenshot')!;
+    const key = (k: string, shiftKey = false) => shot.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true }));
+    key('Enter');
+    key('ArrowRight');
+    key('ArrowDown', true);
+    expect(shadow().querySelector('[aria-live]')!.textContent).toBe('Markeret 52 % inde, 60 % nede.');
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Hej';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(calls.some((c) => c.url === ENDPOINT)).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string).mark).toEqual({ x: 0.52, y: 0.6 });
+  });
+
+  it('sends neither screenshot nor mark when "Attach screenshot" is off', async () => {
+    const calls = mockFetch();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, trigger: 'none' });
+    await feedback.ready;
+    expect($('feedback-open')).toBeNull();
+    await feedback.open();
+    $('feedback-screenshot')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    $('feedback-attach')!.click();
+    expect($('feedback-attach')!.getAttribute('aria-checked')).toBe('false');
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'No picture, please';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(calls.some((c) => c.url === ENDPOINT)).toBe(true));
+    const body = JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string);
+    expect(body.screenshot).toBeUndefined();
+    expect(body.mark).toBeUndefined();
+  });
+
+  it('keeps the text and says why when the intake refuses', async () => {
+    mockFetch({}, { status: 429 });
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en' });
+    await feedback.ready;
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Again';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-error')!.hidden).toBe(false));
+    expect($('feedback-error')!.textContent).toBe('Too many reports from here just now. Try again in an hour.');
+    expect($<HTMLTextAreaElement>('feedback-text')!.value).toBe('Again');
+    expect($<HTMLButtonElement>('feedback-send')!.disabled).toBe(false);
+  });
+
+  it("stays usable when the host's headers() throws, and says a refused report is not a connection problem", async () => {
+    const calls = mockFetch({}, { status: 400 });
+    feedback = createFeedback({
+      endpoint: ENDPOINT,
+      key: KEY,
+      locale: 'en',
+      headers: async () => {
+        throw new Error('token expired');
+      },
+      reporter: () => ({ ref: 42 as unknown as string, email: 'mette' }),
+    });
+    await feedback.ready;
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Broken';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-error')!.textContent).toBe('It wasn’t sent. Check your connection and try again.'));
+    expect($<HTMLButtonElement>('feedback-send')!.disabled).toBe(false);
+
+    feedback.destroy();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en', reporter: () => ({ ref: 42 as unknown as string, email: 'mette' }) });
+    await feedback.ready;
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Broken';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-error')!.textContent).toMatch(/^It wasn’t accepted/));
+    expect(JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string).reporter).toEqual({ ref: '42' });
+    $('feedback-cancel')!.click();
+    expect($('feedback-dialog')).toBeNull();
+  });
+
+  it("opens again after the host's context() throws", async () => {
+    mockFetch();
+    feedback = createFeedback({
+      endpoint: ENDPOINT,
+      key: KEY,
+      context: () => {
+        throw new Error('not ready');
+      },
+    });
+    await feedback.ready;
+    await feedback.open();
+    expect($('feedback-dialog')).not.toBeNull();
+    expect($<HTMLButtonElement>('feedback-open')!.disabled).toBe(false);
+  });
+
+  it('shows no button for a revoked key', async () => {
+    mockFetch(401);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY });
+    await feedback.ready;
+    expect($('feedback-open')).toBeNull();
+    warn.mockRestore();
+  });
+
+  it('closes on Escape and gives focus back to the button', async () => {
+    mockFetch();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY });
+    await feedback.ready;
+    $('feedback-open')!.click();
+    await vi.waitFor(() => expect($('feedback-dialog')).not.toBeNull());
+    $('feedback-dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect($('feedback-dialog')).toBeNull();
+    expect(shadow().activeElement).toBe($('feedback-open'));
+  });
+});

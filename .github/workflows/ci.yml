@@ -30,6 +30,7 @@ jobs:
       cli: ${{ steps.paths.outputs.cli }}
       web: ${{ steps.paths.outputs.web }}
       site: ${{ steps.paths.outputs.site }}
+      feedback: ${{ steps.paths.outputs.feedback }}
       grafana: ${{ steps.paths.outputs.grafana }}
       e2e: ${{ steps.paths.outputs.e2e }}
     steps:
@@ -42,7 +43,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        # Fails unless all six answers come back: empty outputs would skip every job and pass "CI result".
+        # Fails unless all seven answers come back: empty outputs would skip every job and pass "CI result".
         run: |
           set -euo pipefail
           if [ "$EVENT" = push ]; then
@@ -51,7 +52,7 @@ jobs:
             out=$(git diff --no-renames --name-only "$BASE" HEAD | tee /dev/stderr | bash scripts/ci-changes.sh)
           fi
           echo "$out"
-          test "$(grep -cE '^[a-z0-9]+=(true|false)$' <<< "$out")" -eq 6
+          test "$(grep -cE '^[a-z0-9]+=(true|false)$' <<< "$out")" -eq 7
           echo "$out" >> "$GITHUB_OUTPUT"
 
   dotnet:
@@ -142,6 +143,29 @@ jobs:
       # astro check + astro build (ADR-017).
       - run: bun run build
 
+  # The embeddable feedback widget (task 047), a package of its own.
+  feedback:
+    name: Feedback widget lint, typecheck, test, build
+    needs: [changes]
+    if: needs.changes.outputs.feedback == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/feedback
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: packages/feedback/package.json
+
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      # Also checks the 15 kB gzip budget of the core bundle.
+      - run: bun run build
+
   grafana:
     name: Grafana dashboards drift
     needs: [changes]
@@ -218,7 +242,7 @@ jobs:
   # can't be required, as it never reports under its inner name.
   result:
     name: CI result
-    needs: [changes, dotnet, compose, web, site, grafana, cli, e2e]
+    needs: [changes, dotnet, compose, web, site, feedback, grafana, cli, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
