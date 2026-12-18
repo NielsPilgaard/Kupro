@@ -36,18 +36,22 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 25 | [025 Import from Azure DevOps (Services and Server)](025-import-azure-devops.md) | P1 | 1 | 023 | In progress |
 | 55 | [055 Import Epics as projects](055-import-epics-as-projects.md) | P1 | 1 | 023, 025 | Built; one live run left (manual step) |
 | 61 | [061 Findings from the Azure DevOps import test run](061-import-test-run-findings.md) | P1 | 1 | 023, 025, 055 | In progress |
+| 68 | [068 QA fixes: close the issue panel from outside, full label names](068-qa-small-fixes.md) | P1 | 1 | 007 | Todo |
 | 26 | [026 Import from Linear and Trello](026-import-linear-trello.md) | P2 | 1 | 023 | In progress |
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
 | 59 | [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](059-voice-reports.md) | P1 | 2 | 036, 048, 040 | In progress: built, legal review passed; waits for PR #120 and turning it on |
+| 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
 | 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
 | 63 | [063 What is still open for a milestone](063-milestone-health.md) | P1 | 1 | 009, 011 | Todo |
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
+| 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
+| 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
 | 50 | [050 Public site polish: language auto-pick, English meeting mock, standout features](050-site-polish.md) | P1 | 1 | — | In progress |
 | 53 | [053 Public site story: one promise, a features page, a founder note](053-site-story.md) | P1 | 1 | 050 | In progress |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
@@ -57,6 +61,9 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
 | 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
 | 60 | [060 Delete an issue](060-delete-issue.md) | P2 | 1 | 004, 010, 034 | Todo |
+| 67 | [067 Delete a project](067-delete-project.md) | P2 | 1 | 003, 060 | Todo: decide D1 to D4 first |
+| 70 | [070 One sprint across projects, with a project filter](070-sprints-across-projects.md) | P2 | 1 | 010, 028 | Todo: decide D1, then prototypes |
+| 71 | [071 Acceptance criteria on an issue](071-acceptance-criteria.md) | P2 | 1 | 004, 025 | Todo: decide D1 to D3 first |
 | 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058 | Todo: decide D1 and D2 first |
 | 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016, 066 | Todo: decide D1 first |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
@@ -67,7 +74,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint and §5 near-miss suggestions built; next the model comparison; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
-(parts 1 and 2 built: keys, the direct intake, the Owners' copy and the widget package; next Settings → Feedback, see its Progress); 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). 039 part D is built; its setup and drill need 013 live.
+(parts 1 and 2 built: keys, the direct intake, the Owners' copy and the widget package; next Settings → Feedback, see its Progress); 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 (small, buildable now), then the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions. 039 part D is built; its setup and drill need 013 live.
 050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 is built (landing page C3,
 Features page B4, founder note) and waits for the owner's review of PR #105. 056 (voice parity) comes
 now that 048's D7 and D9 are built; its open questions need grilling first. 059 is built and its legal review passed; it waits on the owner (PR #120 review, then turning it on). Every other open row waits on a person.
@@ -82,7 +89,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 020 | Code is in the repo and 0.1.0 is released, unsigned. Windows signing through Azure Artifact Signing is built but dormant until the owner buys the account; Windows blocked 0.1.0 on one PC | The checks on real PCs and, later, the signing account (manual steps) |
 | 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
 | 055 | Built (2026-12-14): the Projects step, CLI, plan and report. Left: one live run against a real organisation, checked by its owner | The owner (manual steps) |
-| 061 | The 2026-12-16 test run: the dry-run crash (F1) and stepper ticks (F2) fixed. Left: verify V1 to V4 on the next live run, then build B1 to B7 (B3 needs a prototype, B4 a decision) | The owner's live run for §2; any agent for §3 |
+| 061 | The 2026-12-16 test run: the dry-run crash (F1) and stepper ticks (F2) fixed. QA (2026-12-18) confirmed people import (V1) and added Q1 to Q3 (§4). Left: verify V2 to V4 on the next live run, then build B1 to B7 and Q1 to Q3 (B3 needs a prototype, B4 a decision, Q3 a repro on the real plan) | The owner's live run for §2; any agent for §3 and Q1, Q2 |
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
 | 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
@@ -96,6 +103,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`) | Any agent: Settings → Feedback (prototype 05 picked), then Kupro's own embed |
 | 059 | Built to prototype 01 (API, CLI, MCP, web, tests, docs); legal review passed 2026-12-15, wording on the privacy page; PR #120 | The owner's review of PR #120, then the manual step (tell Owners, turn it on); off until then |
 | 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
+| 067, 070, 071 | Drafts from QA on 2026-12-18, each with proposals for its open questions | The owner's decisions |
+| 068 | Spec written (QA, 2026-12-18); small changes, no prototype | Nothing |
+| 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
+| 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 063 | Spec written 2026-12-16; no prototypes needed | Nothing |
