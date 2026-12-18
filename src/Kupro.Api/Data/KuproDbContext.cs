@@ -6,6 +6,7 @@ using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Exports;
+using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
@@ -77,6 +78,8 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<AiHoursGrant> AiHoursGrants => Set<AiHoursGrant>();
     public DbSet<VoiceReport> VoiceReports => Set<VoiceReport>();
     public DbSet<VoiceReportConsent> VoiceReportConsents => Set<VoiceReportConsent>();
+    public DbSet<FeedbackKey> FeedbackKeys => Set<FeedbackKey>();
+    public DbSet<FeedbackReport> FeedbackReports => Set<FeedbackReport>();
 
     /// <summary>
     /// Workspace of the current request; null outside a workspace route, which makes every tenant-owned query empty

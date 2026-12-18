@@ -29,6 +29,12 @@ public sealed class WorkspaceContext
 
     public string? AgentName { get; private set; }
 
+    /// <summary>
+    /// A person signed in to the web app itself: a Keycloak session of the <c>web</c> client, not an API token, the CLI
+    /// or MCP. Owner-only data (task 047 D2) is shown only here, since an agent may use any of the others.
+    /// </summary>
+    public bool WebSession { get; private set; }
+
     /// <summary>Client surface, from the <c>X-Kupro-Client</c> header; MCP tools set it in-process.</summary>
     public Surface Surface { get; set; }
 
@@ -41,7 +47,7 @@ public sealed class WorkspaceContext
     public Guid RequireWorkspaceId() =>
         WorkspaceId ?? throw new InvalidOperationException("No workspace resolved for this request.");
 
-    internal void Set(WorkspaceAccess access, string slug, Guid userId, string? agentName)
+    internal void Set(WorkspaceAccess access, string slug, Guid userId, string? agentName, bool webSession = false)
     {
         if (WorkspaceId is not null)
         {
@@ -55,6 +61,7 @@ public sealed class WorkspaceContext
         Role = access.Role;
         CanManageBilling = access.CanManageBilling;
         AgentName = agentName;
+        WebSession = webSession;
     }
 
     /// <summary>

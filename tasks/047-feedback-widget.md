@@ -5,7 +5,7 @@ description: >-
   actions and the browser context, then opens a single text field with dictation. The report lands as an issue in a
   Kupro workspace, and the reporter is emailed when its status changes. Kupro's beta testers use it inside Kupro;
   other apps, Skoleoverblikket first, embed the same package.
-status: 'Todo'
+status: 'In progress'
 phase: 1
 depends_on: ['040']
 purpose: 'Implementation spec for task 047.'
@@ -39,6 +39,43 @@ purpose: 'Implementation spec for task 047.'
 - **D4 — Prototype first** (AGENTS.md rule 11): `prototypes/feedback/`, before any `web/` or widget UI code.
 - **D5 — No screen-share prompt, no rrweb**: DOM-to-image (`modern-screenshot`, lazy-loaded) and a small action ring
   buffer, as in Skoleoverblikket 45. `getDisplayMedia` confuses non-technical users; rrweb is heavy and records text.
+
+## Progress
+
+**Part 1 built 2026-12-18**: keys, the direct intake and the Owners' copy (§2 direct mode, §4 without the screen).
+
+- `Features/Feedback/`: `FeedbackKey` (`kfb_pub_` + 24 letters and digits, stored as is: publishable, ADR-005
+  IMP-008), `FeedbackReport` (raw description, raw screenshot id, mark, reporter) and `Attachment.OwnerOnly`.
+- Keys, Owners only: `GET|POST /workspaces/{ws}/feedback/keys`, `PATCH|DELETE …/keys/{id}` (delete revokes) and `kupro
+  feedback keys list|create|update|revoke`. Sites are hosts (https assumed) or origins; plain http only on localhost.
+  No MCP tool: the list is at its 20-tool cap (ADR-001 IMP-003) and a key is set up once by a person, so the
+  operations carry an MCP opt-out.
+- Intake, anonymous, key in `X-Kupro-Feedback-Key`: `GET /feedback/config?key=` (the button, cached 5 minutes) and
+  `POST /feedback` (201 with the issue key). CORS lets any site ask, since a preflight carries no key; the intake then
+  refuses an `Origin` the key doesn't allow (403), an unknown or revoked key (401) and anything past the hourly limits
+  (429; `Feedback:ReportsPerAddressPerHour` 30, `…PerKeyPerHour` 300, `…PerReporterPerHour` 10).
+- **Screenshots in the report** (a change from the draft's presigned PUTs): both copies are base64 in the JSON, as voice
+  reports send audio. A host's site would otherwise need the bucket's CORS, and there are no orphan uploads, confirm
+  tokens or 24-hour cleanup. The API checks each image's magic bytes. Without object storage the report is still
+  filed, and its body says the screenshot wasn't kept.
+- The issue: label `feedback`, filed by the workspace's `feedback` agent member (made with the first key, for that
+  Owner; reused only while it acts for an Owner; token creation refuses the name), activity "via feedback widget",
+  which a client can no longer claim with `X-Kupro-Client` (only api, web, cli, mcp and voice are taken from it).
+  Title from the first line; body: the redacted description, the masked screenshot, the marked spot, "Browser and
+  screen" (reporter by name only), "Last actions" as a table and the page outline in a closed `<details>`.
+  Redaction: emails, CPR, card and phone numbers (spaces, not dashes, so dates stay). Sites compare in punycode, as
+  browsers send them (blåbær.dk).
+- Owners' copy: `GET /workspaces/{ws}/feedback/reports/{issue}` (CLI and MCP opt-outs). It and the raw screenshot, an
+  `OwnerOnly` attachment, are only for an Owner signed in to the web app (a Keycloak token of the `web` client): an
+  API token, the CLI login and MCP get 403 or not found, whatever `X-Kupro-Client` says, since an agent may use them.
+- Screenshots are stored only once the issue exists, and removed again if the report fails after that, so no unmasked
+  copy is left without an issue. An import undo keeps a project a feedback key points at.
+- The workspace export (Owners only) includes both tables and the raw files: it is the workspace's own full copy, a
+  file rather than an agent's context, so it is the one accepted exception to D2.
+
+Next, in order: the widget package (§1, `packages/feedback/`), the Settings → Feedback screen (05, plus appearance),
+Kupro's own embed (§5, relay through its own API), status emails (§3), retention, dictation, then relay mode for other
+hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 
 ## Scope
 
@@ -98,14 +135,12 @@ Two ways in:
   The host can redact first (it knows its own personal data, Kupro doesn't), and its reporter identity is trusted.
   Skoleoverblikket uses this mode.
 
-Endpoints (shapes final in the build; follow `Attachments/` for presign + confirm):
+Endpoints (built shapes in [Progress](#progress); the screenshots travel in the report, not by presigned PUTs):
 
-- `POST /feedback/uploads` → a draft id and presigned PUTs for the raw and masked screenshot. The server derives the
-  object keys; the client never supplies a key, workspace or issue id. Confirm tokens are signed, short-lived and
-  bound to (key or token, draft id, object key).
-- `POST /feedback` → description, optional `descriptionRedacted`, optional mark (x and y as fractions 0–1 of the
-  screenshot, drawn on both copies when the issue shows them, as in 04), outline, action log, context, reporter, draft id,
-  confirm tokens. Creates the issue in the key's project with the `feedback` label, title from the first line of the
+- `POST /feedback` → description, optional `descriptionRedacted`, optional screenshot (both copies, base64, ≤ 5 MB
+  each), optional mark (x and y as fractions 0–1 of the screenshot, drawn on both copies when the issue shows them, as
+  in 04), outline, action log, context, reporter. The server derives the object keys; the client never supplies a key,
+  workspace or issue id. Creates the issue in the key's project with the `feedback` label, title from the first line of the
   description, and a body that renders context, the action log as a timeline and the outline collapsed. The masked
   screenshot is an ordinary attachment; the raw screenshot is an attachment with `OwnerOnly` visibility (new flag).
 - `POST /feedback/transcriptions` → audio (≤ 2 min, ≤ 5 MB) → `{ text }`. Not stored. Its own rate limit. Counts
@@ -116,8 +151,7 @@ Endpoints (shapes final in the build; follow `Attachments/` for presign + confir
   numbers in the description and log labels. The host-supplied copy wins when present.
 - Rate limits: per key/token, per reporter and per origin, in configuration; 429 ProblemDetails.
 - **Retention**: raw screenshots and the raw description are deleted 30 days after the issue is closed or 90 days
-  after creation, whichever is first; uploads that never became a report go after 24 hours. Masked copies stay with
-  the issue.
+  after creation, whichever is first. Masked copies stay with the issue.
 - **Tenancy**: everything carries `WorkspaceId` ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)). The anonymous
   intake resolves the workspace from the key, never from the request body.
 
@@ -133,7 +167,7 @@ Workspace settings → Feedback: create and revoke keys (project, allowed origin
 (floating button on or off, bottom right or left, button text, accent colour), see the embed snippet, switch status
 emails on or off. The appearance section is new since prototype 05: a small addition to that screen, built from 05's
 patterns. Parity ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro feedback keys
-list|create|update|revoke` (update: origins, label, appearance) and matching MCP tools. The reports themselves are issues, so the existing issue commands and
+list|create|update|revoke` (update: origins, label, appearance); no MCP tool (see Progress). The reports themselves are issues, so the existing issue commands and
 tools read them; `OwnerOnly` attachments are hidden from non-Owners on every surface. The browser intake endpoints
 are an explicit opt-out from CLI/MCP: agents file issues directly.
 
@@ -176,10 +210,10 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
   route patterns replace IDs; masked render blurs inputs; ring buffer caps at 100; the mark is placed by click and by
   keyboard and sent as fractions.
 - API integration (`FeedbackTests.cs`): direct report creates an issue with the `feedback` label in the key's project;
-  wrong origin → 403; revoked key → 401; a confirm token from key A is rejected under key B; a non-Owner cannot list
+  wrong origin → 403; revoked key → 401; a screenshot that isn't the image it claims → 400; a non-Owner cannot list
   or fetch the raw screenshot over REST, and MCP and CLI see only the masked one; redaction strips an email and a
   CPR; relay `descriptionRedacted` is kept as sent; retention deletes raw objects and the raw description after the
-  deadline and orphans after 24 hours; rate limit → 429; a status change queues the reporter email; an unconfirmed
+  deadline; rate limit → 429; a status change queues the reporter email; an unconfirmed
   direct reporter gets none.
 - E2E (Playwright): a beta user clicks the feedback button in Kupro, marks a spot, types, sends; the issue appears in the operator
   workspace with both screenshots for the Owner and only the masked one for a Member.

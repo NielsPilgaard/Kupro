@@ -36,6 +36,12 @@ public sealed record CreateApiTokenRequest(
         {
             yield return new ValidationResult("Only agent tokens have an agent name.", [nameof(AgentName)]);
         }
+
+        // The feedback widget files reports as this agent (task 047); a token holding the name would act as the widget.
+        if (AgentName == Feedback.FeedbackKeyService.AgentName)
+        {
+            yield return new ValidationResult($"\"{AgentName}\" is reserved for the feedback widget.", [nameof(AgentName)]);
+        }
     }
 }
 

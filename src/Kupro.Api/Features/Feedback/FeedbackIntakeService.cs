@@ -1,0 +1,276 @@
+using System.Threading.RateLimiting;
+using Kupro.Api.Data;
+using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Workspaces;
+using Kupro.Api.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Kupro.Api.Features.Feedback;
+
+/// <summary>
+/// The anonymous intake (task 047 §2, direct mode): a browser posts a report with a publishable key, and it becomes an
+/// issue with the <c>feedback</c> label in the key's project, filed by the workspace's <c>feedback</c> agent. The key
+/// alone finds the workspace; nothing in the request names one. Owns FeedbackReport.
+/// </summary>
+public sealed class FeedbackIntakeService(
+    IDbContextFactory<KuproDbContext> dbFactory,
+    WorkspaceContext workspace,
+    IssueService issues,
+    ObjectStorage storage,
+    FeedbackAddressLimiter addresses,
+    IOptions<FeedbackOptions> options,
+    TimeProvider clock)
+{
+    public const string KeyHeader = "X-Kupro-Feedback-Key";
+    public const string Label = "feedback";
+
+    /// <summary>The key's appearance for the widget, so an Owner changes the button without redeploying the site.</summary>
+    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await Active(db, key)
+            .Select(k => new FeedbackAppearance(k.Trigger, k.Position, k.ButtonText, k.Accent))
+            .SingleOrDefaultAsync(ct) is { } appearance
+            ? appearance
+            : InvalidKey;
+    }
+
+    public async Task<IssueResult<FeedbackReceived>> SendAsync(
+        string? key, string? origin, string? address, FeedbackRequest request, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var found = await Active(db, key).SingleOrDefaultAsync(ct);
+        // The agent acts for its owner (ADR-001 attribution). No workspace is resolved yet, hence no tenant filter.
+        var owner = found is null ? null : await db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter])
+            .Where(m => m.Id == found.AgentId && m.WorkspaceId == found.WorkspaceId && m.Status == MemberStatus.Active)
+            .Select(m => m.UserId).FirstOrDefaultAsync(ct);
+        if (found is null || owner is null)
+        {
+            return InvalidKey;
+        }
+
+        if (FeedbackKeyService.NormalizeOrigin(origin) is not { } site || !found.Origins.Contains(site))
+        {
+            return new IssueError("origin_not_allowed", "This key doesn't take reports from this site. An Owner adds it in Settings → Feedback.");
+        }
+
+        if (Invalid(request) is { } invalid)
+        {
+            return invalid;
+        }
+
+        using var lease = addresses.Acquire(address ?? "unknown");
+        if (!lease.IsAcquired)
+        {
+            return TooMany;
+        }
+
+        // From here on the report is the feedback agent's work in the key's workspace.
+        var slug = await db.Workspaces.Where(w => w.Id == found.WorkspaceId).Select(w => w.Slug).SingleAsync(ct);
+        workspace.Set(new WorkspaceAccess(WorkspaceAccessOutcome.Allowed, found.WorkspaceId, found.AgentId, WorkspaceRole.Member),
+            slug, owner.Value, FeedbackKeyService.AgentName);
+        workspace.Surface = Surface.Feedback;
+        var project = await db.Projects.Where(p => p.Id == found.ProjectId).Select(p => p.Key).SingleAsync(ct);
+
+        var reporter = Reporter(request.Reporter);
+        var since = clock.GetUtcNow().AddHours(-1);
+        var recent = db.FeedbackReports.Where(r => r.KeyId == found.Id && r.CreatedAt > since);
+        var who = reporter?.Ref ?? reporter?.Email;
+        if (await recent.CountAsync(ct) >= options.Value.ReportsPerKeyPerHour
+            || (who is not null && await recent.CountAsync(r => (r.ReporterRef ?? r.ReporterEmail) == who, ct) >= options.Value.ReportsPerReporterPerHour))
+        {
+            return TooMany;
+        }
+
+        // The screenshots' ids go in the body, but the files are stored only once the issue exists, so a report that
+        // fails to file leaves no unmasked copy behind.
+        var keep = request.Screenshot is not null && storage.Enabled;
+        Guid? maskedId = keep ? Guid.CreateVersion7() : null;
+        Guid? rawId = keep && request.Screenshot!.Raw is not null ? Guid.CreateVersion7() : null;
+        var description = request.DescriptionRedacted is { Length: > 0 } redacted ? redacted : FeedbackRedaction.Redact(request.Description);
+        var created = await issues.CreateManyAsync(
+        [
+            new CreateIssueRequest(
+                project,
+                FeedbackIssue.Title(description),
+                Description: FeedbackIssue.Body(description, maskedId, request.Screenshot is not null && !storage.Enabled, request),
+                Labels: [Label]),
+        ], ct);
+        if (created.Error is { } error)
+        {
+            return error;
+        }
+
+        var issue = created.Value![0];
+        var stored = new List<string>();
+        try
+        {
+            if (request.Screenshot is { } shot && maskedId is { } masked)
+            {
+                await StoreAsync(db, found, issue.Id, masked, shot.Masked, shot.ContentType, ownerOnly: false, stored, ct);
+                if (rawId is { } raw)
+                {
+                    await StoreAsync(db, found, issue.Id, raw, shot.Raw!, shot.ContentType, ownerOnly: true, stored, ct);
+                }
+            }
+
+            db.FeedbackReports.Add(new FeedbackReport
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = found.WorkspaceId,
+                IssueId = issue.Id,
+                KeyId = found.Id,
+                ReporterRef = reporter?.Ref,
+                ReporterName = reporter?.Name,
+                ReporterEmail = reporter?.Email,
+                RawDescription = request.Description,
+                RawScreenshotId = rawId,
+                MarkX = request.Mark?.X,
+                MarkY = request.Mark?.Y,
+                CreatedAt = clock.GetUtcNow(),
+            });
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            // The issue stays, with its redacted text; the files, the unmasked one above all, don't.
+            foreach (var objectKey in stored)
+            {
+                await storage.DeleteAsync(objectKey, CancellationToken.None);
+            }
+
+            throw;
+        }
+
+        await db.FeedbackKeys.Where(k => k.Id == found.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(k => k.LastUsedAt, clock.GetUtcNow()), ct);
+        return new FeedbackReceived(issue.Key);
+    }
+
+    /// <summary>What only Owners see of a feedback issue, on the web (D2).</summary>
+    public async Task<IssueResult<FeedbackReportResponse>> GetReportAsync(string issueKey, CancellationToken ct)
+    {
+        if (!workspace.WebSession)
+        {
+            return new IssueError("feedback_web_only", "The reporter's own copy is shown only in the web app, to Owners.");
+        }
+
+        var key = issueKey.Trim().ToUpperInvariant();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var report = await db.FeedbackReports.AsNoTracking()
+            .Where(r => db.Issues.Any(i => i.Id == r.IssueId && i.Key == key))
+            .Select(r => new
+            {
+                r.RawDescription,
+                r.RawScreenshotId,
+                r.MarkX,
+                r.MarkY,
+                r.ReporterRef,
+                r.ReporterName,
+                r.ReporterEmail,
+                Key = db.FeedbackKeys.Where(k => k.Id == r.KeyId).Select(k => k.Name).FirstOrDefault(),
+                r.CreatedAt,
+            })
+            .SingleOrDefaultAsync(ct);
+        return report is null
+            ? new IssueError("feedback_report_not_found", $"{key} didn't come from the feedback widget.")
+            : new FeedbackReportResponse(
+                key,
+                report.RawDescription,
+                report.RawScreenshotId,
+                report.MarkX is { } x && report.MarkY is { } y ? new FeedbackMark(x, y) : null,
+                report is { ReporterRef: null, ReporterName: null, ReporterEmail: null }
+                    ? null
+                    : new FeedbackReporter(report.ReporterRef, report.ReporterName, report.ReporterEmail),
+                report.Key,
+                report.CreatedAt);
+    }
+
+    /// <summary>One copy of the screenshot as an attachment of the feedback agent on the issue; raw copies are Owner-only.</summary>
+    private async Task StoreAsync(KuproDbContext db, FeedbackKey key, Guid issueId, Guid id, byte[] bytes, string contentType,
+        bool ownerOnly, List<string> stored, CancellationToken ct)
+    {
+        var extension = contentType.Split('/')[1].Replace("jpeg", "jpg", StringComparison.Ordinal);
+        var objectKey = $"{key.WorkspaceId}/{id}";
+        await storage.PutBytesAsync(objectKey, bytes, contentType, ct);
+        stored.Add(objectKey);
+        db.Attachments.Add(new Attachment
+        {
+            Id = id,
+            WorkspaceId = key.WorkspaceId,
+            IssueId = issueId,
+            UploadedById = key.AgentId,
+            FileName = $"{(ownerOnly ? "screenshot-unmasked" : "screenshot")}.{extension}",
+            ContentType = contentType,
+            Size = bytes.Length,
+            Ready = true,
+            OwnerOnly = ownerOnly,
+            CreatedAt = clock.GetUtcNow(),
+        });
+    }
+
+    /// <summary>Checks a validator can't: that the images are what they say, and the host context's sizes.</summary>
+    private static IssueError? Invalid(FeedbackRequest request)
+    {
+        if (request.Screenshot is { } shot
+            && (!IsImage(shot.Masked, shot.ContentType) || (shot.Raw is { } raw && !IsImage(raw, shot.ContentType))))
+        {
+            return new IssueError("screenshot_invalid", $"The screenshot isn't a {shot.ContentType} image.");
+        }
+
+        if (request.Actions?.Any(a => a is null) == true)
+        {
+            return new IssueError("actions_invalid", "An action can't be null.");
+        }
+
+        return request.Context?.Extra?.Any(e => e.Key.Length is 0 or > 40 || e.Value is null || e.Value.Length > 200) == true
+            ? new IssueError("context_invalid", "Context extras have names of 1-40 characters and values up to 200.")
+            : null;
+    }
+
+    private static bool IsImage(byte[] bytes, string contentType) => contentType switch
+    {
+        "image/png" => bytes.AsSpan().StartsWith((byte[])[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+        "image/jpeg" => bytes.AsSpan().StartsWith((byte[])[0xFF, 0xD8, 0xFF]),
+        "image/webp" => bytes.Length > 12 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) && bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8),
+        _ => false,
+    };
+
+    private static FeedbackReporter? Reporter(FeedbackReporter? reporter)
+    {
+        static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        var cleaned = reporter is null ? null : new FeedbackReporter(Text(reporter.Ref), Text(reporter.Name), Text(reporter.Email)?.ToLowerInvariant());
+        return cleaned is { Ref: null, Name: null, Email: null } ? null : cleaned;
+    }
+
+    /// <summary>
+    /// Active keys by their text, across workspaces: the anonymous intake has no workspace yet, and the key is what
+    /// finds it (ADR-009), so the tenant filter is bypassed for this one lookup.
+    /// </summary>
+    private static IQueryable<FeedbackKey> Active(KuproDbContext db, string? key) =>
+        db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
+            .Where(k => k.Key == (key ?? "").Trim() && k.RevokedAt == null);
+
+    private static IssueError InvalidKey => new("feedback_key_invalid", "This feedback key doesn't exist or was revoked.");
+
+    private static IssueError TooMany => new("feedback_rate_limited", "Too many reports from here. Try again in an hour.");
+}
+
+/// <summary>The per-address limit on the anonymous intake, in memory: an hour's fixed window per client address.</summary>
+public sealed class FeedbackAddressLimiter(IOptions<FeedbackOptions> options) : IDisposable
+{
+    private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(address =>
+        RateLimitPartition.GetFixedWindowLimiter(address, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Max(1, options.Value.ReportsPerAddressPerHour),
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0,
+        }));
+
+    public RateLimitLease Acquire(string address) => _limiter.AttemptAcquire(address);
+
+    public void Dispose() => _limiter.Dispose();
+}

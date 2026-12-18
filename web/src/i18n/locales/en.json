@@ -572,7 +572,8 @@
       "api": "API",
       "meeting": "meeting",
       "import": "import",
-      "voice": "voice"
+      "voice": "voice",
+      "feedback": "feedback widget"
     },
     "sprintClosed": {
       "carry": "{{name}} carried this from {{sprint}} to {{target}} on close",

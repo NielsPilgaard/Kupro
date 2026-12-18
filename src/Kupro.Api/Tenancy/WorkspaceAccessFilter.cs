@@ -89,8 +89,10 @@ public sealed class WorkspaceAccessFilter(WorkspaceService workspaces, Workspace
             return;
         }
 
-        workspaceContext.Set(access, slug, userId, agentName);
-        if (Enum.TryParse<Surface>(http.Request.Headers[ClientHeader], ignoreCase: true, out var surface))
+        workspaceContext.Set(access, slug, userId, agentName, AuthExtensions.IsWebSession(http.User));
+        // Meeting, import and feedback are the server's own: a client can't make its changes read as theirs.
+        if (Enum.TryParse<Surface>(http.Request.Headers[ClientHeader], ignoreCase: true, out var surface)
+            && surface is Surface.Api or Surface.Web or Surface.Cli or Surface.Mcp or Surface.Voice)
         {
             workspaceContext.Surface = surface;
         }

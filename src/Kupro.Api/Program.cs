@@ -8,6 +8,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Imports;
@@ -37,6 +38,7 @@ builder.AddKuproDatabase();
 builder.AddKuproAuth();
 builder.AddKuproMcp();
 builder.AddKuproBeta();
+builder.AddKuproFeedback();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddWorkspaceCache();

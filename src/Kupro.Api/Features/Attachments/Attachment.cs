@@ -28,6 +28,12 @@ public sealed class Attachment : ITenantOwned
     /// <summary>False until the client confirms the upload and the API has seen the object.</summary>
     public bool Ready { get; set; }
 
+    /// <summary>
+    /// Only the workspace's Owners see it, on the web: the unmasked screenshot of a feedback report (task 047 D2). For
+    /// everyone else, and on every agent surface, it doesn't exist.
+    /// </summary>
+    public bool OwnerOnly { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

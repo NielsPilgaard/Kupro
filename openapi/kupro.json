@@ -7717,6 +7717,459 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/feedback/keys": {
+      "get": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "The workspace's feedback keys, active first, with their sites and button.",
+        "operationId": "listFeedbackKeys",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackKeyResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Create a key for a site: its reports become issues labelled `feedback` in the project, filed by the\nworkspace's `feedback` agent. The key is publishable: it goes in the page's source.",
+        "operationId": "createFeedbackKey",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackKeyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackKeyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeedbackKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/feedback/keys/{id}": {
+      "patch": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Change a key's name, sites or button. The widget picks up the button within 5 minutes.",
+        "operationId": "updateFeedbackKey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedbackKeyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedbackKeyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeedbackKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Revoke a key: it takes no more reports, at once. The issues it filed stay.",
+        "operationId": "revokeFeedbackKey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/feedback/reports/{issue}": {
+      "get": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "What only Owners see of a feedback issue: the description before redaction, the unmasked screenshot, the marked\nspot and who sent it, with their email.",
+        "operationId": "getFeedbackReport",
+        "parameters": [
+          {
+            "name": "issue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReportResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/config": {
+      "get": {
+        "tags": [
+          "FeedbackIntake"
+        ],
+        "summary": "The key's button: floating or not, its side, text and colour. Cached for 5 minutes.",
+        "operationId": "getFeedbackConfig",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "description": "The publishable key, `kfb_pub_…`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackAppearance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback": {
+      "post": {
+        "tags": [
+          "FeedbackIntake"
+        ],
+        "summary": "Send a report: it becomes an issue labelled `feedback` in the key's project. 401 for an unknown or revoked\nkey, 403 from a site the key doesn't allow, 429 past the hourly limits.",
+        "operationId": "sendFeedback",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReceived"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/exports": {
       "post": {
         "tags": [
@@ -10363,6 +10816,53 @@
           }
         }
       },
+      "CreateFeedbackKeyRequest": {
+        "required": [
+          "name",
+          "project",
+          "origins"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the key is for, e.g. the site's name."
+          },
+          "project": {
+            "type": "string",
+            "description": "Project key the reports are filed in."
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Sites the widget may send from: a host (`example.com`, https assumed) or an origin\n    (`https://app.example.com`, `http://localhost:5173`). Up to 20."
+          },
+          "trigger": {
+            "description": "Default floating.",
+            "$ref": "#/components/schemas/FeedbackTrigger"
+          },
+          "position": {
+            "description": "Default bottomRight.",
+            "$ref": "#/components/schemas/FeedbackPosition"
+          },
+          "buttonText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Floating button text; default the widget's own."
+          },
+          "accent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Button colour `#rrggbb`; default the widget's own."
+          }
+        }
+      },
       "CreateImportRequest": {
         "required": [
           "sourceKind"
@@ -10990,6 +11490,449 @@
           "model",
           "keyword"
         ]
+      },
+      "FeedbackAction": {
+        "required": [
+          "at",
+          "kind",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When it happened, in the browser's clock.",
+            "format": "date-time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedbackActionKind"
+          },
+          "label": {
+            "type": "string",
+            "description": "The route pattern, the control's test id or name, `GET /issues/:id 500 (120 ms)` or the error."
+          }
+        }
+      },
+      "FeedbackActionKind": {
+        "enum": [
+          "route",
+          "click",
+          "request",
+          "error",
+          "resize"
+        ]
+      },
+      "FeedbackAppearance": {
+        "required": [
+          "trigger",
+          "position",
+          "buttonText",
+          "accent"
+        ],
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "description": "floating: the widget's own button; none: the host opens it from its own button.",
+            "$ref": "#/components/schemas/FeedbackTrigger"
+          },
+          "position": {
+            "description": "Where the floating button sits.",
+            "$ref": "#/components/schemas/FeedbackPosition"
+          },
+          "buttonText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The floating button's text; the widget's own (\"Feedback\") when null."
+          },
+          "accent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The button's colour, `#rrggbb`; the widget's own when null."
+          }
+        }
+      },
+      "FeedbackContext": {
+        "type": "object",
+        "properties": {
+          "browser": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "os": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "viewportWidth": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "viewportHeight": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pixelRatio": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "colorScheme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "route": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The route pattern, never the URL: `/:slug/issues/:key`."
+          },
+          "appVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extra": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The host's own context, e.g. its role or plan. Up to 20 entries."
+          }
+        }
+      },
+      "FeedbackKeyResponse": {
+        "required": [
+          "id",
+          "name",
+          "key",
+          "project",
+          "origins",
+          "appearance",
+          "createdAt",
+          "lastUsedAt",
+          "revokedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "The publishable key, `kfb_pub_…`: it may sit in a page's source."
+          },
+          "project": {
+            "type": "string",
+            "description": "Project key the reports are filed in."
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed origins, normalised."
+          },
+          "appearance": {
+            "$ref": "#/components/schemas/FeedbackAppearance"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the last report came through it.",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Set once revoked: the key takes no more reports.",
+            "format": "date-time"
+          }
+        }
+      },
+      "FeedbackMark": {
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "description": "0 at the left edge, 1 at the right.",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "description": "0 at the top, 1 at the bottom.",
+            "format": "double"
+          }
+        }
+      },
+      "FeedbackPosition": {
+        "enum": [
+          "bottomRight",
+          "bottomLeft"
+        ],
+        "description": "Where the floating button sits."
+      },
+      "FeedbackReceived": {
+        "required": [
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "The issue the report became, e.g. `WEB-12`, for the reporter to quote."
+          }
+        }
+      },
+      "FeedbackReporter": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The host's own id for the person."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where status emails will go, once the reporter confirms it (a later part of task 047)."
+          }
+        }
+      },
+      "FeedbackReportResponse": {
+        "required": [
+          "issue",
+          "description",
+          "rawScreenshot",
+          "mark",
+          "reporter",
+          "key",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "The issue key."
+          },
+          "description": {
+            "type": "string",
+            "description": "The description as the reporter wrote it, before redaction."
+          },
+          "rawScreenshot": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Attachment id of the unmasked screenshot; read it with getAttachment.",
+            "format": "uuid"
+          },
+          "mark": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FeedbackMark"
+              }
+            ]
+          },
+          "reporter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FeedbackReporter"
+              }
+            ]
+          },
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the key it came through."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "What only Owners see of a feedback issue (task 047 D2)."
+      },
+      "FeedbackRequest": {
+        "required": [
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "What the reporter wrote. Members see it with emails, phone, CPR and card numbers replaced."
+          },
+          "descriptionRedacted": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The host's own redacted copy; used as is instead of Kupro's redaction."
+          },
+          "screenshot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The page as the reporter saw it, when they kept \"Attach screenshot\" on.",
+                "$ref": "#/components/schemas/FeedbackScreenshot"
+              }
+            ]
+          },
+          "mark": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The spot the reporter marked on the screenshot.",
+                "$ref": "#/components/schemas/FeedbackMark"
+              }
+            ]
+          },
+          "actions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FeedbackAction"
+            },
+            "description": "The last clicks, page changes, requests and errors, oldest first; up to 100."
+          },
+          "context": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Browser, screen and page.",
+                "$ref": "#/components/schemas/FeedbackContext"
+              }
+            ]
+          },
+          "outline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The page's landmarks, headings and controls as compact JSON, for agents that can't see the screenshot."
+          },
+          "reporter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who sent it, as the host knows them.",
+                "$ref": "#/components/schemas/FeedbackReporter"
+              }
+            ]
+          }
+        },
+        "description": "A report from the feedback widget. The browser sends it with its key in `X-Kupro-Feedback-Key`."
+      },
+      "FeedbackScreenshot": {
+        "required": [
+          "contentType",
+          "masked"
+        ],
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "description": "image/png, image/jpeg or image/webp; both copies are this type."
+          },
+          "masked": {
+            "type": "string",
+            "description": "The screenshot with field text and `[data-sensitive]` blurred: what members see. Base64, up to 5 MB.",
+            "format": "byte"
+          },
+          "raw": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The screenshot as is: Owners only. Base64, up to 5 MB.",
+            "format": "byte"
+          }
+        }
+      },
+      "FeedbackTrigger": {
+        "enum": [
+          "floating",
+          "none"
+        ],
+        "description": "How the widget opens: its own floating button, or only from the host's button calling `open()`."
       },
       "FeedChange": {
         "required": [
@@ -17002,7 +17945,8 @@
           "mcp",
           "meeting",
           "import",
-          "voice"
+          "voice",
+          "feedback"
         ],
         "description": "Where an action came from; shown as \"via MCP\" in the UI (design guide, toasts)."
       },
@@ -17426,6 +18370,65 @@
           "backlog"
         ],
         "default": "next"
+      },
+      "UpdateFeedbackKeyRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New name."
+          },
+          "origins": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Replaces the allowed sites."
+          },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "floating or none.",
+                "$ref": "#/components/schemas/FeedbackTrigger"
+              }
+            ]
+          },
+          "position": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "bottomRight or bottomLeft.",
+                "$ref": "#/components/schemas/FeedbackPosition"
+              }
+            ]
+          },
+          "buttonText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New button text; empty goes back to the widget's own."
+          },
+          "accent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New colour `#rrggbb`; empty goes back to the widget's own."
+          }
+        },
+        "description": "Only the fields you set change."
       },
       "UpdateIssueRequest": {
         "type": "object",
@@ -18742,6 +19745,12 @@
     },
     {
       "name": "Exports"
+    },
+    {
+      "name": "FeedbackIntake"
+    },
+    {
+      "name": "FeedbackKeys"
     },
     {
       "name": "HoursRequests"

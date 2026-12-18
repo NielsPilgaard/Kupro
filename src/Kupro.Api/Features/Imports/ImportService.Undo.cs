@@ -213,7 +213,8 @@ public sealed partial class ImportService
         await db.Labels.Where(l => Ours(db, importId, ImportedKinds.Label).Contains(l.Id) && !db.IssueLabels.Any(x => x.LabelId == l.Id)).ExecuteDeleteAsync(ct);
         await db.Projects.Where(p => Ours(db, importId, ImportedKinds.Project).Contains(p.Id)
                 && !db.Issues.Any(i => i.ProjectId == p.Id) && !db.Sprints.Any(s => s.ProjectId == p.Id)
-                && !db.Milestones.Any(m => m.ProjectId == p.Id) && !db.Meetings.Any(m => m.ProjectId == p.Id))
+                && !db.Milestones.Any(m => m.ProjectId == p.Id) && !db.Meetings.Any(m => m.ProjectId == p.Id)
+                && !db.FeedbackKeys.Any(k => k.ProjectId == p.Id))
             .ExecuteDeleteAsync(ct);
 
         // A placeholder someone has since invited is a person now; one still referenced holds someone's history.
