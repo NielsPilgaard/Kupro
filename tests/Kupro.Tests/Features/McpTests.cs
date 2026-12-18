@@ -30,7 +30,7 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
-    public async Task Lists_a_small_coarse_tool_set()
+    public async Task Lists_the_coarse_tools()
     {
         await using var mcp = await ConnectAsync();
 
@@ -43,7 +43,6 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
         tools.ShouldContain("relations");
         tools.ShouldContain("time");
         tools.ShouldNotContain("relate_issues");
-        tools.Count.ShouldBeLessThanOrEqualTo(20, "ADR-001 IMP-003: coarse tools; consolidate before adding more");
     }
 
     [Fact]

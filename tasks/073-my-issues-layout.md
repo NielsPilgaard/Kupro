@@ -24,7 +24,7 @@ purpose: 'Implementation spec for task 073.'
 - **What**: a layout where the title is readable: room for two lines of title, or fewer columns, or less shown at a
   time. Picked from prototypes.
 - **Where**: `MyIssues.tsx`; the `Row` there is used only by this page.
-- **Not**: what is on the page (open, in progress, due soon, recently done) or the stats; the project list.
+- **Not**: what is on the page (every section: in progress, in review, to do, backlog, recently done) or the stats, remaining hours included; the project list.
 
 ## Scope
 
@@ -39,8 +39,9 @@ owner's pick is recorded here before any `web/` code.
   metadata: project colour and key, type, labels, due, hours. On a phone the same, with labels hidden.
 - **02 List and preview.** On wide screens, one list column on the left and the open issue docked on the right, so
   the extra width shows the issue rather than more columns. The list uses 01's rows; a phone shows the list only.
-- **03 Focus tabs.** Show one section at a time (tabs: In progress, To do, Due soon, Done), with full-width rows
-  and the full title. Less on screen at once, nothing cut off. The stats become the tabs, with their counts.
+- **03 Focus tabs.** Show one section at a time (tabs: In progress, In review, To do, Backlog, Due soon, Done),
+  with full-width rows and the full title. Less on screen at once, nothing cut off. The counts move onto the tabs;
+  the remaining-hours total stays above them. On a phone the tabs scroll sideways, and an empty section has no tab.
 - **04 Compact cards in a board.** Sections as columns, as on the board, but each card shows the title over up to
   three lines and only the due date and hours. On a phone the columns become 03's tabs.
 

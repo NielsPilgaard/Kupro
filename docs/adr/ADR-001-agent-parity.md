@@ -34,8 +34,9 @@ without a check. Agents also need things humans don't: machine-readable output, 
 - **Service layer is the command layer.** `IssueService.Create(...)`, `IssueService.Move(...)` etc.
 - **REST** (`/api/v1/...`) is the canonical contract. OpenAPI generated from controllers.
 - **MCP** server in the API process (streamable HTTP, OAuth via Keycloak, see [ADR-005](ADR-005-auth-keycloak.md)).
-  Tools are coarse-grained (~12–20) to keep agent context small, e.g. `get_context`, `search_issues`, `get_issue`,
-  `create_issues` (bulk), `update_issues` (bulk), `comment`, `list_sprints`, `get_plan`.
+  Tools are coarse-grained to keep agent context small, e.g. `get_context`, `search_issues`, `get_issue`,
+  `create_issues` (bulk), `update_issues` (bulk), `comment`, `list_sprints`, `get_plan`. The guard is the size of
+  `tools/list`, not the number of tools (IMP-003).
 - **CLI** `kupro` (alias TBD): resource-verb shape (`kupro issue create`, `kupro issue list --json`).
 - **Agent ergonomics, everywhere**:
   - Human-readable stable IDs (`KEY-123`) accepted wherever an ID is.
@@ -72,13 +73,18 @@ without a check. Agents also need things humans don't: machine-readable output, 
 
 - **IMP-001**: Parity test reads OpenAPI doc + MCP tool registry + CLI command tree; an `[NoAgentSurface("reason")]` attribute opts out.
 - **IMP-002**: CLI output: table for TTY, JSON when `--json` or stdout is not a TTY.
-- **IMP-003**: Tool budget: 19 tools (task 031), enforced by the MCP test. `get_context` replaced `get_me`,
-  `list_workspaces`, `list_projects`, `list_members` and `list_labels`; `get_issue` takes up to 20 `keys` and replaced
-  `get_issue_activity`. A new feature extends an existing tool's actions or consolidates before the budget grows. Import
+- **IMP-003**: Tool budget. Since 2026-12-18 it is a byte limit on `tools/list`, not a tool count. The count limit
+  (20) came from task 031, when every MCP client loaded every tool definition on every turn. Clients with tool search
+  or code mode now load a definition only when it's needed, so the count matters less. Clients that load everything
+  still pay for the whole list, and its size is what they pay. A tool of its own is now preferred over one more action
+  on an existing tool when it is clearer or safer to approve (e.g. a destructive action,
+  [task 060](../../tasks/060-delete-issue.md) D7). Consolidation still applies when tools overlap. History: task 031
+  cut the count to 19; `get_context` replaced `get_me`, `list_workspaces`, `list_projects`, `list_members` and
+  `list_labels`; `get_issue` takes up to 20 `keys` and replaced `get_issue_activity`. Import
   adds a read-only `imports` tool (20, [ADR-019](ADR-019-import.md)). Time registration merges `relate_issues` and
   `unrelate_issues` into `relations` and adds `time` (still 20, [ADR-021](ADR-021-time-registration.md)); the optional
   `workspace` parameter lost its per-tool description to fit the byte limit, since the server instructions explain it
-  (IMP-004). The MCP test also holds these byte limits, on a
+  (IMP-004). The MCP test holds these byte limits, on a
   dataset of 1,000 dated epics and 300 tasks: `tools/list` 19 KB, default `get_plan` 10 KB, default `search_issues` 4 KB,
   `update_issues` with 100 rows 15 KB, `get_context` 6 KB. MCP list responses are compact rows
   (`McpViews`), with `fields` for the rest; `get_plan` defaults to a summary, and REST to the full view.

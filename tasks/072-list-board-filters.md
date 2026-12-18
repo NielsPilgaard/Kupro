@@ -18,10 +18,11 @@ purpose: 'Implementation spec for task 072.'
   `project` and `assignee` from the URL (`ProjectIssuesPage` in `web/src/features/issues/IssuePages.tsx`).
 - **What**: a bar above the list and board with filters (state, type, assignee, label, priority, sprint, parent,
   free text) and, on the list, a sort (rank, priority, due, updated, created, effort). All in the URL.
-- **Where**: web only, as far as the API allows: `IssuePages.tsx`, `IssueList.tsx`, `Board.tsx`,
-  `web/src/api/issues.ts`. `IssueQuery` already takes `q` with `type: state: assignee: sprint: label: parent:` and
-  the `project` and `state` lists. `IssueSort` has updated, created, priority, rank and relevance; due and effort
-  are new (keyset-paginated and indexed, ADR-010).
+- **Where**: the web (`IssuePages.tsx`, `IssueList.tsx`, `Board.tsx`, `web/src/api/issues.ts`) and
+  `Features/Issues/` for what the API lacks. `IssueQuery` takes `q` with `type: state: assignee: sprint: label:
+  parent:` and the `project` and `state` lists, but each token takes one value (a second `label:` is refused, and
+  `label:bug,urgent` is one name), and there is no priority filter (`priority:` is free text). `IssueSort` has
+  updated, created, priority, rank and relevance; due and effort are new (keyset-paginated and indexed, ADR-010).
 - **Not**: saved views; the table mode's columns and grouping ([task 066](066-list-table-mode.md)), which reuses
   this bar; the projects list page, unless the owner means that too (QA wrote "Projects/List/Tavle").
 
@@ -41,8 +42,18 @@ shows the list and the board, the empty result, and a 360 px phone. The owner's 
 - The URL holds the filters and sort, so links, reloads and Back work; a "Clear" resets them.
 - Keyboard: `f` focuses the bar ([design guide](../docs/design-guide.md) shortcuts; check `f` is free).
 - Counts in the list's state groups follow the filters.
-- Agents already filter through `search_issues` and `kupro issue list`; if `IssueQuery` gets a new sort, the CLI and
-  MCP get it too (ADR-001).
+- Agents already filter through `search_issues` and `kupro issue list`; what `IssueQuery` gains, the CLI and MCP
+  get too (ADR-001).
+
+### 3. API
+
+- A `priority:` token and query parameter, with the issue's priorities.
+- Several values per filter, OR-ed: a list form for `label`, `assignee`, `sprint`, `parent`, `type` and `priority`
+  (for example `label:bug|urgent`, or repeated query parameters), so a label name with a comma stays one name.
+  Pick the form with the search syntax's owner in mind and document it in the `search_issues` description.
+- The due and effort sorts.
+- Tests: each new filter alone and combined with AND; OR within a filter; the sorts' keyset pages; the parity
+  test.
 
 ## Acceptance criteria
 

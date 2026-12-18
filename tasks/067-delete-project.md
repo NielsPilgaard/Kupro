@@ -25,22 +25,25 @@ purpose: 'Implementation spec for task 067.'
 - **Not**: a trash or restore, archiving (a separate idea), deleting a workspace.
 
 **For testing now**: projects that came from an import go with Undo on the import's page, as long as nothing was
-added to them afterwards.
+added to them afterwards. Undo works on the whole import, not one project: it deletes the import's issues in every
+project it created, deletes those projects when nothing else is left in them, and ends the import. Once the import
+is finished, Undo is gone.
 
 ## Open questions (proposals, for the owner)
 
 - **D1: Does logged time block it?** [Task 060](060-delete-issue.md) D3 refuses an issue with time entries,
   because they are a record ([ADR-021](../docs/adr/ADR-021-time-registration.md)). Proposal: same here. A project
   with time can't be deleted and the dialog says how many hours block it. For testing, test projects rarely have
-  time. If that's too strict, the alternative is that the Owner deletes the time entries first, one by one, with
-  their history.
+  time. ADR-021 keeps entries and their history for six years while the workspace exists, so deleting them to
+  clear the way is not an option without changing that ADR first.
 - **D2: Do closed sprints block it?** 060 D4 refuses because a closed sprint's report would change. When the whole
   project goes, its sprints go too, so no report is left to be wrong. Proposal: no block.
 - **D3: Who?** Proposal: Owners only, no setting. The roles are Owner, Member and Guest; a project's creator who is
   a Member can't delete it.
-- **D4: The MCP tool.** MCP is at its budget of 20 tools ([ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003)
-  and 060 adds `delete_issue`. Proposal: a `delete` tool for both, with `issue` or `project`, replacing
-  `delete_issue` before 060 ships. The alternative is an MCP opt-out, since agents rarely need to delete projects.
+- **D4: The MCP tool.** Proposal: its own `delete_project` tool (`Destructive = true`, with `dryRun`), as 060 D7 does
+  for issues, so approving one delete doesn't approve the other. The tool count has no limit since 2026-12-18
+  ([ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003); `tools/list` has to stay under its byte limit. The
+  alternative is an MCP opt-out, since agents rarely need to delete projects.
 
 ## Scope (after the decisions)
 
