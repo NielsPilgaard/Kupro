@@ -33,7 +33,7 @@ internal static class VoiceCommands
 
             if (reading.Kind != VoiceKind.Operations)
             {
-                await c.Out.DoneAsync(reading, reading.Kind == VoiceKind.Navigate ? Place(reading.Navigate!) : Nothing(reading.Reason));
+                await c.Out.DoneAsync(reading, reading.Kind == VoiceKind.Navigate ? Place(reading.Navigate!) : Nothing(reading));
                 if (c.Get(report) && reading.Reason is VoiceReason.NotUnderstood or VoiceReason.NotFound)
                 {
                     await VoiceReportCommands.OfferAsync(c, string.Join(' ', c.Get(text)!), c.Get(language), reading, ct);
@@ -132,7 +132,7 @@ internal static class VoiceCommands
         _ => "That opens a view in the web app; the CLI only applies changes.",
     };
 
-    private static string Nothing(VoiceReason? reason) => reason switch
+    private static string Nothing(VoiceInterpretation reading) => reading.Reason switch
     {
         VoiceReason.NothingHeard => "Nothing to read.",
         VoiceReason.NotFound => "Couldn't find that issue, person or sprint in this workspace.",
@@ -140,6 +140,14 @@ internal static class VoiceCommands
         VoiceReason.OwnersOnly => "Only Owners can open that page.",
         VoiceReason.TimeOff => "Time registration is off in this workspace. An Owner can turn it on.",
         VoiceReason.Unchanged => "Nothing to change: the issue already has that title.",
-        _ => "Didn't catch a change. Try e.g. \"move KUP-12 to next sprint\" or \"assign KUP-3 to Anna\".",
+        _ => "Didn't catch a change." + NearMiss(reading),
     };
+
+    /// <summary>What it came close to, and commands to try with this workspace's keys (task 048 §5).</summary>
+    private static string NearMiss(VoiceInterpretation reading)
+    {
+        var said = reading.Suggestion is { Length: > 0 } suggestion ? $" Did you mean \"{suggestion}\"?" : "";
+        var examples = reading.Examples is { Count: > 0 } list ? $" Try e.g. {string.Join(" or ", list.Select(e => $"\"{e}\""))}." : "";
+        return said + examples;
+    }
 }

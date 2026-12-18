@@ -53,6 +53,8 @@ const reading: VoiceInterpretation = {
   reason: null,
   extractor: 'keyword',
   budgetSpent: false,
+  suggestion: null,
+  examples: [],
 };
 
 /** PATCH /me fails for as many calls as `failures` says, then saves. */
@@ -162,7 +164,7 @@ describe('Ask first', () => {
 });
 
 describe('pages (task 048 D7)', () => {
-  const none: VoiceInterpretation = { kind: 'none', text: 'x', operations: [], navigate: null, reason: null, extractor: 'keyword', budgetSpent: false };
+  const none: VoiceInterpretation = { kind: 'none', text: 'x', operations: [], navigate: null, reason: null, extractor: 'keyword', budgetSpent: false, suggestion: null, examples: [] };
   beforeEach(() => {
     void i18n.changeLanguage('en');
     navigate.mockClear();

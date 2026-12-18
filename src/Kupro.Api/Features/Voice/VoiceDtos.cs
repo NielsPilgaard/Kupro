@@ -200,6 +200,10 @@ public sealed record VoiceTarget(VoiceView View, string? Issue, string? Project,
 /// <param name="Reason">For <c>none</c>: why.</param>
 /// <param name="Extractor">What read it. <c>keyword</c> understands only clear commands.</param>
 /// <param name="BudgetSpent">The workspace's AI hours are used up, so keyword matching was used.</param>
+/// <param name="Suggestion">For <c>notUnderstood</c>: the command it came close to, in the language spoken ("markér KCM-1
+/// som færdig"), when a change was heard without its issue or a word was a letter off. Reading it gives that change.</param>
+/// <param name="Examples">For <c>notUnderstood</c>: up to two commands to try that follow what was tried (pages for a
+/// navigation word), with keys from this workspace, preferably the issue on screen. Empty otherwise.</param>
 public sealed record VoiceInterpretation(
     VoiceKind Kind,
     string Text,
@@ -207,7 +211,9 @@ public sealed record VoiceInterpretation(
     VoiceTarget? Navigate,
     VoiceReason? Reason,
     ExtractorKind Extractor,
-    bool BudgetSpent);
+    bool BudgetSpent,
+    string? Suggestion,
+    IReadOnlyList<string> Examples);
 
 /// <param name="Text">What was said, as transcribed: inserted at the cursor as is.</param>
 /// <param name="Tidied">With <c>tidy</c>: the same words with spelling and punctuation fixed, as a suggestion; null when

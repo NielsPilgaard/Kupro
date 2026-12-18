@@ -243,7 +243,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       const wav = await rec.stop();
       try {
         if (!wav) {
-          setCard({ kind: 'reading', reading: { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false } });
+          setCard({ kind: 'reading', reading: { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false, suggestion: null, examples: [] } });
           return;
         }
         const target = field.current;

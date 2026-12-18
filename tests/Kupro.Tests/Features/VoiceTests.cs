@@ -526,6 +526,33 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task Not_understood_offers_what_it_came_close_to_with_this_workspace_s_keys()
+    {
+        var w = await WorkspaceAsync();
+        var token = await NewTokenAsync(w.Client, new Kupro.Api.Features.Tokens.CreateApiTokenRequest("cli", Kupro.Api.Features.Tokens.ApiTokenKind.Personal));
+
+        var close = await InterpretAsync(w, new VoiceInterpretRequest("markér den som fædig", Issue: "KUP-2", Language: "da"));
+        var chat = await InterpretAsync(w, new VoiceInterpretRequest("we had lunch in the canteen", Issue: "KUP-2", Language: "en"));
+        var page = await InterpretAsync(w, new VoiceInterpretRequest("open setings", Language: "en"));
+        var found = await InterpretAsync(w, new VoiceInterpretRequest("move KUP-99 to next sprint", Language: "en"));
+
+        (close.Kind, close.Reason).ShouldBe((VoiceKind.None, VoiceReason.NotUnderstood));
+        close.Suggestion.ShouldBe("markér KUP-2 som færdig");
+        chat.Suggestion.ShouldBeNull();
+        chat.Examples.ShouldBe(["mark KUP-2 as done", "open KUP-2"]);
+        page.Suggestion.ShouldBe("open settings");
+        (found.Reason, found.Suggestion, found.Examples.Count).ShouldBe((VoiceReason.NotFound, null, 0), "only what isn't understood gets examples");
+
+        // The suggestion is a command that works.
+        var followed = await InterpretAsync(w, new VoiceInterpretRequest(close.Suggestion!, Issue: "KUP-2", Language: "da"));
+        followed.Operations.ShouldHaveSingleItem().Update!.State.ShouldBe(IssueState.Done);
+
+        var (exit, output, error) = await CliAsync(token.Secret, w.Slug, null, "say", "markér den som fædig", "--issue", "KUP-2", "--language", "da");
+        exit.ShouldBe(0, error);
+        output.ShouldContain("Did you mean \"markér KUP-2 som færdig\"?");
+    }
+
+    [Fact]
     public async Task Kupro_say_creates_a_sprint()
     {
         var w = await WorkspaceAsync();

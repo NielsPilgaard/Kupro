@@ -131,9 +131,28 @@ uses it. The sprints page has no delete button (not asked). Choices made, to che
   cases; on the 132-case sample (an earlier prompt) OfflineFirst 132 of 132, Model 95.5 % (failures that were there
   before, plus one since fixed), all negatives unchanged.
 
-Next, in order: §5
-(near-miss suggestion and examples that follow what was tried), the model comparison (two more Scaleway models,
-reasoning low vs none), then the transcription hint once the recordings exist.
+Built 2026-12-18: §5. A `notUnderstood` reading carries `suggestion` and `examples` (API, `kupro say`, the card).
+Choices made, to check:
+
+- The suggestion and examples are commands in the language spoken, made by the server and read back through the
+  offline reader before they are sent: each one is kept only when it reads as meant, with no word left over. So a tap on
+  "Mente du …?" works offline, and a key in an example is one from the workspace.
+- A near-miss is a change heard without its issue ("markér den som fædig" on KCM-1), or an issue or page said with a
+  word one letter off (two from 8 letters, same first letter): a state word ("fædig") or a page name ("indstilinger").
+  The issue is the key said, else the title the other words name in full, else the one on screen; a key said that
+  isn't in the workspace makes no suggestion, nor does a state the issue already has. A word the reader knows
+  ("medlemmer") is never a misspelling of another ("medlemmerne").
+- Examples follow what was tried: a change gets that change on the key said, else the issue on screen, else the first
+  active issue; a navigation word gets "åbn indstillinger" and "vis mine opgaver"; anything else gets "markér … som
+  færdig" (or "genåbn" for a done issue) and "åbn …". A question or a negation (D4) gets no suggestion and only examples
+  that change nothing. No issues at all: pages only.
+- The suggestion is a button that reads the command; the examples are text only, since one could change an issue nobody
+  picked. Close keeps focus, so Enter never runs a suggestion. `notFound` and the other reasons get neither.
+- The corpus has no near-miss cases yet: `VoiceNearMissTests` holds them, and checks that no corpus negative is offered
+  a command and that every command offered for a corpus case reads as something.
+
+Next, in order: the model comparison (two more Scaleway models, reasoning low vs none), then the transcription hint
+once the recordings exist.
 
 ## Decisions
 
@@ -279,7 +298,7 @@ Replaces `KeywordVoiceInterpreter`'s regexes for operations; still offline, dete
   also says a word that sounds like a listed key, name, sprint or title is probably that one, misheard. Measure both
   with the voice eval and the recordings.
 
-### 5. Not-understood stays useful
+### 5. Not-understood stays useful (built 2026-12-18, see Progress)
 
 When the reading is `none`, the card shows what was heard (already done) and, when the offline reader found a
 near-miss (an intent without an issue, or an issue without an intent), a suggestion built from it ("Mente du: markér

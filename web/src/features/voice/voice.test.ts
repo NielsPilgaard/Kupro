@@ -28,6 +28,8 @@ const reading = (ops: VoiceOperation[]): VoiceInterpretation => ({
   reason: null,
   extractor: 'model',
   budgetSpent: false,
+  suggestion: null,
+  examples: [],
 });
 
 describe('dictation', () => {

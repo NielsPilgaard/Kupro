@@ -1410,6 +1410,9 @@
     "newTitle": "Ny titel",
     "typeLabel": "Eller skriv det",
     "typePlaceholder": "Flyt KUP-12 til næste sprint",
+    "suggest": "Mente du \"{{command}}\"?",
+    "examples_one": "Prøv \"{{first}}\".",
+    "examples_other": "Prøv \"{{first}}\" eller \"{{second}}\".",
     "send": "Send",
     "held": {
       "lowConfidence": "Hørte jeg rigtigt?",
@@ -1448,7 +1451,7 @@
     },
     "none": {
       "nothingHeard": "Jeg hørte ikke noget. Hold knappen nede, mens du taler.",
-      "notUnderstood": "Jeg fangede hverken en ændring eller et sted, du ville hen. Prøv \"flyt KUP-12 til næste sprint\" eller \"åbn KUP-12\".",
+      "notUnderstood": "Jeg fangede hverken en ændring eller et sted, du ville hen.",
       "notFound": "Jeg kunne ikke finde opgaven, personen eller sprintet i dette arbejdsområde.",
       "projectNeeded": "Sig, hvilket projekt, fx \"tavlen for Kupro\".",
       "unchanged": "Intet at ændre: opgaven har allerede den titel.",
