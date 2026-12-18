@@ -5,7 +5,7 @@
 #   git diff --name-only "$base" HEAD | scripts/ci-changes.sh
 set -euo pipefail
 
-other=false server=false cli=false web=false site=false grafana=false
+other=false server=false cli=false web=false site=false feedback=false grafana=false
 while IFS= read -r path; do
   [ -z "$path" ] && continue
   case "$path" in
@@ -23,6 +23,8 @@ while IFS= read -r path; do
     # contract also changes openapi/, which runs everything.
     src/Kupro.Api/* | src/Kupro.ServiceDefaults/* | src/Kupro.AppHost/* | infrastructure/keycloak/*) server=true ;;
     web/*) web=true ;;
+    # The widget package builds and tests on its own; Kupro's web app doesn't embed it yet.
+    packages/feedback/*) feedback=true ;;
     infrastructure/observability/*) grafana=true ;;
     *) other=true ;;
   esac
@@ -35,5 +37,6 @@ echo "dotnet=$(any "$other" "$server" "$cli")"
 echo "cli=$(any "$other" "$cli")"
 echo "web=$(any "$other" "$web")"
 echo "site=$(any "$other" "$web" "$site")"
+echo "feedback=$(any "$other" "$feedback")"
 echo "grafana=$(any "$other" "$grafana")"
 echo "e2e=$(any "$other" "$web" "$server" "$cli")"

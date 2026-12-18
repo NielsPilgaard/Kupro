@@ -7,7 +7,7 @@
 .PARAMETER SkipTests
     Skip .NET integration tests and web unit tests (quick compile check).
 .PARAMETER SkipWeb
-    Skip all web/ and site/ steps (lint, typecheck/build, tests).
+    Skip all web/, site/ and packages/feedback/ steps (lint, typecheck/build, tests).
 .PARAMETER SkipDotnet
     Skip all dotnet steps (format, build, tests).
 .PARAMETER SkipDocs
@@ -121,6 +121,24 @@ if (-not $SkipWeb) {
     if ((Test-Path (Join-Path $SiteDir 'package.json')) -and (Get-Command bun -ErrorAction SilentlyContinue)) {
         Step "Site install" { Set-Location $SiteDir; bun install --frozen-lockfile }
         Step "Site build" { Set-Location $SiteDir; bun run build }
+    }
+
+    # The embeddable feedback widget (task 047): lint, typecheck, tests, build with its size budget.
+    $FeedbackDir = Join-Path $RepoRoot 'packages/feedback'
+    if ((Test-Path (Join-Path $FeedbackDir 'package.json')) -and (Get-Command bun -ErrorAction SilentlyContinue)) {
+        Step "Feedback install" { Set-Location $FeedbackDir; bun install --frozen-lockfile }
+        if ($NoFix) {
+            Step "Feedback lint" { Set-Location $FeedbackDir; bun run lint }
+        } else {
+            Step "Feedback lint (auto-fix)" { Set-Location $FeedbackDir; bun run lint:fix }
+        }
+        Step "Feedback typecheck" { Set-Location $FeedbackDir; bun run typecheck }
+        if ($SkipTests) {
+            Skip "Feedback tests" "-SkipTests"
+        } else {
+            Step "Feedback tests" { Set-Location $FeedbackDir; bun run test }
+        }
+        Step "Feedback build" { Set-Location $FeedbackDir; bun run build }
     }
 }
 

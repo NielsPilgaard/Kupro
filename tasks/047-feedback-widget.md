@@ -77,9 +77,38 @@ purpose: 'Implementation spec for task 047.'
   file rather than an agent's context, so it is the one accepted exception to D2. Importing an export leaves the
   Owner-only files behind, since the import can't keep them Owner-only.
 
-Next, in order: the widget package (§1, `packages/feedback/`), the Settings → Feedback screen (05, plus appearance),
-Kupro's own embed (§5, relay through its own API), status emails (§3), retention, dictation, then relay mode for other
-hosts once tokens have scopes ([task 051](051-token-scopes.md)).
+**Part 2 built 2026-12-18**: the widget package, [packages/feedback/](../packages/feedback/README.md) (§1 without
+dictation).
+
+- Framework-free TypeScript in a Shadow DOM, one ES module build (npm, or `<script type="module">`): 12 kB gzip, with
+  `modern-screenshot` in a chunk loaded on the first click. The build fails past 15 kB. `"private": true` until the npm
+  scope is settled (open question); Kupro serving the build from its own domain comes with §5.
+- `createFeedback({ endpoint, key, locale, strings, reporter, context, routePattern, trigger, position, buttonText,
+  accent, theme, headers, onSent })` → `{ open, close, destroy, ready }`. With a key it reads the button from `GET
+  /feedback/config` (options win) and hides it for an unknown or revoked key; without one it posts to `endpoint` as is,
+  ready for a relay.
+- Screenshot: the visible part of the page, rendered twice as JPEG (pixel ratio up to 2, smaller once if a copy would
+  pass 5 MB). The masked copy turns the text of fields, editors and `[data-sensitive]` into same-shape filler (`x`,
+  `0`) before blurring it, so no original character is in it, and greys `[data-sensitive]` images. If rendering fails
+  the dialog says so and the report goes without one.
+- Action log, outline and context as specified; paths without a host `routePattern()` replace numbers, UUIDs, keys like
+  `WEB-12`, long tokens, emails and query values. Links outside navigation are outlined without their text, lists and
+  tables by size and first item.
+- Dialog per 01 + 03: masked screenshot first, click or Enter and arrow keys to mark (Delete removes it), "Attach
+  screenshot", one text field, "See exactly what is sent", Send (Ctrl+Enter), toast with the issue's reference.
+  Focus trap, Escape, focus back to the button; full screen under 640 px; EN and DA.
+- CI job `feedback` (lint, typecheck, Vitest, build with the budget) and `scripts/verify.ps1` steps.
+- One widget a page (a second `createFeedback` replaces the first: they would undo each other's wrappers). The reporter
+  is read when the screenshot is taken and shown under "See exactly what is sent", with a line that the screenshot
+  also goes unblurred to Owners. Deadlines: 15 s for the screenshot (then the report goes without one), 2 minutes for
+  the POST.
+- Open: a lost answer (the connection drops after the intake committed) reads as "not sent", so a retry files a
+  second issue. Telling the two apart needs a submission id the intake recognises; it goes with status emails (§3),
+  which change the intake anyway.
+
+Next, in order: the Settings → Feedback screen (05, plus appearance), Kupro's own embed (§5, relay through its own API,
+and the widget's build served from Kupro's domain), status emails (§3), retention, dictation (the widget's mic button),
+then relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 
 ## Scope
 
