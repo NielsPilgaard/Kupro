@@ -201,6 +201,14 @@ describe('VoiceCard', () => {
     expect(onType).toHaveBeenCalledWith('markér KCM-1 som færdig');
   });
 
+  it('an API from before suggestions still shows the reason and the field to type in', () => {
+    const old: Partial<VoiceInterpretation> = { kind: 'none', text: 'hmm', operations: [], navigate: null, reason: 'notUnderstood', extractor: 'model', budgetSpent: false };
+    show({ kind: 'reading', reading: old as VoiceInterpretation });
+
+    expect(screen.getByText('I didn’t catch a change or a place to go.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Or type it' })).toBeInTheDocument();
+  });
+
   it('nothing understood and nothing close: no suggestion, one example', () => {
     show(reading([], { kind: 'none', reason: 'notUnderstood', text: 'hmm', examples: ['show my issues'] }));
 

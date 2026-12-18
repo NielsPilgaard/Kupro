@@ -51,7 +51,8 @@ internal static partial class VoiceReader
         else if (changeVerb || (change.Value is not null && !placeVerb))
         {
             // A key said that isn't here is no issue on screen; a state the issue already has is no change to offer.
-            if (change.Value is not null && (said is not null || !t.Any(x => x.IsKey)) && Issue(context, clause, said, change.Word) is { } issue
+            if (change.Value is not null && t.Where(x => x.IsKey).All(x => context.Issues.Any(h => h.Key.Equals(x.Raw, StringComparison.OrdinalIgnoreCase)))
+                && Issue(context, clause, said, change.Word) is { } issue
                 && !(change.Op == ProposalOperation.State && StateOf(context, issue) == change.Value))
             {
                 suggestion = Change(change.Op, change.Value, issue);

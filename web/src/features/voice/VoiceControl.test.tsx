@@ -57,6 +57,9 @@ const reading: VoiceInterpretation = {
   examples: [],
 };
 
+/** Renders the provider in another workspace, as switching workspaces does. */
+let moveTo: (workspace: string) => void = () => {};
+
 /** PATCH /me fails for as many calls as `failures` says, then saves. */
 async function show(failures = 0, voiceAutoApply = true) {
   const profile: MeResponse = {
@@ -84,17 +87,19 @@ async function show(failures = 0, voiceAutoApply = true) {
     },
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const app = (workspace: string) => (
     <QueryClientProvider client={qc}>
       <ToastProvider>
         <UiProvider>
-          <VoiceProvider workspace="fjord">
+          <VoiceProvider workspace={workspace}>
             <p>app</p>
           </VoiceProvider>
         </UiProvider>
       </ToastProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(app('fjord'));
+  moveTo = (workspace) => rerender(app(workspace));
   await waitFor(() => expect(qc.getQueryData(getMeQueryKey())).toBeTruthy());
   return qc;
 }
@@ -109,6 +114,28 @@ async function speak() {
 
 const askFirst = () => screen.findByRole('button', { name: 'Ask first' });
 const autoApply = (qc: QueryClient) => qc.getQueryData<MeResponse>(getMeQueryKey())?.voiceAutoApply;
+
+describe('Another workspace', () => {
+  beforeEach(() => {
+    void i18n.changeLanguage('en');
+    vi.mocked(interpretAudio).mockReset();
+    vi.mocked(applyOperation).mockClear();
+  });
+  afterEach(cleanup);
+
+  it('a reading that comes back after the switch offers no suggestion: it names the old workspace’s issues', async () => {
+    await show();
+    let finish!: (r: VoiceInterpretation) => void;
+    vi.mocked(interpretAudio).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await speak();
+    moveTo('havn');
+    await act(async () => finish({ ...reading, kind: 'none', operations: [], reason: 'notUnderstood', suggestion: 'mark KUP-12 as done', examples: ['open KUP-12'] }));
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('I didn’t catch a change or a place to go.');
+    expect(screen.queryByRole('button', { name: /Did you mean/ })).toBeNull();
+    expect(screen.queryByText(/open KUP-12/)).toBeNull();
+  });
+});
 
 describe('Ask first', () => {
   beforeEach(() => {

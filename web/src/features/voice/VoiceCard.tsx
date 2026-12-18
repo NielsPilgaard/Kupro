@@ -298,7 +298,8 @@ function Reading({
  */
 function NearMiss({ reading, sheet, onType }: { reading: VoiceInterpretation; sheet: boolean; onType(text: string): void }) {
   const { t } = useTranslation();
-  const [first, second] = reading.examples;
+  // An API from before §5 sends no examples: no guidance, the rest of the card as before.
+  const [first, second] = (reading.examples as string[] | undefined) ?? [];
   return (
     <>
       {reading.suggestion && (

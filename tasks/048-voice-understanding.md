@@ -147,7 +147,9 @@ Choices made, to check:
   færdig" (or "genåbn" for a done issue) and "åbn …". A question or a negation (D4) gets no suggestion and only examples
   that change nothing. No issues at all: pages only.
 - The suggestion is a button that reads the command; the examples are text only, since one could change an issue nobody
-  picked. Close keeps focus, so Enter never runs a suggestion. `notFound` and the other reasons get neither.
+  picked. Close keeps focus, so Enter never runs a suggestion. `notFound` and the other reasons get neither. A reading
+  that comes back after a switch to another workspace keeps its card (for its report) but loses both, since they
+  name the old workspace's issues.
 - The corpus has no near-miss cases yet: `VoiceNearMissTests` holds them, and checks that no corpus negative is offered
   a command and that every command offered for a corpus case reads as something.
 

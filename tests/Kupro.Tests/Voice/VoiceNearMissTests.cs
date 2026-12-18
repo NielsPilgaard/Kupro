@@ -44,6 +44,10 @@ public sealed class VoiceNearMissTests
     public void A_key_that_is_not_here_is_not_the_issue_on_screen() =>
         VoiceReader.NearMiss(Context("markér KUP-99 som fædig", screen: "KUP-12")).Suggestion.ShouldBeNull();
 
+    [Fact]
+    public void A_key_that_is_not_here_is_not_dropped_for_one_that_is() =>
+        VoiceReader.NearMiss(Context("mark KUP-99 and KUP-12 as finsihed", language: "en")).Suggestion.ShouldBeNull();
+
     [Theory]
     [InlineData("åbn indstilinger", "da", "åbn indstillinger")]
     [InlineData("gå til medlemer", "da", "åbn medlemmer")]
