@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro check && ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "knip": "knip --no-progress",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
   "dependencies": {
@@ -18,6 +19,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@joplin/turndown-plugin-gfm": "1.0.71",
+    "knip": "^6.56.2",
     "turndown": "7.2.5",
     "typescript": "~6.0.3"
   }
