@@ -13,6 +13,11 @@ describe('route patterns', () => {
     expect(pathPattern(path)).toBe(pattern);
   });
 
+  it('replaces a dotted token such as a JWT', () => {
+    expect(pathPattern('/reset/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c')).toBe('/reset/:id');
+    expect(pathPattern('/files/report.final.pdf')).toBe('/files/report.final.pdf');
+  });
+
   it('keeps query keys and drops their values', () => {
     expect(pathPattern('/acme/issues?q=mette%40havnelab.dk&sort=due&sort=key')).toBe('/acme/issues?q&sort');
   });

@@ -185,6 +185,78 @@ describe('the widget', () => {
     expect($<HTMLButtonElement>('feedback-open')!.disabled).toBe(false);
   });
 
+  it('posts to a relay exactly as given and reads its config under it', async () => {
+    const calls: Call[] = [];
+    window.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init });
+      return Response.json({ reference: 'WEB-3' }, { status: 201 });
+    }) as unknown as typeof fetch;
+    feedback = createFeedback({ endpoint: 'https://host.test/relay/', trigger: 'none' });
+    await feedback.ready;
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Via the relay';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(calls.some((c) => c.init?.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.init?.method === 'POST')!.url).toBe('https://host.test/relay/');
+    expect(calls.find((c) => c.init?.method === 'POST')!.init!.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("doesn't show a dialog the host closed while the screenshot was being taken", async () => {
+    mockFetch();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY });
+    await feedback.ready;
+    const opening = feedback.open();
+    feedback.close();
+    await opening;
+    expect($('feedback-dialog')).toBeNull();
+    await feedback.open();
+    expect($('feedback-dialog')).not.toBeNull();
+  });
+
+  it('closes only the dialog of the report that was filed', async () => {
+    let answer!: (r: Response) => void;
+    window.fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/config')
+        ? Response.json({ trigger: 'none', position: 'bottomRight', buttonText: null, accent: null })
+        : new Promise<Response>((r) => (answer = r)),
+    ) as unknown as typeof fetch;
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY });
+    await feedback.ready;
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'First';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+    feedback.close();
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Second, still writing';
+    answer(Response.json({ reference: 'WEB-1' }, { status: 201 }));
+    await vi.waitFor(() => expect($('feedback-toast')).not.toBeNull());
+    expect($<HTMLTextAreaElement>('feedback-text')!.value).toBe('Second, still writing');
+  });
+
+  it('keeps the mark on Ctrl+Enter from the screenshot, and shows who it is sent as', async () => {
+    const calls = mockFetch();
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en', reporter: () => ({ name: 'Mette', email: 'mette@havnelab.dk' }) });
+    await feedback.ready;
+    await feedback.open();
+    expect($('feedback-what-reporter')!.textContent).toBe('Mette\nmette@havnelab.dk');
+    const shot = $('feedback-screenshot')!;
+    shot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    shot.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Shortcut';
+    shot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+    await vi.waitFor(() => expect(calls.some((c) => c.url === ENDPOINT)).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string).mark).toEqual({ x: 0.48, y: 0.5 });
+  });
+
+  it('keeps one widget a page', async () => {
+    mockFetch();
+    const first = createFeedback({ endpoint: ENDPOINT, key: KEY });
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY });
+    await Promise.all([first.ready, feedback.ready]);
+    expect(document.querySelectorAll('[data-kupro-feedback]')).toHaveLength(1);
+  });
+
   it('shows no button for a revoked key', async () => {
     mockFetch(401);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

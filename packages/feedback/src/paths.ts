@@ -7,6 +7,8 @@ const HEX = /^[0-9a-f]{12,}$/i;
 const KEY = /^[A-Za-z][A-Za-z0-9]*-\d+$/;
 // Opaque tokens: long, with both letters and digits (ULIDs, base62 ids, hashes).
 const TOKEN = /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9_-]{10,}$/;
+// Dotted tokens such as JWTs: three base64url parts.
+const DOTTED = /^[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}$/;
 
 /** One path segment as a pattern: `:id`, `:key` or the segment itself. */
 export function segmentPattern(segment: string): string {
@@ -17,7 +19,7 @@ export function segmentPattern(segment: string): string {
     // Not valid percent-encoding: judge it as it is.
   }
   if (decoded === '') return decoded;
-  if (UUID.test(decoded) || NUMBER.test(decoded) || HEX.test(decoded) || TOKEN.test(decoded) || decoded.includes('@')) {
+  if (UUID.test(decoded) || NUMBER.test(decoded) || HEX.test(decoded) || TOKEN.test(decoded) || DOTTED.test(decoded) || decoded.includes('@')) {
     return ':id';
   }
   if (KEY.test(decoded)) return ':key';

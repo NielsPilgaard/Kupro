@@ -31,6 +31,8 @@ export interface FeedbackRequest {
 }
 
 export const KEY_HEADER = 'X-Kupro-Feedback-Key';
+/** Two screenshots of up to 5 MB each can take a while on a slow line. */
+export const SEND_DEADLINE_MS = 120_000;
 
 export function buildRequest(
   draft: Draft,
@@ -68,24 +70,26 @@ export async function post(
   body: FeedbackRequest,
   t: Strings,
 ): Promise<SendResult> {
-  let response: Response;
+  // A deadline over the upload and the answer, so a stalled connection can't hold the dialog.
+  const signal = AbortSignal.timeout(SEND_DEADLINE_MS);
   try {
-    response = await fetch(endpoint, {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers, ...(key ? { [KEY_HEADER]: key } : {}) },
       body: JSON.stringify(body),
+      signal,
     });
+    if (response.ok) {
+      const received = (await response.json().catch(() => ({}))) as { reference?: string };
+      return { ok: true, reference: received.reference ?? '' };
+    }
+    if (response.status === 429) return { ok: false, message: t.limited };
+    if (response.status === 401 || response.status === 403) return { ok: false, message: t.refused };
+    if (response.status === 400 || response.status === 413) return { ok: false, message: t.invalid };
+    return { ok: false, message: t.failed };
   } catch {
     return { ok: false, message: t.failed };
   }
-  if (response.status === 201 || response.ok) {
-    const received = (await response.json().catch(() => ({}))) as { reference?: string };
-    return { ok: true, reference: received.reference ?? '' };
-  }
-  if (response.status === 429) return { ok: false, message: t.limited };
-  if (response.status === 401 || response.status === 403) return { ok: false, message: t.refused };
-  if (response.status === 400 || response.status === 413) return { ok: false, message: t.invalid };
-  return { ok: false, message: t.failed };
 }
 
 /** The key's appearance from Settings, or null when the key is unknown or revoked. Defaults when the API can't be reached. */

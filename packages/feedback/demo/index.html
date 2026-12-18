@@ -29,6 +29,8 @@ label { font-size: 14px; color: var(--mute); }
 textarea, input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px; }
 .person { display: flex; gap: 10px; align-items: center; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--prog); }
+.cpr::before { content: 'CPR '; }
+canvas { width: 120px; height: 36px; border-bottom: 1px solid var(--line); }
 @media (max-width: 640px) { nav { display: none; } .detail { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -53,7 +55,7 @@ textarea, input { font: inherit; color: inherit; background: var(--panel); borde
     </div>
     <div class="card person" data-sensitive>
       <span class="avatar" aria-hidden="true"></span>
-      <div><b>Mette Hansen</b><br><span>CPR 010203-1234</span></div>
+      <div><b>Mette Hansen</b><br><span class="cpr">010203-1234</span><br><canvas id="signature" width="240" height="72" aria-label="Signature"></canvas></div>
     </div>
   </div>
 </main>
@@ -61,6 +63,13 @@ textarea, input { font: inherit; color: inherit; background: var(--panel); borde
 import { createFeedback } from '../src/index.ts';
 
 const params = new URLSearchParams(location.search);
+// A drawn signature: a canvas the screenshot library swaps for an image, greyed in the masked copy all the same.
+const pen = document.getElementById('signature').getContext('2d');
+pen.lineWidth = 3;
+pen.beginPath();
+pen.moveTo(10, 50);
+for (let x = 10; x < 230; x += 12) pen.lineTo(x, 50 - Math.sin(x / 9) * 22);
+pen.stroke();
 if (params.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 window.feedback = createFeedback({
   endpoint: params.get('endpoint') ?? 'https://api.kupro.test/api/v1/feedback',

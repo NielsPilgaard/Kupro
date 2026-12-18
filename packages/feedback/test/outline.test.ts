@@ -49,6 +49,13 @@ describe('the page outline', () => {
     expect(json).not.toMatch(/Mette|Anders|Anna/);
   });
 
+  it('checks the first list item before looking inside it', () => {
+    document.body.innerHTML = `<ul data-testid="pupils"><li data-sensitive><button aria-label="Open Anna Hansen">Open</button></li><li>Two</li></ul>`;
+    const json = buildOutline(document.body, () => false);
+    expect(json).not.toContain('Anna');
+    expect(flat((JSON.parse(json) as Outline).tree).find((n) => n.id === 'pupils')).toMatchObject({ rows: 2, c: [{ r: 'li', s: 1 }] });
+  });
+
   it('looks inside a display: contents wrapper', () => {
     const proto = HTMLElement.prototype as HTMLElement & { checkVisibility?: () => boolean };
     const before = proto.checkVisibility;

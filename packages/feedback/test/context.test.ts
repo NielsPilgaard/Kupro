@@ -33,6 +33,11 @@ describe('the browser context', () => {
     expect(context.viewportWidth).toBeGreaterThan(0);
   });
 
+  it('keeps extras within the intake limits', () => {
+    const context = collectContext('/', { ['k'.repeat(50)]: 'v'.repeat(300), ' ': 'blank name' });
+    expect(context.extra).toEqual({ ['k'.repeat(40)]: 'v'.repeat(200) });
+  });
+
   it('takes any host value without throwing', () => {
     const cycle: Record<string, unknown> = {};
     cycle.self = cycle;

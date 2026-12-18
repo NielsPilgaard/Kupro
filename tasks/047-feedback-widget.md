@@ -98,6 +98,13 @@ dictation).
   screenshot", one text field, "See exactly what is sent", Send (Ctrl+Enter), toast with the issue's reference.
   Focus trap, Escape, focus back to the button; full screen under 640 px; EN and DA.
 - CI job `feedback` (lint, typecheck, Vitest, build with the budget) and `scripts/verify.ps1` steps.
+- One widget a page (a second `createFeedback` replaces the first: they would undo each other's wrappers). The reporter
+  is read when the screenshot is taken and shown under "See exactly what is sent", with a line that the screenshot
+  also goes unblurred to Owners. Deadlines: 15 s for the screenshot (then the report goes without one), 2 minutes for
+  the POST.
+- Open: a lost answer (the connection drops after the intake committed) reads as "not sent", so a retry files a
+  second issue. Telling the two apart needs a submission id the intake recognises; it goes with status emails (§3),
+  which change the intake anyway.
 
 Next, in order: the Settings → Feedback screen (05, plus appearance), Kupro's own embed (§5, relay through its own API,
 and the widget's build served from Kupro's domain), status emails (§3), retention, dictation (the widget's mic button),

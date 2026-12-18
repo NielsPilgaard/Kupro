@@ -12,8 +12,8 @@ wrong and writes a line, and the report lands as an issue in a Kupro workspace, 
 
 ## Embed it
 
-Create a key in Kupro (Settings → Feedback, or `kupro feedback keys create`): it names the project the reports go to
-and the sites allowed to send them. The key is publishable, so it can sit in the page's source.
+Create a key with `kupro feedback keys create` (a Settings → Feedback screen in Kupro is coming): it names the project
+the reports go to and the sites allowed to send them. The key is publishable, so it can sit in the page's source.
 
 ```ts
 import { createFeedback } from '@kupro/feedback';
@@ -37,9 +37,9 @@ Without a bundler, load the build as a module:
 </script>
 ```
 
-The floating button's place, text and colour come from the key's settings in Kupro, so they change without a
-redeploy; `trigger`, `position`, `buttonText` and `accent` passed here win. With `trigger: 'none'` there is no
-floating button: call `feedback.open()` from your own.
+A page has one widget: calling `createFeedback` again replaces the first. The floating button's place, text and
+colour come from the key's settings in Kupro, so they change without a redeploy; `trigger`, `position`, `buttonText`
+and `accent` passed here win. With `trigger: 'none'` there is no floating button: call `feedback.open()` from your own.
 
 | Option | |
 |---|---|
@@ -59,7 +59,8 @@ colours follow `--kupro-feedback-*` custom properties set on any ancestor, e.g. 
 
 ## What is sent, and what is not
 
-The reporter can read all of it under "See exactly what is sent" before sending.
+The reporter can read all of it under "See exactly what is sent" before sending, including who it is sent as and that
+the screenshot also goes unblurred to the workspace's Owners.
 
 - **Two screenshots**, rendered from the page (no screen-share prompt). The masked one, which every workspace member
   and agent sees, has the text in fields, editors and anything marked `data-sensitive` scrambled and blurred, and
@@ -70,8 +71,9 @@ The reporter can read all of it under "See exactly what is sent" before sending.
   | ![](docs/masked.jpg) | ![](docs/raw.jpg) |
 
 - **The last 100 actions**: route patterns, clicks (named by `data-testid`, `aria-label` or role and text), requests
-  (method, path pattern, status, time, correlation id), errors (message and top frame) and breakpoint changes. Never
-  typed text, field values, request or response bodies, and nothing inside `data-sensitive`.
+  (method, path pattern, status, time, correlation id), errors (message and top frame; for any other logged value only
+  its kind) and breakpoint changes. Never typed text, field values, request or response bodies, and nothing inside
+  `data-sensitive`.
 - **The page outline**: landmarks, headings, controls, fields by type and label, tables and lists by size, test ids,
   widths and overflow, as compact JSON, so an agent that can't see the screenshot can still reason about the layout.
 - **The browser**: browser and OS with versions, viewport, pixel ratio, colour scheme, locale, time zone.

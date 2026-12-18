@@ -86,11 +86,10 @@ export function errorLabel(values: unknown[]): string {
         return `${value.name}: ${value.message}${at}`;
       }
       if (typeof value === 'string') return value;
-      try {
-        return JSON.stringify(value);
-      } catch {
-        return String(value);
-      }
+      if (typeof value === 'number' || typeof value === 'boolean' || value === null || value === undefined) return String(value);
+      // An object may hold a response body or a form's values: only its kind goes in the log.
+      const kind = (value as object).constructor?.name;
+      return `[${kind && kind !== 'Object' ? kind : typeof value}]`;
     })
     .join(' ');
 }
@@ -121,6 +120,9 @@ export function record(opts: RecorderOptions): () => void {
   const { log } = opts;
   const win = window;
   const undo: (() => void)[] = [];
+  // Aborted on stop: removes listeners still waiting on requests in flight.
+  const stopped = new AbortController();
+  undo.push(() => stopped.abort());
   const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, capture = false) => {
     win.addEventListener(type, fn, capture);
     undo.push(() => win.removeEventListener(type, fn, capture));
@@ -192,8 +194,10 @@ export function record(opts: RecorderOptions): () => void {
       const m = meta.get(this);
       if (m && !opts.ignoreUrl(m.url)) {
         const started = performance.now();
-        this.addEventListener('loadend', () =>
-          log.add('request', requestText(m.method, m.url, this.status, started, (n) => this.getResponseHeader(n))),
+        this.addEventListener(
+          'loadend',
+          () => log.add('request', requestText(m.method, m.url, this.status, started, (n) => this.getResponseHeader(n))),
+          { once: true, signal: stopped.signal },
         );
       }
       return send.call(this, body);

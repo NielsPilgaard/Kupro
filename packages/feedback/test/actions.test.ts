@@ -99,6 +99,16 @@ describe('the action log', () => {
     console.error = consoleError;
   });
 
+  it('logs only the kind of a logged object, never its content', () => {
+    expect(errorLabel([{ response: { data: { privateNote: 'confidential draft' } } }])).toBe('[object]');
+    expect(errorLabel(['Save failed', new Response('secret body'), 404])).toBe('Save failed [Response] 404');
+  });
+
+  it("doesn't name a control by text inside an editor it points at", () => {
+    document.body.innerHTML = `<div contenteditable="true"><p id="draft">confidential draft</p></div><button id="b" aria-labelledby="draft">Preview</button>`;
+    expect(clickLabel(document.getElementById('b')!)).toBe('button "Preview"');
+  });
+
   it('logs breakpoints, not every pixel', () => {
     expect(breakpoint(375)).toBe('xs');
     expect(breakpoint(800)).toBe('md');

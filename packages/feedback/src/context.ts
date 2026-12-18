@@ -61,9 +61,10 @@ export function collectContext(route: string, host: Record<string, unknown> | un
   const { appVersion, ...rest } = host ?? {};
   const extra = Object.fromEntries(
     Object.entries(rest)
-      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+      // The intake's limits: up to 20 entries, names of 1-40 characters, values up to 200.
+      .filter(([k, v]) => k.trim() !== '' && v !== undefined && v !== null && v !== '')
       .slice(0, 20)
-      .map(([k, v]) => [k.slice(0, 60), text(v).slice(0, 300)]),
+      .map(([k, v]) => [k.slice(0, 40), text(v).slice(0, 200)]),
   );
   return {
     browser,

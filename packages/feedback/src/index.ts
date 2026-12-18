@@ -56,9 +56,16 @@ export interface Feedback {
 
 const HOST_ATTR = 'data-kupro-feedback';
 
+/** One widget a page: it wraps fetch, XHR, history and console.error, and two would undo each other's wrappers. */
+let active: Feedback | undefined;
+
+/** Creates the widget. A page has one: creating another destroys the first. */
 export function createFeedback(options: FeedbackOptions): Feedback {
+  active?.destroy();
   const t = strings(options.locale, options.strings);
-  const endpoint = new URL(options.endpoint, location.href).href.replace(/\/$/, '');
+  // Reports go to the endpoint exactly as given (a relay's route may end in a slash); the config sits under it.
+  const endpoint = new URL(options.endpoint, location.href).href;
+  const base = endpoint.replace(/\/$/, '');
   const log = new ActionLog();
   const route = () => {
     try {
@@ -80,7 +87,7 @@ export function createFeedback(options: FeedbackOptions): Feedback {
     route,
     ignoreUrl: (url) => {
       try {
-        return new URL(url, location.href).href.startsWith(endpoint);
+        return new URL(url, location.href).href.startsWith(base);
       } catch {
         return false;
       }
@@ -92,10 +99,12 @@ export function createFeedback(options: FeedbackOptions): Feedback {
   let panel: Panel | undefined;
   let opening = false;
   let destroyed = false;
+  // Bumped by close(): an open still taking its screenshot then doesn't show the dialog.
+  let generation = 0;
   let returnFocus: HTMLElement | null = null;
 
   const ready = (async () => {
-    const remote: Appearance | null = options.key ? await loadAppearance(endpoint, options.key) : null;
+    const remote: Appearance | null = options.key ? await loadAppearance(base, options.key) : null;
     if (destroyed) return;
     if (options.key && remote === null) {
       console.warn('Kupro feedback: the key is unknown or revoked; the button stays hidden.');
@@ -119,6 +128,7 @@ export function createFeedback(options: FeedbackOptions): Feedback {
     if (panel) return panel.focus();
     if (opening) return;
     opening = true;
+    const mine = ++generation;
     const active = document.activeElement;
     returnFocus = fab ?? (active instanceof HTMLElement && !isOurs(active) ? active : null);
     fab?.setAttribute('aria-busy', 'true');
@@ -128,9 +138,12 @@ export function createFeedback(options: FeedbackOptions): Feedback {
     let actions: Action[];
     let context: FeedbackContext;
     let outline: string;
+    let reporter: Reporter | undefined;
     let screenshot: Screenshot | null = null;
     try {
       actions = log.list();
+      // Who reports is read with the page state, so a later sign-in can't put another person's name on it.
+      reporter = safe(options.reporter);
       context = collectContext(route(), safe(options.context));
       outline = buildOutline(document.body, isOurs);
       try {
@@ -146,32 +159,36 @@ export function createFeedback(options: FeedbackOptions): Feedback {
       if (fab) fab.disabled = false;
       opening = false;
     }
-    if (destroyed) return;
+    if (destroyed || mine !== generation) return;
 
-    panel = new Panel({
+    const current: Panel = new Panel({
       t,
       screenshot,
       actions,
       context,
       outline,
+      reporter,
       close,
       send: async (draft) => {
         const extra = (await options.headers?.()) ?? {};
-        const body = buildRequest(draft, screenshot, actions, context, outline, safe(options.reporter));
+        const body = buildRequest(draft, screenshot, actions, context, outline, reporter);
         const result = await post(endpoint, options.key, extra, body, t);
         if (result.ok) {
-          close();
+          // Only this report's dialog: the host may have closed it and opened another meanwhile.
+          if (panel === current) close();
           toast(format(t.thanks, { reference: result.reference }));
           options.onSent?.(result.reference);
         }
         return result;
       },
     });
+    panel = current;
     wrap.append(panel.scrim, panel.card);
     panel.focus();
   }
 
   function close(): void {
+    generation++;
     if (!panel) return;
     panel.scrim.remove();
     panel.card.remove();
@@ -186,16 +203,20 @@ export function createFeedback(options: FeedbackOptions): Feedback {
     setTimeout(() => el.remove(), 4000);
   }
 
-  return {
+  const feedback: Feedback = {
     open,
     close,
     ready,
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       stop();
       host.remove();
+      if (active === feedback) active = undefined;
     },
   };
+  active = feedback;
+  return feedback;
 }
 
 function safe<T>(fn: (() => T) | undefined): T | undefined {

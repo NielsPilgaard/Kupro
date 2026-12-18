@@ -6,6 +6,7 @@ import type { Action } from './actions';
 import type { FeedbackContext } from './context';
 import { format, type Strings } from './i18n';
 import type { Screenshot } from './screenshot';
+import type { Reporter } from './send';
 
 export interface Mark {
   x: number;
@@ -27,6 +28,8 @@ export interface PanelOptions {
   actions: Action[];
   context: FeedbackContext;
   outline: string;
+  /** Who the report is sent as, shown before sending. */
+  reporter?: Reporter;
   send: (draft: Draft) => Promise<SendResult>;
   close: () => void;
 }
@@ -171,7 +174,8 @@ export class Panel {
   }
 
   private onShotKey(e: KeyboardEvent): void {
-    if (!this.attach) return;
+    // Ctrl+Enter sends the report as it is; the dialog handles it.
+    if (!this.attach || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) return;
     const step = e.shiftKey ? BIG_STEP : STEP;
     const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (e.key === 'Enter' || e.key === ' ') {
@@ -208,7 +212,7 @@ export class Panel {
 
   /** What is sent, readable before sending. */
   private what(): Node {
-    const { t, actions, context, outline } = this.o;
+    const { t, actions, context, outline, reporter, screenshot } = this.o;
     const time = (iso: string) => iso.slice(11, 19);
     const log = actions.map((a) => `${time(a.at)}  ${a.kind.padEnd(7)}  ${a.label}`).join('\n');
     const ctx = [
@@ -232,6 +236,10 @@ export class Panel {
         h(
           'div',
           { class: 'in' },
+          screenshot && h('b', {}, t.screenshot),
+          screenshot && h('pre', {}, t.screenshotCopies),
+          reporter && h('b', {}, t.sentAs),
+          reporter && h('pre', { 'data-testid': 'feedback-what-reporter' }, [reporter.name, reporter.email, reporter.ref].filter(Boolean).join('\n')),
           h('b', {}, `${t.actions} (${actions.length})`),
           h('pre', { 'data-testid': 'feedback-what-actions' }, log || '–'),
           h('b', {}, t.context),

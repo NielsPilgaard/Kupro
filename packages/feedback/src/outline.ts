@@ -129,9 +129,10 @@ function visit(el: Element, ignore: (el: Element) => boolean, state: { left: num
     node.rows = items.length;
     size(el, node, true);
     // The first item's outline shows what a row holds.
+    // Checked like any other element before looking inside it.
     const first = items[0];
-    if (first) {
-      const c = children(first, ignore, state);
+    if (first && !ignore(first)) {
+      const c = first.hasAttribute('data-sensitive') ? visit(first, ignore, state) : children(first, ignore, state);
       if (c.length) node.c = c;
     }
     return [node];

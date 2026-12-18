@@ -2,7 +2,8 @@ const FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable=
 
 /** An element's text without what sits in fields, editors or [data-sensitive]: safe to name a control by. */
 export function safeText(el: Element): string {
-  if (el.closest('[data-sensitive]')) return '';
+  // Nothing from inside a field or editor either: that is what someone typed.
+  if (el.closest('[data-sensitive]') || fieldOf(el)) return '';
   const copy = el.cloneNode(true) as Element;
   copy.querySelectorAll(`${FIELDS}, [data-sensitive]`).forEach((n) => n.remove());
   return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
