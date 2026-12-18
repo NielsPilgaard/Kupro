@@ -153,8 +153,24 @@ Choices made, to check:
 - The corpus has no near-miss cases yet: `VoiceNearMissTests` holds them, and checks that no corpus negative is offered
   a command and that every command offered for a corpus case reads as something.
 
-Next, in order: the model comparison (two more Scaleway models, reasoning low vs none), then the transcription hint
-once the recordings exist.
+Model comparison (2026-12-18), model reader only, 259-case sample, reports in `artifacts/voice-eval/2026-12-18-*`:
+
+| Model, reasoning | All | da | en | Negatives | p50 | p95 | Out tokens/cmd | €/1,000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deepseek-v4.1-flash, none (default) | 97.7 % | 97.7 % | 97.7 % | 97.7 % | 2271 ms | 3023 ms | 32 | 0.96 |
+| deepseek-v4.1-flash, low | 96.5 % | 100 % | 93.1 % | 100 % | 3018 ms | 3027 ms | 10 | 0.15 |
+| glm-5.3, none | 94.2 % | 93.0 % | 95.4 % | 97.7 % | 760 ms | 3021 ms | 47 | – |
+| qwen3.8-27b, none | 98.5 % | 99.2 % | 97.7 % | 100 % | 1132 ms | 3024 ms | 71 | 1.55 |
+
+- Every p95 is the 3 s timeout: the slowest calls fall back to the offline reading. With reasoning low most calls time
+  out (the model's reading was used for 17 of 259), so its score is mostly the offline reader's.
+- glm-5.3 misreads page requests ("Nyt projekt", "import a project from Jira") as a new sprint.
+- qwen3.8-27b's € is at €0.60/M in and €3.30/M out (owner, 2026-12-18), without cached input; the report has tokens
+  only, since `scripts/voice-eval.ps1` takes rates with `-EuroIn`/`-EuroOut` and the run had none.
+- mistral-small-3.2 was started and stopped; the owner skipped it.
+- **Owner's decision (2026-12-18)**: the default stays deepseek-v4.1-flash with reasoning none. No ADR-015 change.
+
+Next: the transcription hint once the recordings exist.
 
 ## Decisions
 
@@ -239,7 +255,7 @@ One JSONL file per area, one case per line:
   ≥ 97 % exact overall, ≥ 95 % in each language, 100 % on negatives, p95 under the 3 s budget of task 036.
 - **Model comparison**: the same run for the default model and at least two other Scaleway chat models, and with
   reasoning effort low vs none. The result goes in the report; changing the default is an ADR-015 change done with
-  the pricing skill, not silently here.
+  the pricing skill, not silently here. Done 2026-12-18 (see Progress): the default stays.
 - **Decision-model tier (to explore, 2026-12-10)**: a decision model answers a typed question with fixed options in one
   pass and returns a probability for each option, at ~$0.02–0.05 per million input tokens (cents per 1,000
   decisions). It cannot write free text. Fit: offline → decision → chat model. Ask it only when the reader is unsure;
