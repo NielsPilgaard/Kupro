@@ -30,7 +30,7 @@ export interface FeedbackRequest {
   reporter?: Reporter;
 }
 
-export const KEY_HEADER = 'X-Kupro-Feedback-Key';
+const KEY_HEADER = 'X-Kupro-Feedback-Key';
 /** Two screenshots of up to 5 MB each can take a while on a slow line. */
 export const SEND_DEADLINE_MS = 120_000;
 
