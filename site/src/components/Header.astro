@@ -13,6 +13,17 @@ const home = path(locale, 'home');
 const anchor = (id: string) => (page === 'home' ? `#${id}` : `${home}#${id}`);
 ---
 
+{/* Hidden until nginx marks <html> data-lang-suggest: the browser prefers Danish and no language was picked
+    (nginx.conf). Each link picks a language with ?lang=, which hides the banner from then on. */}
+{locale === 'en' && page && (
+  <div class="lang-suggest" lang={alt} hidden>
+    <div class="wrap lang-suggest-in">
+      <span>{c.nav.suggest}</span>
+      <a href={`${path(alt, page)}?lang=${alt}`} rel="nofollow" hreflang={alt}>{c.nav.suggestSwitch}</a>
+      <a class="stay" href={`${path(locale, page)}?lang=${locale}`} rel="nofollow">{c.nav.suggestStay}</a>
+    </div>
+  </div>
+)}
 <header class="top">
   <div class="wrap top-in">
     <a class="lockup" href={home} aria-label={c.nav.home}><svg aria-hidden="true"><use href="#mark"></use></svg>kupro</a>

@@ -107,7 +107,7 @@ In Dokploy → the compose app → **Domains**, with HTTPS (Let's Encrypt):
 
 | Domain | Service | Port | Notes |
 |---|---|---|---|
-| `<domain>` | `site` | 80 | Public website: landing, pricing, legal pages. Add `www.<domain>` too, redirecting to `<domain>` (Dokploy redirect middleware). |
+| `<domain>` | `site` | 80 | Public website: landing, pricing, legal pages. Add `www.<domain>` too, routed to `site`; nginx redirects it to `<domain>`. |
 | `app.<domain>` | `web` | 80 | nginx serves the SPA and proxies `/api/`, `/mcp` and `/.well-known/oauth-protected-resource` to `api`. |
 | `auth.<domain>` | `keycloak` | 8080 | Must equal `KEYCLOAK_PUBLIC_URL`. |
 | `grafana.<domain>` | `grafana` | 3000 | Must equal `GRAFANA_PUBLIC_URL`. |
@@ -218,8 +218,8 @@ loopback address. Once the panel domain loads, close port 3000: `sudo docker ser
 
 Still by hand: ordering the VPS and an OVHcloud Zimbra Starter account for `contact@<domain>` (create it in the control panel, after
 a free DNS zone for the domain there; `dns` prints its records), the DNS records, the Dokploy admin account and API key, making the GHCR packages
-public (or a Dokploy registry), Healthchecks.io, PingPuffin, the password manager and the smoke test. The `www.` redirect to the apex is a Dokploy middleware; the kit routes `www.` to
-the site.
+public (or a Dokploy registry), Healthchecks.io, PingPuffin, the password manager and the smoke test. The kit routes `www.` to the site, and the site's nginx
+redirects it to the apex.
 
 ## First deploy (once per environment)
 

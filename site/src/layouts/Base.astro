@@ -6,7 +6,8 @@ import '../styles/site.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import Icons from '../components/Icons.astro';
-import { other, path, t, type Locale, type Page } from '../i18n';
+import { changelog } from '../changelog';
+import { other, path, privateBeta, t, type Locale, type Page } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -31,7 +32,7 @@ const organization = {
   url: new URL('/', site).href,
   logo: new URL('/icon-512.png', site).href,
 };
-// What Kupro is, for search and agents. No offers: prices live in ADR-013 and the pricing copy, not here.
+// What Kupro is, for search and agents. Offers only on the pricing page (below).
 const application = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
@@ -42,6 +43,46 @@ const application = {
   operatingSystem: 'Web, Windows, macOS, Linux',
   inLanguage: ['en', 'da'],
   publisher: { '@type': 'Organization', name: c.meta.siteName, url: new URL('/', site).href },
+};
+const home = new URL(path(locale, 'home'), site).href;
+// Home > this page, for search results. Every title reads "<page> · Kupro".
+const breadcrumbs = page &&
+  page !== 'home' && {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: c.meta.siteName, item: home },
+      { '@type': 'ListItem', position: 2, name: title.split(' · ')[0], item: url(locale) },
+    ],
+  };
+// Free while the private beta runs. Paid prices stay out until the pricing page shows them (ADR-013).
+const pricing = page === 'pricing' &&
+  privateBeta && {
+    ...application,
+    url: home,
+    inLanguage: locale,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'EUR',
+      description: c.meta.pricingDescriptionBeta,
+      url: url(locale),
+    },
+  };
+// The news page is a blog: one post per changelog entry, each with its anchor.
+const news = page === 'news' && {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: title,
+  url: url(locale),
+  inLanguage: locale,
+  publisher: { '@type': 'Organization', name: c.meta.siteName, url: new URL('/', site).href },
+  blogPost: changelog.map((e) => ({
+    '@type': 'BlogPosting',
+    headline: e[locale].title,
+    datePublished: e.date,
+    url: `${url(locale)}#${e.date}`,
+  })),
 };
 const markdown = (p: string) => (p === '/' ? '/index.md' : `${p}.md`);
 ---
@@ -87,6 +128,9 @@ const markdown = (p: string) => (p === '/' ? '/index.md' : `${p}.md`);
     <meta name="twitter:card" content="summary_large_image" />
     {page === 'home' && <script type="application/ld+json" is:inline set:html={JSON.stringify(organization)} />}
     {page === 'home' && <script type="application/ld+json" is:inline set:html={JSON.stringify(application)} />}
+    {breadcrumbs && <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbs)} />}
+    {pricing && <script type="application/ld+json" is:inline set:html={JSON.stringify(pricing)} />}
+    {news && <script type="application/ld+json" is:inline set:html={JSON.stringify(news)} />}
   </head>
   <body>
     <Icons />
