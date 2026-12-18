@@ -98,6 +98,11 @@ public static class AuthExtensions
         return builder;
     }
 
+    /// <summary>Signed in to the web app: a Keycloak token of the <c>web</c> client, not a Kupro API token.</summary>
+    public static bool IsWebSession(ClaimsPrincipal user) =>
+        !user.HasClaim(c => c.Type is KuproClaims.TokenId or KuproClaims.AgentName or KuproClaims.WorkspaceId)
+        && user.FindFirstValue("azp") == "web";
+
     /// <summary>See <see cref="Policies.Operator"/>. Also used by MCP tools, which aren't controller actions.</summary>
     public static bool IsOperator(ClaimsPrincipal user)
     {

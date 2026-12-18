@@ -572,7 +572,8 @@
       "api": "API",
       "meeting": "møde",
       "import": "import",
-      "voice": "tale"
+      "voice": "tale",
+      "feedback": "feedback-knap"
     },
     "sprintClosed": {
       "carry": "{{name}} overførte opgaven fra {{sprint}} til {{target}}, da sprintet blev afsluttet",

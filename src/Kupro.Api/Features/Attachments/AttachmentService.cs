@@ -97,7 +97,7 @@ public sealed class AttachmentService(
             await db.SaveChangesAsync(ct);
         }
 
-        return await WithDownloadAsync((await GetAsync(db, id, ct))!);
+        return await GetAsync(db, id, ct) is { } ready ? await WithDownloadAsync(ready) : NotFound(id);
     }
 
     public async Task<IssueResult<AttachmentResponse>> GetAsync(Guid id, CancellationToken ct)
@@ -108,8 +108,14 @@ public sealed class AttachmentService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await GetAsync(db, id, ct) is { } attachment ? await WithDownloadAsync(attachment) : NotFound(id);
+        return await GetAsync(db, id, ct, SeesOwnerOnly) is { } attachment ? await WithDownloadAsync(attachment) : NotFound(id);
     }
+
+    /// <summary>
+    /// Owner-only files (the unmasked feedback screenshot, task 047 D2) are for an Owner signed in to the web app: not
+    /// over a token, the CLI or MCP, where an agent's model would read them. Everyone else gets not found.
+    /// </summary>
+    private bool SeesOwnerOnly => workspace.Role == WorkspaceRole.Owner && workspace.WebSession;
 
     /// <summary>
     /// Copies an imported file into storage (ADR-019 History: source links die with the subscription). Safe to repeat
@@ -155,8 +161,8 @@ public sealed class AttachmentService(
 
     private static IssueError NotFound(Guid id) => new("attachment_not_found", $"No attachment {id}.");
 
-    private static async Task<AttachmentResponse?> GetAsync(KuproDbContext db, Guid id, CancellationToken ct) =>
-        await db.Attachments.AsNoTracking().Where(a => a.Id == id)
+    private static async Task<AttachmentResponse?> GetAsync(KuproDbContext db, Guid id, CancellationToken ct, bool ownerOnly = false) =>
+        await db.Attachments.AsNoTracking().Where(a => a.Id == id && (ownerOnly || !a.OwnerOnly))
             .Select(a => new AttachmentResponse(
                 a.Id,
                 a.FileName,

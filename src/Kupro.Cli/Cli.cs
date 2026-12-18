@@ -109,6 +109,7 @@ public static class Cli
                      .Concat(TimeCommands.Build())
                      .Concat(MeetingCommands.Build())
                      .Concat(AiCommands.Build())
+                     .Concat(FeedbackCommands.Build())
                      .Concat(VoiceCommands.Build())
                      .Concat(ImportCommands.Build())
                      .Concat(OperatorCommands.Build())

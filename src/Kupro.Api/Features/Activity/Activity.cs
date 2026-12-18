@@ -26,6 +26,9 @@ public enum Surface
 
     /// <summary>A person applying what they said to voice control (task 036): the web sends it with the change.</summary>
     Voice,
+
+    /// <summary>A report from the feedback widget, filed by the workspace's <c>feedback</c> agent (task 047).</summary>
+    Feedback,
 }
 
 /// <summary>

@@ -67,6 +67,14 @@ As above. Authorization (workspace membership, roles Owner/Member/Guest) lives i
   `mcp`), because invites are matched on a verified email.
 - **IMP-007**: A token limited to one workspace stays inside it: it can't manage tokens, create workspaces or accept
   invites, and lists only its own workspace. A token can't create a token that outlives it.
+- **IMP-008** (amended 2026-12-18, [task 047](../../tasks/047-feedback-widget.md)): **publishable feedback keys**
+  (`kfb_pub_` + 24 letters and digits). Not a credential: a key sits in a web page's source, is stored as is, and only
+  lets the anonymous intake (`/api/v1/feedback`) file a report in one project, from the origins its Owner allowed
+  (https, or http on localhost), within hourly limits per key, reporter and client address. Reports are filed by the
+  workspace's `feedback widget` agent member, acting for the Owner who made the first key; agent tokens can't take that
+  name, as it isn't a slug. Revoking takes effect at once. The Owners-only copy of a report is served only to a web session (a token of
+  the `web` client), never to an API token, the CLI or MCP. A
+  `feedback:write` scope for relayed reports waits on scoped tokens ([task 051](../../tasks/051-token-scopes.md)).
 
 ## Related Decisions
 

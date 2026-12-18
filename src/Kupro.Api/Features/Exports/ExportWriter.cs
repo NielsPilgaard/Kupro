@@ -8,6 +8,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
@@ -38,7 +39,7 @@ internal static class ExportWriter
         typeof(Sprint), typeof(SprintLedgerEntry), typeof(Milestone), typeof(ProjectCapacity), typeof(Comment), typeof(ActivityEntry),
         typeof(Attachment), typeof(MeetingSession), typeof(TranscriptSegment), typeof(MeetingProposal), typeof(MeetingSettings),
         typeof(WorkspaceImport), typeof(ImportRun), typeof(ImportedItem), typeof(IssueAlias), typeof(ImportConflict),
-        typeof(TimeEntry), typeof(TimeEntryChange),
+        typeof(TimeEntry), typeof(TimeEntryChange), typeof(FeedbackKey), typeof(FeedbackReport),
     };
 
     /// <summary>
@@ -172,6 +173,10 @@ internal static class ExportWriter
         // Time registration (ADR-021): the employer's records, and every change to them.
         await ArrayAsync(json, "timeEntries", db.TimeEntries.AsNoTracking().OrderBy(e => e.Date).ThenBy(e => e.Id), ct);
         await ArrayAsync(json, "timeEntryChanges", db.TimeEntryChanges.AsNoTracking().OrderBy(c => c.At).ThenBy(c => c.Id), ct);
+
+        // Feedback widget (task 047): the keys, and what Owners alone see of each report. The export is Owner-only.
+        await ArrayAsync(json, "feedbackKeys", db.FeedbackKeys.AsNoTracking().OrderBy(k => k.CreatedAt), ct);
+        await ArrayAsync(json, "feedbackReports", db.FeedbackReports.AsNoTracking().OrderBy(r => r.CreatedAt), ct);
         json.WriteEndObject();
     }
 
