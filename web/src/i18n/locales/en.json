@@ -112,6 +112,8 @@
     "assignee": "Assignee",
     "labels": "Labels",
     "noLabels": "Add labels",
+    "moreLabels_one": "{{count}} more label",
+    "moreLabels_other": "{{count}} more labels",
     "type": "Type",
     "effort": "Effort (hours)",
     "childEffort": "Sub-issues: {{hours}}",

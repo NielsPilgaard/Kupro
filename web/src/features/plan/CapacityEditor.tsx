@@ -44,6 +44,7 @@ export function CapacityEditor({ workspace, projectKey, capacity }: { workspace:
   const field = 'h-6 rounded-r1 border border-line bg-panel px-1 font-mono text-xs';
   return (
     <form
+      data-keep-panel
       className="absolute top-2 left-2 z-30 flex w-64 flex-col gap-1.5 rounded-r2 border border-line bg-panel p-2 shadow-float"
       aria-label={t('plan.editCapacity')}
       onSubmit={(e) => {

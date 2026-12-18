@@ -112,6 +112,8 @@
     "assignee": "Ansvarlig",
     "labels": "Labels",
     "noLabels": "Tilføj labels",
+    "moreLabels_one": "{{count}} label mere",
+    "moreLabels_other": "{{count}} labels mere",
     "type": "Type",
     "effort": "Estimat (timer)",
     "childEffort": "Underopgaver: {{hours}}",
