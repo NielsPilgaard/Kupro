@@ -289,8 +289,17 @@ public sealed class IssueService(
     }
 
     /// <summary>Creates issues all-or-nothing. Errors name the failing item as <c>issues[i]</c>.</summary>
-    public async Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
-        IReadOnlyList<CreateIssueRequest> requests, CancellationToken ct)
+    public Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
+        IReadOnlyList<CreateIssueRequest> requests, CancellationToken ct) => CreateManyAsync(requests, null, ct);
+
+    /// <param name="requests">The issues to create.</param>
+    /// <param name="alongside">
+    /// Adds the caller's own rows for the new issues (given their ids, in request order) to the same transaction, so they
+    /// are committed with the issues or not at all. Runs again if the transaction is retried.
+    /// </param>
+    /// <param name="ct">Cancellation token.</param>
+    internal async Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
+        IReadOnlyList<CreateIssueRequest> requests, Func<KuproDbContext, IReadOnlyList<Guid>, Task>? alongside, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -385,6 +394,11 @@ public sealed class IssueService(
             {
                 sprintClosed = inserted.Error;
                 return false;
+            }
+
+            if (alongside is not null)
+            {
+                await alongside(db, ids);
             }
 
             await db.SaveChangesAsync(ct);

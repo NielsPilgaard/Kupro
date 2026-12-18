@@ -58,8 +58,9 @@ purpose: 'Implementation spec for task 047.'
   reports send audio. A host's site would otherwise need the bucket's CORS, and there are no orphan uploads, confirm
   tokens or 24-hour cleanup. The API checks each image's magic bytes. Without object storage the report is still
   filed, and its body says the screenshot wasn't kept.
-- The issue: label `feedback`, filed by the workspace's `feedback` agent member (made with the first key, for that
-  Owner; reused only while it acts for an Owner; token creation refuses the name), activity "via feedback widget",
+- The issue: label `feedback`, filed by the workspace's `feedback widget` agent member (made with the first key, for
+  that Owner; a later key takes it over if it was deactivated). The space keeps the name out of reach of agent tokens,
+  and like the meeting agent it never counts toward agents per seat. Activity "via feedback widget",
   which a client can no longer claim with `X-Kupro-Client` (only api, web, cli, mcp and voice are taken from it).
   Title from the first line; body: the redacted description, the masked screenshot, the marked spot, "Browser and
   screen" (reporter by name only), "Last actions" as a table and the page outline in a closed `<details>`.
@@ -68,10 +69,13 @@ purpose: 'Implementation spec for task 047.'
 - Owners' copy: `GET /workspaces/{ws}/feedback/reports/{issue}` (CLI and MCP opt-outs). It and the raw screenshot, an
   `OwnerOnly` attachment, are only for an Owner signed in to the web app (a Keycloak token of the `web` client): an
   API token, the CLI login and MCP get 403 or not found, whatever `X-Kupro-Client` says, since an agent may use them.
-- Screenshots are stored only once the issue exists, and removed again if the report fails after that, so no unmasked
-  copy is left without an issue. An import undo keeps a project a feedback key points at.
+- Screenshots are stored first, then the issue, its attachment rows, the report and the key's last use are committed
+  in one transaction; if that fails the stored files are deleted again, so no unmasked copy is left without an issue.
+  The per-key and per-reporter limits count committed reports, so parallel requests can overshoot them slightly; the
+  per-address limiter is exact. An import undo keeps a project a feedback key points at.
 - The workspace export (Owners only) includes both tables and the raw files: it is the workspace's own full copy, a
-  file rather than an agent's context, so it is the one accepted exception to D2.
+  file rather than an agent's context, so it is the one accepted exception to D2. Importing an export leaves the
+  Owner-only files behind, since the import can't keep them Owner-only.
 
 Next, in order: the widget package (§1, `packages/feedback/`), the Settings → Feedback screen (05, plus appearance),
 Kupro's own embed (§5, relay through its own API), status emails (§3), retention, dictation, then relay mode for other

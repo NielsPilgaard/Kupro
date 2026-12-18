@@ -2,14 +2,21 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Kupro.Api.Data;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
+using Kupro.Api.Tenancy;
 using Kupro.Cli;
+using Kupro.Import.Kupro;
+using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using CliApp = Kupro.Cli.Cli;
@@ -55,7 +62,7 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         var issue = await GetAsync<IssueDetail>(_owner, $"{Ws}/issues/WEB-1");
         issue.Title.ShouldBe("The board drops cards one column too far");
         issue.Labels.ShouldBe(["feedback"]);
-        issue.CreatedBy.Name.ShouldBe("feedback");
+        issue.CreatedBy.Name.ShouldBe(FeedbackKeyService.AgentName);
         var body = issue.Description!;
         body.ShouldContain("Mail me at [email], my CPR is [CPR] and my phone [phone].");
         body.ShouldNotContain("jane@example.com");
@@ -277,6 +284,43 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         await ReadAsync<IssueDetail>(await _owner.SendAsync(spoof, Ct), HttpStatusCode.Created);
         var feed = await GetAsync<JsonElement>(_owner, $"{Ws}/issues/WEB-1/activity");
         feed.EnumerateArray().ShouldNotContain(e => e.GetProperty("via").GetString() == "feedback");
+    }
+
+    [Fact]
+    public async Task An_export_keeps_the_raw_screenshot_but_an_import_of_it_leaves_it_behind()
+    {
+        var key = await CreateKeyAsync(Site);
+        await ReadAsync<FeedbackReceived>(await SendAsync(key.Key, Site, Report()), HttpStatusCode.Created);
+        var masked = MaskedId(await GetAsync<IssueDetail>(_owner, $"{Ws}/issues/WEB-1"));
+
+        using var zip = new MemoryStream();
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<WorkspaceContext>().SetForSystem(_workspace.Id);
+            await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(Ct);
+            await ExportWriter.WriteAsync(zip, db, Factory.Services.GetRequiredService<ObjectStorage>(), DateTimeOffset.UtcNow, Ct);
+        }
+
+        zip.Position = 0;
+        using var source = await KuproExportConnector.OpenAsync(zip, Ct);
+        var attachments = await source.ReadAsync(new ReadScope(), null, Ct).OfType<SourceAttachment>().ToListAsync(Ct);
+        attachments.ShouldHaveSingleItem().Id.ShouldBe(masked.ToString());
+    }
+
+    [Fact]
+    public async Task A_deactivated_widget_agent_is_taken_over_by_the_next_key_and_never_takes_an_agent_place()
+    {
+        var first = await CreateKeyAsync(Site);
+        var agent = (await GetAsync<List<MemberResponse>>(_owner, $"{Ws}/members")).Single(m => m.Kind == MemberKind.Agent);
+        agent.Name.ShouldBe(FeedbackKeyService.AgentName);
+        (await GetAsync<WorkspaceResponse>(_owner, Ws)).Agents.ShouldBe(0);
+        (await _owner.PostAsync($"{Ws}/members/{agent.Id}/deactivate", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ShouldBeProblemAsync(await SendAsync(first.Key, Site, Report()), HttpStatusCode.Unauthorized, "feedback_key_invalid");
+
+        await CreateKeyAsync(Site);
+
+        (await GetAsync<List<MemberResponse>>(_owner, $"{Ws}/members")).Single(m => m.Id == agent.Id).Status.ShouldBe(MemberStatus.Active);
+        await ReadAsync<FeedbackReceived>(await SendAsync(first.Key, Site, Report()), HttpStatusCode.Created);
     }
 
     [Theory]

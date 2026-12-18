@@ -191,11 +191,12 @@ public sealed partial class WorkspaceService(
         && (m.Role == WorkspaceRole.Owner || m.Role == WorkspaceRole.Member);
 
     /// <summary>
-    /// An agent under the cap (ADR-013): an active agent member. The meeting agent is Kupro's own, not one a person
-    /// pilots, so it is never counted.
+    /// An agent under the cap (ADR-013): an active agent member. The meeting agent and the feedback widget's agent are
+    /// Kupro's own, not ones a person pilots, so they are never counted.
     /// </summary>
     internal static readonly Expression<Func<Member, bool>> IsActiveAgent = m =>
-        m.Kind == MemberKind.Agent && m.Status == MemberStatus.Active && m.AgentName != Meetings.MeetingService.AgentName;
+        m.Kind == MemberKind.Agent && m.Status == MemberStatus.Active && m.AgentName != Meetings.MeetingService.AgentName
+        && m.AgentName != Feedback.FeedbackKeyService.AgentName;
 
     /// <summary>A guest under the cap (ADR-013): an active guest or a pending guest invite.</summary>
     private static readonly Expression<Func<Member, bool>> IsGuest = m =>

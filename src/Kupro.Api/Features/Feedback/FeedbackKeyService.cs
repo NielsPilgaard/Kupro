@@ -18,7 +18,8 @@ public sealed class FeedbackKeyService(
     WorkspaceService workspaces,
     TimeProvider clock)
 {
-    public const string AgentName = "feedback";
+    /// <summary>The widget's agent member. The space keeps it out of reach of agent tokens, whose names are slugs.</summary>
+    public const string AgentName = "feedback widget";
     public const int MaxOrigins = 20;
     public const string AccentPattern = "^#[0-9a-fA-F]{6}$";
 
@@ -48,8 +49,7 @@ public sealed class FeedbackKeyService(
 
         if (await AgentIdAsync(db, ct) is not { } agentId)
         {
-            return new IssueError("feedback_agent_unavailable",
-                $"The {AgentName} agent member can't file reports here: it is deactivated, or acts for someone who is no longer an Owner.");
+            return new IssueError("feedback_agent_unavailable", $"The {AgentName} agent member couldn't be created.");
         }
 
         var key = new FeedbackKey
@@ -178,24 +178,24 @@ public sealed class FeedbackKeyService(
     private static IssueError NotFound(Guid id) => new("feedback_key_not_found", $"No feedback key {id}.");
 
     /// <summary>
-    /// The <c>feedback</c> agent member: reused if it exists and acts for an Owner, otherwise created for the Owner
-    /// making the first key. Token creation refuses the name, so no Member can hold the widget's identity.
+    /// The widget's agent member: reused if it exists, otherwise created for the Owner making the first key, like the
+    /// meeting agent. If it was deactivated (with the person it acted for), the Owner making a key takes it over, so the
+    /// widget never stays stuck. No token can be created under its name, so it only ever acts as the widget.
     /// </summary>
     private async Task<Guid?> AgentIdAsync(KuproDbContext db, CancellationToken ct)
     {
         IQueryable<Member> Agent() => db.Members.Where(m => m.Kind == MemberKind.Agent && m.AgentName == AgentName);
-        var existing = await Agent()
-            .Select(m => new
-            {
-                m.Id,
-                m.Status,
-                ForOwner = db.Members.Any(o => o.Kind == MemberKind.Human && o.UserId == m.UserId
-                    && o.Role == WorkspaceRole.Owner && o.Status == MemberStatus.Active),
-            })
-            .SingleOrDefaultAsync(ct);
-        if (existing is not null)
+        if (await Agent().AsTracking().SingleOrDefaultAsync(ct) is { } existing)
         {
-            return existing is { Status: MemberStatus.Active, ForOwner: true } ? existing.Id : null;
+            if (existing.Status != MemberStatus.Active)
+            {
+                existing.UserId = workspace.UserId;
+                existing.Status = MemberStatus.Active;
+                existing.DeactivatedAt = null;
+                await db.SaveChangesAsync(ct);
+            }
+
+            return existing.Id;
         }
 
         await workspaces.EnsureAgentMemberAsync(workspace.Slug, workspace.UserId, AgentName, capped: false, ct);

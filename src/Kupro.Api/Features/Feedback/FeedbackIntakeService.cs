@@ -12,17 +12,18 @@ namespace Kupro.Api.Features.Feedback;
 
 /// <summary>
 /// The anonymous intake (task 047 §2, direct mode): a browser posts a report with a publishable key, and it becomes an
-/// issue with the <c>feedback</c> label in the key's project, filed by the workspace's <c>feedback</c> agent. The key
-/// alone finds the workspace; nothing in the request names one. Owns FeedbackReport.
+/// issue with the <c>feedback</c> label in the key's project, filed by the workspace's <c>feedback widget</c> agent.
+/// The key alone finds the workspace; nothing in the request names one. Owns FeedbackReport.
 /// </summary>
-public sealed class FeedbackIntakeService(
+public sealed partial class FeedbackIntakeService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     IssueService issues,
     ObjectStorage storage,
     FeedbackAddressLimiter addresses,
     IOptions<FeedbackOptions> options,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<FeedbackIntakeService> logger)
 {
     public const string KeyHeader = "X-Kupro-Feedback-Key";
     public const string Label = "feedback";
@@ -76,7 +77,8 @@ public sealed class FeedbackIntakeService(
         var project = await db.Projects.Where(p => p.Id == found.ProjectId).Select(p => p.Key).SingleAsync(ct);
 
         var reporter = Reporter(request.Reporter);
-        var since = clock.GetUtcNow().AddHours(-1);
+        var now = clock.GetUtcNow();
+        var since = now.AddHours(-1);
         var recent = db.FeedbackReports.Where(r => r.KeyId == found.Id && r.CreatedAt > since);
         var who = reporter?.Ref ?? reporter?.Email;
         if (await recent.CountAsync(ct) >= options.Value.ReportsPerKeyPerHour
@@ -85,69 +87,106 @@ public sealed class FeedbackIntakeService(
             return TooMany;
         }
 
-        // The screenshots' ids go in the body, but the files are stored only once the issue exists, so a report that
-        // fails to file leaves no unmasked copy behind.
-        var keep = request.Screenshot is not null && storage.Enabled;
-        Guid? maskedId = keep ? Guid.CreateVersion7() : null;
-        Guid? rawId = keep && request.Screenshot!.Raw is not null ? Guid.CreateVersion7() : null;
-        var description = request.DescriptionRedacted is { Length: > 0 } redacted ? redacted : FeedbackRedaction.Redact(request.Description);
-        var created = await issues.CreateManyAsync(
-        [
-            new CreateIssueRequest(
-                project,
-                FeedbackIssue.Title(description),
-                Description: FeedbackIssue.Body(description, maskedId, request.Screenshot is not null && !storage.Enabled, request),
-                Labels: [Label]),
-        ], ct);
-        if (created.Error is { } error)
+        // The files go to storage before the issue is filed, so a storage failure leaves nothing behind and a retry
+        // starts clean; if filing then fails, the files are deleted again.
+        var shot = storage.Enabled ? request.Screenshot : null;
+        var copies = new List<Attachment>();
+        if (shot is not null)
         {
-            return error;
+            copies.Add(Copy(found, shot.ContentType, shot.Masked.Length, ownerOnly: false));
+            if (shot.Raw is { } raw)
+            {
+                copies.Add(Copy(found, shot.ContentType, raw.Length, ownerOnly: true));
+            }
         }
 
-        var issue = created.Value![0];
         var stored = new List<string>();
         try
         {
-            if (request.Screenshot is { } shot && maskedId is { } masked)
+            for (var i = 0; i < copies.Count; i++)
             {
-                await StoreAsync(db, found, issue.Id, masked, shot.Masked, shot.ContentType, ownerOnly: false, stored, ct);
-                if (rawId is { } raw)
-                {
-                    await StoreAsync(db, found, issue.Id, raw, shot.Raw!, shot.ContentType, ownerOnly: true, stored, ct);
-                }
+                var objectKey = $"{found.WorkspaceId}/{copies[i].Id}";
+                await storage.PutBytesAsync(objectKey, i == 0 ? shot!.Masked : shot!.Raw!, shot.ContentType, ct);
+                stored.Add(objectKey);
             }
 
-            db.FeedbackReports.Add(new FeedbackReport
+            var description = request.DescriptionRedacted is { Length: > 0 } redacted ? redacted : FeedbackRedaction.Redact(request.Description);
+            // The screenshots and the report are committed with the issue, so no reader ever sees one without the other.
+            var created = await issues.CreateManyAsync(
+            [
+                new CreateIssueRequest(
+                    project,
+                    FeedbackIssue.Title(description),
+                    Description: FeedbackIssue.Body(description, copies.FirstOrDefault()?.Id, request.Screenshot is not null && !storage.Enabled, request),
+                    Labels: [Label]),
+            ], async (filing, ids) =>
             {
-                Id = Guid.CreateVersion7(),
-                WorkspaceId = found.WorkspaceId,
-                IssueId = issue.Id,
-                KeyId = found.Id,
-                ReporterRef = reporter?.Ref,
-                ReporterName = reporter?.Name,
-                ReporterEmail = reporter?.Email,
-                RawDescription = request.Description,
-                RawScreenshotId = rawId,
-                MarkX = request.Mark?.X,
-                MarkY = request.Mark?.Y,
-                CreatedAt = clock.GetUtcNow(),
-            });
-            await db.SaveChangesAsync(ct);
+                foreach (var copy in copies)
+                {
+                    copy.IssueId = ids[0];
+                    filing.Attachments.Add(copy);
+                }
+
+                filing.FeedbackReports.Add(new FeedbackReport
+                {
+                    Id = Guid.CreateVersion7(),
+                    WorkspaceId = found.WorkspaceId,
+                    IssueId = ids[0],
+                    KeyId = found.Id,
+                    ReporterRef = reporter?.Ref,
+                    ReporterName = reporter?.Name,
+                    ReporterEmail = reporter?.Email,
+                    RawDescription = request.Description,
+                    RawScreenshotId = copies.Count > 1 ? copies[1].Id : null,
+                    MarkX = request.Mark?.X,
+                    MarkY = request.Mark?.Y,
+                    CreatedAt = now,
+                });
+                await filing.FeedbackKeys.Where(k => k.Id == found.Id).ExecuteUpdateAsync(u => u.SetProperty(k => k.LastUsedAt, now), ct);
+            }, ct);
+            if (created.Error is { } error)
+            {
+                await DeleteAsync(stored);
+                return error;
+            }
+
+            return new FeedbackReceived(created.Value![0].Key);
         }
         catch
         {
-            // The issue stays, with its redacted text; the files, the unmasked one above all, don't.
-            foreach (var objectKey in stored)
+            await DeleteAsync(stored);
+            throw;
+        }
+    }
+
+    /// <summary>One copy of the screenshot as an attachment of the feedback agent; the raw copy is Owner-only.</summary>
+    private Attachment Copy(FeedbackKey key, string contentType, long size, bool ownerOnly) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        WorkspaceId = key.WorkspaceId,
+        UploadedById = key.AgentId,
+        FileName = $"{(ownerOnly ? "screenshot-unmasked" : "screenshot")}.{contentType.Split('/')[1].Replace("jpeg", "jpg", StringComparison.Ordinal)}",
+        ContentType = contentType,
+        Size = size,
+        Ready = true,
+        OwnerOnly = ownerOnly,
+        CreatedAt = clock.GetUtcNow(),
+    };
+
+    /// <summary>Removes stored files of a report that didn't file; each is tried, whatever the others do.</summary>
+    private async Task DeleteAsync(List<string> stored)
+    {
+        foreach (var objectKey in stored)
+        {
+            try
             {
                 await storage.DeleteAsync(objectKey, CancellationToken.None);
             }
-
-            throw;
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogCleanupFailed(logger, objectKey, ex);
+            }
         }
-
-        await db.FeedbackKeys.Where(k => k.Id == found.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(k => k.LastUsedAt, clock.GetUtcNow()), ct);
-        return new FeedbackReceived(issue.Key);
     }
 
     /// <summary>What only Owners see of a feedback issue, on the web (D2).</summary>
@@ -187,29 +226,6 @@ public sealed class FeedbackIntakeService(
                     : new FeedbackReporter(report.ReporterRef, report.ReporterName, report.ReporterEmail),
                 report.Key,
                 report.CreatedAt);
-    }
-
-    /// <summary>One copy of the screenshot as an attachment of the feedback agent on the issue; raw copies are Owner-only.</summary>
-    private async Task StoreAsync(KuproDbContext db, FeedbackKey key, Guid issueId, Guid id, byte[] bytes, string contentType,
-        bool ownerOnly, List<string> stored, CancellationToken ct)
-    {
-        var extension = contentType.Split('/')[1].Replace("jpeg", "jpg", StringComparison.Ordinal);
-        var objectKey = $"{key.WorkspaceId}/{id}";
-        await storage.PutBytesAsync(objectKey, bytes, contentType, ct);
-        stored.Add(objectKey);
-        db.Attachments.Add(new Attachment
-        {
-            Id = id,
-            WorkspaceId = key.WorkspaceId,
-            IssueId = issueId,
-            UploadedById = key.AgentId,
-            FileName = $"{(ownerOnly ? "screenshot-unmasked" : "screenshot")}.{extension}",
-            ContentType = contentType,
-            Size = bytes.Length,
-            Ready = true,
-            OwnerOnly = ownerOnly,
-            CreatedAt = clock.GetUtcNow(),
-        });
     }
 
     /// <summary>Checks a validator can't: that the images are what they say, and the host context's sizes.</summary>
@@ -255,6 +271,9 @@ public sealed class FeedbackIntakeService(
             .Where(k => k.Key == (key ?? "").Trim() && k.RevokedAt == null);
 
     private static IssueError InvalidKey => new("feedback_key_invalid", "This feedback key doesn't exist or was revoked.");
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't delete {ObjectKey} of a feedback report that didn't file")]
+    private static partial void LogCleanupFailed(ILogger logger, string objectKey, Exception exception);
 
     private static IssueError TooMany => new("feedback_rate_limited", "Too many reports from here. Try again in an hour.");
 }

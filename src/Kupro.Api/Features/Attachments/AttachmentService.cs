@@ -97,7 +97,7 @@ public sealed class AttachmentService(
             await db.SaveChangesAsync(ct);
         }
 
-        return await WithDownloadAsync((await GetAsync(db, id, ct))!);
+        return await GetAsync(db, id, ct) is { } ready ? await WithDownloadAsync(ready) : NotFound(id);
     }
 
     public async Task<IssueResult<AttachmentResponse>> GetAsync(Guid id, CancellationToken ct)

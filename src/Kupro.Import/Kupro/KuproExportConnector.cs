@@ -202,7 +202,10 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
             };
         }
 
-        foreach (var attachment in Rows("attachments").Where(a => Str(a, "issueId") is { } issue && items.Contains(issue)))
+        // An Owner-only file (a feedback report's unmasked screenshot, task 047) stays in the export: the import has no
+        // way to keep it Owner-only, so it doesn't come across. Nothing in the issue points at it.
+        foreach (var attachment in Rows("attachments").Where(a => Str(a, "issueId") is { } issue && items.Contains(issue)
+            && !(a.TryGetProperty("ownerOnly", out var ownerOnly) && ownerOnly.ValueKind == JsonValueKind.True)))
         {
             var id = Str(attachment, "id")!;
             yield return new SourceAttachment
