@@ -187,6 +187,7 @@ function Reading({
         </p>
       )}
       {reading.kind === 'none' && <p>{t(`voice.none.${reading.reason ?? 'notUnderstood'}`)}</p>}
+      {reading.kind === 'none' && <NearMiss reading={reading} sheet={sheet} onType={onType} />}
       {ops.length > 0 && (
         <ul className="flex flex-col">
           {ops.map((op, i) => (
@@ -288,6 +289,29 @@ function Reading({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Not understood, but close (task 048 §5): "Did you mean …?" reads the suggested command when tapped, and the examples
+ * follow what was tried, with keys from this workspace. Examples are only text: one could change an issue nobody picked.
+ */
+function NearMiss({ reading, sheet, onType }: { reading: VoiceInterpretation; sheet: boolean; onType(text: string): void }) {
+  const { t } = useTranslation();
+  // An API from before §5 sends no examples: no guidance, the rest of the card as before.
+  const [first, second] = (reading.examples as string[] | undefined) ?? [];
+  return (
+    <>
+      {reading.suggestion && (
+        <Button
+          onClick={() => onType(reading.suggestion!)}
+          className={`h-auto! self-start py-1.5 text-left whitespace-normal! ${sheet ? 'min-h-12' : 'min-h-[var(--control)]'}`}
+        >
+          {t('voice.suggest', { command: reading.suggestion })}
+        </Button>
+      )}
+      {first && <p className="text-sm text-mute">{t('voice.examples', { count: second ? 2 : 1, first, second })}</p>}
+    </>
   );
 }
 

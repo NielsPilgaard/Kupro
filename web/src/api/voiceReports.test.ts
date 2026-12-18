@@ -29,6 +29,8 @@ describe('voice reports', () => {
       reason: null,
       extractor: 'model',
       budgetSpent: false,
+      suggestion: null,
+      examples: [],
     };
     const kept = reportReading(reading);
     expect(kept).toEqual({

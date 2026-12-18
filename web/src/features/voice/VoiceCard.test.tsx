@@ -42,7 +42,7 @@ const vague: VoiceOperation = {
 
 const reading = (operations: VoiceOperation[], extra: Partial<VoiceInterpretation> = {}): CardState => ({
   kind: 'reading',
-  reading: { kind: 'operations', text: 'move KUP-12 to next sprint', operations, navigate: null, reason: null, extractor: 'model', budgetSpent: false, ...extra },
+  reading: { kind: 'operations', text: 'move KUP-12 to next sprint', operations, navigate: null, reason: null, extractor: 'model', budgetSpent: false, suggestion: null, examples: [], ...extra },
 });
 
 function show(state: CardState, variant: 'card' | 'sheet' = 'card') {
@@ -184,10 +184,38 @@ describe('VoiceCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('rejected the workspace’s key');
   });
 
-  it('nothing understood explains what to try, in Danish too', async () => {
+  it('nothing understood offers what it came close to, and examples that follow it, in Danish too', async () => {
     await i18n.changeLanguage('da');
-    show(reading([], { kind: 'none', reason: 'notUnderstood', text: 'hmm' }));
-    expect(screen.getByText(/Prøv "flyt KUP-12 til næste sprint"/)).toBeInTheDocument();
+    const { onType } = show(
+      reading([], {
+        kind: 'none',
+        reason: 'notUnderstood',
+        text: 'markér den som fædig',
+        suggestion: 'markér KCM-1 som færdig',
+        examples: ['markér KCM-1 som færdig', 'åbn KCM-1'],
+      }),
+    );
+
+    expect(screen.getByText('Prøv "markér KCM-1 som færdig" eller "åbn KCM-1".')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mente du "markér KCM-1 som færdig"?' }));
+    expect(onType).toHaveBeenCalledWith('markér KCM-1 som færdig');
+  });
+
+  it('an API from before suggestions still shows the reason and the field to type in', () => {
+    const old: Partial<VoiceInterpretation> = { kind: 'none', text: 'hmm', operations: [], navigate: null, reason: 'notUnderstood', extractor: 'model', budgetSpent: false };
+    show({ kind: 'reading', reading: old as VoiceInterpretation });
+
+    expect(screen.getByText('I didn’t catch a change or a place to go.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Or type it' })).toBeInTheDocument();
+  });
+
+  it('nothing understood and nothing close: no suggestion, one example', () => {
+    show(reading([], { kind: 'none', reason: 'notUnderstood', text: 'hmm', examples: ['show my issues'] }));
+
+    expect(screen.getByText('Try “show my issues”.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Did you mean/ })).toBeNull();
+    // Close keeps focus, so Enter never runs a suggestion that changes something.
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
   it('tidy-up is a suggestion: the person accepts or keeps their words', () => {
@@ -203,7 +231,7 @@ describe('VoiceCard', () => {
 describe('VoiceCard: sending a failed command (task 059, prototype 01)', () => {
   const wav = new Blob(['RIFF'], { type: 'audio/wav' });
   const notUnderstood = (audio: Blob | null): CardState => {
-    const r: VoiceInterpretation = { kind: 'none', text: 'but print labels in the next spring', operations: [], navigate: null, reason: 'notUnderstood', extractor: 'model', budgetSpent: false };
+    const r: VoiceInterpretation = { kind: 'none', text: 'but print labels in the next spring', operations: [], navigate: null, reason: 'notUnderstood', extractor: 'model', budgetSpent: false, suggestion: null, examples: [] };
     return { kind: 'reading', reading: r, utterance: { audio, text: r.text, reading: r, latencyMs: 900, workspace: 'acme' } };
   };
   function offer(state: CardState) {
@@ -270,7 +298,7 @@ describe('VoiceCard: sending a failed command (task 059, prototype 01)', () => {
     show(notUnderstood(wav));
     expect(screen.queryByRole('button', { name: 'Send this recording to Kupro' })).toBeNull();
     cleanup();
-    const r: VoiceInterpretation = { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false };
+    const r: VoiceInterpretation = { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false, suggestion: null, examples: [] };
     offer({ kind: 'reading', reading: r, utterance: { audio: null, text: '', reading: r, latencyMs: null, workspace: 'acme' } });
     expect(screen.queryByTestId('voice-report-offer')).toBeNull();
   });

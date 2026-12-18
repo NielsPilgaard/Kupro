@@ -284,7 +284,7 @@ public sealed partial class VoiceService(
 
         if (operations.Count > 0)
         {
-            return new VoiceInterpretation(VoiceKind.Operations, text, operations, null, null, extractor, spent);
+            return new VoiceInterpretation(VoiceKind.Operations, text, operations, null, null, extractor, spent, null, []);
         }
 
         if (reading.Kind == VoiceKind.Navigate || reading.Navigate is not null)
@@ -292,15 +292,20 @@ public sealed partial class VoiceService(
             var (target, reason) = await TargetAsync(db, reading.Navigate, current?.Key, project?.Id, project?.Key,
                 projects.Select(p => (p.Id, p.Key, p.Name)).ToList(), people, ct);
             return target is not null
-                ? new VoiceInterpretation(VoiceKind.Navigate, text, [], target, null, extractor, spent)
-                : None(text, reason, extractor, spent);
+                ? new VoiceInterpretation(VoiceKind.Navigate, text, [], target, null, extractor, spent, null, [])
+                : Nothing(reason);
         }
 
         // Heard changes that are all already so, a new sprint with no project, or one whose issue, person or sprint isn't here.
-        return None(text, why.Count == 0 ? VoiceReason.NotUnderstood
+        return Nothing(why.Count == 0 ? VoiceReason.NotUnderstood
             : why.All(r => r == VoiceReason.Unchanged) ? VoiceReason.Unchanged
             : why.Contains(VoiceReason.ProjectNeeded) ? VoiceReason.ProjectNeeded
-            : VoiceReason.NotFound, extractor, spent);
+            : VoiceReason.NotFound);
+
+        // Not understood: what it came close to, and commands to try that follow it (task 048 §5).
+        VoiceInterpretation Nothing(VoiceReason reason) => reason == VoiceReason.NotUnderstood && VoiceReader.NearMiss(context) is var miss
+            ? None(text, reason, extractor, spent) with { Suggestion = miss.Suggestion, Examples = miss.Examples }
+            : None(text, reason, extractor, spent);
     }
 
     /// <summary>
@@ -721,7 +726,7 @@ public sealed partial class VoiceService(
     }
 
     private static VoiceInterpretation None(string text, VoiceReason reason, ExtractorKind extractor, bool spent) =>
-        new(VoiceKind.None, text, [], null, reason, extractor, spent);
+        new(VoiceKind.None, text, [], null, reason, extractor, spent, null, []);
 
     private static bool Refused(HttpRequestException ex) => ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
 

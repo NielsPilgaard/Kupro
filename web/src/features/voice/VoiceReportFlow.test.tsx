@@ -36,6 +36,8 @@ const none: VoiceInterpretation = {
   reason: 'notUnderstood',
   extractor: 'model',
   budgetSpent: false,
+  suggestion: null,
+  examples: [],
 };
 const sure: VoiceInterpretation = {
   kind: 'operations',
@@ -62,6 +64,8 @@ const sure: VoiceInterpretation = {
   reason: null,
   extractor: 'keyword',
   budgetSpent: false,
+  suggestion: null,
+  examples: [],
 };
 
 /** Shows the provider in another workspace, as switching workspaces does. */

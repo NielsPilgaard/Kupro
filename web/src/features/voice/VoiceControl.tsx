@@ -87,7 +87,10 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
     setCardWorkspace(workspace);
     setCard(null);
   }
+  // Where the person is now: a reading that comes back after a switch is for a workspace they left.
+  const here = useRef(workspace);
   useEffect(() => {
+    here.current = workspace;
     keepApplied(null);
     // A recording still going is dropped too, not read or reported in this workspace. One already let go keeps its own.
     const pending = recording.current;
@@ -179,6 +182,9 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
 
   const handle = useCallback(
     (reading: VoiceInterpretation, utterance: Utterance) => {
+      // Read after a switch: the card stays, for its report (task 059), but its suggestion and examples name the old
+      // workspace's issues, and a tap would read them in this one (task 048 §5).
+      if (utterance.workspace !== here.current) reading = { ...reading, suggestion: null, examples: [] };
       if (reading.kind === 'navigate' && reading.navigate?.view === 'newIssue') {
         setCard(null);
         ui.setCreateOpen(true, reading.navigate.project ?? '');
@@ -243,7 +249,7 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       const wav = await rec.stop();
       try {
         if (!wav) {
-          setCard({ kind: 'reading', reading: { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false } });
+          setCard({ kind: 'reading', reading: { kind: 'none', text: '', operations: [], navigate: null, reason: 'nothingHeard', extractor: 'keyword', budgetSpent: false, suggestion: null, examples: [] } });
           return;
         }
         const target = field.current;

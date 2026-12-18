@@ -1410,6 +1410,9 @@
     "newTitle": "New title",
     "typeLabel": "Or type it",
     "typePlaceholder": "Move KUP-12 to next sprint",
+    "suggest": "Did you mean “{{command}}”?",
+    "examples_one": "Try “{{first}}”.",
+    "examples_other": "Try “{{first}}” or “{{second}}”.",
     "send": "Send",
     "held": {
       "lowConfidence": "Not sure I heard right",
@@ -1448,7 +1451,7 @@
     },
     "none": {
       "nothingHeard": "I didn’t hear anything. Hold the button while you talk.",
-      "notUnderstood": "I didn’t catch a change or a place to go. Try “move KUP-12 to next sprint” or “open KUP-12”.",
+      "notUnderstood": "I didn’t catch a change or a place to go.",
       "notFound": "I couldn’t find that issue, person or sprint in this workspace.",
       "projectNeeded": "Say which project, for example “board for Kupro”.",
       "unchanged": "Nothing to change: the issue already has that title.",

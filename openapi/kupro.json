@@ -17957,7 +17957,9 @@
           "navigate",
           "reason",
           "extractor",
-          "budgetSpent"
+          "budgetSpent",
+          "suggestion",
+          "examples"
         ],
         "type": "object",
         "properties": {
@@ -18004,6 +18006,20 @@
           "budgetSpent": {
             "type": "boolean",
             "description": "The workspace's AI hours are used up, so keyword matching was used."
+          },
+          "suggestion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "For `notUnderstood`: the command it came close to, in the language spoken (\"markér KCM-1\n    som færdig\"), when a change was heard without its issue or a word was a letter off. Reading it gives that change."
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For `notUnderstood`: up to two commands to try that follow what was tried (pages for a\n    navigation word), with keys from this workspace, preferably the issue on screen. Empty otherwise."
           }
         },
         "description": "What one utterance means. Interpreting changes nothing."
