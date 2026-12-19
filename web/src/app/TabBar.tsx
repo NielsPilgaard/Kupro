@@ -39,6 +39,7 @@ function placeOf(rest: string): string | null {
     ['/team-time', 'teamTime'],
     ['/members', 'members'],
     ['/settings/ai', 'ai'],
+    ['/settings/feedback', 'feedback'],
     ['/imports', 'imports'],
   ];
   return pages.find(([path]) => rest.startsWith(path))?.[1] ?? null;

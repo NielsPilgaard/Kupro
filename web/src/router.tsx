@@ -4,6 +4,7 @@ import { AppShell } from './app/AppShell';
 import { AuthedLayout } from './app/AuthedLayout';
 import { AiSettingsPage } from './features/ai/AiSettingsPage';
 import { callbackPath, completeSignIn, getSession, signIn } from './auth/auth';
+import { FeedbackSettingsPage } from './features/feedback/FeedbackSettingsPage';
 import { ImportPage, ImportsPage } from './features/imports/ImportsPage';
 import { ImportWizardPage, type WizardSearch } from './features/imports/ImportWizard';
 import type { StepId } from './features/imports/wizard';
@@ -87,6 +88,7 @@ const workspaceIndexRoute = createRoute({ getParentRoute: () => workspaceRoute, 
 const newProjectRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/new-project', component: NewProjectPage });
 const membersRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/members', component: MembersPage });
 const aiSettingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/ai', component: AiSettingsPage });
+const feedbackSettingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/feedback', component: FeedbackSettingsPage });
 const profileRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/profile', component: ProfilePage });
 const agentsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/agents', component: AgentsPage });
 const voiceRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/voice', component: VoicePage });
@@ -181,6 +183,7 @@ const routeTree = rootRoute.addChildren([
       newProjectRoute,
       membersRoute,
       aiSettingsRoute,
+      feedbackSettingsRoute,
       profileRoute,
       agentsRoute,
       voiceRoute,

@@ -106,7 +106,25 @@ dictation).
   second issue. Telling the two apart needs a submission id the intake recognises; it goes with status emails (§3),
   which change the intake anyway.
 
-Next, in order: the Settings → Feedback screen (05, plus appearance), Kupro's own embed (§5, relay through its own API,
+**Part 3 built 2026-12-19**: Settings → Feedback (§4's screen, prototype 05 plus appearance), web only, on the part 1
+endpoints.
+
+- `/w/:workspace/settings/feedback`, Owners only (the menu shows it to Owners; anyone else is sent to Profile without the
+  keys being asked for). Keys as a table (name and `kfb_pub_…` hint, project, sites, last report; revoked keys kept,
+  greyed, without actions), the create form (name, project, sites split on commas and spaces, with the matching `kupro
+  feedback keys create` line), and the new key shown once with a copy button.
+- Edit per key: name, sites and the button: floating on or off (off explains `feedback.open()`), corner, text and an
+  own colour (off sends empty, back to the widget's own; on starts from Kupro's accent token). Only changed fields go
+  in the PATCH. Revoke asks first: it stops the key's reports at once.
+- "Add it to your app": npm and "Without a bundler" (the README's module snippet), with the key (a picker when there
+  are several), this server's `/api/v1/feedback` and the page's language filled in. Choices: no "Through your server"
+  tab (relay waits for [task 051](051-token-scopes.md)); no status-emails switch (§3 isn't built, so it would switch
+  nothing); the npm tab says the package isn't on npm yet (open question below).
+- Tests: Vitest (`FeedbackSettingsPage.test.tsx`: non-Owner redirect, list, create, refused site, revoke only after
+  confirm, only changed fields, floating off, nothing changed) and the E2E flow `feedback-keys` (create, move the
+  button, the widget's config follows, revoke → 401).
+
+Next, in order: Kupro's own embed (§5, relay through its own API,
 and the widget's build served from Kupro's domain), status emails (§3), retention, dictation (the widget's mic button),
 then relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 

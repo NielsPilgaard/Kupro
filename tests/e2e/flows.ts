@@ -52,6 +52,7 @@ export const flows: Flow[] = [
   { id: 'snapshot-import', area: 'Data', name: 'Snapshot import' },
   { id: 'epics-import', area: 'Data', name: 'Import Epics as projects' },
   { id: 'import-resume', area: 'Data', name: 'Continue an import setup in another browser, reconnect a source' },
+  { id: 'feedback-keys', area: 'Data', name: 'Feedback keys: create, move the button, revoke (task 047)' },
 
   { id: 'meeting', area: 'Meeting', name: 'Meeting agent' },
 

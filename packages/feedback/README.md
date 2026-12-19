@@ -12,7 +12,7 @@ wrong and writes a line, and the report lands as an issue in a Kupro workspace, 
 
 ## Embed it
 
-Create a key with `kupro feedback keys create` (a Settings → Feedback screen in Kupro is coming): it names the project
+Create a key in Kupro under Settings → Feedback, or with `kupro feedback keys create`: it names the project
 the reports go to and the sites allowed to send them. The key is publishable, so it can sit in the page's source.
 
 ```ts
