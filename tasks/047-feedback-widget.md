@@ -124,27 +124,40 @@ endpoints.
   confirm, only changed fields, floating off, nothing changed) and the E2E flow `feedback-keys` (create, move the
   button, the widget's config follows, revoke → 401).
 
-**Owner review 2026-12-19**: the part 3 screen takes too long to read (what is this, what is all the text), and
-installing must not be cumbersome. Prototypes 06–08 answer both (table below); the pick comes before more `web/` work
-on this screen. What all three propose for installing, each part needing small server work:
+**Owner review 2026-12-19**: the part 3 screen took too long to read, and installing must not be cumbersome.
+Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (US-owned; it clashes with EU-only).
 
-- **One line**: `<script src="https://app.kupro.dk/f/<key>.js" async></script>`. No settings in it: look and project
-  come from the key's config, the language from the page's `lang`. Steps per platform (any site, WordPress, Shopify,
-  Webflow, Tag Manager) and npm for apps. Needs: the script build served from Kupro's domain (already §1/§5), with the
-  key taken from its own URL.
-- **Send it to your developer**: a public page per key with the line and the steps, read-only, nothing secret on it
-  (the key is publishable).
-- **Live check**: "Waiting for kupro.dk…" turns green when the widget first loads its config there (`lastSeenAt` and
-  the origin on the key).
-- **Asks to be allowed**: typing allowed sites becomes optional. A config request from an unlisted origin is recorded
-  and shown as "X tried to show the button: Allow / Ignore"; nothing from it is accepted until allowed, so this is no
-  looser than today. Owner to confirm (security).
-- **Report link** (07 only): `app.kupro.dk/r/<id>`, a hosted form where testers paste a screenshot, for sites nobody
-  can edit.
+**Part 4 built 2026-12-19**: Settings → Feedback rebuilt as 07, and the one-line install.
 
-Next, in order: the owner's pick of 06–08, then Kupro's own embed (§5, relay through its own API,
-and the widget's build served from Kupro's domain), status emails (§3), retention, dictation (the widget's mic button),
-then relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
+- Overview: one sentence on what the button does, then a card per site (a key, named after its address): a small
+  picture of the site with the button in its corner, a status (live and last seen, not seen yet, stopped) and the last
+  report. "Add a site" asks only the address and the project; the address is also the first allowed site.
+- A site opens on Install (or Button once live): what the site is built with (any website, WordPress, Shopify, Webflow,
+  npm), its steps, the one line, a link for whoever edits the site, and a live check that polls every 10 s while
+  waiting. Button: floating, corner, text, colour (standard, five token swatches read as `#rrggbb` when picked, or any
+  colour) with the picture following, saved together, only what changed. Access: the project (fixed per key, as the
+  API has no way to move it), allowed sites as chips (the last can't be removed), and "For developers": the key, the
+  CLI line and Stop (asks first).
+- **One line**: `<script src="https://<kupro>/feedback/embed.js" data-key="kfb_pub_…" async>`. The web image builds
+  `packages/feedback` and nginx serves `dist/*.js` at `/feedback/` with `Access-Control-Allow-Origin: *` (a module
+  import is a CORS request; the intake still checks the site) and 5 minutes' cache. `embed.js` (0.4 kB) reads its own
+  tag, imports `feedback.js` from beside itself and points it at the same Kupro, with the page's `lang`. Chosen over
+  the key in the script's URL (as 07 showed): a static file needs no API route. Not served by the Vite dev server, so
+  locally the line works only against the image.
+- **Live**: `FeedbackKey.LastSeenAt`, set by `GET /feedback/config` when its Origin is one of the key's sites, at most
+  every 10 minutes (one conditional write); in the key responses (REST, CLI JSON).
+- **Hand-off page**: `/install/:key?site=…`, public (outside the signed-in layout): the same steps and line.
+- Tests: `FeedbackTests.A_key_is_seen_only_when_its_button_loads_on_one_of_its_sites`, the widget's `embed.test.ts`,
+  Vitest for the page and the guide (cards and statuses, add and refused address, platforms and hand-off link, live,
+  only changed fields, floating off, allowed sites, stop after confirm), E2E flow `feedback-keys` rewritten (add, go
+  live through a config request from the site, move the button, stop → 401).
+- Not built, waiting on the owner (both change who can send reports): **sites asking to be allowed** (a config request
+  from an unlisted origin shown as "Allow / Ignore"; typing sites would become optional) and 07's **report link** (a
+  hosted form at Kupro, so the key would take reports from Kupro's own origin too).
+
+Next, in order: the owner's answer on those two; Kupro's own embed (§5, relay through its own API), status emails (§3),
+retention, dictation (the widget's mic button), then relay mode for other hosts once tokens have scopes
+([task 051](051-token-scopes.md)).
 
 ## Scope
 
@@ -264,7 +277,7 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 | Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | 01's floating button opening 03's dialog: screenshot first, click to mark the spot (owner, 2026-12-08). Placement configurable per key (§4) |
 | The report as an issue (Owner and Member view) | 04 | Confirmed, with 05 (they are complementary, not alternatives) |
 | Settings → Feedback: keys, embed snippet, status emails | 05 | Confirmed, plus per-key appearance (§4) |
-| Settings → Feedback, simpler: sites instead of keys, one-line install, hand-off link, live check, "asks to be allowed" | 06 guided setup · 07 one card per site (adds a report link) · 08 live preview | – (part 3 built from 05 was found too hard to read, 2026-12-19) |
+| Settings → Feedback, simpler: sites instead of keys, one-line install, hand-off link, live check, "asks to be allowed" | 06 guided setup · 07 one card per site (adds a report link) · 08 live preview | 07, without Tag Manager (owner, 2026-12-19); built as part 4. The report link and "asks to be allowed" wait on the owner |
 
 ## Open questions
 

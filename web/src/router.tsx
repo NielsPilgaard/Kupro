@@ -5,6 +5,7 @@ import { AuthedLayout } from './app/AuthedLayout';
 import { AiSettingsPage } from './features/ai/AiSettingsPage';
 import { callbackPath, completeSignIn, getSession, signIn } from './auth/auth';
 import { FeedbackSettingsPage } from './features/feedback/FeedbackSettingsPage';
+import { InstallGuidePage } from './features/feedback/InstallGuidePage';
 import { ImportPage, ImportsPage } from './features/imports/ImportsPage';
 import { ImportWizardPage, type WizardSearch } from './features/imports/ImportWizard';
 import type { StepId } from './features/imports/wizard';
@@ -52,6 +53,14 @@ const callbackRoute = createRoute({
     throw redirect({ href: returnTo, replace: true });
   },
   errorComponent: AuthCallbackError,
+});
+
+/** The feedback button's install steps, sent to whoever edits a site (task 047): public, as they hold no secret. */
+const installGuideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/install/$key',
+  component: InstallGuidePage,
+  validateSearch: (search: Record<string, unknown>): { site?: string } => (typeof search.site === 'string' ? { site: search.site } : {}),
 });
 
 /** Everything under this layout requires a Keycloak session. */
@@ -173,6 +182,7 @@ const projectRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   callbackRoute,
+  installGuideRoute,
   authedRoute.addChildren([
     homeRoute,
     settingsRoute,

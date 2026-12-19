@@ -212,5 +212,6 @@ public sealed class FeedbackKeyService(
             new FeedbackAppearance(k.Trigger, k.Position, k.ButtonText, k.Accent),
             k.CreatedAt,
             k.LastUsedAt,
-            k.RevokedAt));
+            k.RevokedAt,
+            k.LastSeenAt));
 }

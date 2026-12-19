@@ -23,7 +23,7 @@ while IFS= read -r path; do
     # contract also changes openapi/, which runs everything.
     src/Kupro.Api/* | src/Kupro.ServiceDefaults/* | src/Kupro.AppHost/* | infrastructure/keycloak/*) server=true ;;
     web/*) web=true ;;
-    # The widget package builds and tests on its own; Kupro's web app doesn't embed it yet.
+    # The widget package builds and tests on its own; the web image serves its build at /feedback/, hence E2E.
     packages/feedback/*) feedback=true ;;
     infrastructure/observability/*) grafana=true ;;
     *) other=true ;;
@@ -39,4 +39,4 @@ echo "web=$(any "$other" "$web")"
 echo "site=$(any "$other" "$web" "$site")"
 echo "feedback=$(any "$other" "$feedback")"
 echo "grafana=$(any "$other" "$grafana")"
-echo "e2e=$(any "$other" "$web" "$server" "$cli")"
+echo "e2e=$(any "$other" "$web" "$server" "$cli" "$feedback")"

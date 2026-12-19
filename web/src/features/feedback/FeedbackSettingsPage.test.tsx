@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '../../api/client';
 import type { FeedbackKeyResponse, WorkspaceResponse } from '../../api/gen/types.gen';
@@ -7,12 +8,14 @@ import { UiProvider } from '../../app/UiContext';
 import { ToastProvider } from '../../components/Toasts';
 import i18n from '../../i18n';
 import { FeedbackSettingsPage } from './FeedbackSettingsPage';
-import { errorText, keyHint, snippet, splitSites } from './feedbackKeys';
+import { darkTextOn, embedLine, errorText, guideLink, npmSnippet, siteOf } from './feedbackKeys';
+import { InstallGuidePage } from './InstallGuidePage';
 
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  useParams: () => ({ workspace: 'acme' }),
-  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
+  useParams: () => ({ workspace: 'acme', key: 'kfb_pub_guide' }),
+  useSearch: () => ({ site: 'kupro.dk' }),
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,
 }));
 
@@ -31,21 +34,19 @@ const workspace = (role: WorkspaceResponse['role']): WorkspaceResponse => ({
 
 const feedbackKey = (over: Partial<FeedbackKeyResponse> = {}): FeedbackKeyResponse => ({
   id: 'k1',
-  name: 'Skoleoverblikket',
+  name: 'skoleoverblikket.dk',
   key: 'kfb_pub_abcdefghijklmnopqrst3fa1',
   project: 'SKOLE',
   origins: ['https://skoleoverblikket.dk'],
-  appearance: {
-    trigger: 'floating',
-    position: 'bottomRight',
-    buttonText: null,
-    accent: null,
-  },
+  appearance: { trigger: 'floating', position: 'bottomRight', buttonText: null, accent: null },
   createdAt: '2026-12-18T10:00:00Z',
   lastUsedAt: null,
   revokedAt: null,
+  lastSeenAt: null,
   ...over,
 });
+
+const live = (over: Partial<FeedbackKeyResponse> = {}) => feedbackKey({ lastSeenAt: '2026-12-19T09:00:00Z', ...over });
 
 type Write = { method: string; path: string; body: unknown };
 
@@ -73,11 +74,7 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
       const body: unknown = text ? JSON.parse(text) : null;
       writes.push({ method: request.method, path, body });
       if (request.method === 'POST' && path === '/feedback/keys') {
-        const sent = body as {
-          name: string;
-          project: string;
-          origins: string[];
-        };
+        const sent = body as { name: string; project: string; origins: string[] };
         if (sent.origins.some((o) => o.startsWith('ftp:'))) return Response.json({ code: 'origin_invalid' }, { status: 400 });
         const made = feedbackKey({
           id: 'k9',
@@ -90,8 +87,7 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
         return Response.json(made, { status: 201 });
       }
       if (request.method === 'DELETE') {
-        const k = keys.find((x) => path.endsWith(x.id))!;
-        k.revokedAt = '2026-12-19T09:00:00Z';
+        keys.find((x) => path.endsWith(x.id))!.revokedAt = '2026-12-19T09:00:00Z';
         return new Response(null, { status: 204 });
       }
       if (request.method === 'PATCH') return Response.json(keys[0]);
@@ -101,46 +97,46 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
   return { writes, reads };
 }
 
-function open() {
+function show(page: ReactNode = <FeedbackSettingsPage />) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-        <UiProvider>
-          <FeedbackSettingsPage />
-        </UiProvider>
+        <UiProvider>{page}</UiProvider>
       </ToastProvider>
     </QueryClientProvider>,
   );
 }
 
-window.matchMedia = () =>
-  ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }) as unknown as MediaQueryList;
+/** The overview, then the site's page on one of its tabs. */
+async function openSite(name: string, tab?: string) {
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name.replace('.', '\\.')}`) }));
+  if (tab) fireEvent.click(await screen.findByRole('tab', { name: tab }));
+}
+
+window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
 
 describe('feedbackKeys', () => {
-  it('splits sites on commas, spaces and new lines', () => {
-    expect(splitSites(' a.dk, b.dk\nhttp://localhost:5173  ,, ')).toEqual(['a.dk', 'b.dk', 'http://localhost:5173']);
+  it('puts this Kupro and the key in the one line and the npm code', () => {
+    expect(embedLine('https://app.kupro.dk', 'kfb_pub_x')).toBe('<script src="https://app.kupro.dk/feedback/embed.js" data-key="kfb_pub_x" async></script>');
+    expect(npmSnippet('https://app.kupro.dk', 'kfb_pub_x')).toContain(
+      "createFeedback({ endpoint: 'https://app.kupro.dk/api/v1/feedback', key: 'kfb_pub_x' });",
+    );
   });
 
-  it('shortens a key to its prefix and last four', () => {
-    expect(keyHint('kfb_pub_abcdefghijklmnopqrst3fa1')).toBe('kfb_pub_…3fa1');
+  it('links the guide with the key and the site', () => {
+    expect(guideLink('https://app.kupro.dk', 'kfb_pub_x', 'shop.dk')).toBe('https://app.kupro.dk/install/kfb_pub_x?site=shop.dk');
   });
 
-  it('puts the endpoint, key and locale in both snippets', () => {
-    for (const kind of ['npm', 'module'] as const) {
-      const code = snippet(kind, {
-        endpoint: 'https://app.kupro.dk/api/v1/feedback',
-        key: 'kfb_pub_x',
-        locale: 'da',
-      });
-      expect(code).toContain("endpoint: 'https://app.kupro.dk/api/v1/feedback'");
-      expect(code).toContain("key: 'kfb_pub_x'");
-      expect(code).toContain("locale: 'da'");
-    }
+  it('names a site by its first address, without https', () => {
+    expect(siteOf(['https://kupro.dk', 'https://www.kupro.dk'], 'Website')).toBe('kupro.dk');
+    expect(siteOf(['http://localhost:5173'], 'Website')).toBe('http://localhost:5173');
+    expect(siteOf([], 'Website')).toBe('Website');
+  });
+
+  it('puts dark text on a light button and light text on a dark one', () => {
+    expect(darkTextOn('#f7e463')).toBe(true);
+    expect(darkTextOn('#16201d')).toBe(false);
   });
 
   it('names a known error and falls back for the rest', () => {
@@ -159,125 +155,103 @@ describe('FeedbackSettingsPage', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('sends a non-Owner to the profile without asking for the keys', async () => {
+  it('sends a non-Owner to the profile without asking for the sites', async () => {
     const { reads } = fakeApi(workspace('member'), [feedbackKey()]);
-    open();
+    show();
     expect(await screen.findByTestId('redirect')).toHaveTextContent('/w/$workspace/settings/profile');
     expect(reads).not.toContain('/feedback/keys');
   });
 
-  it('lists keys with their hint and sites, and revoked ones without actions', async () => {
+  it('shows each site as a card: live, not seen yet, or stopped and closed', async () => {
     fakeApi(workspace('owner'), [
-      feedbackKey(),
-      feedbackKey({
-        id: 'k2',
-        name: 'Old site',
-        revokedAt: '2026-12-01T10:00:00Z',
-      }),
+      live(),
+      feedbackKey({ id: 'k2', name: 'kupro.dk', origins: ['https://kupro.dk'] }),
+      feedbackKey({ id: 'k3', name: 'old.dk', revokedAt: '2026-12-01T10:00:00Z' }),
     ]);
-    open();
-    const rows = await screen.findAllByTestId('feedback-key');
-    expect(within(rows[0]!).getByText('kfb_pub_…3fa1')).toBeInTheDocument();
-    expect(within(rows[0]!).getByText('skoleoverblikket.dk')).toBeInTheDocument();
-    expect(within(rows[0]!).getByRole('button', { name: 'Revoke' })).toBeInTheDocument();
-    expect(within(rows[1]!).queryByRole('button')).toBeNull();
-    expect(within(rows[1]!).getByText(/^Revoked/)).toBeInTheDocument();
-    // The snippet offers only the active key.
-    expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('kfb_pub_abcdefghijklmnopqrst3fa1');
-    expect(screen.queryByLabelText('Key')).toBeNull();
+    show();
+    const cards = await screen.findAllByTestId('feedback-site');
+    expect(within(cards[0]!).getByTestId('feedback-status')).toHaveTextContent(/^Live · last seen/);
+    expect(within(cards[1]!).getByTestId('feedback-status')).toHaveTextContent('Not seen on kupro.dk yet');
+    expect(within(cards[2]!).getByTestId('feedback-status')).toHaveTextContent(/^Stopped/);
+    expect(cards[2]!.tagName).not.toBe('BUTTON');
+    expect(within(cards[0]!).getByRole('img', { name: 'skoleoverblikket.dk with the feedback button' })).toHaveTextContent('Feedback');
   });
 
-  it('creates a key for a project and its sites, then shows it and puts it in the snippet', async () => {
+  it('adds a site from its address and project, then opens it on Install with the one line', async () => {
     const { writes } = fakeApi(workspace('owner'), []);
-    open();
-    fireEvent.change(await screen.findByLabelText('Name'), {
-      target: { value: ' Website ' },
-    });
+    show();
+    fireEvent.click(await screen.findByTestId('feedback-add'));
     await screen.findByRole('option', { name: 'WEB · Website' });
-    fireEvent.change(screen.getByLabelText(/^Allowed sites/), {
-      target: { value: 'kupro.dk, www.kupro.dk' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Create key' }));
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: ' https://kupro.dk/ ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    const made = await screen.findByTestId('feedback-key-created');
-    expect(made).toHaveTextContent('New key for Website.');
-    expect(made).toHaveTextContent('kfb_pub_NEWNEWNEWNEWNEWNEWNEWe41c');
-    expect(writes[0]).toEqual({
-      method: 'POST',
-      path: '/feedback/keys',
-      body: {
-        name: 'Website',
-        project: 'WEB',
-        origins: ['kupro.dk', 'www.kupro.dk'],
-      },
-    });
-    await waitFor(() => expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('kfb_pub_NEWNEWNEWNEWNEWNEWNEWe41c'));
+    await waitFor(() =>
+      expect(writes[0]).toEqual({ method: 'POST', path: '/feedback/keys', body: { name: 'kupro.dk', project: 'WEB', origins: ['kupro.dk'] } }),
+    );
+    expect(await screen.findByRole('tab', { name: 'Install', selected: true })).toBeInTheDocument();
+    expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('/feedback/embed.js" data-key="kfb_pub_NEWNEWNEWNEWNEWNEWNEWe41c"');
+    expect(screen.getByTestId('feedback-waiting')).toHaveTextContent('Waiting for kupro.dk…');
   });
 
-  it('says why the API refused a site', async () => {
+  it('says why the API refused an address', async () => {
     fakeApi(workspace('owner'), []);
-    open();
-    fireEvent.change(await screen.findByLabelText('Name'), {
-      target: { value: 'Website' },
-    });
+    show();
+    fireEvent.click(await screen.findByTestId('feedback-add'));
     await screen.findByRole('option', { name: 'WEB · Website' });
-    fireEvent.change(screen.getByLabelText(/^Allowed sites/), {
-      target: { value: 'ftp://kupro.dk' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Create key' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent("One of the sites isn't a site");
-    expect(screen.queryByTestId('feedback-key-created')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'ftp://kupro.dk' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("That isn't a site address");
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
-  it('revokes only after the Owner confirms', async () => {
-    const { writes } = fakeApi(workspace('owner'), [feedbackKey()]);
-    open();
-    const row = (await screen.findAllByTestId('feedback-key'))[0]!;
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
-    fireEvent.click(within(row).getByRole('button', { name: 'Revoke' }));
-    expect(confirm).toHaveBeenCalledOnce();
-    expect(writes).toHaveLength(0);
+  it("gives each platform its steps, npm its code, and a guide link for the site's developer", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.assign(navigator, { clipboard: { writeText } });
+    fakeApi(workspace('owner'), [feedbackKey()]);
+    show();
+    await openSite('skoleoverblikket.dk');
+    fireEvent.click(screen.getByRole('button', { name: 'Shopify' }));
+    expect(screen.getByText('Online Store → Themes → ⋯ → Edit code → theme.liquid.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Tag Manager/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'React, Vue… (npm)' }));
+    expect(screen.getByTestId('feedback-snippet')).toHaveTextContent("key: 'kfb_pub_abcdefghijklmnopqrst3fa1'");
 
-    confirm.mockReturnValueOnce(true);
-    fireEvent.click(within(row).getByRole('button', { name: 'Revoke' }));
-    await waitFor(() => expect(writes).toEqual([{ method: 'DELETE', path: '/feedback/keys/k1', body: null }]));
-    expect(await screen.findByText(/^Revoked/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('feedback-handoff'));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/install/kfb_pub_abcdefghijklmnopqrst3fa1?site=skoleoverblikket.dk`);
   });
 
-  it("sends only what changed in a key's button, and an empty text and colour go back to the widget's own", async () => {
+  it('turns green once the button has loaded on the site, and then opens on Button', async () => {
+    fakeApi(workspace('owner'), [live()]);
+    show();
+    await openSite('skoleoverblikket.dk');
+    expect(screen.getByRole('tab', { name: 'Button', selected: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Install' }));
+    expect(screen.getByTestId('feedback-live')).toHaveTextContent('The button is live on skoleoverblikket.dk.');
+  });
+
+  it("sends only what changed in the button, and Standard and an empty text go back to the widget's own", async () => {
     const { writes } = fakeApi(workspace('owner'), [
-      feedbackKey({
-        appearance: {
-          trigger: 'floating',
-          position: 'bottomRight',
-          buttonText: 'Report',
-          accent: '#123456',
-        },
-      }),
+      live({ appearance: { trigger: 'floating', position: 'bottomRight', buttonText: 'Report', accent: '#123456' } }),
     ]);
-    open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    const form = screen.getByRole('form', { name: 'Edit Skoleoverblikket' });
+    show();
+    await openSite('skoleoverblikket.dk');
+    const form = screen.getByRole('form', { name: 'Button' });
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled();
     fireEvent.click(within(form).getByRole('button', { name: 'Bottom left' }));
-    fireEvent.change(within(form).getByLabelText('Button text'), {
-      target: { value: '' },
-    });
-    fireEvent.click(within(form).getByRole('switch', { name: 'Own colour' }));
+    fireEvent.change(within(form).getByLabelText('Text'), { target: { value: '' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Standard' }));
+    expect(within(form).getByRole('img')).toHaveTextContent('Feedback');
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]).toEqual({
-      method: 'PATCH',
-      path: '/feedback/keys/k1',
-      body: { position: 'bottomLeft', buttonText: '', accent: '' },
-    });
+    expect(writes[0]).toEqual({ method: 'PATCH', path: '/feedback/keys/k1', body: { position: 'bottomLeft', buttonText: '', accent: '' } });
   });
 
   it('switches the floating button off, which hides where it would sit', async () => {
-    const { writes } = fakeApi(workspace('owner'), [feedbackKey()]);
-    open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    const form = screen.getByRole('form', { name: 'Edit Skoleoverblikket' });
+    const { writes } = fakeApi(workspace('owner'), [live()]);
+    show();
+    await openSite('skoleoverblikket.dk');
+    const form = screen.getByRole('form', { name: 'Button' });
     fireEvent.click(within(form).getByRole('switch', { name: 'Floating button' }));
     expect(within(form).queryByText('Corner')).toBeNull();
     expect(within(form).getByText(/feedback\.open\(\)/)).toBeInTheDocument();
@@ -285,12 +259,37 @@ describe('FeedbackSettingsPage', () => {
     await waitFor(() => expect(writes[0]?.body).toEqual({ trigger: 'none' }));
   });
 
-  it('saves nothing when nothing changed', async () => {
+  it('adds an allowed site, keeps the last one, and stops the button only after the Owner confirms', async () => {
     const { writes } = fakeApi(workspace('owner'), [feedbackKey()]);
-    open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    fireEvent.click(within(screen.getByRole('form', { name: 'Edit Skoleoverblikket' })).getByRole('button', { name: 'Save' }));
-    expect(screen.queryByRole('form', { name: 'Edit Skoleoverblikket' })).toBeNull();
-    expect(writes).toHaveLength(0);
+    show();
+    await openSite('skoleoverblikket.dk', 'Access');
+    expect(screen.getByRole('button', { name: 'Remove skoleoverblikket.dk' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'www.skoleoverblikket.dk' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(writes[0]).toEqual({ method: 'PATCH', path: '/feedback/keys/k1', body: { origins: ['https://skoleoverblikket.dk', 'www.skoleoverblikket.dk'] } }),
+    );
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Stop the button' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(writes).toHaveLength(1);
+    confirm.mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Stop the button' }));
+    await waitFor(() => expect(writes[1]).toEqual({ method: 'DELETE', path: '/feedback/keys/k1', body: null }));
+    // A stopped site closes and shows as stopped among the cards.
+    expect(await screen.findByText(/^Stopped/)).toBeInTheDocument();
+  });
+});
+
+describe('InstallGuidePage', () => {
+  afterEach(cleanup);
+
+  it('gives whoever edits the site the steps and the line, without signing in', async () => {
+    await i18n.changeLanguage('en');
+    show(<InstallGuidePage />);
+    expect(screen.getByRole('heading', { name: 'Add the feedback button to kupro.dk' })).toBeInTheDocument();
+    expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('data-key="kfb_pub_guide"');
   });
 });

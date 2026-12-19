@@ -28,16 +28,35 @@ public sealed partial class FeedbackIntakeService(
     public const string KeyHeader = "X-Kupro-Feedback-Key";
     public const string Label = "feedback";
 
-    /// <summary>The key's appearance for the widget, so an Owner changes the button without redeploying the site.</summary>
-    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, CancellationToken ct)
+    /// <summary>How often a key's <see cref="FeedbackKey.LastSeenAt"/> moves forward at most.</summary>
+    public static readonly TimeSpan SeenEvery = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// The key's appearance for the widget, so an Owner changes the button without redeploying the site. A request from
+    /// an allowed site also marks the key as seen, at most every <see cref="SeenEvery"/>, so a page load costs no write.
+    /// </summary>
+    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, string? origin, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await Active(db, key)
-            .Select(k => new FeedbackAppearance(k.Trigger, k.Position, k.ButtonText, k.Accent))
-            .SingleOrDefaultAsync(ct) is { } appearance
-            ? appearance
-            : InvalidKey;
+        if (await Active(db, key)
+                .Select(k => new { k.Id, k.Origins, k.LastSeenAt, Appearance = new FeedbackAppearance(k.Trigger, k.Position, k.ButtonText, k.Accent) })
+                .SingleOrDefaultAsync(ct) is not { } found)
+        {
+            return InvalidKey;
+        }
+
+        var now = clock.GetUtcNow();
+        if (FeedbackKeyService.NormalizeOrigin(origin) is { } site && found.Origins.Contains(site)
+            && (found.LastSeenAt is not { } seen || now - seen >= SeenEvery))
+        {
+            // The key alone finds the workspace (see Active), hence no tenant filter.
+            await db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter]).Where(k => k.Id == found.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(k => k.LastSeenAt, now), ct);
+        }
+
+        return found.Appearance;
     }
+
 
     public async Task<IssueResult<FeedbackReceived>> SendAsync(
         string? key, string? origin, string? address, FeedbackRequest request, CancellationToken ct)
