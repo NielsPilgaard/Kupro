@@ -59,7 +59,8 @@ export function AppShell({ workspace: given, children }: { workspace?: string; c
       <div className="flex h-full">
         <Sidebar workspace={workspace} collapsed={ui.sidebarCollapsed} />
         {/* On a phone the tab bar is fixed at the bottom; --tabbar is its height there and 0 elsewhere. */}
-        <div className="flex min-w-0 flex-1 flex-col pb-[var(--tabbar)]">
+        {/* data-page: a press here, outside the issue panel, closes it (task 068). */}
+        <div data-page className="flex min-w-0 flex-1 flex-col pb-[var(--tabbar)]">
           {children ?? <Outlet />}
         </div>
         {search.issue && <IssuePanel workspace={workspace} issueKey={search.issue} meName={me?.displayName} />}

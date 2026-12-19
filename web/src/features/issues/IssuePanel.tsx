@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Ban, CalendarDays, ChevronDown, Copy, Hourglass, IterationCw, Link2, Maximize2, Minimize2, OctagonAlert, Search, Tag, X } from 'lucide-react';
-import { useEffect, useId, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -25,6 +25,7 @@ import { useShortcuts } from '../../lib/shortcuts';
 import { useCloseWithTime, useTimeRegistration } from '../../api/time';
 import { IssueTimeBox } from '../time/IssueTimeBox';
 import { ActivityFeed } from './ActivityFeed';
+import { closesPanel } from './outsidePress';
 import { joinImportBlock, splitImportBlock } from './importBlock';
 import { ImportBlockView, RichMarkdown } from './RichMarkdown';
 
@@ -58,6 +59,8 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   const wide = override ?? largeScreenMatch;
   const { setActiveKey } = ui;
 
+  const panel = useRef<HTMLElement>(null);
+
   useEffect(() => setActiveKey(issueKey), [issueKey, setActiveKey]);
   useShortcuts({ e: () => setEditing(true) });
 
@@ -70,8 +73,23 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
       }),
     });
 
+  // A press on the page outside the panel closes it, as Escape does (task 068).
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0 || !closesPanel(e.target, panel.current)) return;
+      // The blur commits a field being edited (effort, dates). A changed title or description is [data-unsaved]: it
+      // keeps the panel until its save lands.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && panel.current?.contains(active)) active.blur();
+      void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, issue: undefined }) });
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [navigate]);
+
   return (
     <aside
+      ref={panel}
       aria-label={t('issue.detail', { key: issueKey })}
       className={`flex shrink-0 flex-col border-l border-line bg-panel max-md:fixed max-md:inset-0 max-md:bottom-[var(--tabbar)] max-md:z-30 max-md:w-full ${wide ? 'w-[min(1040px,66vw)]' : 'w-[min(640px,100%)]'}`}
     >
@@ -278,6 +296,8 @@ function IssueBody({
       selected={issue.labels}
       onPick={(v) => save(issue.labels.includes(v) ? { removeLabels: [v] } : { addLabels: [v] })}
       onCreate={(name) => save({ addLabels: [name] })}
+      // There is room here: labels wrap instead of being cut off (task 068).
+      className="min-h-7 flex-wrap bg-sunk px-2 py-1 hover:bg-sel aria-expanded:bg-sel"
     >
       {issue.labels.length === 0 ? (
         <>
@@ -285,7 +305,7 @@ function IssueBody({
           <span className="text-mute">{t('issue.noLabels')}</span>
         </>
       ) : (
-        issue.labels.map((l) => <LabelPill key={l} name={l} />)
+        issue.labels.map((l) => <LabelPill key={l} name={l} wrap />)
       )}
     </Picker>
   );
@@ -344,6 +364,8 @@ function IssueBody({
       rows={1}
       readOnly={loading}
       aria-label={t('issue.title')}
+      // Unsaved: an outside press blurs (saves) and keeps the panel, so a failed save leaves the text here (task 068).
+      data-unsaved={title.trim() && title.trim() !== issue.title ? '' : undefined}
       onChange={(e) => setTitle(e.target.value)}
       onBlur={() => !loading && title.trim() && title !== issue.title && save({ title: title.trim() })}
       onKeyDown={(e) => {
@@ -504,7 +526,11 @@ function Description({
   const upload = useMarkdownUpload(workspace, issue.key, setDescription);
   const { body, block } = splitImportBlock(issue.description ?? '');
   return (
-    <section className="flex flex-col gap-2" aria-label={t('issue.description')}>
+    <section
+      className="flex flex-col gap-2"
+      aria-label={t('issue.description')}
+      data-unsaved={joinImportBlock(description, block?.raw) !== (issue.description ?? '') ? '' : undefined}
+    >
       {editing ? (
         <textarea
           autoFocus

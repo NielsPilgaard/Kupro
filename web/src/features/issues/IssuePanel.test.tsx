@@ -51,12 +51,14 @@ window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeE
 describe('IssuePanel', () => {
   let release: (issue: IssueDetail | null) => void;
   let writes: string[];
+  let failWrites: boolean;
 
   afterEach(cleanup);
 
   beforeEach(async () => {
     await i18n.changeLanguage('en');
     writes = [];
+    failWrites = false;
     const detailResponse = new Promise<IssueDetail | null>((resolve) => (release = resolve));
 
     client.setConfig({
@@ -65,7 +67,7 @@ describe('IssuePanel', () => {
         const request = input as Request;
         if (request.method !== 'GET') {
           writes.push(await request.clone().text());
-          return Response.json(detail);
+          return failWrites ? Response.json({ code: 'boom' }, { status: 500 }) : Response.json(detail);
         }
 
         if (!new URL(request.url).pathname.endsWith('/issues/CORE-1')) return Response.json([]);
@@ -104,6 +106,22 @@ describe('IssuePanel', () => {
 
     release(detail);
     expect(await screen.findByText('The real description')).toBeInTheDocument();
+  });
+
+  // Task 068: an outside press must not close the panel over a title whose save hasn't landed.
+  it('keeps a changed title marked unsaved until its save lands', async () => {
+    open();
+    release(detail);
+    await screen.findByText('The real description');
+    failWrites = true;
+
+    fireEvent.change(title()!, { target: { value: 'Render splines' } });
+    expect(title()).toHaveAttribute('data-unsaved');
+    fireEvent.blur(title()!);
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(title()).toHaveValue('Render splines');
+    expect(title()).toHaveAttribute('data-unsaved');
   });
 
   it('never shows an empty placeholder as real data', async () => {

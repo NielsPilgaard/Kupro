@@ -18,6 +18,7 @@ export const flows: Flow[] = [
   { id: 'board-drag', area: 'Issues', name: 'Drag on the board' },
   { id: 'sub-issues', area: 'Issues', name: 'Sub-issues' },
   { id: 'relations', area: 'Issues', name: 'Relations' },
+  { id: 'panel-outside', area: 'Issues', name: 'Close the issue panel by clicking outside it' },
 
   { id: 'list', area: 'Views', name: 'List view' },
   { id: 'board', area: 'Views', name: 'Board view' },

@@ -102,6 +102,11 @@ if (-not $SkipWeb) {
             Skip "Web build" "no 'build' or 'typecheck' script in web/package.json"
         }
 
+        # Unused files, exports and dependencies. After the build, which generates the API client.
+        if (& $has 'knip') {
+            Step "Web knip" { Set-Location $WebDir; bun run knip }
+        }
+
         # Repo guards such as i18n:check (ADR-011): every "<name>:check" script runs.
         foreach ($check in @($scripts.PSObject.Properties.Name | Where-Object { $_ -like '*:check' })) {
             Step "Web $check" { Set-Location $WebDir; bun run $check }.GetNewClosure()
@@ -121,6 +126,7 @@ if (-not $SkipWeb) {
     if ((Test-Path (Join-Path $SiteDir 'package.json')) -and (Get-Command bun -ErrorAction SilentlyContinue)) {
         Step "Site install" { Set-Location $SiteDir; bun install --frozen-lockfile }
         Step "Site build" { Set-Location $SiteDir; bun run build }
+        Step "Site knip" { Set-Location $SiteDir; bun run knip }
     }
 
     # The embeddable feedback widget (task 047): lint, typecheck, tests, build with its size budget.
@@ -133,6 +139,7 @@ if (-not $SkipWeb) {
             Step "Feedback lint (auto-fix)" { Set-Location $FeedbackDir; bun run lint:fix }
         }
         Step "Feedback typecheck" { Set-Location $FeedbackDir; bun run typecheck }
+        Step "Feedback knip" { Set-Location $FeedbackDir; bun run knip }
         if ($SkipTests) {
             Skip "Feedback tests" "-SkipTests"
         } else {

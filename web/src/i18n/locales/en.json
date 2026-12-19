@@ -112,6 +112,8 @@
     "assignee": "Assignee",
     "labels": "Labels",
     "noLabels": "Add labels",
+    "moreLabels_one": "{{count}} more label",
+    "moreLabels_other": "{{count}} more labels",
     "type": "Type",
     "effort": "Effort (hours)",
     "childEffort": "Sub-issues: {{hours}}",
@@ -1280,6 +1282,7 @@
       "sourceChanges": "Source changes",
       "updated": "Updated",
       "renumbered": "Renumbered",
+      "matched": "Matched to members",
       "invited": "Invited",
       "notInvited": "Not invited",
       "conflicts": "Open conflicts",
@@ -1384,8 +1387,15 @@
     "usedSource": "Applied the source value."
   },
   "importPeople": {
-    "lede": "People an import couldn't match to a member. Invite them, or merge them into a member; their history follows.",
-    "none": "No placeholders left."
+    "lede": "Everyone this import brought in. Invite a placeholder, or merge them into a member; their history follows.",
+    "none": "This import hasn't brought anyone in yet.",
+    "matched": "Matched to a member",
+    "invited": "Invited",
+    "placeholder": "Placeholders",
+    "status": {
+      "invited": "Invite pending",
+      "deactivated": "Deactivated"
+    }
   },
   "voice": {
     "talk": "Talk",

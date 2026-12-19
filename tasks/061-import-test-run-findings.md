@@ -19,7 +19,8 @@ purpose: 'Checklist of the 2026-12-16 test run: what is fixed, what to verify, w
 - **Root cause of the failure**: Azure DevOps sent a relation without a `url` in a work item's updates, and
   `AdoRelation.Url` was `required`, so one item failed the whole read (Grafana, 6 of 6 runs:
   `JsonException … AdoRelation … missing required properties including: 'url'`). Fixed in §1.
-- **What**: §1 is done; §2 lists what to check again on the next live run; §3 lists the work still to do.
+- **What**: §1 is done; §2 lists what to check again on the next live run; §3 lists the work still to do; §4 adds
+  QA's import findings from 2026-12-18.
 - **Not**: the import of other sources; the 055 live run itself (a manual step that now waits on §2).
 
 ## 1. Fixed (PR for this task)
@@ -65,6 +66,38 @@ fix what is still wrong.
   reads as a problem. Use the accent (`--acc`, teal) for the next-step state; keep `--warn` for a real blocker or a
   failed plan (`ImportWizard.tsx`, the `warning` footer).
 - [ ] **B7: the wizard is cramped.** Reduce type size and spacing a little; the owner checks the result.
+
+## 4. QA findings (2026-12-18)
+
+QA found that people are now read and imported (so V1 holds), and found three more problems.
+
+- [x] **Q1: imported people don't show on the import.** The import's People tab lists only placeholders
+  (`PeopleTab` in `web/src/features/imports/ImportsPage.tsx`, `status === 'placeholder'`). People the import matched
+  to members, or invited, aren't listed, so the tab says "none" although they came in. List everyone the import
+  mapped, grouped as matched, invited and placeholder, with the count in the run report. This needs the import's
+  people mapping on the import response, because members don't record which import brought them.
+  Built: `getImport` returns `people` (source id, member id, `matched`/`invited`/`placeholder`); null on the list.
+  Rows the import made show as they are now (an accepted invite stays `invited`, a placeholder merged into a member
+  who joined before it was made is `matched`, also after a failed invite); matches come from the saved mapping once a commit ran, since members don't record their import.
+  MCP `imports` gained `get` (its opt-out is gone), `kupro import show` prints the counts, and run reports count
+  `matched`. Not covered: someone who appeared after the mapping was saved and got a proposed match is in the run's
+  count but not in the list; a mapping edited after a commit shows its new targets before the next run; and a run
+  restarted mid-way counts a matched person again if they're in batches on both sides of the restart. Fixing these
+  needs the resolved pairs stored apart from the rows Undo deletes.
+- [x] **Q2: an imported member can't get billing access.** Billing access is set when inviting. The placeholder's
+  invite form (`PlaceholderRow` in `web/src/features/members/MembersPage.tsx`, shared by the People tab) has no
+  billing checkbox, although `InvitePlaceholderRequest` takes `canManageBilling`. A placeholder itself is refused
+  (`member_is_placeholder`), which is right: only people with an account can have billing access. Add the checkbox
+  to the form, as on the main invite form. Also check that the toggle works on the member once they've accepted.
+  Built: the checkbox is on the placeholder form; `PlaceholderTests` checks the access survives accepting and toggles
+  after.
+- [ ] **Q3: Product Backlog Items become Tasks under an Epic made a project.** 055 lifts the levels under a ticked
+  Epic by one: Feature becomes Epic, PBI becomes Feature, Task stays Task (`HierarchyFit.RaiseUnderEpics`). The
+  owner wants that, not PBIs as Tasks. Likely cause: the Epic was ticked on a re-run. Items from an earlier run keep
+  their type (`Fixed`, `SourceRead.cs`) and an Epic made a project after its import stays where it is, so PBIs
+  imported as Tasks stay Tasks. Reproduce it from the plan of the real organisation. If that is the cause, decide
+  whether a re-run may change the type of an item that nobody has edited in Kupro. If not, it is a ranking bug in
+  `EpicTree.RankOf`. Either way, add a test with the Scrum process levels (Epic, Feature, PBI, Task).
 
 ## Evidence
 

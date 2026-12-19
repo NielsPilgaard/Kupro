@@ -347,16 +347,32 @@ function SeatPill({ member }: { member: MemberResponse }) {
 }
 
 /** A person from an import. An owner invites them, and the same member joins, or merges them into someone already here (ADR-019). */
-export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction, onAction }: RowProps & { member: MemberResponse; targets: MemberResponse[] }) {
+export function PlaceholderRow({
+  member,
+  targets,
+  workspace,
+  isOwner,
+  lastAction,
+  onAction,
+  onChange,
+}: RowProps & { member: MemberResponse; targets: MemberResponse[]; /** After an invite or merge, for views that show more than members. */ onChange?(): void }) {
   const { t } = useTranslation();
-  const refresh = useRefresh(workspace);
+  const refreshMembers = useRefresh(workspace);
+  const refresh = () => (refreshMembers(), onChange?.());
   const [open, setOpen] = useState<'invite' | 'merge' | null>(null);
   const [email, setEmail] = useState(member.email ?? '');
   const [role, setRole] = useState<WorkspaceRole>('member');
+  const [billing, setBilling] = useState(false);
   const [into, setInto] = useState('');
-  const invite = useMutation({ ...invitePlaceholderMutation(), onSettled: refresh });
+  const invite = useMutation({ ...invitePlaceholderMutation(), onSuccess: () => toggle(null), onSettled: refresh });
   const merge = useMutation({ ...mergePlaceholderMutation(), onSettled: refresh });
   const path = { workspace, memberId: member.id };
+  // Each opening starts from the defaults, so billing access is never granted by a tick left from before.
+  const toggle = (next: 'invite' | 'merge' | null) => {
+    setOpen(next);
+    setRole('member');
+    setBilling(false);
+  };
   const failed = open === 'invite' ? invite.isError : merge.isError;
   const error = lastAction === member.id && failed ? ((open === 'invite' ? invite.error : merge.error) as Problem) : null;
   const control = 'h-[var(--control)] rounded-r1 border border-line bg-panel px-2';
@@ -371,10 +387,10 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
         </span>
         {isOwner && (
           <>
-            <Button variant="ghost" className="h-7 px-2" onClick={() => setOpen('invite')}>
+            <Button variant="ghost" className="h-7 px-2" onClick={() => toggle('invite')}>
               {t('members.invitePlaceholder')}
             </Button>
-            <Button variant="ghost" className="h-7 px-2" onClick={() => setOpen('merge')} disabled={targets.length === 0}>
+            <Button variant="ghost" className="h-7 px-2" onClick={() => toggle('merge')} disabled={targets.length === 0}>
               {t('members.mergeInto')}
             </Button>
           </>
@@ -386,7 +402,7 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             onAction(member.id);
-            invite.mutate({ path, body: { email: email.trim(), role } });
+            invite.mutate({ path, body: { email: email.trim(), role, canManageBilling: billing } });
           }}
         >
           <label className="flex min-w-48 flex-1 flex-col gap-1">
@@ -403,7 +419,12 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
               ))}
             </select>
           </label>
-          <Button variant="ghost" onClick={() => setOpen(null)}>
+          {/* As on the main invite form: billing access is granted when inviting (task 061 Q2). */}
+          <label className="flex h-[var(--control)] items-center gap-2 px-1" title={t('members.billingHint')}>
+            <input type="checkbox" checked={billing} onChange={(e) => setBilling(e.target.checked)} />
+            {t('members.billing')}
+          </label>
+          <Button variant="ghost" onClick={() => toggle(null)}>
             {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" disabled={invite.isPending || !email.trim()}>
@@ -430,7 +451,7 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
                 </option>
               ))}
             </select>
-            <Button variant="ghost" onClick={() => setOpen(null)}>
+            <Button variant="ghost" onClick={() => toggle(null)}>
               {t('common.cancel')}
             </Button>
             <Button

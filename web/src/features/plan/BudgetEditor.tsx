@@ -95,6 +95,7 @@ function BudgetForm({ workspace, projectKey, budget, onClose }: { workspace: str
 
   return (
     <form
+      data-keep-panel
       noValidate
       className="absolute top-2 left-2 z-30 flex w-72 flex-col gap-2 rounded-r2 border border-line bg-panel p-3 text-xs shadow-float"
       aria-label={t('plan.budgetFor', { key: projectKey })}

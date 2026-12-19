@@ -1,7 +1,8 @@
 import { Layers, Puzzle, SquareCheck, type LucideIcon } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IssuePriority, IssueState, IssueType, MemberRef } from '../api/gen/types.gen';
+import { Tooltip } from './Tooltip';
 
 const stateColor: Record<IssueState, string> = {
   backlog: 'text-mute',
@@ -73,17 +74,41 @@ export function TypeIcon({ type }: { type: IssueType }) {
   return <Icon size={14} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 ${tone}`} />;
 }
 
-export function LabelPill({ name }: { name: string }) {
+/**
+ * A label; cut off at 128 px unless `wrap`. A cut-off pill is focusable and shows its full name in a tooltip
+ * (task 068).
+ */
+export function LabelPill({ name, wrap = false }: { name: string; wrap?: boolean }) {
   const dot = name === 'bug' ? 'bg-bad' : 'bg-mute';
+  const text = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = text.current;
+    if (!el || wrap) return setCut(false);
+    const check = () => setCut(el.scrollWidth > el.clientWidth);
+    check();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [name, wrap]);
+
   return (
-    <span className="inline-flex h-[19px] max-w-32 shrink-0 items-center gap-1.5 rounded-full border border-line px-2 text-xs text-mute">
-      <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-      <span className="truncate">{name}</span>
-    </span>
+    <Tooltip text={cut ? name : null}>
+      <span
+        tabIndex={cut ? 0 : undefined}
+        className={`inline-flex min-h-[19px] shrink-0 items-center gap-1.5 rounded-full border border-line px-2 text-xs text-mute ${wrap ? 'max-w-full' : 'max-w-32'}`}
+      >
+        <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+        <span ref={text} className={wrap ? 'min-w-0 break-words' : 'truncate'}>
+          {name}
+        </span>
+      </span>
+    </Tooltip>
   );
 }
 
-/** At most two labels, then +N (design guide). */
+/** At most two labels, then +N (design guide): its tooltip names the rest, a click lists them all. */
 export function Labels({ names }: { names: string[] }) {
   if (names.length === 0) return null;
   return (
@@ -91,7 +116,64 @@ export function Labels({ names }: { names: string[] }) {
       {names.slice(0, 2).map((n) => (
         <LabelPill key={n} name={n} />
       ))}
-      {names.length > 2 && <span className="text-xs text-mute">+{names.length - 2}</span>}
+      {names.length > 2 && <MoreLabels names={names} />}
+    </span>
+  );
+}
+
+function MoreLabels({ names }: { names: string[] }) {
+  const { t } = useTranslation();
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const root = useRef<HTMLSpanElement>(null);
+  const hidden = names.slice(2);
+
+  useEffect(() => {
+    if (!at) return;
+    const onDown = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setAt(null);
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [at]);
+
+  return (
+    // Inside a row or card that opens its issue: a click here only opens the list. Escape closes the list alone.
+    <span
+      ref={root}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && at) {
+          e.stopPropagation();
+          setAt(null);
+        }
+      }}
+    >
+      <Tooltip text={at ? null : hidden.join(', ')}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={!!at}
+          aria-label={t('issue.moreLabels', { count: hidden.length })}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            // From the right edge: labels sit at a row's end, so the list opens leftwards with room for full names.
+            setAt(at ? null : { x: window.innerWidth - r.right, y: r.bottom });
+          }}
+          className="rounded-r1 px-0.5 text-xs text-mute hover:bg-sel hover:text-ink"
+        >
+          +{hidden.length}
+        </button>
+      </Tooltip>
+      {at && (
+        <span
+          role="dialog"
+          aria-label={t('issue.labels')}
+          style={{ right: at.x, top: at.y + 4 }}
+          className="fixed z-50 flex w-max max-w-xs flex-wrap gap-1 rounded-r2 border border-line bg-panel p-2 shadow-float"
+        >
+          {names.map((n) => (
+            <LabelPill key={n} name={n} wrap />
+          ))}
+        </span>
+      )}
     </span>
   );
 }

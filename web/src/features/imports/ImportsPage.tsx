@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Flag, Pencil, RefreshCw, Undo2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   checkImportUndoOptions,
@@ -11,6 +11,7 @@ import {
   getImportRunOptions,
   listImportConflictsOptions,
   listImportConflictsQueryKey,
+  listMembersQueryKey,
   listImportRunsOptions,
   listImportRunsQueryKey,
   listImportsOptions,
@@ -23,10 +24,10 @@ import {
   setImportAutoSyncMutation,
   undoImportMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
-import type { ImportResponse, ImportRunResponse, ImportUndoCheck } from '../../api/gen/types.gen';
+import type { ImportPersonOutcome, ImportPersonResponse, ImportResponse, ImportRunResponse, ImportUndoCheck } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
 import { SettingsArea } from '../settings/SettingsArea';
-import { Button } from '../../components/ui';
+import { Avatar, Button } from '../../components/ui';
 import { useToast } from '../../components/Toasts';
 import { useDate, useDateTime, useRelativeTime } from '../../lib/format';
 import { PlaceholderRow } from '../members/MembersPage';
@@ -159,14 +160,26 @@ export function ImportPage() {
   const sourceName = useSourceName();
   const subtitle = useImportSubtitle();
   const path = { workspace, id: importId };
+  const qc = useQueryClient();
   const { data: imp } = useQuery(getImportOptions({ path }));
   const { data: runs } = useQuery({ ...listImportRunsOptions({ path }), refetchInterval: (q) => poll(q.state.data) });
+  const refreshPeople = () => {
+    void qc.invalidateQueries({ queryKey: getImportQueryKey({ path }) });
+    void qc.invalidateQueries({ queryKey: listMembersQueryKey({ path: { workspace } }) });
+  };
+  // A run that just ended may have brought people in: the People tab reads them from the import.
+  const running = !!runs?.some(active);
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    if (wasRunning.current && !running) refreshPeople();
+    wasRunning.current = running;
+  });
   const { data: conflicts } = useQuery(listImportConflictsOptions({ path }));
   const tab: Tab = search.tab ?? 'runs';
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: 'runs', label: t('importPage.tabs.runs'), count: runs?.filter((r) => r.kind === 'commit').length },
     { id: 'conflicts', label: t('importPage.tabs.conflicts'), count: conflicts?.length },
-    { id: 'people', label: t('importPage.tabs.people') },
+    { id: 'people', label: t('importPage.tabs.people'), count: imp?.people ? new Set(imp.people.map((p) => p.memberId)).size : undefined },
   ];
 
   return (
@@ -199,7 +212,7 @@ export function ImportPage() {
           <div role="tabpanel" className="flex flex-col gap-3">
             {tab === 'runs' && <RunsTab workspace={workspace} importId={importId} runs={runs} />}
             {tab === 'conflicts' && <ConflictsTab workspace={workspace} importId={importId} sourceKind={imp?.sourceKind} />}
-            {tab === 'people' && <PeopleTab workspace={workspace} />}
+            {tab === 'people' && <PeopleTab workspace={workspace} people={imp?.people ?? []} onChange={refreshPeople} />}
           </div>
         </div>
         {imp && <ConnectionCard workspace={workspace} imp={imp} runs={runs} />}
@@ -376,30 +389,60 @@ function ConflictsTab({ workspace, importId, sourceKind }: { workspace: string; 
   );
 }
 
-function PeopleTab({ workspace }: { workspace: string }) {
+const outcomes: ImportPersonOutcome[] = ['matched', 'invited', 'placeholder'];
+
+/** Everyone the import brought in, as matched, invited and placeholder (task 061 Q1); placeholders can be invited or merged. */
+export function PeopleTab({ workspace, people, onChange }: { workspace: string; people: ImportPersonResponse[]; onChange?(): void }) {
   const { t } = useTranslation();
-  const { data: members = [] } = useQuery(listMembersOptions({ path: { workspace } }));
+  const { data: members } = useQuery(listMembersOptions({ path: { workspace } }));
   const [lastAction, setLastAction] = useState<string | null>(null);
-  const people = members.filter((m) => m.kind === 'human');
-  const placeholders = people.filter((m) => m.status === 'placeholder');
-  const targets = people.filter((m) => m.status === 'active' || m.status === 'placeholder');
-  if (placeholders.length === 0) return <p className="text-mute">{t('importPeople.none')}</p>;
+  if (!members) return null;
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const targets = members.filter((m) => m.kind === 'human' && (m.status === 'active' || m.status === 'placeholder'));
+  // Two source people can be one member: listed once.
+  const groups = outcomes
+    .map((outcome) => ({
+      outcome,
+      members: [...new Set(people.filter((p) => p.outcome === outcome).map((p) => p.memberId))].flatMap((id) => byId.get(id) ?? []),
+    }))
+    .filter((g) => g.members.length > 0);
+  if (groups.length === 0) return <p className="text-mute">{t('importPeople.none')}</p>;
   return (
     <>
       <p className="text-sm text-mute">{t('importPeople.lede')}</p>
-      <ul className="flex flex-col">
-        {placeholders.map((m) => (
-          <PlaceholderRow
-            key={m.id}
-            member={m}
-            targets={targets.filter((o) => o.id !== m.id)}
-            workspace={workspace}
-            isOwner
-            lastAction={lastAction}
-            onAction={setLastAction}
-          />
-        ))}
-      </ul>
+      {groups.map((g) => (
+        <section key={g.outcome} aria-label={t(`importPeople.${g.outcome}`)} className="flex flex-col">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+            {t(`importPeople.${g.outcome}`)}
+            <span className="text-xs font-normal text-mute">{g.members.length}</span>
+          </h2>
+          <ul className="flex flex-col">
+            {g.members.map((m) =>
+              m.status === 'placeholder' ? (
+                <PlaceholderRow
+                  key={m.id}
+                  member={m}
+                  targets={targets.filter((o) => o.id !== m.id)}
+                  workspace={workspace}
+                  isOwner
+                  lastAction={lastAction}
+                  onAction={setLastAction}
+                  onChange={onChange}
+                />
+              ) : (
+                <li key={m.id} className="flex min-h-[var(--row)] items-center gap-3 border-b border-line py-2" data-testid="member-row">
+                  <Avatar member={m} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-semibold">{m.name}</span>
+                    {m.email && m.email !== m.name && <span className="truncate text-sm text-mute">{m.email}</span>}
+                  </span>
+                  {m.status !== 'active' && <span className="text-sm text-mute">{t(`importPeople.status.${m.status}`)}</span>}
+                </li>
+              ),
+            )}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }

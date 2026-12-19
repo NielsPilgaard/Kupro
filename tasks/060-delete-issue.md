@@ -41,8 +41,9 @@ purpose: 'Implementation spec for task 060.'
 - **D6: A trace stays.** Workspace, key, who, when and from which surface; never the title or text, which may be the
   reason for the delete. Opening `KUP-12` afterwards says it was deleted, and by whom.
 - **D7: MCP gets its own tool, `delete_issue`.** Not an option in `update_issues`: whoever has pre-approved that tool
-  would have pre-approved deletes too. MCP is at its budget of 20 tools
-  ([ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003), so the two read-only sprint tools merge to make room (§6).
+  would have pre-approved deletes too. The tool count has no limit since 2026-12-18
+  ([ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003), so no other tool has to merge to make room; `tools/list`
+  stays under its byte limit.
 
 - **D8: No setting for who may delete.** D5 already limits Members to their own issues.
 - **D9: Undoing a meeting's "create issue" deletes the issue** instead of canceling it, as long as nobody has worked on
@@ -118,11 +119,9 @@ one it needs `--yes`. A refusal prints the blocking keys and suggests `kupro iss
 - `delete_issue` (`Destructive = true`): `key`, `withSubIssues`, `dryRun`. One issue per call. `dryRun` returns the
   counts and blockers from §1; the description tells the agent to run it first and to prefer `state=canceled` for work
   that was real. It covers `deleteIssue` and `getIssueDeletion`.
-- **Room for it**: `get_sprint_burndown` merges into `get_sprint_review`, as
-  [task 031](completed/031-agent-token-budget.md) §5 considered, with a `burndown` option (`none | total | assignee`,
-  default `none`). The review's answer doesn't change when it's left out. The count stays at 20, and `tools/list` under
-  its byte limit.
-- Update the `kupro` skill (`src/Kupro.Cli/Skill/kupro/SKILL.md`): the merged sprint tool, and when to delete or cancel.
+- `tools/list` stays under its byte limit (ADR-001 IMP-003) with the new tool; if it doesn't, shorten descriptions
+  before raising the limit.
+- Update the `kupro` skill (`src/Kupro.Cli/Skill/kupro/SKILL.md`): when to delete or cancel.
 
 ### 7. Web
 
@@ -140,7 +139,7 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 
 ### 8. Docs
 
-- [ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003: `delete_issue` in, the two sprint tools merged, still 20.
+- [ADR-001](../docs/adr/ADR-001-agent-parity.md) IMP-003: `delete_issue` in.
 - [ADR-008](../docs/adr/ADR-008-work-item-model.md): record the decisions (what a delete takes, what blocks it, who may,
   no trash) and that activity goes with the issue.
 - [ADR-020](../docs/adr/ADR-020-sprint-close-burndown.md): ledger rows are "never updated or deleted", except with their
@@ -163,8 +162,7 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 - [ ] An import re-run doesn't bring a deleted issue back and doesn't fail; Undo still works.
 - [ ] Undoing a meeting's created issue deletes it when untouched and cancels it when someone has worked on it; the
       meeting still shows the proposal as undone.
-- [ ] The parity test passes without an opt-out, MCP has at most 20 tools, and `get_sprint_review` still gives the
-      burndown, also per assignee.
+- [ ] The parity test passes without an opt-out, and `tools/list` stays under its byte limit.
 
 ## Testing
 
@@ -175,7 +173,6 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 - Imports: a re-run with a deleted issue, with a deleted parent, and Undo after a delete.
 - Meetings (`MeetingTests.cs`): undo of a created issue, untouched and after an edit, a comment, a sub-issue and logged
   time; undo of a whole meeting that created an issue and then changed it; the approving Member deletes it directly.
-- MCP (`McpTests.cs`): `dryRun` deletes nothing; a delete, a refusal and an agent on someone else's issue; the merged
-  sprint tool with and without the burndown; the tool count and byte limits.
+- MCP (`McpTests.cs`): `dryRun` deletes nothing; a delete, a refusal and an agent on someone else's issue; the byte limits.
 - Web (`IssuePanel.test.tsx`): the dialog's counts, the blocked state, focus on Cancel, the remote-delete toast.
 - E2E: `@flow:issue-delete` in `flows.ts`, desktop and the `mobile` project; the CLI delete in `cli-issues`.
