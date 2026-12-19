@@ -1,6 +1,7 @@
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Workspaces;
 using Kupro.Import.Snapshot;
 
 namespace Kupro.Tests.Features;
@@ -144,4 +145,40 @@ public sealed class ImportDecisionTests
 
     private static (string? Kind, Dictionary<string, object?> Data) Translate(SourceChange change, ChangeTargets? targets = null) =>
         new ChangeTranslator(Header, new MappedSource(Header, Mapping, Now)).Translate(change, targets ?? Targets());
+
+    [Fact]
+    public void An_imports_people_show_as_they_are_now()
+    {
+        Guid placeholder = Guid.NewGuid(), invited = Guid.NewGuid(), joined = Guid.NewGuid(), merged = Guid.NewGuid(), matched = Guid.NewGuid(), inviteFailed = Guid.NewGuid();
+        var mapping = new ImportMapping
+        {
+            People = new Dictionary<string, PersonTarget>
+            {
+                ["u3"] = new(PersonAction.Invite),
+                ["u4"] = new(PersonAction.Invite),
+                ["u8"] = new(PersonAction.Invite),
+                ["u6"] = new(PersonAction.Member, matched),
+                ["u7"] = new(PersonAction.Skip),
+            },
+        };
+        ImportService.ImportedPerson[] created =
+        [
+            new("u2", placeholder, MemberStatus.Placeholder),
+            new("u3", invited, MemberStatus.Invited),
+            new("u4", joined, MemberStatus.Active, JoinedSince: true),
+            new("u5", merged, MemberStatus.Active),
+            // The invite failed (no email), then the owner merged the placeholder into a member who had joined before.
+            new("u8", inviteFailed, MemberStatus.Active),
+        ];
+
+        ImportService.PeopleOf(mapping, created, committed: true).Select(p => (p.SourceId, p.MemberId, p.Outcome)).ShouldBe([
+            ("u5", merged, ImportPersonOutcome.Matched),
+            ("u6", matched, ImportPersonOutcome.Matched),
+            ("u8", inviteFailed, ImportPersonOutcome.Matched),
+            ("u3", invited, ImportPersonOutcome.Invited),
+            ("u4", joined, ImportPersonOutcome.Invited),
+            ("u2", placeholder, ImportPersonOutcome.Placeholder),
+        ]);
+        ImportService.PeopleOf(mapping, [], committed: false).ShouldBeEmpty("nobody is matched before a commit");
+    }
 }

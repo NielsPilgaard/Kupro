@@ -461,7 +461,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
           </button>
         )}
         {row.kind === 'epic' ? (
-          <button type="button" onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 items-center gap-1.5 text-left font-semibold hover:underline">
+          <button type="button" data-key={row.card.key} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 items-center gap-1.5 text-left font-semibold hover:underline">
             <span className="font-mono text-sm font-normal text-mute">{row.card.key}</span>
             <span className="truncate">{row.card.title}</span>
           </button>
@@ -482,7 +482,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         )}
       </div>
     ) : (
-      <button type="button" onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
+      <button type="button" data-key={row.card.key} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
         <StatusRing state={row.card.state} />
         <span className="font-mono text-sm text-mute">{row.card.key}</span>
         <span className="truncate">{row.card.title}</span>

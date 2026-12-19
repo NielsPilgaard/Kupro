@@ -64,6 +64,9 @@ public sealed class ImportRunCounts
     /// <summary>Items that couldn't keep their source number because something else has it; the source key is an alias.</summary>
     public int Renumbered { get; set; }
 
+    /// <summary>People the mapping matched to a member, resolved this run.</summary>
+    public int Matched { get; set; }
+
     /// <summary>Placeholders the mapping said to invite that got their invite this run.</summary>
     public int Invited { get; set; }
 
@@ -80,6 +83,7 @@ public sealed class ImportRunCounts
     {
         Updated += other.Updated;
         Renumbered += other.Renumbered;
+        Matched += other.Matched;
         Invited += other.Invited;
         NotInvited += other.NotInvited;
         Comments += other.Comments;
@@ -840,6 +844,7 @@ public sealed partial class ImportCommit(
                     added[id] = target.MemberId is { } member && members.Contains(member)
                         ? member
                         : throw new ImportFailedException($"{PersonName(id)} is mapped to a member who is no longer active. Update the mapping.");
+                    delta.Matched++;
                     break;
                 case PersonAction.Skip:
                     added[id] = null;

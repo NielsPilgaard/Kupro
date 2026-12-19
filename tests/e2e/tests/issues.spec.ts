@@ -63,6 +63,33 @@ test('sub-issues show under their parent with progress', { tag: ['@flow:sub-issu
   await expect(panel.getByRole('region', { name: 'Subtasks' }).getByRole('button', { name: /E2E child$/ })).toBeVisible();
 });
 
+// Task 068: a click on the page outside the panel closes it; a click on another row switches to that issue.
+test('a click outside the issue panel closes it', { tag: ['@flow:panel-outside'] }, async ({ page }) => {
+  const { workspace, project } = await signInToProject(page);
+  const authorization = await bearerOf(page);
+  const create = async (title: string) => {
+    const response = await page.request.post(`/api/v1/workspaces/${workspace}/issues`, { headers: { authorization }, data: { project, title } });
+    expect(response.ok(), await response.text()).toBe(true);
+    return ((await response.json()) as { key: string }).key;
+  };
+  const run = Date.now();
+  const first = await create(`E2E outside one ${run}`);
+  const second = await create(`E2E outside two ${run}`);
+
+  await page.goto(`/w/${workspace}/p/${project}?view=list&issue=${first}`);
+  const panel = page.getByRole('complementary');
+  await expect(panel).toContainText(first);
+  await page.getByRole('heading', { level: 2 }).first().click();
+  await expect(panel).toBeHidden();
+  await expect(page).not.toHaveURL(/issue=/);
+
+  await page.getByText(`E2E outside one ${run}`).click();
+  await expect(panel).toContainText(first);
+  await page.getByText(`E2E outside two ${run}`).click();
+  await expect(panel).toContainText(second);
+  await expect(page).toHaveURL(new RegExp(`issue=${second}`));
+});
+
 // Task 008: a file dropped on the comment box uploads to storage and shows in the comment.
 test('drop an image on a comment to attach it', { tag: ['@flow:attachments'] }, async ({ page }) => {
   await signInToProject(page);

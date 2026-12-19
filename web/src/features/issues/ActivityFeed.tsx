@@ -436,6 +436,8 @@ function CommentEditor({
     <div className="flex flex-col gap-2">
       <textarea
         value={body}
+        // An outside click leaves the issue panel open while this holds unsent text (task 068).
+        data-unsaved={body.trim() && body !== initial ? "" : undefined}
         autoFocus={autoFocus}
         aria-label={t("feed.commentLabel")}
         placeholder={t("feed.placeholder")}

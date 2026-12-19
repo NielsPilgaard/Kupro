@@ -337,7 +337,10 @@ internal static class ImportCommands
             var i = await (await c.InWorkspaceAsync(ct)).Imports[c.Get(id)].GetAsync(cancellationToken: ct);
             await c.Out.ItemAsync(i!, ("Import", i!.Id.ToString()), ("Source", i.SourceKind), ("Address", i.BaseUrl), ("State", Cli.Dashed(i.State.ToString()!)),
                 ("Token", i.HasToken == true ? i.TokenRejectedAt is null ? "kept" : "rejected: replace it with `kupro import token`" : null),
-                ("Auto-sync", i.AutoSync == true ? "on" : "off"), ("Last run", i.LastRun is { } r ? $"{r.Id} {Cli.Dashed(r.State.ToString()!)}" : null));
+                ("Auto-sync", i.AutoSync == true ? "on" : "off"), ("Last run", i.LastRun is { } r ? $"{r.Id} {Cli.Dashed(r.State.ToString()!)}" : null),
+                ("People", i.People is { Count: > 0 } people
+                    ? string.Join(", ", people.GroupBy(p => p.Outcome).Select(g => $"{g.Count()} {Cli.Dashed(g.Key.ToString()!)}"))
+                    : null));
         });
     }
 
