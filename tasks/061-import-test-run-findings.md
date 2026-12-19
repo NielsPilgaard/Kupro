@@ -71,16 +71,24 @@ fix what is still wrong.
 
 QA found that people are now read and imported (so V1 holds), and found three more problems.
 
-- [ ] **Q1: imported people don't show on the import.** The import's People tab lists only placeholders
+- [x] **Q1: imported people don't show on the import.** The import's People tab lists only placeholders
   (`PeopleTab` in `web/src/features/imports/ImportsPage.tsx`, `status === 'placeholder'`). People the import matched
   to members, or invited, aren't listed, so the tab says "none" although they came in. List everyone the import
   mapped, grouped as matched, invited and placeholder, with the count in the run report. This needs the import's
   people mapping on the import response, because members don't record which import brought them.
-- [ ] **Q2: an imported member can't get billing access.** Billing access is set when inviting. The placeholder's
+  Built: `getImport` returns `people` (source id, member id, `matched`/`invited`/`placeholder`); null on the list.
+  Rows the import made show as they are now (an accepted invite stays `invited`, a placeholder merged into a member
+  is `matched`); matches come from the saved mapping once a commit ran, since members don't record their import.
+  MCP `imports` gained `get` (its opt-out is gone), `kupro import show` prints the counts, and run reports count
+  `matched`. Not covered: someone who appeared after the mapping was saved and got a proposed match is in the run's
+  count but not in the list.
+- [x] **Q2: an imported member can't get billing access.** Billing access is set when inviting. The placeholder's
   invite form (`PlaceholderRow` in `web/src/features/members/MembersPage.tsx`, shared by the People tab) has no
   billing checkbox, although `InvitePlaceholderRequest` takes `canManageBilling`. A placeholder itself is refused
   (`member_is_placeholder`), which is right: only people with an account can have billing access. Add the checkbox
   to the form, as on the main invite form. Also check that the toggle works on the member once they've accepted.
+  Built: the checkbox is on the placeholder form; `PlaceholderTests` checks the access survives accepting and toggles
+  after.
 - [ ] **Q3: Product Backlog Items become Tasks under an Epic made a project.** 055 lifts the levels under a ticked
   Epic by one: Feature becomes Epic, PBI becomes Feature, Task stays Task (`HierarchyFit.RaiseUnderEpics`). The
   owner wants that, not PBIs as Tasks. Likely cause: the Epic was ticked on a re-run. Items from an earlier run keep
