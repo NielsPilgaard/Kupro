@@ -151,11 +151,10 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
   Vitest for the page and the guide (cards and statuses, add and refused address, platforms and hand-off link, live,
   only changed fields, floating off, allowed sites, stop after confirm), E2E flow `feedback-keys` rewritten (add, go
   live through a config request from the site, move the button, stop → 401).
-- Not built, waiting on the owner (both change who can send reports): **sites asking to be allowed** (a config request
-  from an unlisted origin shown as "Allow / Ignore"; typing sites would become optional) and 07's **report link** (a
-  hosted form at Kupro, so the key would take reports from Kupro's own origin too).
+- Not built, by the owner's decision (2026-12-19): **sites asking to be allowed** (an unlisted origin stays refused;
+  sites are typed) and 07's **report link** (no hosted form at Kupro).
 
-Next, in order: the owner's answer on those two; Kupro's own embed (§5, relay through its own API), status emails (§3),
+Next, in order: Kupro's own embed (§5, relay through its own API), status emails (§3),
 retention, dictation (the widget's mic button), then relay mode for other hosts once tokens have scopes
 ([task 051](051-token-scopes.md)).
 
@@ -277,7 +276,7 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 | Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | 01's floating button opening 03's dialog: screenshot first, click to mark the spot (owner, 2026-12-08). Placement configurable per key (§4) |
 | The report as an issue (Owner and Member view) | 04 | Confirmed, with 05 (they are complementary, not alternatives) |
 | Settings → Feedback: keys, embed snippet, status emails | 05 | Confirmed, plus per-key appearance (§4) |
-| Settings → Feedback, simpler: sites instead of keys, one-line install, hand-off link, live check, "asks to be allowed" | 06 guided setup · 07 one card per site (adds a report link) · 08 live preview | 07, without Tag Manager (owner, 2026-12-19); built as part 4. The report link and "asks to be allowed" wait on the owner |
+| Settings → Feedback, simpler: sites instead of keys, one-line install, hand-off link, live check, "asks to be allowed" | 06 guided setup · 07 one card per site (adds a report link) · 08 live preview | 07, without Tag Manager (owner, 2026-12-19); built as part 4. No report link and no "asks to be allowed" (owner, 2026-12-19) |
 
 ## Open questions
 
