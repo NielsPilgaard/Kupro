@@ -44,7 +44,6 @@ public sealed class ImportsController(ImportService imports) : ControllerBase
     public ActionResult<TrelloAuthorizeLink> TrelloAuthorize() => this.ToResult(imports.TrelloAuthorizeLink());
 
     [HttpGet("{id:guid}", Name = "getImport")]
-    [NoAgentSurface(AgentSurface.Mcp, "The `imports` tool's list returns every import with its latest run.")]
     [ProducesResponseType<ImportResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ImportResponse>> Get(Guid id, CancellationToken ct) => this.ToResult(await imports.GetAsync(id, ct));

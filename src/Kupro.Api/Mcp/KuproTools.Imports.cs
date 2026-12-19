@@ -10,6 +10,7 @@ namespace Kupro.Api.Mcp;
 /// <summary>What the <c>imports</c> tool returns: the part the action asked for.</summary>
 public sealed record ImportsView(
     IReadOnlyList<ImportResponse>? Imports = null,
+    ImportResponse? Import = null,
     IReadOnlyList<ImportRunResponse>? Runs = null,
     ImportRunDetail? Run = null,
     IReadOnlyList<ImportConflictResponse>? Conflicts = null,
@@ -18,6 +19,7 @@ public sealed record ImportsView(
 public enum ImportsAction
 {
     List,
+    Get,
     Runs,
     Run,
     Conflicts,
@@ -31,8 +33,8 @@ public enum ImportsAction
 public sealed partial class KuproTools
 {
     [McpServerTool(Name = "imports", ReadOnly = true, UseStructuredContent = false), Description(
-        "Imports (owners), read-only: list; runs, conflicts, mapping by import id; run (plan or report) by run id.")]
-    [CoversOperations("listImports", "listImportRuns", "getImportRun", "listImportConflicts", "getImportMapping")]
+        "Owners, read-only: list; get, runs, conflicts, mapping by import id; run (plan or report) by run id.")]
+    [CoversOperations("listImports", "getImport", "listImportRuns", "getImportRun", "listImportConflicts", "getImportMapping")]
     public async Task<ImportsView> Imports(
         ImportsAction action,
         Guid? id = null,
@@ -43,6 +45,7 @@ public sealed partial class KuproTools
         return (action, id) switch
         {
             (ImportsAction.List, _) => new ImportsView(Imports: await importService.ListAsync(ct)),
+            (ImportsAction.Get, { } i) => new ImportsView(Import: Unwrap(await importService.GetAsync(i, ct))),
             (ImportsAction.Runs, { } i) => new ImportsView(Runs: Unwrap(await importService.ListRunsAsync(i, ct))),
             (ImportsAction.Run, { } r) => new ImportsView(Run: WithoutTrees(Unwrap(await importService.GetRunAsync(null, r, ct)))),
             (ImportsAction.Conflicts, { } i) => new ImportsView(Conflicts: Unwrap(await importService.ListConflictsAsync(i, all: false, after: null, ct))),

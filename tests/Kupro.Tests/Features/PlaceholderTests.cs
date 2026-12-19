@@ -105,6 +105,27 @@ public sealed class PlaceholderTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Billing_access_granted_with_a_placeholders_invite_holds_and_toggles_once_they_joined()
+    {
+        var user = TestUser.New("Mona Madsen");
+        var id = await AddPlaceholderAsync("Mona Madsen", user.Email);
+
+        var invited = await ReadAsync<MemberResponse>(await _owner.PostAsJsonAsync($"{Ws}/members/{id}/invite",
+            new InvitePlaceholderRequest(WorkspaceRole.Member, CanManageBilling: true), Json.Options, Ct));
+        invited.CanManageBilling.ShouldBeTrue();
+
+        using var mona = Factory.CreateUserClient(user);
+        await ReadAsync<WorkspaceSummary>(await mona.PostAsync($"/api/v1/invites/{id}/accept", null, Ct));
+        (await MembersAsync()).Single(m => m.Id == id).CanManageBilling.ShouldBeTrue("accepting keeps the access");
+
+        foreach (var on in new[] { false, true })
+        {
+            (await _owner.PatchAsJsonAsync($"{Ws}/members/{id}", new UpdateMemberRequest(CanManageBilling: on), Json.Options, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await MembersAsync()).Single(m => m.Id == id).CanManageBilling.ShouldBe(on);
+        }
+    }
+
+    [Fact]
     public async Task Inviting_a_placeholder_needs_a_free_address_and_room_under_the_guest_cap()
     {
         var noEmail = await AddPlaceholderAsync("No Email");

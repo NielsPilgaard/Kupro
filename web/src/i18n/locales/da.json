@@ -1282,6 +1282,7 @@
       "sourceChanges": "Ændringer i kilden",
       "updated": "Opdateret",
       "renumbered": "Omnummereret",
+      "matched": "Matchet med medlemmer",
       "invited": "Inviteret",
       "notInvited": "Ikke inviteret",
       "conflicts": "Åbne konflikter",
@@ -1386,8 +1387,15 @@
     "usedSource": "Kildens værdi er sat ind."
   },
   "importPeople": {
-    "lede": "Personer, som en import ikke kunne matche med et medlem. Invitér dem, eller flet dem sammen med et medlem. Historikken følger med.",
-    "none": "Ingen pladsholdere tilbage."
+    "lede": "Alle, som denne import har hentet ind. Invitér en pladsholder, eller flet dem sammen med et medlem. Historikken følger med.",
+    "none": "Importen har ikke hentet nogen ind endnu.",
+    "matched": "Matchet med et medlem",
+    "invited": "Inviteret",
+    "placeholder": "Pladsholdere",
+    "status": {
+      "invited": "Invitation venter",
+      "deactivated": "Deaktiveret"
+    }
   },
   "voice": {
     "talk": "Tal",

@@ -353,6 +353,7 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
   const [open, setOpen] = useState<'invite' | 'merge' | null>(null);
   const [email, setEmail] = useState(member.email ?? '');
   const [role, setRole] = useState<WorkspaceRole>('member');
+  const [billing, setBilling] = useState(false);
   const [into, setInto] = useState('');
   const invite = useMutation({ ...invitePlaceholderMutation(), onSettled: refresh });
   const merge = useMutation({ ...mergePlaceholderMutation(), onSettled: refresh });
@@ -386,7 +387,7 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             onAction(member.id);
-            invite.mutate({ path, body: { email: email.trim(), role } });
+            invite.mutate({ path, body: { email: email.trim(), role, canManageBilling: billing } });
           }}
         >
           <label className="flex min-w-48 flex-1 flex-col gap-1">
@@ -402,6 +403,11 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
                 </option>
               ))}
             </select>
+          </label>
+          {/* As on the main invite form: billing access is granted when inviting (task 061 Q2). */}
+          <label className="flex h-[var(--control)] items-center gap-2 px-1" title={t('members.billingHint')}>
+            <input type="checkbox" checked={billing} onChange={(e) => setBilling(e.target.checked)} />
+            {t('members.billing')}
           </label>
           <Button variant="ghost" onClick={() => setOpen(null)}>
             {t('common.cancel')}

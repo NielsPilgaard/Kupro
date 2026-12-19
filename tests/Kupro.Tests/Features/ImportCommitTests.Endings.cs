@@ -139,6 +139,38 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task The_import_lists_the_people_it_brought_in_and_how()
+    {
+        var source = Source(Item("a", key: "WEB-1", assignee: "u1"), Item("b", key: "WEB-2", assignee: "u2"), Item("c", key: "WEB-3", assignee: "u3"));
+        source.Records.InsertRange(0, [
+            new SourcePerson { Id = "u1", Name = "Owner Here" },
+            new SourcePerson { Id = "u2", Name = "Sofie Larsen", Email = "sofie@acme.example" },
+            new SourcePerson { Id = "u3", Name = "Gone Person" },
+        ]);
+        var mapping = await MappingAsync(source) with
+        {
+            People = new Dictionary<string, PersonTarget>
+            {
+                ["u1"] = new(PersonAction.Member, _owner),
+                ["u2"] = new(PersonAction.Invite),
+                ["u3"] = new(PersonAction.Placeholder),
+            },
+        };
+
+        var run = await CommitAsync(source, mapping);
+
+        (Counts(run).Matched, Counts(run).Members, Counts(run).Invited).ShouldBe((1, 2, 1));
+        var import = await GetAsync<ImportResponse>(_client, Url($"imports/{run.ImportId}"));
+        var members = await GetAsync<List<MemberResponse>>(_client, Url("members"));
+        import.People!.Select(p => (p.SourceId, p.Outcome)).ShouldBe([
+            ("u1", ImportPersonOutcome.Matched), ("u2", ImportPersonOutcome.Invited), ("u3", ImportPersonOutcome.Placeholder),
+        ]);
+        import.People!.Single(p => p.SourceId == "u1").MemberId.ShouldBe(_owner);
+        import.People!.Single(p => p.SourceId == "u2").MemberId.ShouldBe(members.Single(m => m.Name == "Sofie Larsen").Id);
+        (await GetAsync<List<ImportResponse>>(_client, Url("imports"))).Single().People.ShouldBeNull("only getImport carries the people");
+    }
+
+    [Fact]
     public async Task A_token_unused_for_ninety_days_is_deleted()
     {
         var stale = await ImportedAsync(Source(Item("a", key: "WEB-1")));

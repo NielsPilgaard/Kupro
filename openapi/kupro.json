@@ -12545,6 +12545,35 @@
         },
         "description": "The mapping in force, or the one Kupro proposes when none is saved yet."
       },
+      "ImportPersonOutcome": {
+        "enum": [
+          "matched",
+          "invited",
+          "placeholder"
+        ],
+        "description": "How a source person came in: matched to a member, invited, or still a placeholder."
+      },
+      "ImportPersonResponse": {
+        "required": [
+          "sourceId",
+          "memberId",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "memberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ImportPersonOutcome"
+          }
+        },
+        "description": "A source person the import brought in, as the member they are now (task 061 Q1)."
+      },
       "ImportPlan": {
         "required": [
           "items",
@@ -12856,6 +12885,16 @@
               "$ref": "#/components/schemas/ImportRunResponse"
             },
             "description": "The last commits, oldest first, for the list's sparkline without a request per import."
+          },
+          "people": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImportPersonResponse"
+            },
+            "description": "Everyone the import brought in and how; only on `getImport`, null on the list."
           }
         },
         "description": "An import as the owner sees it. The token itself is never returned; bool ImportResponse.HasToken says whether one is kept."
@@ -12951,6 +12990,11 @@
           "renumbered": {
             "type": "integer",
             "description": "Items that couldn't keep their source number because something else has it; the source key is an alias.",
+            "format": "int32"
+          },
+          "matched": {
+            "type": "integer",
+            "description": "People the mapping matched to a member, resolved this run.",
             "format": "int32"
           },
           "invited": {

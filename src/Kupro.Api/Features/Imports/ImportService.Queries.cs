@@ -12,6 +12,7 @@ namespace Kupro.Api.Features.Imports;
 /// <summary>An import as the owner sees it. The token itself is never returned; <see cref="HasToken"/> says whether one is kept.</summary>
 /// <param name="Committed">A commit has succeeded at least once: setup is done.</param>
 /// <param name="RecentCommits">The last commits, oldest first, for the list's sparkline without a request per import.</param>
+/// <param name="People">Everyone the import brought in and how; only on <c>getImport</c>, null on the list.</param>
 public sealed record ImportResponse(
     Guid Id,
     string SourceKind,
@@ -26,7 +27,19 @@ public sealed record ImportResponse(
     DateTimeOffset? FinishedAt,
     ImportRunResponse? LastRun,
     bool Committed,
-    IReadOnlyList<ImportRunResponse> RecentCommits);
+    IReadOnlyList<ImportRunResponse> RecentCommits,
+    IReadOnlyList<ImportPersonResponse>? People = null);
+
+/// <summary>How a source person came in: matched to a member, invited, or still a placeholder.</summary>
+public enum ImportPersonOutcome
+{
+    Matched,
+    Invited,
+    Placeholder,
+}
+
+/// <summary>A source person the import brought in, as the member they are now (task 061 Q1).</summary>
+public sealed record ImportPersonResponse(string SourceId, Guid MemberId, ImportPersonOutcome Outcome);
 
 /// <summary>A dry run or a commit. <see cref="Counts"/> is what a commit did so far; a finished one's report is on <c>getImportRun</c>.</summary>
 public sealed record ImportRunResponse(
@@ -104,7 +117,47 @@ public sealed partial class ImportService
             return NotFound(importId);
         }
 
-        return (await ResponsesAsync(db, [import], ct))[0];
+        var created = await db.ImportedItems.AsNoTracking()
+            .Where(i => i.ImportId == importId && i.SourceKind == ImportedKinds.Person && i.EntityKind == ImportedEntityKind.Member)
+            .Join(db.Members, i => i.EntityId, m => m.Id, (i, m) => new ImportedPerson(i.SourceId, m.Id, m.Status))
+            .ToListAsync(ct);
+        var response = (await ResponsesAsync(db, [import], ct))[0];
+        var mapping = import.Mapping is { } json ? ImportMapping.FromJson(json) : null;
+        return response with { People = PeopleOf(mapping, created, response.Committed) };
+    }
+
+    /// <summary>A person row the import made: a placeholder, maybe invited since, or merged into a member.</summary>
+    internal sealed record ImportedPerson(string SourceId, Guid MemberId, MemberStatus Status);
+
+    /// <summary>
+    /// Who the import brought in. Rows it made show as they are now: a placeholder, invited (also once they joined, if
+    /// the mapping invited them), or matched when merged into a member. Members don't record which import matched
+    /// them, so matches come from the saved mapping, once a commit has run.
+    /// </summary>
+    internal static IReadOnlyList<ImportPersonResponse> PeopleOf(ImportMapping? mapping, IReadOnlyList<ImportedPerson> created, bool committed)
+    {
+        var people = new List<ImportPersonResponse>();
+        foreach (var p in created)
+        {
+            var invite = mapping?.People.GetValueOrDefault(p.SourceId)?.Action == PersonAction.Invite;
+            var outcome = p.Status switch
+            {
+                MemberStatus.Placeholder => ImportPersonOutcome.Placeholder,
+                MemberStatus.Invited => ImportPersonOutcome.Invited,
+                _ => invite ? ImportPersonOutcome.Invited : ImportPersonOutcome.Matched,
+            };
+            people.Add(new ImportPersonResponse(p.SourceId, p.MemberId, outcome));
+        }
+
+        if (committed && mapping is not null)
+        {
+            var made = created.Select(p => p.SourceId).ToHashSet(StringComparer.Ordinal);
+            people.AddRange(mapping.People
+                .Where(p => p.Value is { Action: PersonAction.Member, MemberId: not null } && !made.Contains(p.Key))
+                .Select(p => new ImportPersonResponse(p.Key, p.Value.MemberId!.Value, ImportPersonOutcome.Matched)));
+        }
+
+        return [.. people.OrderBy(p => p.Outcome).ThenBy(p => p.SourceId, StringComparer.Ordinal)];
     }
 
     public async Task<IssueResult<IReadOnlyList<ImportRunResponse>>> ListRunsAsync(Guid importId, CancellationToken ct)
