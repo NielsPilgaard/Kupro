@@ -31,6 +31,12 @@ describe('labels', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
     fireEvent.focus(pill);
     expect(pill.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id);
+    // The pointer leaving a focused pill keeps the name until focus goes too.
+    fireEvent.mouseEnter(pill);
+    fireEvent.mouseLeave(pill);
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.blur(pill);
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('gives a name that fits no tooltip and no tab stop', () => {

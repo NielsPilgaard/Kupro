@@ -100,7 +100,7 @@ export function LabelPill({ name, wrap = false }: { name: string; wrap?: boolean
         className={`inline-flex min-h-[19px] shrink-0 items-center gap-1.5 rounded-full border border-line px-2 text-xs text-mute ${wrap ? 'max-w-full' : 'max-w-32'}`}
       >
         <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-        <span ref={text} className={wrap ? 'break-words' : 'truncate'}>
+        <span ref={text} className={wrap ? 'min-w-0 break-words' : 'truncate'}>
           {name}
         </span>
       </span>
@@ -154,7 +154,8 @@ function MoreLabels({ names }: { names: string[] }) {
           aria-label={t('issue.moreLabels', { count: hidden.length })}
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            setAt(at ? null : { x: r.left, y: r.bottom });
+            // From the right edge: labels sit at a row's end, so the list opens leftwards with room for full names.
+            setAt(at ? null : { x: window.innerWidth - r.right, y: r.bottom });
           }}
           className="rounded-r1 px-0.5 text-xs text-mute hover:bg-sel hover:text-ink"
         >
@@ -165,8 +166,8 @@ function MoreLabels({ names }: { names: string[] }) {
         <span
           role="dialog"
           aria-label={t('issue.labels')}
-          style={{ left: at.x, top: at.y + 4 }}
-          className="fixed z-50 flex max-w-xs flex-wrap gap-1 rounded-r2 border border-line bg-panel p-2 shadow-float"
+          style={{ right: at.x, top: at.y + 4 }}
+          className="fixed z-50 flex w-max max-w-xs flex-wrap gap-1 rounded-r2 border border-line bg-panel p-2 shadow-float"
         >
           {names.map((n) => (
             <LabelPill key={n} name={n} wrap />

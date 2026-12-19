@@ -77,7 +77,8 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0 || !closesPanel(e.target, panel.current)) return;
-      // The blur saves a title or description being edited, before the panel unmounts.
+      // The blur commits a field being edited (effort, dates). A changed title or description is [data-unsaved]: it
+      // keeps the panel until its save lands.
       const active = document.activeElement;
       if (active instanceof HTMLElement && panel.current?.contains(active)) active.blur();
       void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, issue: undefined }) });
@@ -363,6 +364,8 @@ function IssueBody({
       rows={1}
       readOnly={loading}
       aria-label={t('issue.title')}
+      // Unsaved: an outside press blurs (saves) and keeps the panel, so a failed save leaves the text here (task 068).
+      data-unsaved={title.trim() && title.trim() !== issue.title ? '' : undefined}
       onChange={(e) => setTitle(e.target.value)}
       onBlur={() => !loading && title.trim() && title !== issue.title && save({ title: title.trim() })}
       onKeyDown={(e) => {
@@ -523,7 +526,11 @@ function Description({
   const upload = useMarkdownUpload(workspace, issue.key, setDescription);
   const { body, block } = splitImportBlock(issue.description ?? '');
   return (
-    <section className="flex flex-col gap-2" aria-label={t('issue.description')}>
+    <section
+      className="flex flex-col gap-2"
+      aria-label={t('issue.description')}
+      data-unsaved={joinImportBlock(description, block?.raw) !== (issue.description ?? '') ? '' : undefined}
+    >
       {editing ? (
         <textarea
           autoFocus

@@ -3,6 +3,7 @@
  * palette, toasts), anything that opens an issue itself (rows and cards switch the panel instead), and marked spots.
  */
 const keepOpen = [
+  'dialog',
   '[role="dialog"]',
   '[role="listbox"]',
   '[role="menu"]',
@@ -16,10 +17,10 @@ const keepOpen = [
 
 /**
  * Whether a pointer press on `target` closes the issue panel (task 068): only a press on the page column
- * (`[data-page]`) outside the panel does, and not while the panel has an open popover or unsaved text.
+ * (`[data-page]`) outside the panel does, and not while the panel has an open popover or list, or unsaved text.
  */
 export function closesPanel(target: EventTarget | null, panel: Element | null): boolean {
   if (!(target instanceof Element) || !panel || panel.contains(target)) return false;
   if (!target.closest('[data-page]') || target.closest(keepOpen)) return false;
-  return !panel.querySelector('[aria-haspopup][aria-expanded="true"], [data-unsaved]');
+  return !panel.querySelector('[aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"], [data-unsaved]');
 }

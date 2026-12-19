@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Flag, Pencil, RefreshCw, Undo2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   checkImportUndoOptions,
@@ -11,6 +11,7 @@ import {
   getImportRunOptions,
   listImportConflictsOptions,
   listImportConflictsQueryKey,
+  listMembersQueryKey,
   listImportRunsOptions,
   listImportRunsQueryKey,
   listImportsOptions,
@@ -159,8 +160,20 @@ export function ImportPage() {
   const sourceName = useSourceName();
   const subtitle = useImportSubtitle();
   const path = { workspace, id: importId };
+  const qc = useQueryClient();
   const { data: imp } = useQuery(getImportOptions({ path }));
   const { data: runs } = useQuery({ ...listImportRunsOptions({ path }), refetchInterval: (q) => poll(q.state.data) });
+  const refreshPeople = () => {
+    void qc.invalidateQueries({ queryKey: getImportQueryKey({ path }) });
+    void qc.invalidateQueries({ queryKey: listMembersQueryKey({ path: { workspace } }) });
+  };
+  // A run that just ended may have brought people in: the People tab reads them from the import.
+  const running = !!runs?.some(active);
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    if (wasRunning.current && !running) refreshPeople();
+    wasRunning.current = running;
+  });
   const { data: conflicts } = useQuery(listImportConflictsOptions({ path }));
   const tab: Tab = search.tab ?? 'runs';
   const tabs: { id: Tab; label: string; count?: number }[] = [
@@ -199,7 +212,7 @@ export function ImportPage() {
           <div role="tabpanel" className="flex flex-col gap-3">
             {tab === 'runs' && <RunsTab workspace={workspace} importId={importId} runs={runs} />}
             {tab === 'conflicts' && <ConflictsTab workspace={workspace} importId={importId} sourceKind={imp?.sourceKind} />}
-            {tab === 'people' && <PeopleTab workspace={workspace} people={imp?.people ?? []} />}
+            {tab === 'people' && <PeopleTab workspace={workspace} people={imp?.people ?? []} onChange={refreshPeople} />}
           </div>
         </div>
         {imp && <ConnectionCard workspace={workspace} imp={imp} runs={runs} />}
@@ -379,7 +392,7 @@ function ConflictsTab({ workspace, importId, sourceKind }: { workspace: string; 
 const outcomes: ImportPersonOutcome[] = ['matched', 'invited', 'placeholder'];
 
 /** Everyone the import brought in, as matched, invited and placeholder (task 061 Q1); placeholders can be invited or merged. */
-export function PeopleTab({ workspace, people }: { workspace: string; people: ImportPersonResponse[] }) {
+export function PeopleTab({ workspace, people, onChange }: { workspace: string; people: ImportPersonResponse[]; onChange?(): void }) {
   const { t } = useTranslation();
   const { data: members } = useQuery(listMembersOptions({ path: { workspace } }));
   const [lastAction, setLastAction] = useState<string | null>(null);
@@ -414,6 +427,7 @@ export function PeopleTab({ workspace, people }: { workspace: string; people: Im
                   isOwner
                   lastAction={lastAction}
                   onAction={setLastAction}
+                  onChange={onChange}
                 />
               ) : (
                 <li key={m.id} className="flex min-h-[var(--row)] items-center gap-3 border-b border-line py-2" data-testid="member-row">

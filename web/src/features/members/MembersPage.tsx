@@ -347,9 +347,18 @@ function SeatPill({ member }: { member: MemberResponse }) {
 }
 
 /** A person from an import. An owner invites them, and the same member joins, or merges them into someone already here (ADR-019). */
-export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction, onAction }: RowProps & { member: MemberResponse; targets: MemberResponse[] }) {
+export function PlaceholderRow({
+  member,
+  targets,
+  workspace,
+  isOwner,
+  lastAction,
+  onAction,
+  onChange,
+}: RowProps & { member: MemberResponse; targets: MemberResponse[]; /** After an invite or merge, for views that show more than members. */ onChange?(): void }) {
   const { t } = useTranslation();
-  const refresh = useRefresh(workspace);
+  const refreshMembers = useRefresh(workspace);
+  const refresh = () => (refreshMembers(), onChange?.());
   const [open, setOpen] = useState<'invite' | 'merge' | null>(null);
   const [email, setEmail] = useState(member.email ?? '');
   const [role, setRole] = useState<WorkspaceRole>('member');

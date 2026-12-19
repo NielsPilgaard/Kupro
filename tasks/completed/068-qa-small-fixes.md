@@ -70,8 +70,9 @@ Choices made while building, for the owner to check:
   trigger, rows and cards (`data-key`, which every issue row and card already had; the plan's row buttons got it), links
   with `issue=` and anything marked `data-keep-panel` (the plan's budget and capacity editors). A picker open inside the
   panel also keeps it open: the first outside press only closes the picker.
-- **Typed text**: the title and description save on blur, so the outside press blurs them first and then closes. A
-  comment draft with unsent text marks itself `data-unsaved`, and the panel stays open while it is there.
+- **Typed text**: a changed title or description marks itself `data-unsaved`, like a comment draft with unsent text.
+  An outside press then only blurs it, which saves it, and the panel stays open until the save lands; a failed save
+  leaves the text in the panel. Other fields (effort, dates) are blurred, which commits them, before the panel closes.
 - **Tooltip**: there was no tooltip component, so `components/Tooltip.tsx` is new: ink on paper like a toast, fixed
   to the viewport so rows and cards don't clip it. `+N` is a button: its tooltip names the hidden labels, a click or
   Enter opens a small list of all labels (Escape or an outside press closes it) without opening the row.

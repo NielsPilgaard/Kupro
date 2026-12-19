@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '../../api/client';
 import type { MemberResponse } from '../../api/gen/types.gen';
 import i18n from '../../i18n';
@@ -45,6 +45,8 @@ describe('PeopleTab', () => {
   });
   afterEach(cleanup);
 
+  const onChange = vi.fn();
+
   function show() {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -56,6 +58,7 @@ describe('PeopleTab', () => {
             { sourceId: 'u2', memberId: 'm2', outcome: 'invited' },
             { sourceId: 'u3', memberId: 'm3', outcome: 'placeholder' },
           ]}
+          onChange={onChange}
         />
       </QueryClientProvider>,
     );
@@ -70,7 +73,8 @@ describe('PeopleTab', () => {
     expect(screen.queryByText('Not From This Import')).toBeNull();
   });
 
-  it('invites a placeholder with billing access', async () => {
+  it('invites a placeholder with billing access, then refreshes the import', async () => {
+    onChange.mockClear();
     show();
     const placeholders = await screen.findByRole('region', { name: 'Placeholders' });
     fireEvent.click(within(placeholders).getByRole('button', { name: 'Invite' }));
@@ -78,6 +82,8 @@ describe('PeopleTab', () => {
     fireEvent.click(within(placeholders).getByRole('button', { name: 'Send invite' }));
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toEqual({ url: '/api/v1/workspaces/acme/members/m3/invite', body: { email: 'm3@acme.example', role: 'member', canManageBilling: true } });
+    // The person moves from Placeholders to Invited: the import's people list is read again.
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
   });
 
   it('starts every invite form without billing access, also after a cancelled tick', async () => {

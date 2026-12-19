@@ -78,10 +78,12 @@ QA found that people are now read and imported (so V1 holds), and found three mo
   people mapping on the import response, because members don't record which import brought them.
   Built: `getImport` returns `people` (source id, member id, `matched`/`invited`/`placeholder`); null on the list.
   Rows the import made show as they are now (an accepted invite stays `invited`, a placeholder merged into a member
-  is `matched`); matches come from the saved mapping once a commit ran, since members don't record their import.
+  who joined before it was made is `matched`, also after a failed invite); matches come from the saved mapping once a commit ran, since members don't record their import.
   MCP `imports` gained `get` (its opt-out is gone), `kupro import show` prints the counts, and run reports count
   `matched`. Not covered: someone who appeared after the mapping was saved and got a proposed match is in the run's
-  count but not in the list.
+  count but not in the list; a mapping edited after a commit shows its new targets before the next run; and a run
+  restarted mid-way counts a matched person again if they're in batches on both sides of the restart. Fixing these
+  needs the resolved pairs stored apart from the rows Undo deletes.
 - [x] **Q2: an imported member can't get billing access.** Billing access is set when inviting. The placeholder's
   invite form (`PlaceholderRow` in `web/src/features/members/MembersPage.tsx`, shared by the People tab) has no
   billing checkbox, although `InvitePlaceholderRequest` takes `canManageBilling`. A placeholder itself is refused

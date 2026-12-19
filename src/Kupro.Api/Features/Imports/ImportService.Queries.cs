@@ -119,20 +119,23 @@ public sealed partial class ImportService
 
         var created = await db.ImportedItems.AsNoTracking()
             .Where(i => i.ImportId == importId && i.SourceKind == ImportedKinds.Person && i.EntityKind == ImportedEntityKind.Member)
-            .Join(db.Members, i => i.EntityId, m => m.Id, (i, m) => new ImportedPerson(i.SourceId, m.Id, m.Status))
+            .Join(db.Members, i => i.EntityId, m => m.Id, (i, m) => new ImportedPerson(i.SourceId, m.Id, m.Status, m.JoinedAt > i.CreatedAt))
             .ToListAsync(ct);
         var response = (await ResponsesAsync(db, [import], ct))[0];
         var mapping = import.Mapping is { } json ? ImportMapping.FromJson(json) : null;
         return response with { People = PeopleOf(mapping, created, response.Committed) };
     }
 
-    /// <summary>A person row the import made: a placeholder, maybe invited since, or merged into a member.</summary>
-    internal sealed record ImportedPerson(string SourceId, Guid MemberId, MemberStatus Status);
+    /// <summary>
+    /// A person row the import made: a placeholder, maybe invited since, or merged into a member. <paramref name="JoinedSince"/>:
+    /// the member joined after the row was made, so the import's placeholder accepted an invite; a merge target had joined before.
+    /// </summary>
+    internal sealed record ImportedPerson(string SourceId, Guid MemberId, MemberStatus Status, bool JoinedSince = false);
 
     /// <summary>
     /// Who the import brought in. Rows it made show as they are now: a placeholder, invited (also once they joined, if
-    /// the mapping invited them), or matched when merged into a member. Members don't record which import matched
-    /// them, so matches come from the saved mapping, once a commit has run.
+    /// the mapping invited them), or matched when merged into a member, also after an invite that failed. Members don't
+    /// record which import matched them, so matches come from the saved mapping, once a commit has run.
     /// </summary>
     internal static IReadOnlyList<ImportPersonResponse> PeopleOf(ImportMapping? mapping, IReadOnlyList<ImportedPerson> created, bool committed)
     {
@@ -144,7 +147,7 @@ public sealed partial class ImportService
             {
                 MemberStatus.Placeholder => ImportPersonOutcome.Placeholder,
                 MemberStatus.Invited => ImportPersonOutcome.Invited,
-                _ => invite ? ImportPersonOutcome.Invited : ImportPersonOutcome.Matched,
+                _ => invite && p.JoinedSince ? ImportPersonOutcome.Invited : ImportPersonOutcome.Matched,
             };
             people.Add(new ImportPersonResponse(p.SourceId, p.MemberId, outcome));
         }

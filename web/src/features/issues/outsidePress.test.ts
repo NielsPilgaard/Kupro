@@ -29,6 +29,7 @@ describe('closesPanel', () => {
 
   it.each([
     ['a dialog', '<div role="dialog"><button id="t">ok</button></div>'],
+    ['a native dialog', '<dialog open><input id="t"></dialog>'],
     ['a picker trigger', '<button aria-haspopup="listbox" id="t">Status</button>'],
     ['a picker list', '<div cmdk-root><div id="t">Done</div></div>'],
     ['a menu', '<div role="menu"><div id="t">item</div></div>'],
@@ -46,6 +47,11 @@ describe('closesPanel', () => {
 
   it('stays open while a popover in the panel is open', () => {
     const panel = shell('<p id="t">text</p>', '<button aria-haspopup="listbox" aria-expanded="true">Labels</button>');
+    expect(closesPanel(at('#t'), panel)).toBe(false);
+  });
+
+  it('stays open while a suggestion list in the panel is open', () => {
+    const panel = shell('<p id="t">text</p>', '<input role="combobox" aria-expanded="true">');
     expect(closesPanel(at('#t'), panel)).toBe(false);
   });
 
