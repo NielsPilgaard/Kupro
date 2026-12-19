@@ -108,7 +108,7 @@ export async function dokploy(kit, prod) {
     const host = k => new URL(prod.need(k)).host;
     const wanted = [
         [domain, "site", 80],
-        // Served by the site too; a redirect to the apex is a Dokploy middleware, see the runbook.
+        // Served by the site too, whose nginx redirects it to the apex.
         [`www.${domain}`, "site", 80],
         [host("API_PUBLIC_URL"), "web", 80],
         [host("KEYCLOAK_PUBLIC_URL"), "keycloak", 8080],

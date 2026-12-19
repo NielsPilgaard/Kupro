@@ -49,6 +49,10 @@ export const en = {
     betaShort: 'Join the beta',
     language: 'Dansk',
     languageLabel: 'Læs på dansk',
+    /** The banner offering the other language's page, in that language (Header.astro). Only English pages show it. */
+    suggest: 'Siden findes også på dansk.',
+    suggestSwitch: 'Læs på dansk',
+    suggestStay: 'Bliv på engelsk',
     skip: 'Skip to content',
     home: 'Kupro home',
   },

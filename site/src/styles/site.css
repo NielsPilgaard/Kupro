@@ -84,6 +84,29 @@ svg {
 }
 
 /* ---------- header ---------- */
+/* The other-language banner (Header.astro), shown when nginx adds data-lang-suggest to <html>. */
+[data-lang-suggest] .lang-suggest[hidden] {
+  display: block;
+}
+
+.lang-suggest {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.lang-suggest-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 40px;
+}
+
+.lang-suggest .stay {
+  color: var(--mute);
+}
+
 .top {
   position: sticky;
   top: 0;

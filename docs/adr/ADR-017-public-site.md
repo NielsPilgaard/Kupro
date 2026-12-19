@@ -18,7 +18,7 @@ description: >-
 ## TL;DR
 
 - Astro, built to static HTML with no client JavaScript by default, in `site/`. Bun runs it, like `web/` ([ADR-003](ADR-003-frontend-stack.md)).
-- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)). Visitors arriving from outside the site go to the Danish page when they chose Danish before, or chose nothing and their browser lists Danish first ([Decision](#decision)); the language switch is remembered.
+- English at `/`, Danish at `/da/`; every string comes from a locale file ([ADR-011](ADR-011-i18n.md)). Visitors arriving from outside the site go to the Danish page when they chose Danish before; a browser that lists Danish first only gets a banner offering the Danish page ([Decision](#decision)). The language switch is remembered.
 - Same tokens (`web/src/styles/tokens.css`) and fonts as the app ([design-guide.md](../design-guide.md)); no third-party requests.
 - Own container (`site`, nginx) on the apex domain; the app moves to `app.<domain>`. Aspire runs it locally ([ADR-012](ADR-012-aspire.md)).
 - Story order: one promise (the tracker is up to date without anyone updating it), then one claim each for the meeting agent, agents, the delivery plan, and speed and the EU. Everything else is on the Features page (`/features`, `/da/funktioner`).
@@ -46,13 +46,15 @@ search engines must read and that should load instantly on a phone. The public p
   `site/src/i18n/{en,da}.ts`; pages never contain literal copy. Legal text is long-form, so each legal page is one
   HTML partial per language in `site/src/legal/{en,da}/`, carried over from the drafts; Danish legal text follows
   the in-house legal review (manual step E2).
-- **Language auto-pick** (2026-12-09, [task 050](../../tasks/050-site-polish.md)): nginx redirects an English page
-  (302) to its Danish twin when the visitor came from outside the site and either never chose a language and their
-  `Accept-Language` lists Danish first, or chose Danish before. English is the fallback, and Danish pages never
-  redirect. The language switch links carry `?lang=`, which sets the `kupro_lang` cookie for a year. Internal links
-  (a legal page's "English version") never redirect, agents asking for Markdown never do, and search crawlers send no
-  `Accept-Language`, so they index both languages through hreflang. Done server-side, not in JavaScript: no script
-  to block rendering, and English visitors pay nothing.
+- **Language pick** (2026-12-09, [task 050](../../tasks/050-site-polish.md); revised 2026-12-18): nginx redirects an
+  English page (302) to its Danish twin when the visitor came from outside the site and chose Danish before. The
+  browser's language never redirects, as Google advises for multilingual sites: when `Accept-Language` lists Danish
+  first and no language was chosen, nginx marks the English page (`data-lang-suggest`, via `sub_filter`) and a
+  one-line banner offers the Danish page or staying in English. Both links choose, so the banner goes away. English is
+  the fallback, and Danish pages never redirect or show the banner. The language switch links carry `?lang=`, which
+  sets the `kupro_lang` cookie for a year. Internal links (a legal page's "English version") never redirect, agents
+  asking for Markdown never do, and search engines find both languages through hreflang. Done server-side, not in
+  JavaScript: no script to block rendering, and English visitors pay nothing.
 - **Design**: imports the app's `tokens.css` and the same `@fontsource` packages, so there is one palette and the
   [design guide](../design-guide.md) rules apply unchanged (no hex or font names outside `tokens.css`). Light and dark
   follow the visitor's system setting.
@@ -60,7 +62,7 @@ search engines must read and that should load instantly on a phone. The public p
   switch: a preference they asked for, so it needs no consent. The app sets only strictly necessary sign-in storage.
   A footer line and a cookie page say so.
 - **Hosting**: its own `site` service (nginx with the built files), behind Dokploy's Traefik on the apex domain, with
-  `www.` redirecting to it. The app and API move to `app.<domain>`, so the SPA's routes and the site's never collide.
+  `www.` redirecting to it (301, in `site/nginx.conf`). The app and API move to `app.<domain>`, so the SPA's routes and the site's never collide.
 - **Landing story** (revised 2026-12-13, [task 053](../../tasks/053-site-story.md)): the hero makes one promise and
   shows it, as the list of chores after a standup ticks itself off. Then one claim per section, each with a small
   picture and a link to its chapter on the Features page: the meeting agent, agents, the delivery plan, and speed and
@@ -125,10 +127,11 @@ search engines must read and that should load instantly on a phone. The public p
   Features page (`public/features.js`) have one each, on the same terms ([task 053](../../tasks/053-site-story.md)):
   the first ticks off the chores once, the second runs the demos. Both pages read complete without them, and controls
   that need the script stay hidden until it runs (`data-js`), or `disabled` when they hold sample text. The other pages stay script-free.
-- **IMP-006**: The auto-pick's English → Danish map is generated after the build from each page's hreflang link
+- **IMP-006**: The language pick's English → Danish map is generated after the build from each page's hreflang link
   (`site/integrations/lang.mjs` → `dist/lang.conf`), and the Dockerfile moves it into nginx's snippets, so a new page
   needs no nginx change. It only runs in the container: `astro dev` under `aspire run` never redirects. Check a change
-  with `curl -sI -H 'Accept-Language: da' <url>/pricing`.
+  with `curl -sI -b kupro_lang=da <url>/pricing` (redirects) and
+  `curl -s -H 'Accept-Language: da' <url>/pricing | grep data-lang-suggest` (banner).
 
 ## Related Decisions
 
