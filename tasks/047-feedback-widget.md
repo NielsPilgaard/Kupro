@@ -124,7 +124,25 @@ endpoints.
   confirm, only changed fields, floating off, nothing changed) and the E2E flow `feedback-keys` (create, move the
   button, the widget's config follows, revoke → 401).
 
-Next, in order: Kupro's own embed (§5, relay through its own API,
+**Owner review 2026-12-19**: the part 3 screen takes too long to read (what is this, what is all the text), and
+installing must not be cumbersome. Prototypes 06–08 answer both (table below); the pick comes before more `web/` work
+on this screen. What all three propose for installing, each part needing small server work:
+
+- **One line**: `<script src="https://app.kupro.dk/f/<key>.js" async></script>`. No settings in it: look and project
+  come from the key's config, the language from the page's `lang`. Steps per platform (any site, WordPress, Shopify,
+  Webflow, Tag Manager) and npm for apps. Needs: the script build served from Kupro's domain (already §1/§5), with the
+  key taken from its own URL.
+- **Send it to your developer**: a public page per key with the line and the steps, read-only, nothing secret on it
+  (the key is publishable).
+- **Live check**: "Waiting for kupro.dk…" turns green when the widget first loads its config there (`lastSeenAt` and
+  the origin on the key).
+- **Asks to be allowed**: typing allowed sites becomes optional. A config request from an unlisted origin is recorded
+  and shown as "X tried to show the button: Allow / Ignore"; nothing from it is accepted until allowed, so this is no
+  looser than today. Owner to confirm (security).
+- **Report link** (07 only): `app.kupro.dk/r/<id>`, a hosted form where testers paste a screenshot, for sites nobody
+  can edit.
+
+Next, in order: the owner's pick of 06–08, then Kupro's own embed (§5, relay through its own API,
 and the widget's build served from Kupro's domain), status emails (§3), retention, dictation (the widget's mic button),
 then relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 
@@ -246,6 +264,7 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 | Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | 01's floating button opening 03's dialog: screenshot first, click to mark the spot (owner, 2026-12-08). Placement configurable per key (§4) |
 | The report as an issue (Owner and Member view) | 04 | Confirmed, with 05 (they are complementary, not alternatives) |
 | Settings → Feedback: keys, embed snippet, status emails | 05 | Confirmed, plus per-key appearance (§4) |
+| Settings → Feedback, simpler: sites instead of keys, one-line install, hand-off link, live check, "asks to be allowed" | 06 guided setup · 07 one card per site (adds a report link) · 08 live preview | – (part 3 built from 05 was found too hard to read, 2026-12-19) |
 
 ## Open questions
 
