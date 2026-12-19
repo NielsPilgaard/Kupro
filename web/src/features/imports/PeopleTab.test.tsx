@@ -80,6 +80,16 @@ describe('PeopleTab', () => {
     expect(writes[0]).toEqual({ url: '/api/v1/workspaces/acme/members/m3/invite', body: { email: 'm3@acme.example', role: 'member', canManageBilling: true } });
   });
 
+  it('starts every invite form without billing access, also after a cancelled tick', async () => {
+    show();
+    const placeholders = await screen.findByRole('region', { name: 'Placeholders' });
+    fireEvent.click(within(placeholders).getByRole('button', { name: 'Invite' }));
+    fireEvent.click(within(placeholders).getByRole('checkbox', { name: 'Billing access' }));
+    fireEvent.click(within(placeholders).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(placeholders).getByRole('button', { name: 'Invite' }));
+    expect(within(placeholders).getByRole<HTMLInputElement>('checkbox', { name: 'Billing access' }).checked).toBe(false);
+  });
+
   it('says so when the import brought nobody in', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>

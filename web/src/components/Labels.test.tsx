@@ -60,7 +60,16 @@ describe('labels', () => {
     expect(openRow).not.toHaveBeenCalled();
     const list = screen.getByRole('dialog', { name: 'Labels' });
     expect([...list.querySelectorAll('.break-words')].map((e) => e.textContent)).toEqual(['ui', 'api', 'bug', 'docs']);
-    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(more.isConnected).toBe(true);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    // Escape on the focused +N closes the list alone: it doesn't reach the page's shortcuts (the panel's Escape).
+    const page = vi.fn();
+    window.addEventListener('keydown', page);
+    more.focus();
+    fireEvent.keyDown(more, { key: 'Escape' });
+    window.removeEventListener('keydown', page);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(page).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(more);
   });
 });

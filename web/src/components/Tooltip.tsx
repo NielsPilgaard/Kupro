@@ -7,24 +7,23 @@ import { cloneElement, useId, useState, type ReactElement, type ReactNode } from
 export function Tooltip({ text, children }: { text: ReactNode; children: ReactElement<Record<string, unknown>> }) {
   const id = useId();
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
-  if (!text) return children;
-
   const show = (e: { currentTarget: Element }) => {
     const r = e.currentTarget.getBoundingClientRect();
     setAt({ x: r.left + r.width / 2, y: r.top });
   };
   const hide = () => setAt(null);
 
+  // One tree shape with or without text, so the trigger is never remounted (it may hold focus).
   return (
     <>
       {cloneElement(children, {
-        'aria-describedby': at ? id : undefined,
+        'aria-describedby': text && at ? id : undefined,
         onMouseEnter: show,
         onMouseLeave: hide,
         onFocus: show,
         onBlur: hide,
       })}
-      {at && (
+      {text && at && (
         <span
           id={id}
           role="tooltip"

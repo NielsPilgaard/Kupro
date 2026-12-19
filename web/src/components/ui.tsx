@@ -135,8 +135,17 @@ function MoreLabels({ names }: { names: string[] }) {
   }, [at]);
 
   return (
-    // Inside a row or card that opens its issue: a press here only opens the list.
-    <span ref={root} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+    // Inside a row or card that opens its issue: a click here only opens the list. Escape closes the list alone.
+    <span
+      ref={root}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && at) {
+          e.stopPropagation();
+          setAt(null);
+        }
+      }}
+    >
       <Tooltip text={at ? null : hidden.join(', ')}>
         <button
           type="button"
@@ -157,12 +166,6 @@ function MoreLabels({ names }: { names: string[] }) {
           role="dialog"
           aria-label={t('issue.labels')}
           style={{ left: at.x, top: at.y + 4 }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              setAt(null);
-            }
-          }}
           className="fixed z-50 flex max-w-xs flex-wrap gap-1 rounded-r2 border border-line bg-panel p-2 shadow-float"
         >
           {names.map((n) => (

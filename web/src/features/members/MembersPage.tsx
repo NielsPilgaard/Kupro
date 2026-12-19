@@ -355,9 +355,15 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
   const [role, setRole] = useState<WorkspaceRole>('member');
   const [billing, setBilling] = useState(false);
   const [into, setInto] = useState('');
-  const invite = useMutation({ ...invitePlaceholderMutation(), onSettled: refresh });
+  const invite = useMutation({ ...invitePlaceholderMutation(), onSuccess: () => toggle(null), onSettled: refresh });
   const merge = useMutation({ ...mergePlaceholderMutation(), onSettled: refresh });
   const path = { workspace, memberId: member.id };
+  // Each opening starts from the defaults, so billing access is never granted by a tick left from before.
+  const toggle = (next: 'invite' | 'merge' | null) => {
+    setOpen(next);
+    setRole('member');
+    setBilling(false);
+  };
   const failed = open === 'invite' ? invite.isError : merge.isError;
   const error = lastAction === member.id && failed ? ((open === 'invite' ? invite.error : merge.error) as Problem) : null;
   const control = 'h-[var(--control)] rounded-r1 border border-line bg-panel px-2';
@@ -372,10 +378,10 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
         </span>
         {isOwner && (
           <>
-            <Button variant="ghost" className="h-7 px-2" onClick={() => setOpen('invite')}>
+            <Button variant="ghost" className="h-7 px-2" onClick={() => toggle('invite')}>
               {t('members.invitePlaceholder')}
             </Button>
-            <Button variant="ghost" className="h-7 px-2" onClick={() => setOpen('merge')} disabled={targets.length === 0}>
+            <Button variant="ghost" className="h-7 px-2" onClick={() => toggle('merge')} disabled={targets.length === 0}>
               {t('members.mergeInto')}
             </Button>
           </>
@@ -409,7 +415,7 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
             <input type="checkbox" checked={billing} onChange={(e) => setBilling(e.target.checked)} />
             {t('members.billing')}
           </label>
-          <Button variant="ghost" onClick={() => setOpen(null)}>
+          <Button variant="ghost" onClick={() => toggle(null)}>
             {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" disabled={invite.isPending || !email.trim()}>
@@ -436,7 +442,7 @@ export function PlaceholderRow({ member, targets, workspace, isOwner, lastAction
                 </option>
               ))}
             </select>
-            <Button variant="ghost" onClick={() => setOpen(null)}>
+            <Button variant="ghost" onClick={() => toggle(null)}>
               {t('common.cancel')}
             </Button>
             <Button
