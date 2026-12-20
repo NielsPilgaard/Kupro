@@ -41,7 +41,7 @@ purpose: 'Implementation spec for task 047.'
   buffer, as in Skoleoverblikket 45. `getDisplayMedia` confuses non-technical users; rrweb is heavy and records text.
 - **D6 — Reports are kept like any other issue** (owner, 2026-12-20): until the issue is deleted, raw screenshot, raw
   description and reporter included. This replaces the spec's 30 and 90 days. Only voice recordings
-  ([task 059](059-voice-reports.md)) are deleted on a deadline.
+  ([task 059](completed/059-voice-reports.md)) are deleted on a deadline.
 
 ## Progress
 
@@ -84,8 +84,9 @@ purpose: 'Implementation spec for task 047.'
 dictation).
 
 - Framework-free TypeScript in a Shadow DOM, one ES module build (npm, or `<script type="module">`): 12 kB gzip, with
-  `modern-screenshot` in a chunk loaded on the first click. The build fails past 15 kB. `"private": true` until the npm
-  scope is settled (open question); Kupro serving the build from its own domain comes with §5.
+  `modern-screenshot` in a chunk loaded on the first click. The build fails past 15 kB. On npm as `@kupro/feedback` since
+  2026-12-20 (0.1.0); a `feedback-v<semver>` tag publishes it through trusted publishing. Kupro serving the build from
+  its own domain comes with §5.
 - `createFeedback({ endpoint, key, locale, strings, reporter, context, routePattern, trigger, position, buttonText,
   accent, theme, headers, onSent })` → `{ open, close, destroy, ready }`. With a key it reads the button from `GET
   /feedback/config` (options win) and hides it for an unknown or revoked key; without one it posts to `endpoint` as is,
@@ -120,7 +121,7 @@ endpoints.
   in the PATCH. Revoke asks first: it stops the key's reports at once.
 - "Add it to your app": npm and "Without a bundler" (the README's module snippet), with the key (a picker when there
   are several), this server's `/api/v1/feedback` and the page's language filled in. Choices: no "Through your server"
-  tab (relay waits for [task 051](051-token-scopes.md)); no status-emails switch (came with part 6); the npm tab says the package isn't on npm yet (open question below).
+  tab (relay waits for [task 051](051-token-scopes.md)); no status-emails switch (came with part 6).
 - Tests: Vitest (`FeedbackSettingsPage.test.tsx`: non-Owner redirect, list, create, refused site, revoke only after
   confirm, only changed fields, floating off, nothing changed) and the E2E flow `feedback-keys` (create, move the
   button, the widget's config follows, revoke → 401).
@@ -340,7 +341,6 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 
 ## Open questions
 
-- Package name and npm scope: is `@kupro` free?
 - Does Skoleoverblikket's data go to hosted Kupro (needs a DPA between the two and a sub-processor listing on
   Skoleoverblikket's side) or to a self-hosted Kupro? Hosted is assumed.
 - Floating button default: bottom right; an Owner moves it left or switches it off (host uses its own button) per

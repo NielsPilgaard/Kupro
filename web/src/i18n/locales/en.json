@@ -242,8 +242,9 @@
   "project": {
     "newTitle": "New project",
     "name": "Project name",
+    "key": "Key",
     "keyHint": "Issues will be {{key}}-1, {{key}}-2, …",
-    "nameHint": "The key comes from the name.",
+    "nameHint": "The key comes from the name. You can change it.",
     "create": "Create project",
     "keyTaken": "The key {{key}} is taken in this workspace."
   },
@@ -300,7 +301,7 @@
       }
     },
     "oneLine": "That one line is all. How the button looks and where reports go are set here, and the language comes from your page, so nobody touches the site again.",
-    "npmHint": "Optional: reporter: () => ({ name, email }) says who is reporting. Mark personal data with data-sensitive: it is blurred and never logged. The package isn't on npm yet: until it is, use the line above or build packages/feedback from Kupro's repository.",
+    "npmHint": "Optional: reporter: () => ({ name, email }) says who is reporting. Mark personal data with data-sensitive: it is blurred and never logged.",
     "handoff": "Someone else edits the site? Send them a page with these steps. It can't change anything here.",
     "copyLink": "Copy link",
     "live": "The button is live on {{site}}.",

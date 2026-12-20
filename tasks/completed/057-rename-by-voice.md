@@ -15,7 +15,7 @@ purpose: 'Implementation spec for task 057.'
 ## TL;DR
 
 - **Why**: the landing page promises "No more moving issues, fixing titles or assigning work by hand" in the meeting
-  section, and the picked landing page (C3, [task 053](../053-site-story.md)) shows a rename by voice in its hero. Neither
+  section, and the picked landing page (C3, [task 053](053-site-story.md)) shows a rename by voice in its hero. Neither
   worked. The owner decided (2026-12-13) to build it rather than change the promise.
 - **What**: a `title` value in `ProposalOperation`, read by voice control and by the meeting agent.
 - **Where**: `Features/Meetings/` (`Meeting.cs`, `ProposalValues.cs`, `MeetingAgent.cs`, `MeetingService.cs`),

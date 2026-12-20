@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyOf, slugOf } from './format';
+import { cleanKey, freeKeyOf, keyOf, slugOf } from './format';
 
 describe('names to ids', () => {
   it('keeps Danish letters readable in workspace slugs', () => {
@@ -10,5 +10,17 @@ describe('names to ids', () => {
   it('keeps Danish letters readable in project keys', () => {
     expect(keyOf('Ærø Webshop')).toBe('AERO');
     expect(keyOf('2026 Roadmap')).toBe('ROAD');
+  });
+
+  it('proposes a project key nobody uses yet', () => {
+    expect(freeKeyOf('Kupro', [])).toBe('KUPR');
+    expect(freeKeyOf('Kupro Feedback', ['KUPR'])).toBe('KUPF');
+    expect(freeKeyOf('Kupro Feedback', ['KUPR', 'KUPF'])).toBe('KUPR2');
+    expect(freeKeyOf('Kupro', ['KUPR', 'KUPR2'])).toBe('KUPR3');
+  });
+
+  it('cleans a typed project key', () => {
+    expect(cleanKey('kup-fb 1')).toBe('KUPFB1');
+    expect(cleanKey('1abc')).toBe('ABC');
   });
 });

@@ -3,9 +3,9 @@ title: 'Task 053: Public site story — one promise, a features page, a face'
 description: >-
   The landing page sells seven things equally, so none of them stands out. This task gives it one spine ("the tracker
   updates itself": talk and agents do the bookkeeping), adds a Features page with everything Kupro does, and adds a
-  short founder note. Copy fixes and the "Coming from…" row are done; the features page, the landing restructure and
-  the founder note are prototyped and picked; the Features page is in its second round.
-status: 'In progress'
+  short founder note. All four parts are built and merged (PR #105); only the LinkedIn cover upload is left, a manual
+  step.
+status: 'Done'
 phase: 1
 depends_on: ['050']
 purpose: 'Implementation spec for task 053.'
@@ -20,8 +20,8 @@ purpose: 'Implementation spec for task 053.'
 - **Spine**: *the tracker updates itself.* Talk (meeting agent, voice) and agents (MCP, CLI) are two halves of one
   promise: nobody does the bookkeeping. Speed and the EU are reasons to trust it; the delivery plan is the second act.
 - **Done (part A)**: headline and copy fixes, and a "Coming from…" row linking the switch pages.
-- **Left (parts B–D)**: a Features page, the landing restructure, a founder note. Each is a new screen or major change,
-  so it starts as prototypes (AGENTS.md rule 11).
+- **Done (parts B–D)**: a Features page, the landing restructure (C3), a founder note; prototyped first (AGENTS.md
+  rule 11), merged in PR #105.
 - **How to review**: prototypes live in `prototypes/site-story/` and are published as private artifacts with
   screenshots, so the owner picks without running the stack and normal development isn't blocked.
 
@@ -63,11 +63,11 @@ by job, not by module:
 
 Also a Markdown twin and an llms.txt entry, like every page (ADR-017).
 
-- [x] 3 prototypes in [prototypes/site-story/](../prototypes/site-story/index.html): B1 catalogue, B2 chapters, B3
-      parity table. The voice column matches the code on 2026-12-13; raising it is [task 056](056-voice-parity.md). Published as a private review
+- [x] 3 prototypes in [prototypes/site-story/](../../prototypes/site-story/index.html): B1 catalogue, B2 chapters, B3
+      parity table. The voice column matches the code on 2026-12-13; raising it is [task 056](../056-voice-parity.md). Published as a private review
       artifact with screenshots (2026-12-10)
 - [x] Owner's pick (2026-12-13): **B2 chapters**, but with more visualisation. Round two is
-      [B4 live chapters](../prototypes/site-story/b4-live-chapters.html): the same chapters, each led by something to
+      [B4 live chapters](../../prototypes/site-story/b4-live-chapters.html): the same chapters, each led by something to
       look at or try, and every feature listed under it
 - [x] Owner approves B4 (2026-12-13)
 - [x] Built in `site/` in both languages (2026-12-13); ADR-017 lists the page. The install commands moved here from the
@@ -87,7 +87,7 @@ order when built.
 - [x] The headline is the brand tagline: updated branding.md, vision.md, the meta and alt texts, and re-rendered the social
       cards (`bun scripts/brand-images.ts`)
 - [x] "Fixing titles" / "rette titler" and the rename in C3's hero stay (owner, 2026-12-13):
-      [task 057](completed/057-rename-by-voice.md) built renaming, so the hero may show it
+      [task 057](057-rename-by-voice.md) built renaming, so the hero may show it
 - [x] Capacity in plain words, not the quoted label "needs 4.5, has 3" / "behov 4,5, har 3" (owner, 2026-12-13): "See
       which months need more people than you have." Fixed in the live copy too
 - [x] The vendor list leaves out Alunta until prices are public

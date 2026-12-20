@@ -58,3 +58,25 @@ export function slugOf(name: string) {
 export function keyOf(name: string) {
   return ascii(name.toUpperCase()).replace(/[^A-Z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, 4);
 }
+
+/** What a typed key may hold: letters and digits, a letter first, at most 10. */
+export function cleanKey(text: string) {
+  return ascii(text.toUpperCase()).replace(/[^A-Z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, 10);
+}
+
+/** A key from the name that isn't taken: "Kupro Feedback" next to KUPR → "KUPF", else KUPR2, KUPR3, … */
+export function freeKeyOf(name: string, taken: Iterable<string>) {
+  const used = new Set(taken);
+  const base = keyOf(name);
+  if (base.length < 2 || !used.has(base)) return base;
+  const words = ascii(name.toUpperCase()).split(/[^A-Z0-9]+/).map((w) => w.replace(/^[0-9]+/, '')).filter(Boolean);
+  const [first, ...others] = words;
+  if (first && others.length > 0) {
+    const rest = others.slice(0, 3).map((w) => w[0]).join('');
+    const mixed = first.slice(0, Math.max(1, 4 - rest.length)) + rest;
+    if (mixed.length > 1 && !used.has(mixed)) return mixed;
+  }
+  let key = base;
+  for (let n = 2; used.has(key); n++) key = `${base}${n}`;
+  return key;
+}

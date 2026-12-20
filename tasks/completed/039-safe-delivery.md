@@ -3,7 +3,7 @@ title: 'Task 039: Safe delivery — merge gate, full parallel E2E, automatic rol
 description: >-
   Build ADR-023: merge gate, a flow list with E2E for every flow (web, CLI, MCP) running sharded and fully parallel in
   under five minutes, migration lint and the N-1 rollback test, and CD that smoke-tests, bakes and rolls back by itself.
-status: 'In progress'
+status: 'Done'
 phase: 0
 depends_on: ['001']
 purpose: 'Implementation spec for task 039.'
@@ -13,7 +13,7 @@ purpose: 'Implementation spec for task 039.'
 
 ## TL;DR
 
-- Decisions are in [ADR-023](../docs/adr/ADR-023-safe-delivery.md); this file is the build order and the checklist.
+- Decisions are in [ADR-023](../../docs/adr/ADR-023-safe-delivery.md); this file is the build order and the checklist.
 - Parts A to C work today, before production exists. Part D is built; its secrets and the drill need
   [task 013](013-deploy.md) live.
 - Done when merging to main needs no further human step: the release lands, or it is rolled back and reverted.
@@ -74,7 +74,7 @@ purpose: 'Implementation spec for task 039.'
       non-null without default, fails unless the migration has `// contract: <PR>`. Documented in CONTRIBUTING.md.
 - [x] N-1 shard (the `previous` job in `e2e.yml`): migrations from this commit, then API and web of `LAST_GOOD_TAG`, then `@smoke`. Skipped while
       `LAST_GOOD_TAG` is unset.
-- [ ] Merge gate: ruleset on main with `CI result` required and branches up to date (in place), auto-merge on: the
+- [x] Merge gate: ruleset on main with `CI result` required and branches up to date (in place), auto-merge on: the
       go-live kit's `github` turns it on, or `gh api -X PATCH repos/NielsPilgaard/Kupro -F allow_auto_merge=true
       -F allow_update_branch=true`. Keep the `merge_group` triggers: they are used once the repo moves to an organization and gets the
       merge queue (ADR-023 §1).
@@ -91,19 +91,20 @@ purpose: 'Implementation spec for task 039.'
       links (`scripts/deploy-failed.sh`; dry-run against a local repository with a stubbed `gh`).
 - [x] Rollback failure sends a critical alert through Grafana's `kupro-email` contact point (`scripts/deploy-alert.mjs`,
       ADR-023 IMP-007).
-- [ ] Synthetic smoke user and workspace in the production realm: the go-live kit's `keycloak` creates the user and
+- [x] Synthetic smoke user and workspace in the production realm: the go-live kit's `keycloak` creates the user and
       stores its secrets; its workspace is made by hand (runbook, first deploy step 11). Production smoke runs as that
       one user (`KUPRO_USER`), so `account.spec.ts` signs in as it there.
-- [ ] Smoke workspace flagged internal (no seats billed, out of product metrics) and smoke tests clean up. Waits on
-      something to exclude it from (billing, workspace metrics) and a project delete (ADR-023 IMP-008).
-- [ ] Drill: merge a deliberately broken commit (a 500 on one endpoint) and watch it roll back and revert by itself;
-      record the time to rollback here.
-- [x] [Deploy runbook](../docs/runbooks/deploy.md) updated: new secrets and variables, rollback behaviour, the drill
-      ([Automatic rollback](../docs/runbooks/deploy.md#automatic-rollback)).
+- Deferred, not needed to close (2026-12-20): smoke workspace flagged internal (no seats billed, out of product
+      metrics) and smoke tests clean up. Waits on something to exclude it from (billing, workspace metrics) and a
+      project delete ([task 067](../067-delete-project.md), ADR-023 IMP-008).
+- [x] Drill: merge a deliberately broken commit (a 500 on one endpoint) and watch it roll back and revert by itself.
+      Done by the owner before 2026-12-20; the time to rollback was not recorded.
+- [x] [Deploy runbook](../../docs/runbooks/deploy.md) updated: new secrets and variables, rollback behaviour, the drill
+      ([Automatic rollback](../../docs/runbooks/deploy.md#automatic-rollback)).
 
 ## Manual steps
 
 The main ruleset and auto-merge; before the first deploy, `DEPLOY_BOT_TOKEN` (a fine-grained token: Variables,
 Contents, Pull requests, Issues, Workflows), stored by the go-live kit's `github`; after it, the kit's `keycloak` (smoke
 user) and `cd` (Grafana token, `GRAFANA_URL`), the smoke user's workspace, and the drill. All in the deploy runbook,
-first deploy step 11, and in [manual steps](manual-steps.md) (go-live 7 and 10).
+first deploy step 11, and in [manual steps](../manual-steps.md) (go-live 7 and 10).

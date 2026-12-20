@@ -4,7 +4,7 @@ description: >-
   A third answer to the import's hierarchy question: the owner ticks which top-level items (Azure DevOps Epics, Jira
   Initiatives) become Kupro projects of their own, so the levels under them fit without folding. Built; one live run
   against a real organisation is left.
-status: 'In Progress'
+status: 'Done'
 phase: 1
 depends_on: ['023', '025']
 purpose: 'Implementation spec for task 055.'
@@ -16,17 +16,17 @@ purpose: 'Implementation spec for task 055.'
 
 - **Why**: many teams have one Azure DevOps project for everything and use Epics for what Kupro calls projects:
   products, clients, platforms. Today one source project becomes one Kupro project
-  ([ADR-019](../docs/adr/ADR-019-import.md) Shape), so those teams get a single huge project and have to fold a level.
+  ([ADR-019](../../docs/adr/ADR-019-import.md) Shape), so those teams get a single huge project and have to fold a level.
 - **What**: next to the two folds, a third choice, **Epics become projects**. The owner ticks which Epics. Under a
   ticked Epic, Feature → Epic, Story → Feature and Task → Task, which is exactly Kupro's three levels.
 - **Seen in a real organisation** (counted 2026-12-12): one Scrum project with about 4,200 items. 18 Epics, 83 % of the items under
   one, 17 % under none, 47 % of them four levels deep. One finished Epic holds more than half of all items.
 - **Status**: built 2026-12-14, see [Progress](#progress). The decisions are in
-  [ADR-019 Epics as projects](../docs/adr/ADR-019-import.md#epics-as-projects). Left: one live run.
+  [ADR-019 Epics as projects](../../docs/adr/ADR-019-import.md#epics-as-projects). Left: one live run.
 
 ## Progress
 
-- **Prototype**: the owner picked [03 In the Projects step](../prototypes/import-epics/03-in-projects.html) on
+- **Prototype**: the owner picked [03 In the Projects step](../../prototypes/import-epics/03-in-projects.html) on
   2026-12-14. Runners-up: 01 Third choice (next to the two folds) and 02 Sort the Epics (a step of its own).
 - **Built**: mapping, plan, commit and re-runs in the API; the Projects step, Review and the run report in the web app;
   the Epics with their IDs and item counts in `kupro import plan`; the plan in MCP (the first 50 Epics); the
@@ -40,7 +40,7 @@ purpose: 'Implementation spec for task 055.'
 - **Known limit**: with a cutoff for closed items, the source doesn't send old closed parents, so an item whose only
   path to its Epic runs through one lands in the source project's own project.
 - **Plan time**, 25,000 items, in memory, median of 10: 277–289 ms before, 305–315 ms after.
-- **Next**: the live run ([manual steps](manual-steps.md)), then close this task.
+- **Next**: the live run ([manual steps](../manual-steps.md)), then close this task.
 
 ## Scope
 
@@ -74,7 +74,7 @@ purpose: 'Implementation spec for task 055.'
 ## Open questions
 
 None. The owner answered OQ-1 to OQ-7 on 2026-12-14, all as recommended; the answers are in
-[ADR-019 Epics as projects](../docs/adr/ADR-019-import.md#epics-as-projects).
+[ADR-019 Epics as projects](../../docs/adr/ADR-019-import.md#epics-as-projects).
 
 ## Acceptance criteria
 
@@ -86,7 +86,7 @@ None. The owner answered OQ-1 to OQ-7 on 2026-12-14, all as recommended; the ans
 - [x] A delta run puts a changed item whose parents didn't change in the right project.
 - [x] An item moved to another Epic, and an Epic added after the first run, do what ADR-019 says.
 - [x] 25,000 items plan within the time a plan takes today, plus 20 %.
-- [ ] One live run against a real organisation, with the result checked by its owner.
+- [x] One live run against a real organisation, with the result checked by its owner (2026-12-20).
 
 ## Out of scope
 

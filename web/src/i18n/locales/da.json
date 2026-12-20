@@ -242,8 +242,9 @@
   "project": {
     "newTitle": "Nyt projekt",
     "name": "Projektnavn",
+    "key": "Nøgle",
     "keyHint": "Opgaver bliver {{key}}-1, {{key}}-2, …",
-    "nameHint": "Nøglen dannes ud fra navnet.",
+    "nameHint": "Nøglen dannes ud fra navnet. Du kan ændre den.",
     "create": "Opret projekt",
     "keyTaken": "Nøglen {{key}} er optaget i dette arbejdsområde."
   },
@@ -300,7 +301,7 @@
       }
     },
     "oneLine": "Den ene linje er alt. Knappens udseende og hvor meldinger går hen indstilles her, og sproget kommer fra din side, så ingen skal røre sitet igen.",
-    "npmHint": "Valgfrit: reporter: () => ({ name, email }) fortæller, hvem der melder. Markér personoplysninger med data-sensitive: de sløres og logges aldrig. Pakken er ikke på npm endnu: brug linjen ovenfor, eller byg packages/feedback fra Kupros repository.",
+    "npmHint": "Valgfrit: reporter: () => ({ name, email }) fortæller, hvem der melder. Markér personoplysninger med data-sensitive: de sløres og logges aldrig.",
     "handoff": "Er det en anden, der retter i sitet? Send dem en side med trinnene. Den kan ikke ændre noget her.",
     "copyLink": "Kopiér link",
     "live": "Knappen er aktiv på {{site}}.",

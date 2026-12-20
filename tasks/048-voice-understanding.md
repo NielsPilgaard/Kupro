@@ -73,7 +73,7 @@ The loop that makes the offline reader take over what the model does today:
    `why` in `unsure` or `not_understood` is the gap. The Usage dashboard's "Voice understanding" row shows it
    (1 − `clear` / all, so fallbacks count as gap too) with reads per hour by reader and why.
 2. **Collect cases (being built).** Without the words said, production can only say how big the gap is. With
-   [task 059](059-voice-reports.md) a person can send Kupro one failed command, the recording or the typed text, with a
+   [task 059](completed/059-voice-reports.md) a person can send Kupro one failed command, the recording or the typed text, with a
    yes each time. Both are deleted within 30 days. It stays off until the owner's legal review.
 3. **Turn cases into corpus lines (job).** A scheduled GitHub Action, weekly, takes only reports that an operator has
    closed after removing names and anything personal (task 059), never raw captured text, uses the
@@ -344,7 +344,7 @@ any key in them is a real one from the workspace, preferably the issue on screen
   [task 052](052-ai-fallback.md).
 - Does Scaleway's Whisper endpoint accept `prompt`? If not, is the hint worth a different transcription route?
 - Should people be able to send a not-understood utterance's text to Kupro, opt-in, to grow the corpus? Answered
-  2026-12-14: yes, recording and text, one yes each time ([task 059](059-voice-reports.md)).
+  2026-12-14: yes, recording and text, one yes each time ([task 059](completed/059-voice-reports.md)).
 
 ## Manual steps
 

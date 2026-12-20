@@ -1,0 +1,46 @@
+name: Publish feedback widget
+
+# Task 047: a feedback-v<semver> tag publishes @kupro/feedback to npm through trusted publishing (OIDC, with provenance),
+# so no npm token is stored anywhere. The tag must match the version in packages/feedback/package.json.
+on:
+  push:
+    tags: ['feedback-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish @kupro/feedback
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/feedback
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: packages/feedback/package.json
+
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [ "${GITHUB_REF_NAME#feedback-v}" = "$version" ] || { echo "::error::$GITHUB_REF_NAME doesn't match package.json version $version"; exit 1; }
+
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      # Also checks the 15 kB gzip budget of the core bundle.
+      - run: bun run build
+      - run: npm publish

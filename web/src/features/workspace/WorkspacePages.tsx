@@ -21,7 +21,7 @@ import type { BetaStatus } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
 import { Button } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
-import { keyOf, slugOf } from '../../lib/format';
+import { cleanKey, freeKeyOf, slugOf } from '../../lib/format';
 
 /** `/`: your workspace, or onboarding when you have none. */
 export function HomePage() {
@@ -160,9 +160,13 @@ export function NewProjectPage() {
   const navigate = useNavigate();
   const { workspace } = useParams({ strict: false }) as { workspace: string };
   const [name, setName] = useState('');
-  const key = keyOf(name);
+  // The key follows the name until the user types one of their own.
+  const [typedKey, setTypedKey] = useState<string>();
   // A new workspace's first screen also offers an import; only owners can start one (task 023).
   const { data: projects } = useQuery(listProjectsOptions({ path: { workspace } }));
+  const taken = new Set(projects?.map((p) => p.key));
+  const key = typedKey ?? freeKeyOf(name, taken);
+  const keyTaken = taken.has(key);
   const { data: info } = useQuery(getWorkspaceOptions({ path: { workspace } }));
   const empty = projects?.length === 0 && info?.role === 'owner';
   const create = useMutation({
@@ -183,12 +187,27 @@ export function NewProjectPage() {
           hint={key.length >= 2 ? t('project.keyHint', { key }) : t('project.nameHint')}
           sensitive={key.length >= 2}
           value={name}
-          onChange={setName}
+          onChange={(v) => {
+            setName(v);
+            create.reset();
+          }}
           submit={t('project.create')}
           busy={create.isPending}
-          error={create.isError ? t('project.keyTaken', { key }) : undefined}
-          onSubmit={() => key.length >= 2 && create.mutate({ path: { workspace }, body: { key, name: name.trim() } })}
-        />
+          error={keyTaken || create.isError ? t('project.keyTaken', { key }) : undefined}
+          onSubmit={() => key.length >= 2 && !keyTaken && create.mutate({ path: { workspace }, body: { key, name: name.trim() } })}
+        >
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold 2xl:text-md">{t('project.key')}</span>
+            <input
+              value={key}
+              onChange={(e) => {
+                setTypedKey(cleanKey(e.target.value));
+                create.reset();
+              }}
+              className="h-[var(--control)] rounded-r1 border border-line bg-panel px-2 font-mono uppercase 2xl:h-10 2xl:px-3 2xl:text-lg"
+            />
+          </label>
+        </SimpleForm>
         {empty && (
           <p className="text-sm text-mute">
             {t('imports.emptyPrompt')}{' '}
@@ -221,6 +240,8 @@ function SimpleForm(props: {
   busy: boolean;
   error?: string;
   onSubmit(): void;
+  /** More fields, below the first. */
+  children?: ReactNode;
 }) {
   return (
     <form
@@ -239,6 +260,7 @@ function SimpleForm(props: {
           className="h-[var(--control)] rounded-r1 border border-line bg-panel px-2 2xl:h-10 2xl:px-3 2xl:text-lg"
         />
       </label>
+      {props.children}
       <p data-sensitive={props.sensitive || undefined} className={`text-sm 2xl:text-md ${props.error ? 'text-bad' : 'text-mute'}`}>{props.error ?? props.hint}</p>
       <Button variant="primary" type="submit" disabled={props.busy} className="self-start 2xl:h-10 2xl:px-4 2xl:text-md">
         {props.submit}

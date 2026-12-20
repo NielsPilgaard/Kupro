@@ -153,7 +153,7 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 - [ADR-021](../docs/adr/ADR-021-time-registration.md): "Deleting an issue is not possible" becomes a link to ADR-008.
 - [ADR-019](../docs/adr/ADR-019-import.md): what a re-run does with an issue deleted in Kupro.
 - [Task 015](015-meeting-agent.md), "Audit and undo": undoing a created issue deletes it, or cancels it if it was changed.
-- [Task 039](039-safe-delivery.md): drop issue delete from "Not in the product".
+- [Task 039](completed/039-safe-delivery.md): drop issue delete from "Not in the product".
 
 ## Acceptance criteria
 

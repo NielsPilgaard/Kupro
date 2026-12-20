@@ -30,7 +30,7 @@ The meeting agent is the first feature on it. Voice control ([task 036](036-voic
 ## Progress
 
 Built against ADR-022 (accepted 2026-11-27), per-model approval stats and the key-leak tests included. What is left
-needs a person: a second Scaleway account for the end-to-end try, and the legal review.
+needs a person: a second Scaleway account for the end-to-end try (the legal review is done, 2026-12-20).
 
 - [x] Provider registry and capabilities (`Features/Ai/AiProviders.cs`), connections and routes with a migration,
       keys encrypted with Data Protection (`AiKeys`), the router (`AiRouter`) with Kupro's server route as the default

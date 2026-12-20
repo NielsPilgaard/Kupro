@@ -5,7 +5,7 @@ description: >-
   one recording to Kupro with an explicit, per-recording yes. The browser keeps the last utterance in memory only so it
   can be sent; nothing is stored unless the person says so. Operators listen in the backoffice and may rewrite it as a
   text corpus case (task 048). Audio and text are deleted within 30 days. The person can see and delete what they sent.
-status: 'In progress'
+status: 'Done'
 phase: 2
 depends_on: ['036', '048', '040']
 purpose: 'Implementation spec for task 059. Decisions settled with the owner 2026-12-14; prototype 01 picked 2026-12-15. Built; legal review passed 2026-12-15; on by default; telling workspace Owners before the merge is a manual step.'
@@ -28,7 +28,7 @@ purpose: 'Implementation spec for task 059. Decisions settled with the owner 202
 - **Not**: meeting audio, dictation, always-on capture or a blanket "always send", sending anything that worked,
   storing audio for every utterance, audio in the repo, training any model on reports, transcribing a report again,
   speaker identification.
-- **Answers**: the open question in [task 048](048-voice-understanding.md#open-questions) ("send a not-understood
+- **Answers**: the open question in [task 048](../048-voice-understanding.md#open-questions) ("send a not-understood
   utterance to Kupro, opt-in"), for audio and text, one recording at a time.
 
 ## Decisions (owner, 2026-12-14)
@@ -40,7 +40,7 @@ purpose: 'Implementation spec for task 059. Decisions settled with the owner 202
   its offer can still be made (§1): while its card is open, and after an applied change until the Undo toast goes. It
   is dropped when the card closes, the next utterance starts or the page unloads, whichever is first. Don't send
   doesn't drop it: the question folds back into the link while the card is open (owner, 2026-12-15). The voice
-  endpoints still keep nothing ([ADR-015](../docs/adr/ADR-015-meeting-agent-vendors.md) IMP-004, task 036's "audio is
+  endpoints still keep nothing ([ADR-015](../../docs/adr/ADR-015-meeting-agent-vendors.md) IMP-004, task 036's "audio is
   never stored" test stays as it is). A report is a second, separate upload made only after consent.
 - **D3 — Kupro is the controller for reports**, on consent (GDPR Art. 6(1)(a)), for one purpose: better voice
   understanding. Reports feed tests and the reader's rules and prompts, and **never train any model**, ours included.
@@ -56,7 +56,7 @@ purpose: 'Implementation spec for task 059. Decisions settled with the owner 202
   report; no extension. A report may be rewritten by hand as a corpus case (task 048) with the fixture's fictional
   names and titles. The repo is public, so the consent text says the rewritten sentence may be published.
 - **D7 — EU only, and no vendor.** Reports are stored in OVHcloud Object Storage
-  ([ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md)). Operators only listen: the audio is never transcribed again,
+  ([ADR-006](../../docs/adr/ADR-006-eu-vendor-policy.md)). Operators only listen: the audio is never transcribed again,
   and nothing is replayed against the person's workspace. A reading miss is re-checked by its corpus case. For a
   transcription miss that still matters, the owner records the rewritten sentence (048's recording script).
 - **D8 — Prototype first** (AGENTS.md rule 11): `prototypes/voice-report/`, before any `web/` code. Prototypes, API,
@@ -65,7 +65,7 @@ purpose: 'Implementation spec for task 059. Decisions settled with the owner 202
   consent for the employer or a colleague. A reading is stored as operation, confidence, holds and issue key, or as the
   view: never titles, names, values or what the field was before. Only the spoken words and the note can hold a name.
 - **D10 — Text lives beside the audio.** The transcript, readings and note are one JSON object in Object Storage, not
-  in Postgres: database backups keep 35 days ([ADR-016](../docs/adr/ADR-016-postgres-backups.md)), so text there would
+  in Postgres: database backups keep 35 days ([ADR-016](../../docs/adr/ADR-016-postgres-backups.md)), so text there would
   outlive the promise, and a restore would bring back what a person deleted. Postgres holds metadata only, and lists
   show no transcript.
 - **D11 — Always offered.** `VoiceReports:Enabled` is on unless set to `false` (owner, 2026-12-16): the ability to send
@@ -125,7 +125,7 @@ types it):
   Anything else is refused.
 - Beside it: trigger (§1), transcript, the one reading the card showed (D9's shape), route pattern (never IDs or query
   values, as in task 047), speech language, button style, browser and OS, app version, the latency, the optional note,
-  and `consentTextVersion` with `consentTextLanguage` ([the texts](../docs/voice-report-consent.md)).
+  and `consentTextVersion` with `consentTextLanguage` ([the texts](../../docs/voice-report-consent.md)).
 - The server checks D11, D4 and the limits, derives the person, workspace and UI language from the session (never from
   the body), keeps only D9's fields of a reading, and stores both objects under server-made keys.
 
@@ -146,7 +146,7 @@ types it):
   recording with someone else's voice is deleted, not used. Every list, open, listen and change is an `OperatorAction`.
   A closed report's recording can't be played, even if a copy survived. The operator log an agent reads over MCP leaves
   voice report actions out (D5: counts only).
-- Storage: a `voice_reports` table with `WorkspaceId` and `UserId` ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)),
+- Storage: a `voice_reports` table with `WorkspaceId` and `UserId` ([ADR-009](../../docs/adr/ADR-009-multi-tenancy.md)),
   metadata only; `voice-reports/{workspaceId}/{reportId}.wav` and `.json` in Object Storage. Not in the workspace export
   (task 016): it is the person's, not the workspace's.
 - Retention job (hourly): deletes what is 29 days old or older, so everything is gone by day 30 with a day's margin for
@@ -156,7 +156,7 @@ types it):
   withdrawn report back: with storage off, deleting or closing a report answers 503, and the retention run fails (so
   the alert below fires) until storage is back. First run 5 minutes after start, so frequent deploys
   can't postpone it. Failed runs are logged as errors, and "Kupro voice report retention not running" alerts when no run
-  has finished for 3 hours ([ADR-014](../docs/adr/ADR-014-observability.md)).
+  has finished for 3 hours ([ADR-014](../../docs/adr/ADR-014-observability.md)).
 - Reminder: one email to Kupro's inbox when the oldest `new` report has 7 days left; no content, no names.
 - Kupro has no account or workspace deletion yet (ADR-016 NEG-004). When it gets one, it deletes reports with it.
 - Observability: `kupro.voice.reports{trigger, outcome}` counts `sent`, then `withdrawn` (the person), `closed` (an
@@ -169,8 +169,8 @@ types it):
   in memory and drops it on close, on the next utterance and on unload; profile settings → Voice gains "Recordings you
   sent" (list, play, delete, when each goes); the operator
   backoffice gains a Voice reports table (play, transcript, readings side by side, status, note). EN and DA, brand
-  voice ([branding](../docs/branding.md)), testids on every control.
-- **CLI** ([ADR-001](../docs/adr/ADR-001-agent-parity.md)): `kupro say` gains `--report`, offered after a not-understood
+  voice ([branding](../../docs/branding.md)), testids on every control.
+- **CLI** ([ADR-001](../../docs/adr/ADR-001-agent-parity.md)): `kupro say` gains `--report`, offered after a not-understood
   or not-found reading (text only, same
   consent prompt in the terminal, `--yes` does **not** answer it: consent can't be scripted away). `kupro me
   voice-reports list|show|audio|delete <id>`; `kupro workspace update --voice-reports allowed|off` (Owners); `kupro operator
@@ -189,7 +189,7 @@ the deletion (the legal review confirmed the period).
 
 ### 6. Docs
 
-- The consent texts, by version: [voice-report-consent.md](../docs/voice-report-consent.md), with the privacy page
+- The consent texts, by version: [voice-report-consent.md](../../docs/voice-report-consent.md), with the privacy page
   wording and the reviewer's questions.
 - Amend ADR-015 IMP-004 (and the voice line in ADR-022): audio is never stored, except a report the person chose to
   send (task 059), with D2 to D7 in short.
@@ -241,7 +241,7 @@ Choices made while building:
 - Sends from one person take a lock, so two at once can't pass the daily limit together.
 - With no operator address set, the reminder marks nothing, so the email goes once the address is set.
 
-Next: the manual step (telling Owners), then the owner merges PR #120; the deploy turns reports on (D11).
+PR #120 is merged, so the deploy turns reports on (D11). Owners told; Done 2026-12-20.
 
 ## Open questions
 

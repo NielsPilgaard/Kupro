@@ -46,7 +46,7 @@ search engines must read and that should load instantly on a phone. The public p
   `site/src/i18n/{en,da}.ts`; pages never contain literal copy. Legal text is long-form, so each legal page is one
   HTML partial per language in `site/src/legal/{en,da}/`, carried over from the drafts; Danish legal text follows
   the in-house legal review (manual step E2).
-- **Language pick** (2026-12-09, [task 050](../../tasks/050-site-polish.md); revised 2026-12-18): nginx redirects an
+- **Language pick** (2026-12-09, [task 050](../../tasks/completed/050-site-polish.md); revised 2026-12-18): nginx redirects an
   English page (302) to its Danish twin when the visitor came from outside the site and chose Danish before. The
   browser's language never redirects, as Google advises for multilingual sites: when `Accept-Language` lists Danish
   first and no language was chosen, nginx marks the English page (`data-lang-suggest`, via `sub_filter`) and a
@@ -63,11 +63,11 @@ search engines must read and that should load instantly on a phone. The public p
   A footer line and a cookie page say so.
 - **Hosting**: its own `site` service (nginx with the built files), behind Dokploy's Traefik on the apex domain, with
   `www.` redirecting to it (301, in `site/nginx.conf`). The app and API move to `app.<domain>`, so the SPA's routes and the site's never collide.
-- **Landing story** (revised 2026-12-13, [task 053](../../tasks/053-site-story.md)): the hero makes one promise and
+- **Landing story** (revised 2026-12-13, [task 053](../../tasks/completed/053-site-story.md)): the hero makes one promise and
   shows it, as the list of chores after a standup ticks itself off. Then one claim per section, each with a small
   picture and a link to its chapter on the Features page: the meeting agent, agents, the delivery plan, and speed and
   the EU. It ends with the switch links, the price and a note from the founder.
-- **Features page** (2026-12-13, [task 053](../../tasks/053-site-story.md)): seven chapters (track, plan, talk, agents,
+- **Features page** (2026-12-13, [task 053](../../tasks/completed/053-site-story.md)): seven chapters (track, plan, talk, agents,
   move, trust, one team), each led by something to look at or try, with every feature listed under it. A new feature
   goes in its chapter's `list` in both locale files.
 - **Agent-ready**: agents read the site as well as people. After the build, `site/integrations/agents.mjs` turns each
@@ -124,7 +124,7 @@ search engines must read and that should load instantly on a phone. The public p
   `public/beta.js`: same origin, no dependencies, no words of its own. It posts the waitlist form to the app's API and
   switches between steps the page already holds. The CSP allows `script-src 'self'` and `connect-src` to the app's
   origin, which `site/Dockerfile` fills in from `PUBLIC_APP_URL`. The landing hero (`public/hero.js`) and the
-  Features page (`public/features.js`) have one each, on the same terms ([task 053](../../tasks/053-site-story.md)):
+  Features page (`public/features.js`) have one each, on the same terms ([task 053](../../tasks/completed/053-site-story.md)):
   the first ticks off the chores once, the second runs the demos. Both pages read complete without them, and controls
   that need the script stay hidden until it runs (`data-js`), or `disabled` when they hold sample text. The other pages stay script-free.
 - **IMP-006**: The language pick's English → Danish map is generated after the build from each page's hreflang link
