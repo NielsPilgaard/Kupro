@@ -21,7 +21,7 @@ purpose: 'Implementation spec for task 047.'
 - **What**: an npm package (`@kupro/feedback`, also as a script tag) that captures context and posts to a Kupro intake
   endpoint, which creates an issue with a `feedback` label. The raw screenshot is visible to workspace Owners only;
   members, the CLI and MCP see the masked copy. The reporter gets email updates on status changes.
-- **Where**: `packages/feedback/` (widget), `Features/Feedback/` (intake, keys, retention, status emails), Kupro's
+- **Where**: `packages/feedback/` (widget), `Features/Feedback/` (intake, keys, status emails), Kupro's
   own `web/` embeds the widget.
 - **Not**: AI triage or fix PRs (agents can already read the issues over MCP; a later task), two-way conversation with
   the reporter, webhooks, session replay.
@@ -39,6 +39,9 @@ purpose: 'Implementation spec for task 047.'
 - **D4 — Prototype first** (AGENTS.md rule 11): `prototypes/feedback/`, before any `web/` or widget UI code.
 - **D5 — No screen-share prompt, no rrweb**: DOM-to-image (`modern-screenshot`, lazy-loaded) and a small action ring
   buffer, as in Skoleoverblikket 45. `getDisplayMedia` confuses non-technical users; rrweb is heavy and records text.
+- **D6 — Reports are kept like any other issue** (owner, 2026-12-20): until the issue is deleted, raw screenshot, raw
+  description and reporter included. This replaces the spec's 30 and 90 days. Only voice recordings
+  ([task 059](059-voice-reports.md)) are deleted on a deadline.
 
 ## Progress
 
@@ -102,9 +105,8 @@ dictation).
   is read when the screenshot is taken and shown under "See exactly what is sent", with a line that the screenshot
   also goes unblurred to Owners. Deadlines: 15 s for the screenshot (then the report goes without one), 2 minutes for
   the POST.
-- Open: a lost answer (the connection drops after the intake committed) reads as "not sent", so a retry files a
-  second issue. Telling the two apart needs a submission id the intake recognises; it goes with status emails (§3),
-  which change the intake anyway.
+- A lost answer (the connection drops after the intake committed) read as "not sent", so a retry filed a second issue;
+  solved in part 6.
 
 **Part 3 built 2026-12-19**: Settings → Feedback (§4's screen, prototype 05 plus appearance), web only, on the part 1
 endpoints.
@@ -118,8 +120,7 @@ endpoints.
   in the PATCH. Revoke asks first: it stops the key's reports at once.
 - "Add it to your app": npm and "Without a bundler" (the README's module snippet), with the key (a picker when there
   are several), this server's `/api/v1/feedback` and the page's language filled in. Choices: no "Through your server"
-  tab (relay waits for [task 051](051-token-scopes.md)); no status-emails switch (§3 isn't built, so it would switch
-  nothing); the npm tab says the package isn't on npm yet (open question below).
+  tab (relay waits for [task 051](051-token-scopes.md)); no status-emails switch (came with part 6); the npm tab says the package isn't on npm yet (open question below).
 - Tests: Vitest (`FeedbackSettingsPage.test.tsx`: non-Owner redirect, list, create, refused site, revoke only after
   confirm, only changed fields, floating off, nothing changed) and the E2E flow `feedback-keys` (create, move the
   button, the widget's config follows, revoke → 401).
@@ -182,11 +183,40 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
   word in every kind of text and fails where it shows outside a marked element.
 - Open, for every site: in production the per-address limit probably sees the TLS proxy's address for everyone (Traefik,
   then nginx; ASP.NET Core reads only the last hop), so all sites together get 30 reports an hour. Not checked live.
-- **Before turning it on**: retention (the unmasked copies must go on time) and the privacy page
-  ([manual step](manual-steps.md#by-task)).
+- **Before turning it on**: the privacy page ([manual step](manual-steps.md#by-task)). Recommended first:
+  [task 060](060-delete-issue.md), since an issue can't be deleted yet, and that is the only way a report goes (D6).
 
-Next, in order: retention (the own button waits for it), status emails (§3), dictation (the widget's mic button), then
-relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
+**Part 6 built 2026-12-20**: status emails to the reporter (§3), and a retry that files a report once.
+
+- **Emails**: Received, In progress (also In review), Fixed and Closed, in EN or DA after the widget's language, sent
+  through the outbox ([ADR-025](../docs/adr/ADR-025-outbox.md)), so whoever moves a card never waits on a mail server.
+  Backlog and Todo send nothing, and no stage is sent twice.
+- **Confirm first**: an address the host claims gets one email with a confirm link, and nothing else until its owner
+  presses the button there. The link lasts 7 days; at most one such email a day and three ever per address. Confirming
+  catches up with what has happened since. The own button (§5) skips this when the person's address is already verified.
+- **What an email says**: the site's address and the reference, never the report's text or the key's name. Anyone can
+  type someone else's address, so an email must not carry words the sender chose.
+- **Stopping**: a link in every email, for good. Both links open a page with a button, since mail scanners follow
+  links. The pages are public: `/feedback-emails/confirm` and `/feedback-emails/stop`.
+- **Duplicates** follow the original they end at, and a split issue follows its continuation.
+- **The switch** is per key (Access tab, `kupro feedback keys create|update --status-emails`): on for new keys, off for
+  keys made before this, until an Owner turns it on. Reports from before this part are never mailed about, and neither
+  is an import. Without `Api:PublicUrl` no email is sent, since its links would lead nowhere.
+- **The widget** says in its toast whether an email comes. The answer is the same for every claimed address, so it
+  doesn't reveal who has reported before.
+- **Retries**: the widget sends a submission id, and the intake answers a repeated one with the issue it already filed.
+  Changing the text makes it a new report.
+- Tests: `FeedbackStatusEmailTests`, `FeedbackEmailsPage.test.tsx`, the widget's tests, and the E2E flow
+  `feedback-emails` (report, confirm, fixed, stop).
+- **Known limits**: an email staged just before someone presses stop (at most 30 seconds, longer if the mail server is
+  down) still goes out. A duplicate linked to an issue after a sprint close split it follows the original, which is
+  done, not the continuation.
+- **Left open**: the Closed email goes out without the closing comment. Marking a comment for the reporter is new UI on
+  the issue page, so it needs a prototype, and only people should be able to do it: an agent that reads an untrusted
+  report could otherwise be talked into mailing text out.
+
+Next, in order: dictation (the widget's mic button), the marked closing comment (prototype first), then relay mode for
+other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 
 ## Scope
 
@@ -261,8 +291,7 @@ Endpoints (built shapes in [Progress](#progress); the screenshots travel in the 
 - Redaction when the host sends no `descriptionRedacted`: emails, phone numbers, CPR-shaped numbers and card-shaped
   numbers in the description and log labels. The host-supplied copy wins when present.
 - Rate limits: per key/token, per reporter and per origin, in configuration; 429 ProblemDetails.
-- **Retention**: raw screenshots and the raw description are deleted 30 days after the issue is closed or 90 days
-  after creation, whichever is first. Masked copies stay with the issue.
+- **Retention**: none of its own (D6). A report stays until its issue is deleted.
 - **Tenancy**: everything carries `WorkspaceId` ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)). The anonymous
   intake resolves the workspace from the key, never from the request body.
 
@@ -294,7 +323,7 @@ components `data-sensitive`.
 - Add `modern-screenshot` to the dependency notes, if there are any; it is MIT and runs in the browser, so no
   ADR-006 entry.
 - Embed guide in `packages/feedback/README.md`.
-- Privacy page: what the widget sends, retention, that a host app makes Kupro its sub-processor.
+- Privacy page: what the widget sends, that a report is kept until its issue is deleted, the status emails, that a host app makes Kupro its sub-processor.
 
 ## Prototypes
 
@@ -324,8 +353,7 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 - API integration (`FeedbackTests.cs`): direct report creates an issue with the `feedback` label in the key's project;
   wrong origin → 403; revoked key → 401; a screenshot that isn't the image it claims → 400; a non-Owner cannot list
   or fetch the raw screenshot over REST, and MCP and CLI see only the masked one; redaction strips an email and a
-  CPR; relay `descriptionRedacted` is kept as sent; retention deletes raw objects and the raw description after the
-  deadline; rate limit → 429; a status change queues the reporter email; an unconfirmed
+  CPR; relay `descriptionRedacted` is kept as sent; rate limit → 429; a status change queues the reporter email; an unconfirmed
   direct reporter gets none.
 - E2E (Playwright): a beta user clicks the feedback button in Kupro, marks a spot, types, sends; the issue appears in the operator
   workspace with both screenshots for the Owner and only the masked one for a Member.
