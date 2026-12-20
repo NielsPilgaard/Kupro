@@ -84,7 +84,7 @@ export function FeedbackSettingsPage() {
 
 function useRefreshKeys(workspace: string) {
   const qc = useQueryClient();
-  return () => void qc.invalidateQueries({ queryKey: listFeedbackKeysQueryKey({ path: { workspace } }) });
+  return () => qc.invalidateQueries({ queryKey: listFeedbackKeysQueryKey({ path: { workspace } }) });
 }
 
 /** "Live", "Not seen yet" or "Stopped", with a dot in the matching colour. */
@@ -188,14 +188,13 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
     onSuccess: (key) => {
       setAdding(false);
       setAddress('');
-      refresh();
+      void refresh();
       onAdded(key);
     },
   });
-  const site = address
-    .trim()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/+$/, '');
+  // The API reads the address, scheme included (http://localhost:5173); the name is the same without it, at most 100.
+  const origin = address.trim().replace(/\/+$/, '');
+  const site = origin.replace(/^https?:\/\//, '');
 
   if (!adding)
     return (
@@ -216,7 +215,7 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
       className="flex flex-col gap-3 rounded-r2 border border-dashed border-line bg-panel p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (site && chosen) create.mutate({ path: { workspace }, body: { name: site, project: chosen, origins: [site] } });
+        if (site && chosen) create.mutate({ path: { workspace }, body: { name: site.slice(0, 100), project: chosen, origins: [origin] } });
       }}
     >
       <span className="font-semibold">{t('feedback.add')}</span>
@@ -520,7 +519,8 @@ function AccessTab({ workspace, item, site }: { workspace: string; item: Feedbac
     onSuccess: () => {
       setAdding(false);
       setAddress('');
-      refresh();
+      // Pending until the list is fresh: the next change sends the whole list of sites, made from this one.
+      return refresh();
     },
   });
   const revoke = useMutation({

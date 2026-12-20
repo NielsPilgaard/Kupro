@@ -18980,7 +18980,7 @@
                 "type": "null"
               },
               {
-                "description": "Whether members are offered to send Kupro a voice command that went wrong, one recording at a time. `off` hides\r\nthe offer; reports already sent stay the person's own to delete.",
+                "description": "Whether members are offered to send Kupro a voice command that went wrong, one recording at a time. `off` hides\nthe offer; reports already sent stay the person's own to delete.",
                 "$ref": "#/components/schemas/VoiceReportSetting"
               }
             ]

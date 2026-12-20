@@ -11,9 +11,11 @@ import { FeedbackSettingsPage } from './FeedbackSettingsPage';
 import { darkTextOn, embedLine, errorText, guideLink, npmSnippet, siteOf } from './feedbackKeys';
 import { InstallGuidePage } from './InstallGuidePage';
 
+const route = vi.hoisted(() => ({ key: 'kfb_pub_guideguideguideguideguid' }));
+
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  useParams: () => ({ workspace: 'acme', key: 'kfb_pub_guide' }),
+  useParams: () => ({ workspace: 'acme', key: route.key }),
   useSearch: () => ({ site: 'kupro.dk' }),
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,
@@ -80,7 +82,7 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
           id: 'k9',
           name: sent.name,
           project: sent.project,
-          origins: sent.origins.map((o) => `https://${o}`),
+          origins: sent.origins.map((o) => (o.includes('://') ? o : `https://${o}`)),
           key: 'kfb_pub_NEWNEWNEWNEWNEWNEWNEWe41c',
         });
         keys.unshift(made);
@@ -137,6 +139,8 @@ describe('feedbackKeys', () => {
   it('puts dark text on a light button and light text on a dark one', () => {
     expect(darkTextOn('#f7e463')).toBe(true);
     expect(darkTextOn('#16201d')).toBe(false);
+    // Black would win here, the widget's ink doesn't.
+    expect(darkTextOn('#777777')).toBe(false);
   });
 
   it('names a known error and falls back for the rest', () => {
@@ -186,11 +190,29 @@ describe('FeedbackSettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     await waitFor(() =>
-      expect(writes[0]).toEqual({ method: 'POST', path: '/feedback/keys', body: { name: 'kupro.dk', project: 'WEB', origins: ['kupro.dk'] } }),
+      expect(writes[0]).toEqual({ method: 'POST', path: '/feedback/keys', body: { name: 'kupro.dk', project: 'WEB', origins: ['https://kupro.dk'] } }),
     );
     expect(await screen.findByRole('tab', { name: 'Install', selected: true })).toBeInTheDocument();
     expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('/feedback/embed.js" data-key="kfb_pub_NEWNEWNEWNEWNEWNEWNEWe41c"');
     expect(screen.getByTestId('feedback-waiting')).toHaveTextContent('Waiting for kupro.dk…');
+  });
+
+  it('keeps http:// for a local site and cuts a long name, not its address', async () => {
+    const { writes } = fakeApi(workspace('owner'), []);
+    const add = async (address: string) => {
+      show();
+      fireEvent.click(await screen.findByTestId('feedback-add'));
+      await screen.findByRole('option', { name: 'WEB · Website' });
+      fireEvent.change(screen.getByLabelText('Address'), { target: { value: address } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      await screen.findByRole('tab', { name: 'Install' });
+      cleanup();
+    };
+    await add('http://localhost:5173');
+    expect(writes[0]?.body).toEqual({ name: 'localhost:5173', project: 'WEB', origins: ['http://localhost:5173'] });
+    const long = `${'a'.repeat(50)}.${'b'.repeat(50)}.com`;
+    await add(long);
+    expect(writes[1]?.body).toEqual({ name: long.slice(0, 100), project: 'WEB', origins: [long] });
   });
 
   it('says why the API refused an address', async () => {
@@ -290,6 +312,16 @@ describe('InstallGuidePage', () => {
     await i18n.changeLanguage('en');
     show(<InstallGuidePage />);
     expect(screen.getByRole('heading', { name: 'Add the feedback button to kupro.dk' })).toBeInTheDocument();
-    expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('data-key="kfb_pub_guide"');
+    expect(screen.getByTestId('feedback-snippet')).toHaveTextContent(`data-key="${route.key}"`);
+  });
+
+  it.each(["kfb_pub_x'+alert(1)+'", 'kfb_pub_x" onload="alert(1)', 'kfb_pub_short'])('gives no code to copy for a key that is not one: %s', async (key) => {
+    await i18n.changeLanguage('en');
+    const good = route.key;
+    route.key = key;
+    show(<InstallGuidePage />);
+    route.key = good;
+    expect(screen.getByRole('alert')).toHaveTextContent("This link isn't complete");
+    expect(screen.queryByTestId('feedback-snippet')).toBeNull();
   });
 });

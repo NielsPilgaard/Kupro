@@ -49,8 +49,11 @@ public sealed partial class FeedbackIntakeService(
         if (FeedbackKeyService.NormalizeOrigin(origin) is { } site && found.Origins.Contains(site)
             && (found.LastSeenAt is not { } seen || now - seen >= SeenEvery))
         {
-            // The key alone finds the workspace (see Active), hence no tenant filter.
-            await db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter]).Where(k => k.Id == found.Id)
+            // The key alone finds the workspace (see Active), hence no tenant filter. The conditions are asked again
+            // in the write: another page load may have marked the key, or an Owner removed the site, since the read.
+            var due = now - SeenEvery;
+            await db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter])
+                .Where(k => k.Id == found.Id && k.Origins.Contains(site) && (k.LastSeenAt == null || k.LastSeenAt <= due))
                 .ExecuteUpdateAsync(u => u.SetProperty(k => k.LastSeenAt, now), ct);
         }
 

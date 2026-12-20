@@ -1,5 +1,6 @@
 import { useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { isFeedbackKey } from './feedbackKeys';
 import { InstallSteps } from './InstallSteps';
 
 /**
@@ -18,9 +19,15 @@ export function InstallGuidePage() {
         <h1 className="font-display text-2xl font-semibold">{t('feedback.guide.title', { site: name })}</h1>
         <p className="max-w-[62ch] text-md">{t('feedback.guide.lede', { site: name })}</p>
       </section>
-      <div className="rounded-r2 border border-line bg-panel p-4">
-        <InstallSteps keyValue={key} site={name} />
-      </div>
+      {isFeedbackKey(key) ? (
+        <div className="rounded-r2 border border-line bg-panel p-4">
+          <InstallSteps keyValue={key} site={name} />
+        </div>
+      ) : (
+        <p role="alert" className="text-bad">
+          {t('feedback.guide.badLink')}
+        </p>
+      )}
       <p className="text-sm text-mute">{t('feedback.guide.footer')}</p>
     </main>
   );

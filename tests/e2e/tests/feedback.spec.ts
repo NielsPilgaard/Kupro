@@ -28,7 +28,9 @@ test('owner adds a site, sees it go live, moves its button and stops it', { tag:
   const form = page.getByRole('form', { name: 'Button' });
   await form.getByRole('button', { name: 'Bottom left' }).click();
   await form.getByLabel('Text').fill('Report a bug');
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/feedback/keys/'));
   await form.getByRole('button', { name: 'Save' }).click();
+  expect((await saved).ok()).toBe(true);
   await expect(form.getByRole('button', { name: 'Save' })).toBeDisabled();
   expect(await (await config()).json()).toMatchObject({ trigger: 'floating', position: 'bottomLeft', buttonText: 'Report a bug', accent: null });
 

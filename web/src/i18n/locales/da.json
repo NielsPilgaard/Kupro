@@ -328,7 +328,7 @@
       "custom": "En anden farve"
     },
     "undo": "Fortryd",
-    "appearanceHint": "Sites får det med inden for 5 minutter.",
+    "appearanceHint": "Besøgende ser det, næste gang de indlæser en side, efter op til 5 minutter.",
     "reportsToHint": "Som opgaver med labelen. Et site beholder sit projekt: for at sende meldinger et andet sted hen, tilføj sitet igen og stop dette.",
     "onlyFrom": "Kun fra disse sites",
     "onlyFromHint": "Meldinger fra alle andre adresser afvises.",
@@ -337,13 +337,14 @@
     "siteKey": "Sitenøgle",
     "siteKeyHint": "(offentlig, sikker i din sides kildekode)",
     "stop": "Stop knappen",
-    "stopHint": "Det sker med det samme. Linjen på sitet gør så ingenting.",
+    "stopHint": "Meldinger afvises med det samme. Besøgende ser ikke længere knappen, næste gang de indlæser en side, efter op til 5 minutter.",
     "confirmStop": "Stop knappen på {{site}}? Meldinger derfra stopper med det samme. De opgaver, den har oprettet, bliver.",
     "guide": {
       "title": "Tilføj feedback-knappen til {{site}}",
       "lede": "Du har fået tilsendt denne side for at sætte en feedback-knap på {{site}}. Med den kan folk melde en fejl med to klik, med et skærmbillede. Det kræver én linje.",
       "footer": "Siden ændrer ikke noget af sig selv. Spørgsmål? Spørg den, der sendte dig linket.",
-      "yourSite": "dit site"
+      "yourSite": "dit site",
+      "badLink": "Linket er ikke helt. Bed den, der sendte det, om et nyt."
     },
     "errors": {
       "origin_invalid": "Det er ikke en webadresse: skriv et domæne (eksempel.dk) eller en origin (https://app.eksempel.dk; http kun for localhost).",

@@ -95,6 +95,12 @@ public sealed class FeedbackKeyService(
                 return invalid;
             }
 
+            // It may have been seen on the site that goes; a site that stays marks it again on its next page load.
+            if (key.Origins.Except(origins.Value!).Any())
+            {
+                key.LastSeenAt = null;
+            }
+
             key.Origins = origins.Value!;
         }
 

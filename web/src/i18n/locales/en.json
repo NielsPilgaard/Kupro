@@ -328,7 +328,7 @@
       "custom": "Another colour"
     },
     "undo": "Undo",
-    "appearanceHint": "Sites pick it up within 5 minutes.",
+    "appearanceHint": "Visitors see it the next time they load a page, after up to 5 minutes.",
     "reportsToHint": "As issues with the label. A site keeps its project: to send reports elsewhere, add the site again and stop this one.",
     "onlyFrom": "Only from these sites",
     "onlyFromHint": "Reports from any other address are refused.",
@@ -337,13 +337,14 @@
     "siteKey": "Site key",
     "siteKeyHint": "(public, safe in your page's source)",
     "stop": "Stop the button",
-    "stopHint": "Stopping is immediate. The line on the site then does nothing.",
+    "stopHint": "Reports are refused at once. Visitors stop seeing the button the next time they load a page, after up to 5 minutes.",
     "confirmStop": "Stop the button on {{site}}? Reports from it stop at once. The issues it filed stay.",
     "guide": {
       "title": "Add the feedback button to {{site}}",
       "lede": "You were sent this page to put a feedback button on {{site}}. It lets people report a bug in two clicks, with a screenshot. It takes one line.",
       "footer": "This page changes nothing by itself. Questions? Ask the person who sent you the link.",
-      "yourSite": "your site"
+      "yourSite": "your site",
+      "badLink": "This link isn't complete. Ask the person who sent it for a new one."
     },
     "errors": {
       "origin_invalid": "That isn't a site address: give a host (example.com) or an origin (https://app.example.com; http only for localhost).",

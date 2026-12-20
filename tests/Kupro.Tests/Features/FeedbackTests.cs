@@ -207,6 +207,15 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         seen.LastSeenAt.ShouldNotBeNull();
         seen.LastUsedAt.ShouldBeNull();
         (await LoadFromAsync(Site)).LastSeenAt.ShouldBe(seen.LastSeenAt, "a second load within 10 minutes writes nothing");
+
+        // Being seen on one site says nothing about another: it holds while sites are added, not once one goes.
+        const string Other = "https://other.example.com";
+        async Task<FeedbackKeyResponse> AllowAsync(params string[] origins) => await ReadAsync<FeedbackKeyResponse>(
+            await _owner.PatchAsJsonAsync($"{Ws}/feedback/keys/{key.Id}", new UpdateFeedbackKeyRequest(Origins: origins), Json.Options, Ct));
+        (await AllowAsync(Site, Other)).LastSeenAt.ShouldBe(seen.LastSeenAt);
+        (await AllowAsync(Other)).LastSeenAt.ShouldBeNull();
+        (await LoadFromAsync(Site)).LastSeenAt.ShouldBeNull();
+        (await LoadFromAsync(Other)).LastSeenAt.ShouldNotBeNull();
     }
 
     [Fact]
