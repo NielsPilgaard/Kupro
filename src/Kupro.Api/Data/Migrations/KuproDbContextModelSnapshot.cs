@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218074006_FeedbackIntake";
+    public override string LastMigrationId => "20261219210558_FeedbackKeySeen";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -864,6 +864,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)")
                     .HasColumnName("key");
+
+                b.Property<DateTimeOffset?>("LastSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_seen_at");
 
                 b.Property<DateTimeOffset?>("LastUsedAt")
                     .HasColumnType("timestamp with time zone")

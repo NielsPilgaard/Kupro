@@ -106,9 +106,57 @@ dictation).
   second issue. Telling the two apart needs a submission id the intake recognises; it goes with status emails (§3),
   which change the intake anyway.
 
-Next, in order: the Settings → Feedback screen (05, plus appearance), Kupro's own embed (§5, relay through its own API,
-and the widget's build served from Kupro's domain), status emails (§3), retention, dictation (the widget's mic button),
-then relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
+**Part 3 built 2026-12-19**: Settings → Feedback (§4's screen, prototype 05 plus appearance), web only, on the part 1
+endpoints.
+
+- `/w/:workspace/settings/feedback`, Owners only (the menu shows it to Owners; anyone else is sent to Profile without the
+  keys being asked for). Keys as a table (name and `kfb_pub_…` hint, project, sites, last report; revoked keys kept,
+  greyed, without actions), the create form (name, project, sites split on commas and spaces, with the matching `kupro
+  feedback keys create` line), and the new key shown once with a copy button.
+- Edit per key: name, sites and the button: floating on or off (off explains `feedback.open()`), corner, text and an
+  own colour (off sends empty, back to the widget's own; on starts from Kupro's accent token). Only changed fields go
+  in the PATCH. Revoke asks first: it stops the key's reports at once.
+- "Add it to your app": npm and "Without a bundler" (the README's module snippet), with the key (a picker when there
+  are several), this server's `/api/v1/feedback` and the page's language filled in. Choices: no "Through your server"
+  tab (relay waits for [task 051](051-token-scopes.md)); no status-emails switch (§3 isn't built, so it would switch
+  nothing); the npm tab says the package isn't on npm yet (open question below).
+- Tests: Vitest (`FeedbackSettingsPage.test.tsx`: non-Owner redirect, list, create, refused site, revoke only after
+  confirm, only changed fields, floating off, nothing changed) and the E2E flow `feedback-keys` (create, move the
+  button, the widget's config follows, revoke → 401).
+
+**Owner review 2026-12-19**: the part 3 screen took too long to read, and installing must not be cumbersome.
+Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (US-owned; it clashes with EU-only).
+
+**Part 4 built 2026-12-19**: Settings → Feedback rebuilt as 07, and the one-line install.
+
+- Overview: one sentence on what the button does, then a card per site (a key, named after its address): a small
+  picture of the site with the button in its corner, a status (live and last seen, not seen yet, stopped) and the last
+  report. "Add a site" asks only the address and the project; the address is also the first allowed site.
+- A site opens on Install (or Button once live): what the site is built with (any website, WordPress, Shopify, Webflow,
+  npm), its steps, the one line, a link for whoever edits the site, and a live check that polls every 10 s while
+  waiting. Button: floating, corner, text, colour (standard, five token swatches read as `#rrggbb` when picked, or any
+  colour) with the picture following, saved together, only what changed. Access: the project (fixed per key, as the
+  API has no way to move it), allowed sites as chips (the last can't be removed), and "For developers": the key, the
+  CLI line and Stop (asks first).
+- **One line**: `<script src="https://<kupro>/feedback/embed.js" data-key="kfb_pub_…" async>`. The web image builds
+  `packages/feedback` and nginx serves `dist/*.js` at `/feedback/` with `Access-Control-Allow-Origin: *` (a module
+  import is a CORS request; the intake still checks the site) and 5 minutes' cache. `embed.js` (0.4 kB) reads its own
+  tag, imports `feedback.js` from beside itself and points it at the same Kupro, with the page's `lang`. Chosen over
+  the key in the script's URL (as 07 showed): a static file needs no API route. Not served by the Vite dev server, so
+  locally the line works only against the image.
+- **Live**: `FeedbackKey.LastSeenAt`, set by `GET /feedback/config` when its Origin is one of the key's sites, at most
+  every 10 minutes (one conditional write); in the key responses (REST, CLI JSON).
+- **Hand-off page**: `/install/:key?site=…`, public (outside the signed-in layout): the same steps and line.
+- Tests: `FeedbackTests.A_key_is_seen_only_when_its_button_loads_on_one_of_its_sites`, the widget's `embed.test.ts`,
+  Vitest for the page and the guide (cards and statuses, add and refused address, platforms and hand-off link, live,
+  only changed fields, floating off, allowed sites, stop after confirm), E2E flow `feedback-keys` rewritten (add, go
+  live through a config request from the site, move the button, stop → 401).
+- Not built, by the owner's decision (2026-12-19): **sites asking to be allowed** (an unlisted origin stays refused;
+  sites are typed) and 07's **report link** (no hosted form at Kupro).
+
+Next, in order: Kupro's own embed (§5, relay through its own API), status emails (§3),
+retention, dictation (the widget's mic button), then relay mode for other hosts once tokens have scopes
+([task 051](051-token-scopes.md)).
 
 ## Scope
 
@@ -228,6 +276,7 @@ phone), Language (EN, DA) and Theme in its bar; the screenshot is a live, masked
 | Button placement and form | 01 floating button, popover (bottom sheet on a phone) · 02 header button, side sheet with the preview first · 03 edge tab, dialog led by the screenshot with a click-to-mark spot | 01's floating button opening 03's dialog: screenshot first, click to mark the spot (owner, 2026-12-08). Placement configurable per key (§4) |
 | The report as an issue (Owner and Member view) | 04 | Confirmed, with 05 (they are complementary, not alternatives) |
 | Settings → Feedback: keys, embed snippet, status emails | 05 | Confirmed, plus per-key appearance (§4) |
+| Settings → Feedback, simpler: sites instead of keys, one-line install, hand-off link, live check, "asks to be allowed" | 06 guided setup · 07 one card per site (adds a report link) · 08 live preview | 07, without Tag Manager (owner, 2026-12-19); built as part 4. No report link and no "asks to be allowed" (owner, 2026-12-19) |
 
 ## Open questions
 

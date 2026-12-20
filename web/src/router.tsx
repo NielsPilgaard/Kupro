@@ -4,6 +4,8 @@ import { AppShell } from './app/AppShell';
 import { AuthedLayout } from './app/AuthedLayout';
 import { AiSettingsPage } from './features/ai/AiSettingsPage';
 import { callbackPath, completeSignIn, getSession, signIn } from './auth/auth';
+import { FeedbackSettingsPage } from './features/feedback/FeedbackSettingsPage';
+import { InstallGuidePage } from './features/feedback/InstallGuidePage';
 import { ImportPage, ImportsPage } from './features/imports/ImportsPage';
 import { ImportWizardPage, type WizardSearch } from './features/imports/ImportWizard';
 import type { StepId } from './features/imports/wizard';
@@ -53,6 +55,14 @@ const callbackRoute = createRoute({
   errorComponent: AuthCallbackError,
 });
 
+/** The feedback button's install steps, sent to whoever edits a site (task 047): public, as they hold no secret. */
+const installGuideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/install/$key',
+  component: InstallGuidePage,
+  validateSearch: (search: Record<string, unknown>): { site?: string } => (typeof search.site === 'string' ? { site: search.site } : {}),
+});
+
 /** Everything under this layout requires a Keycloak session. */
 const authedRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -87,6 +97,7 @@ const workspaceIndexRoute = createRoute({ getParentRoute: () => workspaceRoute, 
 const newProjectRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/new-project', component: NewProjectPage });
 const membersRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/members', component: MembersPage });
 const aiSettingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/ai', component: AiSettingsPage });
+const feedbackSettingsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/feedback', component: FeedbackSettingsPage });
 const profileRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/profile', component: ProfilePage });
 const agentsRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/agents', component: AgentsPage });
 const voiceRoute = createRoute({ getParentRoute: () => workspaceRoute, path: '/settings/voice', component: VoicePage });
@@ -171,6 +182,7 @@ const projectRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   callbackRoute,
+  installGuideRoute,
   authedRoute.addChildren([
     homeRoute,
     settingsRoute,
@@ -181,6 +193,7 @@ const routeTree = rootRoute.addChildren([
       newProjectRoute,
       membersRoute,
       aiSettingsRoute,
+      feedbackSettingsRoute,
       profileRoute,
       agentsRoute,
       voiceRoute,

@@ -12,8 +12,20 @@ wrong and writes a line, and the report lands as an issue in a Kupro workspace, 
 
 ## Embed it
 
-Create a key with `kupro feedback keys create` (a Settings → Feedback screen in Kupro is coming): it names the project
-the reports go to and the sites allowed to send them. The key is publishable, so it can sit in the page's source.
+Add the site in Kupro under Settings → Feedback (or `kupro feedback keys create`): that makes a publishable key
+for one project and the sites allowed to send. The key can sit in the page's source. Then paste one line on every
+page, just before `</body>`:
+
+```html
+<script src="https://app.kupro.dk/feedback/embed.js" data-key="kfb_pub_…" async></script>
+```
+
+Kupro serves the widget at `/feedback/` (the web image builds this package), and `embed.js` loads it from beside
+itself and sends reports to the same Kupro. The button's look and project come from the key's settings, the language
+from the page's `lang`, so the line never changes. Settings → Feedback shows the site as live once the button has loaded
+there, and has the steps for WordPress, Shopify and Webflow, and a page to send to whoever edits the site.
+
+In an app with a bundler, use the package instead, which also lets you say who is reporting:
 
 ```ts
 import { createFeedback } from '@kupro/feedback';
@@ -28,7 +40,7 @@ const feedback = createFeedback({
 });
 ```
 
-Without a bundler, load the build as a module:
+To serve the build from your own site instead of Kupro, load it as a module:
 
 ```html
 <script type="module">

@@ -41,6 +41,7 @@
     "planShort": "Plan",
     "members": "Members",
     "imports": "Import",
+    "feedback": "Feedback",
     "ai": "AI",
     "myTime": "My time",
     "teamTime": "Team time",
@@ -245,6 +246,114 @@
     "nameHint": "The key comes from the name.",
     "create": "Create project",
     "keyTaken": "The key {{key}} is taken in this workspace."
+  },
+  "feedback": {
+    "title": "Feedback",
+    "heading": "Feedback button",
+    "lede": "People report bugs from your site in two clicks. Each report becomes an issue here, with a screenshot.",
+    "sites": "Sites",
+    "loadFailed": "The sites couldn't be loaded. Reload the page to try again.",
+    "add": "Add a site",
+    "addHint": "Takes a minute: one line on the site.",
+    "address": "Address",
+    "reportsTo": "Reports go to",
+    "create": "Add",
+    "status": {
+      "live": "Live · last seen {{date}}",
+      "waiting": "Not seen on {{site}} yet",
+      "stopped": "Stopped {{date}}"
+    },
+    "lastReport": "Last report {{date}}",
+    "noReports": "No reports yet",
+    "toProject": "to {{project}}",
+    "previewOf": "{{site}} with the feedback button",
+    "ownButton": "Your own button opens it",
+    "back": "All sites",
+    "tabs": {
+      "install": "Install",
+      "button": "Button",
+      "access": "Access"
+    },
+    "builtWith": "What is {{site}} built with?",
+    "platforms": {
+      "html": "Any website",
+      "wordpress": "WordPress",
+      "shopify": "Shopify",
+      "webflow": "Webflow",
+      "npm": "React, Vue… (npm)"
+    },
+    "steps": {
+      "html": {
+        "1": "Paste the line just before </body> on every page, or once in your shared layout."
+      },
+      "wordpress": {
+        "1": "Open your theme's footer scripts box, or install a \"header and footer\" plugin.",
+        "2": "Paste the line in the footer box and save."
+      },
+      "shopify": {
+        "1": "Online Store → Themes → ⋯ → Edit code → theme.liquid.",
+        "2": "Paste the line just before </body> and save."
+      },
+      "webflow": {
+        "1": "Site settings → Custom code → Footer code.",
+        "2": "Paste the line, save and publish."
+      }
+    },
+    "oneLine": "That one line is all. How the button looks and where reports go are set here, and the language comes from your page, so nobody touches the site again.",
+    "npmHint": "Optional: reporter: () => ({ name, email }) says who is reporting. Mark personal data with data-sensitive: it is blurred and never logged. The package isn't on npm yet: until it is, use the line above or build packages/feedback from Kupro's repository.",
+    "handoff": "Someone else edits the site? Send them a page with these steps. It can't change anything here.",
+    "copyLink": "Copy link",
+    "live": "The button is live on {{site}}.",
+    "liveHint": "Try it there: press it and send a test report.",
+    "waiting": "Waiting for {{site}}…",
+    "waitingHint": "Open the site once after adding the line; this turns green by itself.",
+    "floating": "Floating button",
+    "floatingOn": "Sits in a corner of every page.",
+    "floatingOff": "Hidden. Your own menu item or button opens the form (developers: feedback.open()).",
+    "position": "Corner",
+    "positions": {
+      "bottomLeft": "Bottom left",
+      "bottomRight": "Bottom right"
+    },
+    "buttonText": "Text",
+    "buttonTextDefault": "Feedback",
+    "colour": "Colour",
+    "colours": {
+      "own": "Standard",
+      "acc": "Kupro green",
+      "proj-fjord": "Fjord",
+      "proj-copper": "Copper",
+      "proj-plum": "Plum",
+      "proj-brick": "Brick",
+      "custom": "Another colour"
+    },
+    "undo": "Undo",
+    "appearanceHint": "Visitors see it the next time they load a page, after up to 5 minutes.",
+    "reportsToHint": "As issues with the label. A site keeps its project: to send reports elsewhere, add the site again and stop this one.",
+    "onlyFrom": "Only from these sites",
+    "onlyFromHint": "Reports from any other address are refused.",
+    "removeSite": "Remove {{site}}",
+    "developers": "For developers: site key, CLI, stop the button",
+    "siteKey": "Site key",
+    "siteKeyHint": "(public, safe in your page's source)",
+    "stop": "Stop the button",
+    "stopHint": "Reports are refused at once. Visitors stop seeing the button the next time they load a page, after up to 5 minutes.",
+    "confirmStop": "Stop the button on {{site}}? Reports from it stop at once. The issues it filed stay.",
+    "guide": {
+      "title": "Add the feedback button to {{site}}",
+      "lede": "You were sent this page to put a feedback button on {{site}}. It lets people report a bug in two clicks, with a screenshot. It takes one line.",
+      "footer": "This page changes nothing by itself. Questions? Ask the person who sent you the link.",
+      "yourSite": "your site",
+      "badLink": "This link isn't complete. Ask the person who sent it for a new one."
+    },
+    "errors": {
+      "origin_invalid": "That isn't a site address: give a host (example.com) or an origin (https://app.example.com; http only for localhost).",
+      "project_not_found": "That project doesn't exist any more. Pick another.",
+      "feedback_key_revoked": "This button is stopped. Add the site again.",
+      "feedback_key_not_found": "This site is gone. Reload the page.",
+      "feedback_agent_unavailable": "The feedback widget's agent member couldn't be created. Try again.",
+      "failed": "That didn't work. Try again."
+    }
   },
   "settings": {
     "title": "Settings",

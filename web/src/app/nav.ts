@@ -9,6 +9,7 @@ import {
   Inbox,
   IterationCw,
   KeyRound,
+  MessageSquareText,
   Mic,
   PackageOpen,
   Settings,
@@ -113,6 +114,13 @@ export function useNav(workspace: string) {
       label: t('nav.imports'),
       icon: ArrowDownToLine,
       link: { to: '/w/$workspace/imports', params },
+    });
+  if (owner)
+    admin.push({
+      key: 'feedback',
+      label: t('nav.feedback'),
+      icon: MessageSquareText,
+      link: { to: '/w/$workspace/settings/feedback', params },
     });
 
   // Settings, the person's half: the same in every workspace.

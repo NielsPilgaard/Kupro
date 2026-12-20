@@ -8042,7 +8042,7 @@
         "tags": [
           "FeedbackIntake"
         ],
-        "summary": "The key's button: floating or not, its side, text and colour. Cached for 5 minutes.",
+        "summary": "The key's button: floating or not, its side, text and colour. Cached for 5 minutes. A request from one of the key's\nsites marks the key as seen there, which Settings shows as live.",
         "operationId": "getFeedbackConfig",
         "parameters": [
           {
@@ -11644,7 +11644,8 @@
           "appearance",
           "createdAt",
           "lastUsedAt",
-          "revokedAt"
+          "revokedAt",
+          "lastSeenAt"
         ],
         "type": "object",
         "properties": {
@@ -11691,6 +11692,13 @@
               "string"
             ],
             "description": "Set once revoked: the key takes no more reports.",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }

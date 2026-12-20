@@ -54,7 +54,8 @@ public sealed record FeedbackKeyResponse(
     FeedbackAppearance Appearance,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastUsedAt,
-    DateTimeOffset? RevokedAt);
+    DateTimeOffset? RevokedAt,
+    DateTimeOffset? LastSeenAt);
 
 /// <summary>A report from the feedback widget. The browser sends it with its key in <c>X-Kupro-Feedback-Key</c>.</summary>
 /// <param name="Description">What the reporter wrote. Members see it with emails, phone, CPR and card numbers replaced.</param>
