@@ -86,7 +86,7 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 
 The go-live kit's `dokploy` writes the hosted values of `MEMBERS_GUESTS_PER_SEAT`, `MEMBERS_AGENTS_PER_SEAT`,
 `BETA_INVITE_ONLY`, `BETA_OPERATOR_EMAIL`, `VOICE_REPORTS_ENABLED`, `FEEDBACK_KEY`, `SITE_PUBLIC_URL`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (from `DOMAIN`) to `production.env` when it
-doesn't name them; set one there, empty included, to override.
+doesn't name them; set one there, empty included, to override. An empty `FEEDBACK_KEY` there keeps the key set in Dokploy.
 | `TRELLO_API_KEY` | | Trello Power-Up API key | `api` | Kupro's own key, paired with each user's Trello token for server-side imports ([ADR-019](../adr/ADR-019-import.md)). Empty: Trello imports only through a snapshot upload. |
 
 Optional, with defaults in the compose file: `BACKUP_AGENT_MEMORY` (`1536m`), `DRILL_TMPFS_SIZE` (`1g`; must hold the

@@ -163,6 +163,13 @@ function open() {
 
 window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
 
+/** The page's text as a feedback report's masked copy leaves it readable. */
+function unmaskedText() {
+  const copy = document.body.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('[data-sensitive]').forEach((el) => el.remove());
+  return copy.textContent;
+}
+
 describe('AiSettingsPage', () => {
   afterEach(cleanup);
   beforeEach(async () => {
@@ -258,6 +265,13 @@ describe('AiSettingsPage', () => {
     expect(within(card).getByText('Rejected')).toBeInTheDocument();
     expect(within(card).getByText('Not tested by Kupro')).toBeInTheDocument();
 
+    // A masked screenshot hides the connection and its model; the dialog is named by its masked heading, not a label.
+    fireEvent.click(within(card).getByRole('button', { name: 'Replace key' }));
+    const dialog = screen.getByRole('dialog', { name: /Scaleway/ });
+    expect(dialog).not.toHaveAttribute('aria-label');
+    expect(unmaskedText()).not.toMatch(/Scaleway|mistral-small/);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+
     // Disconnect asks in the page first, then goes back to the included hours.
     fireEvent.click(within(card).getByRole('button', { name: 'Disconnect' }));
     const confirm = within(card).getByRole('alertdialog');
@@ -280,6 +294,7 @@ describe('AiSettingsPage', () => {
     expect(within(own).getByText('41 min')).toBeInTheDocument();
     expect(within(own).getByText(/12,400 tokens/)).toBeInTheDocument();
     expect(await screen.findByText(/Ask Ada Owner or Bo Billing\./)).toBeInTheDocument();
+    expect(unmaskedText()).not.toMatch(/Ada Owner|Bo Billing/);
     expect(screen.getByTestId('ai-read-only')).toHaveTextContent('Only Owners and members with billing access can change this');
 
     const card = screen.getByTestId('ai-connection');

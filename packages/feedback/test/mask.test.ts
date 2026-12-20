@@ -1,7 +1,8 @@
 import { CAPTURE_DEADLINE_MS, capture, maskClone, pageBackground, scramble, sensitiveRects } from '../src/screenshot';
 import { textOn, light } from '../src/tokens';
 
-vi.mock('modern-screenshot', () => ({ domToJpeg: () => new Promise(() => {}) }));
+const domToJpeg = vi.hoisted(() => vi.fn<() => Promise<string>>(() => new Promise(() => {})));
+vi.mock('modern-screenshot', () => ({ domToJpeg }));
 
 describe('the masked screenshot', () => {
   it('scrambles and blurs field values, editors and [data-sensitive], and greys sensitive images', () => {
@@ -81,6 +82,20 @@ describe('the masked screenshot', () => {
       await outcome;
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('takes no screenshot when the page changes between the two copies', async () => {
+    const before = window.location.href;
+    const render = () => Promise.resolve('data:image/jpeg;base64,UkFX');
+    domToJpeg.mockImplementationOnce(render).mockImplementationOnce(() => {
+      window.history.pushState(null, '', '/another-page');
+      return render();
+    });
+    try {
+      await expect(capture(() => false)).rejects.toThrow('page changed');
+    } finally {
+      window.history.replaceState(null, '', before);
     }
   });
 

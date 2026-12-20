@@ -137,6 +137,7 @@ async function render(exclude: (node: Node) => boolean): Promise<Screenshot> {
   const height = window.innerHeight;
   const scrolled = window.scrollX || window.scrollY;
   const swapped = sensitiveRects();
+  const page = window.location.href;
   const once = async (masked: boolean, scale: number, quality: number) => {
     let url = await domToJpeg(doc, {
       width,
@@ -163,5 +164,7 @@ async function render(exclude: (node: Node) => boolean): Promise<Screenshot> {
     raw = await once(false, 1, 0.75);
   }
   if (masked.length > MAX_BASE64 || raw.length > MAX_BASE64) throw new Error('screenshot too large');
+  // Two renders of two pages: the reporter would approve one and send the other.
+  if (window.location.href !== page) throw new Error('the page changed during the screenshot');
   return { contentType: 'image/jpeg', masked, raw, width, height };
 }

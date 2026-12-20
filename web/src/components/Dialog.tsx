@@ -1,7 +1,10 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
-/** A modal over the page: focus moves in, stays in, and returns to the opener; Esc cancels. */
-export function Dialog({ label, focusKey, onClose, children }: { label: string; focusKey: string; onClose(): void; children: ReactNode }) {
+/**
+ * A modal over the page: focus moves in, stays in, and returns to the opener; Esc cancels. `labelledBy` names it by a
+ * heading inside instead of `label`, for a name that holds what people wrote: feedback reports copy an aria-label.
+ */
+export function Dialog({ label, labelledBy, focusKey, onClose, children }: { label: string; labelledBy?: string; focusKey: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const focusable = () => [...(ref.current?.querySelectorAll<HTMLElement>('input, select, textarea, button, a[href]') ?? [])].filter((el) => !el.hasAttribute('disabled'));
 
@@ -41,7 +44,8 @@ export function Dialog({ label, focusKey, onClose, children }: { label: string; 
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-label={label}
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
         onKeyDown={onKeyDown}
         className="flex w-full max-w-[520px] min-w-0 flex-col gap-3 rounded-r2 border border-line bg-panel p-4 text-ink shadow-float"
       >

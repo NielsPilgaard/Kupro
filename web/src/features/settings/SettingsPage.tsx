@@ -229,7 +229,9 @@ function Tokens() {
       {secret && (
         <div className="flex flex-col gap-1 rounded-r2 border border-acc-ink p-3">
           <span className="text-sm font-semibold">{t('settings.tokenOnce')}</span>
-          <CopyText text={secret} plain />
+          <div data-sensitive>
+            <CopyText text={secret} plain />
+          </div>
         </div>
       )}
       <form

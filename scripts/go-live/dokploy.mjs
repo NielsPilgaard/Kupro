@@ -96,9 +96,10 @@ export async function dokploy(kit, prod) {
     for (const [k, v] of Object.entries(HOSTED(domain))) {
         if (!named.has(k)) { prod.set(k, v); log(`${k}=${v} (hosted default)`); }
     }
-    // Keep the image tags CD set where production.env leaves them empty; every other value comes from the file.
+    // Keep what is set in Dokploy itself where production.env leaves it empty: the image tags (CD) and the feedback key
+    // (the operator, after go-live). Every other value comes from the file.
     const env = parseEnv((await api.get("compose.one", { composeId })).env);
-    for (const [k, v] of prod.entries()) if (v !== "" || !/_IMAGE$/.test(k) || !env.has(k)) env.set(k, v);
+    for (const [k, v] of prod.entries()) if (v !== "" || !/(_IMAGE|^FEEDBACK_KEY)$/.test(k) || !env.has(k)) env.set(k, v);
     const missing = composeVars().filter(k => !env.has(k) || (env.get(k) === "" && !MAY_BE_EMPTY.test(k)));
     if (missing.length) fail(`The compose file needs these, missing or empty in production.env: ${missing.join(", ")}`);
     const empty = [...env].filter(([k, v]) => v === "" && !/_IMAGE$/.test(k)).map(([k]) => k);

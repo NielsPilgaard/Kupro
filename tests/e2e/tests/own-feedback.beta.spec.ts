@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -10,6 +11,13 @@ import { credentials, userFile, users } from './users';
 // the server looks the key up on every request, so the button is there at the next load.
 const KEY = 'kfb_pub_e2eKuproOwnButton0000000';
 
+// The stack as compose.beta.yaml's header starts it; CI's own COMPOSE_* variables win.
+const stack = {
+  COMPOSE_PROJECT_NAME: 'kupro-e2e',
+  COMPOSE_FILE: ['deploy/docker-compose.yaml', 'tests/e2e/compose.yaml', 'tests/e2e/compose.beta.yaml'].join(delimiter),
+  COMPOSE_ENV_FILES: 'tests/e2e/e2e.env',
+};
+
 function useForKupro(id: string) {
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
   // An earlier run on this stack may hold the value: keys are unique, and the newest run's counts.
@@ -19,7 +27,7 @@ function useForKupro(id: string) {
     'docker',
     ['compose', 'exec', '-T', 'postgres', 'sh', '-c', 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U postgres -d kupro -v ON_ERROR_STOP=1 -1 -f -'],
     // The COMPOSE_* variables name files from the repository's root.
-    { cwd: fileURLToPath(new URL('../../..', import.meta.url)), input: sql, stdio: ['pipe', 'pipe', 'inherit'] },
+    { cwd: fileURLToPath(new URL('../../..', import.meta.url)), env: { ...stack, ...process.env }, input: sql, stdio: ['pipe', 'pipe', 'inherit'] },
   );
 }
 

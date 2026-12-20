@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -15,7 +17,9 @@ using Kupro.Cli;
 using Kupro.Import.Kupro;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
@@ -382,6 +386,60 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         (await _owner.DeleteAsync($"{Ws}/feedback/keys/{key.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         await ShouldBeOffAsync();
         (await GetAsync<IssuePage>(_owner, $"{Ws}/issues")).Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Kupro_shows_no_button_while_the_feedback_agent_is_deactivated()
+    {
+        UseForKupro((await CreateKeyAsync(OwnSite)).Key);
+        var agent = (await GetAsync<List<MemberResponse>>(_owner, $"{Ws}/members")).Single(m => m.Kind == MemberKind.Agent);
+        (await GetAsync<OwnFeedbackResponse>(_owner, Own)).Button.ShouldNotBeNull();
+
+        (await _owner.PostAsync($"{Ws}/members/{agent.Id}/deactivate", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await GetAsync<OwnFeedbackResponse>(_owner, Own)).Button.ShouldBeNull();
+
+        // The next key takes the agent over again.
+        await CreateKeyAsync(Site);
+        (await GetAsync<OwnFeedbackResponse>(_owner, Own)).Button.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task A_report_filed_before_the_database_failed_keeps_its_screenshots_and_is_answered()
+    {
+        var key = await CreateKeyAsync(OwnSite);
+        await using var app = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.ConfigureDbContext<KuproDbContext>(o => o.AddInterceptors(new FailAfterReportCommit()))));
+        app.Services.GetRequiredService<IOptions<FeedbackOptions>>().Value.Key = key.Key;
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", KuproApiFactory.CreateJwt(_ownerUser));
+
+        var received = await ReadAsync<FeedbackReceived>(await client.PostAsJsonAsync(Own, Report(), Json.Options, Ct), HttpStatusCode.Created);
+
+        received.Reference.ShouldBe("WEB-1");
+        var masked = MaskedId(await GetAsync<IssueDetail>(_owner, $"{Ws}/issues/WEB-1"));
+        (await DownloadAsync((await GetAsync<AttachmentResponse>(_owner, $"{Ws}/attachments/{masked}")).DownloadUrl!)).ShouldBe(Masked);
+    }
+
+    /// <summary>Fails every read of a context once it has committed a feedback report.</summary>
+    private sealed class FailAfterReportCommit : DbCommandInterceptor, IDbTransactionInterceptor
+    {
+        private readonly ConcurrentDictionary<DbContextId, bool> _committed = new();
+
+        public Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context!.ChangeTracker.Entries<FeedbackReport>().Any())
+            {
+                _committed[eventData.Context.ContextId] = true;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
+            _committed.ContainsKey(eventData.Context!.ContextId)
+                ? throw new InvalidOperationException("The database went away.")
+                : ValueTask.FromResult(result);
     }
 
     [Fact]

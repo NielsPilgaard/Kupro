@@ -78,7 +78,7 @@
 }
 /* Room to scroll the last row out from under it. */
 :root:has([data-kupro-feedback]) :is(main:not(:has([data-bottom-bar])), [data-clear-corner]) {
-  padding-bottom: calc(1rem + var(--feedback-lift));
+  padding-bottom: calc(var(--toast-bottom) + var(--feedback-lift));
 }
 
 @media (prefers-color-scheme: dark) {

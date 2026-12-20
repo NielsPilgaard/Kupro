@@ -23,7 +23,7 @@ export function InstallSteps({ keyValue, site }: { keyValue: string; site: strin
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
-        <span className="font-semibold">{t('feedback.builtWith', { site })}</span>
+        <span data-sensitive className="font-semibold">{t('feedback.builtWith', { site })}</span>
         <div role="group" aria-label={t('feedback.builtWith', { site })} className="flex flex-wrap gap-1.5">
           {platforms.map((p) => (
             <button

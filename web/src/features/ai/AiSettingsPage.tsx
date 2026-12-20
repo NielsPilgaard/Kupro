@@ -74,7 +74,7 @@ export function AiSettingsPage() {
             {canEdit && data.connections.length === 0 && <GoUnlimited usage={settings?.usage ?? null} onStart={() => setWizard({ kind: 'connect' })} />}
             {!canEdit && (
               <p className="rounded-r2 border border-line bg-sunk p-3 text-sm" data-testid="ai-read-only">
-                {t('ai.readOnly')} {ask && t('ai.askBilling', { names: ask })}
+                {t('ai.readOnly')} {ask && <span data-sensitive>{t('ai.askBilling', { names: ask })}</span>}
               </p>
             )}
             {data.connections.map((c) => (
@@ -219,7 +219,7 @@ function RejectedBanner({
         <span data-sensitive>{t('ai.rejected.title', { name: connection.name })}</span>
       </h2>
       {connection.lastError && (
-        <p className="break-words">
+        <p data-sensitive className="break-words">
           {connection.lastCheckedAt
             ? t('ai.rejected.seen', { error: connection.lastError, date: dateTime(connection.lastCheckedAt) })
             : connection.lastError}
@@ -237,7 +237,7 @@ function RejectedBanner({
           {confirming && <Disconnect workspace={workspace} connection={connection} onCancel={() => setConfirming(false)} />}
         </>
       ) : (
-        ask && <p>{t('ai.rejected.ask', { names: ask })}</p>
+        ask && <p data-sensitive>{t('ai.rejected.ask', { names: ask })}</p>
       )}
     </section>
   );
@@ -317,9 +317,9 @@ function ConnectionCard({
           <ConnectionStatus status={connection.status} />
         </span>
       </div>
-      {connection.endpoint && <span className="font-mono text-sm break-all text-mute">{connection.endpoint}</span>}
+      {connection.endpoint && <span data-sensitive className="font-mono text-sm break-all text-mute">{connection.endpoint}</span>}
       {connection.status !== 'healthy' && connection.lastError && (
-        <p className="text-sm break-words">
+        <p data-sensitive className="text-sm break-words">
           {connection.lastCheckedAt ? t('ai.connection.lastError', { error: connection.lastError, date: dateTime(connection.lastCheckedAt) }) : connection.lastError}
         </p>
       )}
@@ -332,7 +332,7 @@ function ConnectionCard({
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span>{t(`ai.capability.${r.capability}`)}</span>
                   {r.language && <span className="text-sm text-mute">{t('ai.connection.language', { language: r.language })}</span>}
-                  {r.model && <span className="font-mono text-sm text-mute">{r.model}</span>}
+                  {r.model && <span data-sensitive className="font-mono text-sm text-mute">{r.model}</span>}
                 </span>
                 {!r.testedModel && r.model && <Untested model={r.model} />}
               </li>

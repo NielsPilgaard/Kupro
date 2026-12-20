@@ -101,7 +101,8 @@ function Status({ item }: { item: FeedbackKeyResponse }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm" data-testid="feedback-status">
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
-      {text}
+      {/* Only "waiting" names the site. */}
+      <span data-sensitive={!item.revokedAt && !item.lastSeenAt ? true : undefined}>{text}</span>
     </span>
   );
 }
@@ -148,7 +149,7 @@ function SitePreview({ site, look, big = false }: { site: string; look: Feedback
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-2 rounded-full bg-line" />
         ))}
-        <span className="ml-1 min-w-0 flex-1 truncate rounded-[4px] bg-panel px-2 leading-5">{site}</span>
+        <span className="ml-1 min-w-0 flex-1 truncate rounded-[4px] bg-panel px-2 leading-5" data-sensitive>{site}</span>
       </div>
       <div className="flex flex-col gap-2 p-4" aria-hidden="true">
         <span className="h-3 w-2/5 rounded-[3px] bg-line" />
@@ -341,14 +342,14 @@ function LiveCheck({ item, site }: { item: FeedbackKeyResponse; site: string }) 
     >
       <Check size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-ok" />
       <span>
-        <b>{t('feedback.live', { site })}</b> {t('feedback.liveHint')}
+        <b data-sensitive>{t('feedback.live', { site })}</b> {t('feedback.liveHint')}
       </span>
     </div>
   ) : (
     <div role="status" className="flex items-center gap-2.5 rounded-r2 border border-dashed border-line px-3.5 py-3 text-sm" data-testid="feedback-waiting">
       <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-warn motion-reduce:animate-none" />
       <span>
-        <b>{t('feedback.waiting', { site })}</b> {t('feedback.waitingHint')}
+        <b data-sensitive>{t('feedback.waiting', { site })}</b> {t('feedback.waitingHint')}
       </span>
     </div>
   );
@@ -544,7 +545,7 @@ function AccessTab({ workspace, item, site }: { workspace: string; item: Feedbac
           {item.origins.map((o) => {
             const host = o.replace(/^https:\/\//, '');
             return (
-              <span key={o} className="inline-flex h-8 items-center gap-1 rounded-full border border-line pr-1 pl-3 font-mono text-sm">
+              <span key={o} data-sensitive className="inline-flex h-8 items-center gap-1 rounded-full border border-line pr-1 pl-3 font-mono text-sm">
                 {host}
                 <button
                   type="button"
@@ -601,7 +602,7 @@ function AccessTab({ workspace, item, site }: { workspace: string; item: Feedbac
             <CopyText text={item.key} />
           </div>
           <code className="font-mono text-xs break-all text-mute">
-            kupro feedback keys update {item.id} --origin {site}
+            kupro feedback keys update {item.id} --origin <span data-sensitive>{site}</span>
           </code>
           <div className="flex flex-wrap items-center gap-3">
             <span className="min-w-48 flex-1 text-mute">{t('feedback.stopHint')}</span>

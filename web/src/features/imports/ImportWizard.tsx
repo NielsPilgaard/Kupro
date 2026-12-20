@@ -1118,6 +1118,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
                       to="/w/$workspace/p/$project"
                       params={{ workspace, project: firstProject.key }}
                       search={{ view: 'list' }}
+                      data-sensitive
                       className="inline-flex h-[var(--control)] items-center rounded-r1 border border-line bg-panel px-3 hover:bg-sel"
                     >
                       {t('importRun.goTo', { name: firstProject.name })}

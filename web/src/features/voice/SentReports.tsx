@@ -99,7 +99,7 @@ function Row({ report: r, onDeleted }: { report: MyVoiceReport; onDeleted(): Pro
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <div className="font-semibold">{t(`voiceReport.trigger.${r.trigger}`)}</div>
-          <div className="text-sm text-mute">{meta}</div>
+          <div data-sensitive className="text-sm text-mute">{meta}</div>
         </div>
         {!closed && (
           <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">

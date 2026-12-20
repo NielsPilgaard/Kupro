@@ -116,6 +116,13 @@ async function openSite(name: string, tab?: string) {
   if (tab) fireEvent.click(await screen.findByRole('tab', { name: tab }));
 }
 
+/** The page's text as a feedback report's masked copy leaves it readable. */
+function unmaskedText() {
+  const copy = document.body.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('[data-sensitive]').forEach((el) => el.remove());
+  return copy.textContent;
+}
+
 window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
 
 describe('feedbackKeys', () => {
@@ -179,6 +186,21 @@ describe('FeedbackSettingsPage', () => {
     expect(within(cards[2]!).getByTestId('feedback-status')).toHaveTextContent(/^Stopped/);
     expect(cards[2]!.tagName).not.toBe('BUTTON');
     expect(within(cards[0]!).getByRole('img', { name: 'skoleoverblikket.dk with the feedback button' })).toHaveTextContent('Feedback');
+  });
+
+  it("keeps the site's address out of a masked screenshot, on the cards and every tab", async () => {
+    for (const site of [feedbackKey(), live()]) {
+      fakeApi(workspace('owner'), [site]);
+      show();
+      await screen.findByTestId('feedback-site');
+      expect(unmaskedText()).not.toContain('skoleoverblikket');
+      await openSite('skoleoverblikket.dk');
+      for (const tab of ['Install', 'Button', 'Access']) {
+        fireEvent.click(screen.getByRole('tab', { name: tab }));
+        expect(unmaskedText()).not.toContain('skoleoverblikket');
+      }
+      cleanup();
+    }
   });
 
   it('adds a site from its address and project, then opens it on Install with the one line', async () => {

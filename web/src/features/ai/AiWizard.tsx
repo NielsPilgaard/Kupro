@@ -26,6 +26,8 @@ type View = 'guide' | 'key' | 'routes' | 'custom' | 'replace';
 const field = 'h-[var(--control)] min-w-0 rounded-r1 border border-line bg-panel px-2';
 const scaleway = 'scaleway';
 const custom = 'openai-compatible';
+/** The heading that names the dialog where the name holds the connection's. */
+const titleId = 'ai-wizard-title';
 
 /**
  * "Go unlimited" (prototype 03): 1) make a Scaleway key, 2) paste and check it, 3) choose what runs on it; or a custom
@@ -63,18 +65,12 @@ export function AiWizard({ workspace, mode, routes, onClose }: { workspace: stri
 
   const connection = mode.kind === 'connect' ? attempt : mode.connection;
   const provider = (id: string) => providers?.find((p) => p.id === id);
-  const label =
-    view === 'replace' && connection
-      ? t('ai.wizard.replaceTitle', { name: connection.name })
-      : view === 'custom'
-        ? t('ai.custom.title')
-        : view === 'routes' && connection
-          ? t('ai.wizard.routesTitle', { name: connection.name })
-          : t('ai.wizard.label');
+  // These two steps' headings hold the connection's name.
+  const named = connection && (view === 'replace' || view === 'routes');
   const step = view === 'guide' ? 1 : view === 'key' ? 2 : 3;
 
   return (
-    <Dialog label={label} focusKey={view} onClose={cancel}>
+    <Dialog label={view === 'custom' ? t('ai.custom.title') : t('ai.wizard.label')} labelledBy={named ? titleId : undefined} focusKey={view} onClose={cancel}>
       {mode.kind === 'connect' && view !== 'custom' && <Stepper step={step} />}
       {view === 'guide' && <GuideStep onCustom={() => setView('custom')} onCancel={cancel} onNext={() => setView('key')} />}
       {view === 'key' && (
@@ -332,9 +328,9 @@ function RoutesStep({
 
   return (
     <>
-      <h2 className="text-lg font-semibold">{t('ai.wizard.routesTitle', { name: connection.name })}</h2>
+      <h2 id={titleId} data-sensitive className="text-lg font-semibold">{t('ai.wizard.routesTitle', { name: connection.name })}</h2>
       <fieldset className="flex flex-col gap-2">
-        <legend className="sr-only">{t('ai.wizard.routesTitle', { name: connection.name })}</legend>
+        <legend data-sensitive className="sr-only">{t('ai.wizard.routesTitle', { name: connection.name })}</legend>
         {caps.map((c) => {
           const route = current(c);
           const elsewhere = route?.connectionId && route.connectionId !== connection.id ? route.connectionName : null;
@@ -345,7 +341,7 @@ function RoutesStep({
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{t(`ai.capability.${c}`)}</span>
                   <span className="text-sm text-mute">{t(`ai.capabilityHint.${c}`)}</span>
-                  {elsewhere && <span className="text-sm text-mute">{t('ai.wizard.nowOn', { name: elsewhere })}</span>}
+                  {elsewhere && <span data-sensitive className="text-sm text-mute">{t('ai.wizard.nowOn', { name: elsewhere })}</span>}
                 </span>
               </label>
               {picked[c] && mine(c) && route && !route.testedModel && route.model && <Untested model={route.model} />}
@@ -359,7 +355,7 @@ function RoutesStep({
           );
         })}
       </fieldset>
-      <p className="rounded-r2 border border-line bg-sunk p-3 text-sm">{t('ai.wizard.routesExplain', { name: connection.name })}</p>
+      <p data-sensitive className="rounded-r2 border border-line bg-sunk p-3 text-sm">{t('ai.wizard.routesExplain', { name: connection.name })}</p>
       {missingModel && <p className="text-sm text-mute">{t('ai.errors.model_required')}</p>}
       {failed !== null && (
         <p role="alert" className="text-sm text-bad">
@@ -384,7 +380,7 @@ export function Untested({ model }: { model: string }) {
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm">
       <StatusChip tone="warn" symbol="!" label={t('ai.connection.untested')} />
-      <span className="text-mute">{t('ai.connection.untestedHint', { model })}</span>
+      <span data-sensitive className="text-mute">{t('ai.connection.untestedHint', { model })}</span>
     </span>
   );
 }
@@ -582,7 +578,7 @@ function ReplaceStep({ workspace, connection, onCancel, onDone }: { workspace: s
 
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => void submit(e)}>
-      <h2 className="text-lg font-semibold">{t('ai.wizard.replaceTitle', { name: connection.name })}</h2>
+      <h2 id={titleId} data-sensitive className="text-lg font-semibold">{t('ai.wizard.replaceTitle', { name: connection.name })}</h2>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold">{t('ai.wizard.secretKey')}</span>
         <input
