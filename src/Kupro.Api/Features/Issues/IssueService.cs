@@ -1072,7 +1072,21 @@ public sealed class IssueService(
     public async Task<IssueError?> RemoveRelationAsync(string key, Guid relationId, CancellationToken ct)
     {
         var normalized = NormalizeKey(key);
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var removed = await InWriteAsync(db => ApplyRemoveRelationAsync(db, key, normalized, relationId, ct), ct);
+        if (removed.Error is not null)
+        {
+            return removed.Error;
+        }
+
+        await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
+        await realtime.ChangedAsync(ChangeTopic.Issue, removed.Value!);
+        return null;
+    }
+
+    /// <summary>Removes the relation and returns the other issue's key.</summary>
+    private async Task<IssueResult<string>> ApplyRemoveRelationAsync(
+        KuproDbContext db, string key, string normalized, Guid relationId, CancellationToken ct)
+    {
         var issueId = await db.Issues.Where(i => i.Key == normalized).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct);
         if (issueId is null)
         {
@@ -1081,7 +1095,7 @@ public sealed class IssueService(
 
         var relation = await db.IssueRelations
             .Where(r => r.Id == relationId && (r.SourceId == issueId || r.TargetId == issueId))
-            .Select(r => new { r.Id, r.Type, Other = db.Issues.Where(o => o.Id == (r.SourceId == issueId ? r.TargetId : r.SourceId)).Select(o => o.Key).First() })
+            .Select(r => new { r.Id, r.Type, r.SourceId, Other = db.Issues.Where(o => o.Id == (r.SourceId == issueId ? r.TargetId : r.SourceId)).Select(o => o.Key).First() })
             .SingleOrDefaultAsync(ct);
         if (relation is null)
         {
@@ -1091,9 +1105,13 @@ public sealed class IssueService(
         await db.IssueRelations.Where(r => r.Id == relationId).ExecuteDeleteAsync(ct);
         activity.Record(db, issueId.Value, "relation_removed", new { type = relation.Type, issue = relation.Other });
         await db.SaveChangesAsync(ct);
-        await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
-        await realtime.ChangedAsync(ChangeTopic.Issue, relation.Other);
-        return null;
+        // A former duplicate's reporter hears about its own issue again.
+        if (relation.Type == RelationType.Duplicates)
+        {
+            await feedback.ChangedAsync(db, [relation.SourceId], ct);
+        }
+
+        return relation.Other;
     }
 
     // ---------------------------------------------------------------- helpers

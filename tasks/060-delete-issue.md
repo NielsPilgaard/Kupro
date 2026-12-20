@@ -84,8 +84,9 @@ purpose: 'Implementation spec for task 060.'
 - **Feedback reports** ([task 047](047-feedback-widget.md) D6): this delete is the only way a report's personal data
   goes, so it takes the `FeedbackReport` (raw description, reporter) and the `OwnerOnly` raw screenshot too. Other
   reports can follow this issue for their status emails, with a restricting foreign key: point them back at their own
-  issue first. The reporter's `FeedbackContact` goes with their last report in the workspace, unless they stopped the
-  emails: then it has to stay, or the next report would start them again, so keep only a hash of the address.
+  issue first. The reporter's `FeedbackContact` stays, or the next report would reset the three-confirmations limit and
+  an old stop link would find no one to stop: with their last report in the workspace it keeps only a hash of the
+  address, the confirmation count and time, and the stop. Lookups by address then match the hash too.
 - The trace (D6) is written in the same transaction: a tenant-owned `issue_deletions` table, one row per deleted issue.
 - Realtime: a new `issuesDeleted` event with the keys, the actor and the surface. Today's `changed` event makes clients
   refetch the issue, which would now be a 404. It invalidates the plan cache like the other issue events.
@@ -171,8 +172,9 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 
 ## Testing
 
-- API (`IssueDeleteTests.cs`): each row of the table in §1; the cascade, table by table, a feedback report, its raw screenshot and its reporter's contact included; attachments removed from
-  storage, and a storage failure that doesn't fail the request; time logged during a delete; an agent token on its own
+- API (`IssueDeleteTests.cs`): each row of the table in §1; the cascade, table by table, a feedback report and its raw
+  screenshot included, and its reporter's contact reduced to a hash that still counts confirmations and honours an old
+  stop link; attachments removed from storage, and a storage failure that doesn't fail the request; time logged during a delete; an agent token on its own
   and on others' issues; another workspace's key is a 404; the trace holds no title.
 - Sprints: ledger totals for an active sprint after a delete; a closed sprint's review unchanged.
 - Imports: a re-run with a deleted issue, with a deleted parent, and Undo after a delete.

@@ -194,8 +194,9 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
 - **Confirm first**: an address the host claims gets one email with a confirm link, and nothing else until its owner
   presses the button there. The link lasts 7 days; at most one such email a day and three ever per address. Confirming
   catches up with what has happened since. The own button (§5) skips this when the person's address is already verified.
-- **What an email says**: the site's address and the reference, never the report's text or the key's name. Anyone can
-  type someone else's address, so an email must not carry words the sender chose.
+- **What an email says**: the site's address and the reference, never the key's name. Anyone can type someone else's
+  address, so an email to a claimed address never carries the report's text: words the sender chose. Only a verified
+  reporter (the own button, §5) also gets the report's first line, since they wrote it to themselves.
 - **Stopping**: a link in every email, for good. Both links open a page with a button, since mail scanners follow
   links. The pages are public: `/feedback-emails/confirm` and `/feedback-emails/stop`.
 - **Duplicates** follow the original they end at, and a split issue follows its continuation.

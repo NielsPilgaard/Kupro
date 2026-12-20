@@ -206,6 +206,66 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Confirming_on_a_server_that_lost_its_public_address_catches_up_with_nothing()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await MoveAsync("WEB-1", IssueState.Done);
+        var token = Token("confirm", (await MailAsync(_jane))[0]);
+        await using var app = Factory.WithWebHostBuilder(b => b.UseSetting("Api:PublicUrl", ""));
+        using var anonymous = app.CreateClient();
+
+        (await anonymous.PostAsJsonAsync("/api/v1/feedback/emails/confirm", new FeedbackLinkRequest(token), Json.Options, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await MailAsync(_jane)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Removing_a_duplicate_mark_tells_the_reporter_where_their_own_issue_is()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        await CreateAsync(new CreateIssueRequest("WEB", "The real bug", State: IssueState.InProgress));
+        var relation = await ReadAsync<IssueRelationResponse>(await _owner.PostAsJsonAsync($"{Ws}/issues/WEB-1/relations",
+            new AddRelationRequest(RelationKind.Duplicates, "WEB-2"), Json.Options, Ct), HttpStatusCode.Created);
+        await MoveAsync("WEB-1", IssueState.Done);
+
+        (await _owner.DeleteAsync($"{Ws}/issues/WEB-1/relations/{relation.Id}", Ct)).EnsureSuccessStatusCode();
+
+        (await MailAsync(_jane)).Skip(1).Select(m => m.Subject)
+            .ShouldBe(["We're working on your feedback (WEB-1)", "Your feedback is fixed (WEB-1)"]);
+    }
+
+    [Fact]
+    public async Task A_duplicate_split_before_its_original_still_follows_the_original()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        await CreateAsync(new CreateIssueRequest("WEB", "The real bug"));
+        await ReadAsync<IssueRelationResponse>(await _owner.PostAsJsonAsync($"{Ws}/issues/WEB-1/relations",
+            new AddRelationRequest(RelationKind.Duplicates, "WEB-2"), Json.Options, Ct), HttpStatusCode.Created);
+        var start = new DateOnly(2027, 1, 4);
+        var one = await SprintAsync("One", start);
+        await SprintAsync("Two", start.AddDays(14));
+        await ReadAsync<SprintResponse>(await _owner.PostAsync($"{Ws}/sprints/{one.Id}/start", null, Ct));
+        foreach (var issue in new[] { "WEB-1", "WEB-2" })
+        {
+            await ReadAsync<IssueDetail>(await _owner.PatchAsJsonAsync($"{Ws}/issues/{issue}",
+                new UpdateIssueRequest(State: IssueState.InProgress, Effort: 8, Sprint: one.Id.ToString()), Json.Options, Ct));
+        }
+
+        var closed = await ReadAsync<CloseSprintResponse>(await _owner.PostAsJsonAsync($"{Ws}/sprints/{one.Id}/close",
+            new CloseSprintRequest(Items: [new("WEB-1", CloseOutcome.Split, HoursLeft: 3), new("WEB-2", CloseOutcome.Split, HoursLeft: 3)]),
+            Json.Options, Ct));
+        var continuations = closed.Splits.ToDictionary(s => s.Original, s => s.Continuation);
+
+        await MoveAsync(continuations["WEB-1"], IssueState.Done);
+        (await MailAsync(_jane)).Skip(1).Select(m => m.Subject).ShouldBe(["We're working on your feedback (WEB-1)"]);
+        await MoveAsync(continuations["WEB-2"], IssueState.Done);
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
+    }
+
+    [Fact]
     public async Task The_reporter_of_a_duplicate_follows_the_original_under_their_own_reference()
     {
         var key = (await KeyAsync()).Key;

@@ -109,7 +109,9 @@ public sealed class FeedbackUpdates(
     /// </summary>
     public static async Task SplitAsync(KuproDbContext db, Guid original, Guid continuation, CancellationToken ct)
     {
-        var ids = await WithDuplicatesAsync(db, [original], ct);
+        // Only the reports that end at this issue: a duplicate's follow the original, whichever of the two splits first.
+        var roots = await RootsAsync(db, await WithDuplicatesAsync(db, [original], ct), ct);
+        var ids = roots.Where(p => p.Value == original).Select(p => p.Key).ToList();
         await db.FeedbackReports.Where(r => ids.Contains(r.FollowsIssueId ?? r.IssueId))
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.FollowsIssueId, continuation), ct);
     }
@@ -140,7 +142,7 @@ public sealed class FeedbackUpdates(
             await db.FeedbackContacts.Where(c => c.Id == contact.Id && c.StoppedAt == null && c.ConfirmedAt == null)
                 .ExecuteUpdateAsync(u => u.SetProperty(c => c.ConfirmedAt, now), ct);
             await TellAsync(db, await Told(db).Where(r => r.ReporterEmail == contact.Email)
-                .OrderByDescending(r => r.CreatedAt).Take(CatchUp).ToListAsync(ct), ct);
+                .OrderByDescending(r => r.CreatedAt).Take(CatchUp).ToListAsync(ct), ct, waitForChanges: true);
             await tx.CommitAsync(ct);
         });
         return true;
@@ -184,11 +186,15 @@ public sealed class FeedbackUpdates(
         return ids;
     }
 
-    /// <summary>Stages an email for each report whose issue has reached a stage its confirmed reporter wasn't told about.</summary>
-    private async Task TellAsync(KuproDbContext db, List<FeedbackReport> reports, CancellationToken ct)
+    /// <summary>
+    /// Stages an email for each report whose issue has reached a stage its confirmed reporter wasn't told about.
+    /// <paramref name="waitForChanges"/>: a confirmation waits for changes to the issues that haven't committed, since
+    /// those can't see the confirmation and so tell no one.
+    /// </summary>
+    private async Task TellAsync(KuproDbContext db, List<FeedbackReport> reports, CancellationToken ct, bool waitForChanges = false)
     {
         var addresses = reports.Select(r => r.ReporterEmail).OfType<string>().Distinct().ToList();
-        if (addresses.Count == 0)
+        if (addresses.Count == 0 || !mail.CanLink)
         {
             return;
         }
@@ -205,6 +211,13 @@ public sealed class FeedbackUpdates(
         }
 
         var roots = await RootsAsync(db, due.Select(r => r.FollowsIssueId ?? r.IssueId).ToHashSet(), ct);
+        if (waitForChanges)
+        {
+            // Held until commit, so a change that comes after waits too and then sees the confirmation.
+            var locked = roots.Values.Distinct().ToArray();
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM issues WHERE id = ANY({locked}) FOR SHARE", ct);
+        }
+
         var issueIds = roots.Values.Concat(due.Select(r => r.IssueId)).Distinct().ToList();
         var issues = await db.Issues.AsNoTracking().Where(i => issueIds.Contains(i.Id))
             .Select(i => new { i.Id, i.Key, i.State }).ToDictionaryAsync(i => i.Id, ct);
