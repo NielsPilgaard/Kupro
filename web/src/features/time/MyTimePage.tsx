@@ -136,7 +136,7 @@ export function MyTimePage() {
                   {g.rows.map((r) => (
                     <tr key={r.issue.key} className={`h-12 border-t border-line ${r.locked ? 'bg-sunk' : 'hover:bg-sunk/50'}`}>
                       <td className="px-3.5 leading-tight">
-                        <span className="inline-block min-w-16 font-mono text-sm text-mute">{r.issue.key}</span> {r.issue.title}
+                        <span className="inline-block min-w-16 font-mono text-sm text-mute">{r.issue.key}</span> <span data-sensitive>{r.issue.title}</span>
                         <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-sunk px-2 align-middle text-xs text-mute">
                           {r.locked ? <Lock size={11} strokeWidth={1.5} aria-hidden="true" /> : <StatusRing state={r.issue.state} />}
                           {t(`state.${r.issue.state}`)}
@@ -295,7 +295,7 @@ function Group({ name, total, children }: { name: string; total: string; childre
     <>
       <tr className="h-9.5 border-t border-line bg-bg">
         <th colSpan={9} scope="rowgroup" className="px-3.5 text-left text-sm font-semibold tracking-wide uppercase">
-          {name}
+          <span data-sensitive>{name}</span>
           <span className="float-right font-mono font-medium tracking-normal text-mute normal-case">{total}</span>
         </th>
       </tr>
@@ -426,7 +426,7 @@ function CellPanel({ workspace, row, date, entries, canEdit }: { workspace: stri
   return (
     <div className="flex flex-col gap-2">
       <h3 className="font-display font-semibold">
-        <span className="font-mono text-sm text-mute">{row.issue.key}</span> {row.issue.title}
+        <span className="font-mono text-sm text-mute">{row.issue.key}</span> <span data-sensitive>{row.issue.title}</span>
       </h3>
       <p className="text-sm text-mute">
         {days.long(date)} · {duration(total) || t('time.week.noTime')}
@@ -469,7 +469,7 @@ function EntryRow({ workspace, entry, editable }: { workspace: string; entry: Ti
     return (
       <li className="flex gap-2.5 border-t border-line py-1.5">
         <span className="min-w-16 font-mono">{duration(entry.minutes)}</span>
-        <span className="text-mute">{entry.note || t('time.week.noNote')}</span>
+        <span data-sensitive className="text-mute">{entry.note || t('time.week.noNote')}</span>
       </li>
     );
   }

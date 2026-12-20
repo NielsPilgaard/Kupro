@@ -266,12 +266,12 @@ export function CommandPalette({ workspace }: { workspace: string }) {
               className="flex h-9 cursor-pointer items-center gap-2 rounded-r1 px-2 text-md data-[selected=true]:bg-sel"
             >
               <span className="flex w-4 justify-center text-mute">{entry.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+              <span data-sensitive className="min-w-0 flex-1 truncate">{entry.label}</span>
               {entry.hint && <span className="text-sm text-mute">{entry.hint}</span>}
             </Command.Item>
           ))}
         </Command.List>
-        <footer className="truncate border-t border-line bg-sunk px-3 py-1.5 font-mono text-xs text-mute">
+        <footer data-sensitive className="truncate border-t border-line bg-sunk px-3 py-1.5 font-mono text-xs text-mute">
           {current?.cli ?? ' '}
         </footer>
       </Command>

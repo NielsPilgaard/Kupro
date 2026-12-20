@@ -125,7 +125,7 @@ function Profile() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{t('settings.profile')}</h2>
-      <p className="text-mute">
+      <p data-sensitive className="text-mute">
         {me.displayName} · {me.email}
       </p>
       <label className="flex items-center gap-3">
@@ -229,7 +229,9 @@ function Tokens() {
       {secret && (
         <div className="flex flex-col gap-1 rounded-r2 border border-acc-ink p-3">
           <span className="text-sm font-semibold">{t('settings.tokenOnce')}</span>
-          <CopyText text={secret} plain />
+          <div data-sensitive>
+            <CopyText text={secret} plain />
+          </div>
         </div>
       )}
       <form
@@ -254,7 +256,7 @@ function Tokens() {
         {tokens?.map((token) => (
           <li key={token.id} className="flex h-[var(--row)] items-center gap-3 border-b border-line">
             <span className="font-mono text-sm text-mute">{token.hint}</span>
-            <span className="min-w-0 flex-1 truncate">
+            <span data-sensitive className="min-w-0 flex-1 truncate">
               {token.name}
               {token.agentName && <span className="text-mute"> · {token.agentName}</span>}
             </span>
@@ -291,7 +293,7 @@ function WorkspaceExports({ workspace }: { workspace: WorkspaceSummary }) {
   return (
     <div className="flex flex-col gap-2 rounded-r2 border border-line p-3">
       <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1 truncate font-semibold">{workspace.name}</span>
+        <span data-sensitive className="min-w-0 flex-1 truncate font-semibold">{workspace.name}</span>
         <Button onClick={() => start.mutate({ path })} disabled={building || start.isPending}>
           {building ? t('settings.exportBuilding') : t('settings.exportStart')}
         </Button>

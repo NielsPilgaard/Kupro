@@ -195,7 +195,7 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
               className={chip}
             >
               {current && <ProjectSquare color={current.color} />}
-              <span className="truncate">{current?.name ?? project}</span>
+              <span data-sensitive className="truncate">{current?.name ?? project}</span>
             </Picker>
             <span className="text-mute" aria-hidden="true">
               ›
@@ -281,7 +281,7 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
                 className={person ? chip : unset}
               >
                 <Avatar member={person ? { id: person.id, name: person.name, kind: person.kind } : null} size={20} />
-                {person?.name ?? t('issue.assignee')}
+                <span data-sensitive>{person?.name ?? t('issue.assignee')}</span>
               </Picker>
               <Picker
                 label={t('issue.type')}
@@ -319,7 +319,7 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
                 className={currentSprint ? chip : unset}
               >
                 <SprintIcon active={currentSprint?.state === 'active'} />
-                {currentSprint?.name ?? t('issue.sprint')}
+                <span data-sensitive>{currentSprint?.name ?? t('issue.sprint')}</span>
               </Picker>
               <Picker
                 multi

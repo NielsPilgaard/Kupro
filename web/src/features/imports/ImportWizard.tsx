@@ -374,7 +374,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
         <section aria-label={t('importWizard.setup')} className="flex min-h-0 min-w-0 flex-col">
           <Stepper steps={steps} current={step} status={(s) => stepStatus(s, { ...ctx, current: step, reached })} onGo={go} />
-          <div className="@container flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6 max-[900px]:overflow-visible">
+          <div data-sensitive data-clear-corner="" className="@container flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6 max-[900px]:overflow-visible">
             {view}
             {(error || described.error) && step === 'source' && (
               <p role="alert" className="text-sm text-bad">
@@ -535,6 +535,7 @@ function Footer(props: {
 
   return (
     <div
+      data-bottom-bar=""
       className={`relative flex shrink-0 items-center gap-3 border-t px-5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[2] ${warning ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : 'border-line bg-panel py-3'}`}
     >
       <div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5">
@@ -545,7 +546,7 @@ function Footer(props: {
       </Button>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-xs text-mute">{t('importWizard.stepOf', { n: index + 1, total: steps.length, label: t(`importWizard.steps.${step}`) })}</span>
-        <span className={`min-w-0 ${warning ? 'text-md font-semibold' : 'text-sm'}`}>{message}</span>
+        <span data-sensitive={warning || undefined} className={`min-w-0 ${warning ? 'text-md font-semibold' : 'text-sm'}`}>{message}</span>
       </div>
       <span className="text-xs text-mute max-[900px]:hidden">
         <Kbd>Ctrl</Kbd> <Kbd>Enter</Kbd>
@@ -590,7 +591,7 @@ function Rail(props: {
 
   if (!props.connected) {
     return (
-      <aside aria-label={t('importRail.title')} className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0">
+      <aside data-clear-corner="" aria-label={t('importRail.title')} className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0">
         <h2 className="text-lg font-semibold">{t('importRail.title')}</h2>
         <p className="text-mute">{t('importRail.empty')}</p>
         <div className="flex flex-col gap-1 text-sm text-mute">
@@ -630,6 +631,7 @@ function Rail(props: {
 
   return (
     <aside
+      data-clear-corner=""
       aria-label={t('importRail.title')}
       aria-live="polite"
       className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0"
@@ -652,7 +654,7 @@ function Rail(props: {
         <OkLine className="text-sm">{t('importRail.noOpen')}</OkLine>
       )}
       {error && (
-        <div role="alert" className="flex flex-col gap-1.5 text-sm">
+        <div role="alert" data-sensitive className="flex flex-col gap-1.5 text-sm">
           <WarnLine>{t('importRail.failed', { error })}</WarnLine>
           <Button className="self-start" onClick={() => props.planner.request(null, 0)}>
             {t('common.retry')}
@@ -1116,6 +1118,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
                       to="/w/$workspace/p/$project"
                       params={{ workspace, project: firstProject.key }}
                       search={{ view: 'list' }}
+                      data-sensitive
                       className="inline-flex h-[var(--control)] items-center rounded-r1 border border-line bg-panel px-3 hover:bg-sel"
                     >
                       {t('importRun.goTo', { name: firstProject.name })}
@@ -1126,7 +1129,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
             </>
           )}
         </section>
-        <aside aria-live="polite" className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0">
+        <aside data-clear-corner="" aria-live="polite" className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0">
           <h2 className="text-lg font-semibold">{done ? t('importRun.railDone') : failed ? t('importRun.failedTitle') : t('importRun.title')}</h2>
           <div className="flex items-center gap-2">
             <span className="flex-1 text-sm">{done ? t('importRun.doneTitle') : t(`importRun.phases.${phase}`)}</span>

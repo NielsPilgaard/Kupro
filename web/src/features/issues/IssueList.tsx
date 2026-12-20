@@ -159,7 +159,7 @@ function IssueRow({
       <span className="flex min-w-0 items-center gap-1.5">
         <PriorityIcon priority={issue.priority} />
         <TypeTag type={issue.type} />
-        <span className={`truncate ${isClosed(issue.state) ? 'text-mute' : ''} ${issue.state === 'canceled' ? 'line-through' : ''}`}>
+        <span data-sensitive className={`truncate ${isClosed(issue.state) ? 'text-mute' : ''} ${issue.state === 'canceled' ? 'line-through' : ''}`}>
           {issue.title}
         </span>
       </span>

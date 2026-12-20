@@ -87,7 +87,7 @@ export function HoursAsk({ workspace, usage, place }: { workspace: string; usage
     return (
       <div className={`${box} border-line`} data-testid="hours-asked">
         <span>
-          <b>{t('ai.hours.asked', { date: date(request.askedAt), name: request.askedBy })}</b> {t('ai.hours.replyByEmail')}
+          <b data-sensitive>{t('ai.hours.asked', { date: date(request.askedAt), name: request.askedBy })}</b> {t('ai.hours.replyByEmail')}
         </span>
         {showNote && noteForm(request.youAsked)}
       </div>

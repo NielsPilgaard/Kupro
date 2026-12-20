@@ -40,6 +40,62 @@ describe('the widget', () => {
     document.body.innerHTML = '';
   });
 
+  it('keeps the keys pressed in the dialog, and Enter on its button, from the page\'s shortcuts', async () => {
+    mockFetch();
+    const keys: string[] = [];
+    const listen = (e: KeyboardEvent) => keys.push(e.key);
+    window.addEventListener('keydown', listen);
+    feedback = createFeedback({ endpoint: ENDPOINT, locale: 'en' });
+    await feedback.ready;
+    const press = (el: Element, key: string, init: KeyboardEventInit = {}) =>
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true, ...init }));
+
+    const fab = $('feedback-open')!;
+    press(fab, 'Enter');
+    press(fab, ' ');
+    expect(keys).toEqual([]);
+    // Any other key on the button is still the page's.
+    press(fab, 'c');
+    press(fab, ' ', { ctrlKey: true });
+    expect(keys).toEqual(['c', ' ']);
+
+    fab.click();
+    await vi.waitFor(() => expect($('feedback-dialog')).not.toBeNull());
+    press($('feedback-text')!, 'c');
+    press($('feedback-text')!, 'k', { ctrlKey: true });
+    expect(keys).toEqual(['c', ' ']);
+    press($('feedback-text')!, 'Escape');
+    expect($('feedback-dialog')).toBeNull();
+    expect(keys).toEqual(['c', ' ']);
+    window.removeEventListener('keydown', listen);
+  });
+
+  it('logs a request by the host\'s own pattern, and none of the path when that fails', async () => {
+    const calls = mockFetch();
+    let broken = false;
+    feedback = createFeedback({
+      endpoint: ENDPOINT,
+      locale: 'en',
+      requestPattern: (path) => {
+        if (broken) throw new Error('no');
+        return path.replace(/^\/teams\/[^/]+/, '/teams/:team');
+      },
+    });
+    await feedback.ready;
+    await window.fetch('/teams/acme/issues/WEB-12');
+    broken = true;
+    await window.fetch('/teams/acme/issues/WEB-13');
+
+    $('feedback-open')!.click();
+    await vi.waitFor(() => expect($('feedback-dialog')).not.toBeNull());
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Slow';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-toast')).not.toBeNull());
+    const body = calls.find((c) => c.url === ENDPOINT)!.init!.body as string;
+    expect(body).toContain('GET /teams/:team/issues/:key 200');
+    expect(body).not.toContain('acme');
+  });
+
   it('reads its button from the key, then files a report with the mark, the screenshot and the key', async () => {
     const calls = mockFetch({ position: 'bottomLeft', buttonText: 'Report a bug', accent: '#7a2c5e' });
     document.body.innerHTML = `<button data-testid="board">Board</button>`;

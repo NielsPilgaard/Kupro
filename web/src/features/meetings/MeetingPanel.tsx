@@ -140,7 +140,7 @@ function MeetingBody({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4">
+    <div data-clear-corner="" className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4">
       <div className="flex flex-wrap items-center gap-2">
         {meeting.state === "live" && (
           <Button onClick={() => update({ state: "paused" })}>
@@ -546,6 +546,7 @@ function ProposalGroup({
 
   return (
     <article
+      data-sensitive
       className="flex flex-col gap-2 rounded-r2 border border-line p-3"
       aria-label={groupTitle(head, t)}
     >
@@ -872,10 +873,10 @@ function AppliedFeed({
             className={`flex items-center gap-2 text-sm ${p.status === "undone" ? "text-mute line-through" : ""}`}
           >
             <span className="font-mono text-mute">{p.issue?.key}</span>
-            <span className="min-w-0 flex-1 truncate">
+            <span data-sensitive className="min-w-0 flex-1 truncate">
               <Change proposal={p} />
             </span>
-            <span className="text-xs text-mute">
+            <span data-sensitive className="text-xs text-mute">
               {p.autoApplied ? t("meeting.auto") : p.reviewedBy?.name}
             </span>
             {p.status === "applied" && (

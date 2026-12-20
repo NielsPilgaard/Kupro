@@ -103,7 +103,7 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
           <rect x="9" y="13.5" width="20" height="5" rx="2.5" className="fill-acc" />
           <rect x="5" y="20.5" width="12" height="5" rx="2.5" className="fill-side-ink" opacity={0.5} />
         </svg>
-        {!collapsed && <span className="truncate font-semibold">{nav.current?.name ?? workspace}</span>}
+        {!collapsed && <span data-sensitive className="truncate font-semibold">{nav.current?.name ?? workspace}</span>}
         <button
           type="button"
           onClick={ui.toggleSidebar}
@@ -143,6 +143,7 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
             className={item}
             activeProps={active}
             title={p.name}
+            data-sensitive
           >
             <span className={`size-2.5 shrink-0 rounded-[2px] ${projectColorClass[p.color]}`} aria-hidden="true" />
             {!collapsed && <span className="truncate">{p.name}</span>}
@@ -166,7 +167,7 @@ function Sidebar({ workspace, collapsed }: { workspace: string; collapsed: boole
           nav.otherWorkspaces.map((w) => (
             <Link key={w.id} to="/w/$workspace" params={{ workspace: w.slug }} className={item}>
               <Layers size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span className="truncate">{w.name}</span>
+              <span data-sensitive className="truncate">{w.name}</span>
             </Link>
           ))}
         {nav.operator && link(nav.operator)}
@@ -197,7 +198,7 @@ export function Topbar({ crumbs, tabs, actions }: { crumbs: string[]; tabs?: Rea
     <header className="flex h-[var(--topbar)] shrink-0 items-center gap-4 border-b border-line px-4 max-sm:gap-2 max-sm:px-2">
       <h1 className="flex min-w-0 items-center gap-1.5 text-base">
         {crumbs.map((c, i) => (
-          <span key={i} className={`truncate ${i === crumbs.length - 1 ? 'font-semibold' : 'text-mute'}`}>
+          <span key={i} data-sensitive className={`truncate ${i === crumbs.length - 1 ? 'font-semibold' : 'text-mute'}`}>
             {i > 0 && <span className="mr-1.5 text-mute">/</span>}
             {c}
           </span>

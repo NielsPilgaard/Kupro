@@ -1,4 +1,5 @@
 import { ActionLog, MAX_ACTIONS, breakpoint, clickLabel, errorLabel, record } from '../src/actions';
+import { requestPattern } from '../src/paths';
 
 describe('the action log', () => {
   afterEach(() => {
@@ -70,6 +71,7 @@ describe('the action log', () => {
       route: () => location.pathname,
       ignoreUrl: (url) => url.includes('/feedback'),
       ignoreElement: () => false,
+      request: (url) => requestPattern(url, location.origin),
     });
 
     const name = document.getElementById('name') as HTMLInputElement;

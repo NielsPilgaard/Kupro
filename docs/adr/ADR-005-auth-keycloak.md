@@ -73,8 +73,10 @@ As above. Authorization (workspace membership, roles Owner/Member/Guest) lives i
   (https, or http on localhost), within hourly limits per key, reporter and client address. Reports are filed by the
   workspace's `feedback widget` agent member, acting for the Owner who made the first key; agent tokens can't take that
   name, as it isn't a slug. Revoking takes effect at once. The Owners-only copy of a report is served only to a web session (a token of
-  the `web` client), never to an API token, the CLI or MCP. A
-  `feedback:write` scope for relayed reports waits on scoped tokens ([task 051](../../tasks/051-token-scopes.md)).
+  the `web` client), never to an API token, the CLI or MCP. Kupro's
+  own button relays through `/api/v1/me/feedback` with such a key in the server's configuration; the reporter is the
+  session. A `feedback:write` scope for other hosts' relays waits on scoped tokens
+  ([task 051](../../tasks/051-token-scopes.md)).
 
 ## Related Decisions
 

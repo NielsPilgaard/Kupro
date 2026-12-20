@@ -29,7 +29,7 @@ export function ImportBlockView({ workspace, block }: { workspace: string; block
   const { t } = useTranslation();
   return (
     <details className="mt-3 text-sm">
-      <summary className="cursor-pointer text-mute select-none hover:text-ink">
+      <summary data-sensitive className="cursor-pointer text-mute select-none hover:text-ink">
         {block.source ? t('issue.importedFrom', { source: block.source }) : block.summary}
       </summary>
       <MarkdownBody workspace={workspace} components={keyValue}>
@@ -41,7 +41,7 @@ export function ImportBlockView({ workspace, block }: { workspace: string; block
 
 function MarkdownBody({ workspace, children, components }: { workspace: string; children: string; components?: Components }) {
   return (
-    <div className="prose-kupro text-md">
+    <div data-sensitive className="prose-kupro text-md">
       <Markdown
         remarkPlugins={[remarkGfm]}
         urlTransform={(url) => (url.startsWith(ATTACHMENT_SCHEME) ? url : defaultUrlTransform(url))}

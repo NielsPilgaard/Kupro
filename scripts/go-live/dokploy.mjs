@@ -13,6 +13,8 @@ const HOSTED = domain => ({
     BETA_OPERATOR_EMAIL: `contact@${domain}`,
     // Voice reports (task 059): empty is on; "false" turns them off.
     VOICE_REPORTS_ENABLED: "",
+    // Kupro's own feedback button (task 047): empty until the operator workspace has a key for this server.
+    FEEDBACK_KEY: "",
     SITE_PUBLIC_URL: `https://${domain}`,
     // The app's own emails; the domain is verified in Scaleway TEM by 'email'. Replies go to a mailbox people read.
     EMAIL_FROM: `Kupro <no-reply@${domain}>`,
@@ -20,7 +22,7 @@ const HOSTED = domain => ({
 });
 
 // Variables that may stay empty: CD sets the images; the rest switch optional features off.
-const MAY_BE_EMPTY = /^(\w+_IMAGE|HEARTBEAT_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|VOICE_REPORTS_ENABLED|EMAIL_REPLY_TO)$/;
+const MAY_BE_EMPTY = /^(\w+_IMAGE|HEARTBEAT_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|VOICE_REPORTS_ENABLED|FEEDBACK_KEY|EMAIL_REPLY_TO)$/;
 
 function client(kit) {
     const base = kit.need("DOKPLOY_URL").replace(/\/$/, "");
@@ -94,9 +96,10 @@ export async function dokploy(kit, prod) {
     for (const [k, v] of Object.entries(HOSTED(domain))) {
         if (!named.has(k)) { prod.set(k, v); log(`${k}=${v} (hosted default)`); }
     }
-    // Keep the image tags CD set where production.env leaves them empty; every other value comes from the file.
+    // Keep what is set in Dokploy itself where production.env leaves it empty: the image tags (CD) and the feedback key
+    // (the operator, after go-live). Every other value comes from the file.
     const env = parseEnv((await api.get("compose.one", { composeId })).env);
-    for (const [k, v] of prod.entries()) if (v !== "" || !/_IMAGE$/.test(k) || !env.has(k)) env.set(k, v);
+    for (const [k, v] of prod.entries()) if (v !== "" || !/(_IMAGE|^FEEDBACK_KEY)$/.test(k) || !env.has(k)) env.set(k, v);
     const missing = composeVars().filter(k => !env.has(k) || (env.get(k) === "" && !MAY_BE_EMPTY.test(k)));
     if (missing.length) fail(`The compose file needs these, missing or empty in production.env: ${missing.join(", ")}`);
     const empty = [...env].filter(([k, v]) => v === "" && !/_IMAGE$/.test(k)).map(([k]) => k);

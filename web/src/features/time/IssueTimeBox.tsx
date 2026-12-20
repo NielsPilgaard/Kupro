@@ -46,7 +46,7 @@ export function IssueTimeBox({ workspace, issueKey, owner, compact = false }: { 
         <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-sm">
           {data.people.map((p) => (
             <div key={p.member.id} className="contents">
-              <dt className="truncate">{p.member.name}</dt>
+              <dt data-sensitive className="truncate">{p.member.name}</dt>
               <dd className="font-mono tabular-nums">{duration(p.minutes)}</dd>
             </div>
           ))}

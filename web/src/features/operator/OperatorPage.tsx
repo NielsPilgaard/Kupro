@@ -99,7 +99,7 @@ export function OperatorPage() {
           {t('beta.toKupro')}
         </Link>
       </nav>
-      <main className="min-w-0 p-4 pb-20 md:px-6 md:pt-5">
+      <main data-sensitive className="min-w-0 p-4 pb-20 md:px-6 md:pt-5">
         {view === 'waitlist' && <Waitlist />}
         {view === 'invites' && <Invites />}
         {view === 'workspaces' && <Workspaces />}

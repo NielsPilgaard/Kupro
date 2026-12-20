@@ -81,11 +81,12 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/completed/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
 | `BETA_OPERATOR_EMAIL` | | `contact@<domain>` | `api` | Private beta ([task 043](../../tasks/043-ai-hours-request.md)): where a workspace's request for more AI hours is emailed, with its usage numbers. The operator grants or declines it at `/operator`. Empty: only a log line. |
 | `VOICE_REPORTS_ENABLED` | | empty | `api` | Voice reports ([task 059](../../tasks/059-voice-reports.md)): people may send Kupro the recording of a voice command that went wrong, each time with their yes to [the consent text](../voice-report-consent.md) (legal review passed 2026-12-15). Empty or `true`: on. `false`: never offered. Turning it off stops new reports; those already sent are still deleted on time. |
+| `FEEDBACK_KEY` | | empty | `api` | Kupro's own feedback button ([task 047](../../tasks/047-feedback-widget.md) §5): the `kfb_pub_…` key of a site in the operator workspace's Settings → Feedback, with `API_PUBLIC_URL` as its address. Reports, with screenshots of people's workspaces, go to that workspace, so check whose key it is. The button's look, and stopping it, are in Settings → Feedback. Empty: no button. |
 | `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
 
 The go-live kit's `dokploy` writes the hosted values of `MEMBERS_GUESTS_PER_SEAT`, `MEMBERS_AGENTS_PER_SEAT`,
-`BETA_INVITE_ONLY`, `BETA_OPERATOR_EMAIL`, `VOICE_REPORTS_ENABLED`, `SITE_PUBLIC_URL`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (from `DOMAIN`) to `production.env` when it
-doesn't name them; set one there, empty included, to override.
+`BETA_INVITE_ONLY`, `BETA_OPERATOR_EMAIL`, `VOICE_REPORTS_ENABLED`, `FEEDBACK_KEY`, `SITE_PUBLIC_URL`, `EMAIL_FROM` and `EMAIL_REPLY_TO` (from `DOMAIN`) to `production.env` when it
+doesn't name them; set one there, empty included, to override. An empty `FEEDBACK_KEY` there keeps the key set in Dokploy.
 | `TRELLO_API_KEY` | | Trello Power-Up API key | `api` | Kupro's own key, paired with each user's Trello token for server-side imports ([ADR-019](../adr/ADR-019-import.md)). Empty: Trello imports only through a snapshot upload. |
 
 Optional, with defaults in the compose file: `BACKUP_AGENT_MEMORY` (`1536m`), `DRILL_TMPFS_SIZE` (`1g`; must hold the

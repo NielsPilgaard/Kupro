@@ -6,6 +6,7 @@ import { collectContext, type FeedbackContext } from './context';
 import { format, strings, type Strings } from './i18n';
 import { buildOutline } from './outline';
 import { h, icon, Panel } from './panel';
+import { requestPattern } from './paths';
 import { capture, type Screenshot } from './screenshot';
 import { buildRequest, loadAppearance, post, type Appearance, type Reporter } from './send';
 import { css } from './styles';
@@ -30,6 +31,9 @@ export interface FeedbackOptions {
   /** The current route as a pattern, e.g. `/:slug/classes/:id`, so IDs never reach a report. Default: the path with
    * IDs, keys and query values replaced. */
   routePattern?: () => string;
+  /** A request's path in the action log, after IDs, keys and query values are replaced: replace what only the host
+   * knows to be private, e.g. a tenant's slug. */
+  requestPattern?: (path: string) => string;
   /** floating: the widget's own button; none: the host calls `open()` from its own. Default: the key's setting. */
   trigger?: 'floating' | 'none';
   position?: 'bottom-right' | 'bottom-left';
@@ -80,6 +84,15 @@ export function createFeedback(options: FeedbackOptions): Feedback {
   const wrap = h('div', { class: 'kf', 'data-theme': options.theme ?? 'auto' });
   shadow.append(h('style', {}, css), wrap);
   document.body.append(host);
+  // A host's shortcuts see a key pressed in here as pressed on a plain div: typing "c" would open its dialogs, and
+  // Enter on the button would be taken from it. So the dialog's keys stay inside, and the button's own two.
+  for (const type of ['keydown', 'keypress', 'keyup'] as const) {
+    wrap.addEventListener(type, (e) => {
+      const press = (e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey;
+      // By class: Escape has closed the panel by the time it gets here.
+      if (press || (e.target as Element).closest('.card')) e.stopPropagation();
+    });
+  }
 
   const isOurs = (el: Element) => el === host || host.contains(el);
   const stop = record({
@@ -93,6 +106,15 @@ export function createFeedback(options: FeedbackOptions): Feedback {
       }
     },
     ignoreElement: isOurs,
+    request: (url) => {
+      const path = requestPattern(url, location.origin);
+      try {
+        return options.requestPattern?.(path) ?? path;
+      } catch {
+        // Better no path than one the host would have changed.
+        return '';
+      }
+    },
   });
 
   let fab: HTMLButtonElement | undefined;

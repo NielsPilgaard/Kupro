@@ -54,6 +54,8 @@ export const flows: Flow[] = [
   { id: 'import-resume', area: 'Data', name: 'Continue an import setup in another browser, reconnect a source' },
   { id: 'feedback-keys', area: 'Data', name: 'Feedback button: add a site, see it go live, move the button, stop it (task 047)' },
 
+  { id: 'own-feedback', area: 'Data', name: 'Report a problem with Kupro from its own feedback button (task 047, beta stack)' },
+
   { id: 'meeting', area: 'Meeting', name: 'Meeting agent' },
 
   { id: 'voice', area: 'Voice', name: 'Voice control with the keyboard (Ctrl+Space, type instead, apply, open)' },

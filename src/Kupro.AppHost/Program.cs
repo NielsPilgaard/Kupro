@@ -147,6 +147,10 @@ if (builder.ExecutionContext.IsPublishMode)
     // false.
     api.WithEnvironment("VoiceReports__Enabled", builder.AddParameter("voice-reports-enabled"));
 
+    // Kupro's own feedback button (task 047 §5): the key of the operator's own site in Settings → Feedback. Empty: no
+    // button.
+    api.WithEnvironment("Feedback__Key", builder.AddParameter("feedback-key"));
+
     // Kupro's Trello API key (ADR-019 Source access): Trello pairs it with each user's token. Empty: Trello imports
     // only through a snapshot upload.
     api.WithEnvironment("Imports__TrelloKey", builder.AddParameter("trello-api-key"));

@@ -74,7 +74,7 @@ export function AiSettingsPage() {
             {canEdit && data.connections.length === 0 && <GoUnlimited usage={settings?.usage ?? null} onStart={() => setWizard({ kind: 'connect' })} />}
             {!canEdit && (
               <p className="rounded-r2 border border-line bg-sunk p-3 text-sm" data-testid="ai-read-only">
-                {t('ai.readOnly')} {ask && t('ai.askBilling', { names: ask })}
+                {t('ai.readOnly')} {ask && <span data-sensitive>{t('ai.askBilling', { names: ask })}</span>}
               </p>
             )}
             {data.connections.map((c) => (
@@ -216,10 +216,10 @@ function RejectedBanner({
         <span className="text-bad" aria-hidden="true">
           ×
         </span>
-        {t('ai.rejected.title', { name: connection.name })}
+        <span data-sensitive>{t('ai.rejected.title', { name: connection.name })}</span>
       </h2>
       {connection.lastError && (
-        <p className="break-words">
+        <p data-sensitive className="break-words">
           {connection.lastCheckedAt
             ? t('ai.rejected.seen', { error: connection.lastError, date: dateTime(connection.lastCheckedAt) })
             : connection.lastError}
@@ -237,7 +237,7 @@ function RejectedBanner({
           {confirming && <Disconnect workspace={workspace} connection={connection} onCancel={() => setConfirming(false)} />}
         </>
       ) : (
-        ask && <p>{t('ai.rejected.ask', { names: ask })}</p>
+        ask && <p data-sensitive>{t('ai.rejected.ask', { names: ask })}</p>
       )}
     </section>
   );
@@ -256,7 +256,7 @@ function Disconnect({ workspace, connection, onCancel }: { workspace: string; co
     },
   });
   return (
-    <div role="alertdialog" aria-label={t('ai.connection.disconnectTitle', { name: connection.name })} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
+    <div role="alertdialog" data-sensitive aria-label={t('ai.connection.disconnectTitle', { name: connection.name })} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
       <span>{t('ai.connection.disconnectConfirm', { name: connection.name })}</span>
       {remove.isError && (
         <span role="alert" className="text-bad">
@@ -307,7 +307,7 @@ function ConnectionCard({
   return (
     <section aria-labelledby={`ai-${connection.id}`} className={card} data-testid="ai-connection">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id={`ai-${connection.id}`} className="min-w-0 truncate text-lg font-semibold">
+        <h2 id={`ai-${connection.id}`} data-sensitive className="min-w-0 truncate text-lg font-semibold">
           {connection.name}
         </h2>
         <span className="font-mono text-sm text-mute">
@@ -317,9 +317,9 @@ function ConnectionCard({
           <ConnectionStatus status={connection.status} />
         </span>
       </div>
-      {connection.endpoint && <span className="font-mono text-sm break-all text-mute">{connection.endpoint}</span>}
+      {connection.endpoint && <span data-sensitive className="font-mono text-sm break-all text-mute">{connection.endpoint}</span>}
       {connection.status !== 'healthy' && connection.lastError && (
-        <p className="text-sm break-words">
+        <p data-sensitive className="text-sm break-words">
           {connection.lastCheckedAt ? t('ai.connection.lastError', { error: connection.lastError, date: dateTime(connection.lastCheckedAt) }) : connection.lastError}
         </p>
       )}
@@ -332,7 +332,7 @@ function ConnectionCard({
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span>{t(`ai.capability.${r.capability}`)}</span>
                   {r.language && <span className="text-sm text-mute">{t('ai.connection.language', { language: r.language })}</span>}
-                  {r.model && <span className="font-mono text-sm text-mute">{r.model}</span>}
+                  {r.model && <span data-sensitive className="font-mono text-sm text-mute">{r.model}</span>}
                 </span>
                 {!r.testedModel && r.model && <Untested model={r.model} />}
               </li>

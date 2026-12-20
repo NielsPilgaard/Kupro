@@ -68,7 +68,7 @@ function Onboarding() {
         <div className="flex w-full flex-col gap-2">
           {invites.map((invite) => (
             <div key={invite.memberId} className="flex items-center gap-3 rounded-r2 border border-line bg-panel p-3">
-              <span className="flex-1">{t('onboarding.invited', { name: invite.workspaceName })}</span>
+              <span data-sensitive className="flex-1">{t('onboarding.invited', { name: invite.workspaceName })}</span>
               <Button variant="primary" onClick={() => accept.mutate({ path: { memberId: invite.memberId } })}>
                 {t('onboarding.join')}
               </Button>
@@ -104,6 +104,7 @@ export function CreateWorkspaceForm() {
     <SimpleForm
       label={t('onboarding.workspaceName')}
       hint={slug ? t('onboarding.slug', { slug }) : t('onboarding.workspaceHint')}
+      sensitive={!!slug}
       value={name}
       onChange={setName}
       submit={t('onboarding.create')}
@@ -140,11 +141,11 @@ function PrivateBeta({ status }: { status: BetaStatus }) {
           >
             {t('beta.join')}
           </Button>
-          <p className="text-sm text-mute">{t('beta.consent', { email })}</p>
+          <p data-sensitive className="text-sm text-mute">{t('beta.consent', { email })}</p>
           {join.isError && <p className="text-sm text-bad">{t('beta.joinFailed')}</p>}
         </>
       ) : (
-        <p className="rounded-r2 border border-line bg-panel p-3" role="status">
+        <p data-sensitive={!status.waitlistConfirmed || undefined} className="rounded-r2 border border-line bg-panel p-3" role="status">
           {status.waitlistConfirmed ? t('beta.onList') : t('beta.checkInbox', { email })}
         </p>
       )}
@@ -180,6 +181,7 @@ export function NewProjectPage() {
         <SimpleForm
           label={t('project.name')}
           hint={key.length >= 2 ? t('project.keyHint', { key }) : t('project.nameHint')}
+          sensitive={key.length >= 2}
           value={name}
           onChange={setName}
           submit={t('project.create')}
@@ -211,6 +213,8 @@ export function Centered({ children }: { children: ReactNode }) {
 function SimpleForm(props: {
   label: string;
   hint: string;
+  /** The hint or error repeats what was typed. */
+  sensitive: boolean;
   value: string;
   onChange(v: string): void;
   submit: string;
@@ -235,7 +239,7 @@ function SimpleForm(props: {
           className="h-[var(--control)] rounded-r1 border border-line bg-panel px-2 2xl:h-10 2xl:px-3 2xl:text-lg"
         />
       </label>
-      <p className={`text-sm 2xl:text-md ${props.error ? 'text-bad' : 'text-mute'}`}>{props.error ?? props.hint}</p>
+      <p data-sensitive={props.sensitive || undefined} className={`text-sm 2xl:text-md ${props.error ? 'text-bad' : 'text-mute'}`}>{props.error ?? props.hint}</p>
       <Button variant="primary" type="submit" disabled={props.busy} className="self-start 2xl:h-10 2xl:px-4 2xl:text-md">
         {props.submit}
       </Button>

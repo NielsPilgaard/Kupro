@@ -88,6 +88,9 @@ public sealed record FeedbackScreenshot(
     [MinLength(8), MaxLength(FeedbackScreenshot.MaxBytes)] byte[]? Raw = null)
 {
     public const int MaxBytes = 5 * 1024 * 1024;
+
+    /// <summary>A whole report: both copies as base64 in the JSON, and the rest. web/nginx.conf lets as much through.</summary>
+    public const long MaxReportBytes = (MaxBytes * 2L * 4 / 3) + (256 * 1024);
 }
 
 /// <param name="X">0 at the left edge, 1 at the right.</param>
@@ -131,6 +134,9 @@ public sealed record FeedbackReporter(
 
 /// <param name="Reference">The issue the report became, e.g. <c>WEB-12</c>, for the reporter to quote.</param>
 public sealed record FeedbackReceived(string Reference);
+
+/// <param name="Button">How Kupro's own feedback button looks; null when this server shows none.</param>
+public sealed record OwnFeedbackResponse(FeedbackAppearance? Button);
 
 /// <summary>What only Owners see of a feedback issue (task 047 D2).</summary>
 /// <param name="Issue">The issue key.</param>

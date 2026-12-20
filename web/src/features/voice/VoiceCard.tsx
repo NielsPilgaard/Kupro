@@ -77,6 +77,7 @@ export function VoiceCard({ state, variant, busy, onApply, onType, onTidy, onClo
       role="dialog"
       aria-label={t('voice.talk')}
       data-voice-ui=""
+      data-sensitive
       className={frame}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {

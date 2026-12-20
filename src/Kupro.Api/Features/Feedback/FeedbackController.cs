@@ -1,3 +1,4 @@
+using Kupro.Api.Auth;
 using Kupro.Api.Common;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Workspaces;
@@ -78,9 +79,6 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
 {
     private const string NoAgents = "A browser widget's intake, sent with a site's key; agents file issues directly.";
 
-    /// <summary>Two screenshots of up to 5 MB, as base64 in the JSON, and the rest of the report.</summary>
-    private const long MaxBody = (FeedbackScreenshot.MaxBytes * 2L * 4 / 3) + (256 * 1024);
-
     /// <summary>
     /// The key's button: floating or not, its side, text and colour. Cached for 5 minutes. A request from one of the key's
     /// sites marks the key as seen there, which Settings shows as live.
@@ -99,7 +97,7 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
     /// key, 403 from a site the key doesn't allow, 429 past the hourly limits.
     /// </summary>
     [HttpPost(Name = "sendFeedback")]
-    [RequestSizeLimit(MaxBody)]
+    [RequestSizeLimit(FeedbackScreenshot.MaxReportBytes)]
     [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
     [ProducesResponseType<FeedbackReceived>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -112,15 +110,46 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
             StatusCodes.Status201Created);
 }
 
+/// <summary>
+/// Kupro's own feedback button (task 047 §5): someone signed in reports a problem with Kupro itself, to the workspace
+/// of the server's operator.
+/// </summary>
+[ApiController]
+[Route("api/v1/me/feedback")]
+[Authorize(Policy = AuthExtensions.Policies.Human)]
+public sealed class OwnFeedbackController(OwnFeedbackService feedback) : ControllerBase
+{
+    private const string NoAgents = "Kupro's own feedback button, with a screenshot of the web app; it exists only there.";
+
+    /// <summary>Whether this server takes feedback about Kupro itself, and how the button looks.</summary>
+    [HttpGet(Name = "getOwnFeedback")]
+    [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
+    public Task<OwnFeedbackResponse> Get(CancellationToken ct) => feedback.ButtonAsync(ct);
+
+    /// <summary>
+    /// Report a problem with Kupro to the people who run this server. You are the reporter: whoever the body names is
+    /// ignored. 403 <c>feedback_off</c> when the server takes none, 429 past the hourly limits.
+    /// </summary>
+    [HttpPost(Name = "sendOwnFeedback")]
+    [RequestSizeLimit(FeedbackScreenshot.MaxReportBytes)]
+    [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
+    [ProducesResponseType<FeedbackReceived>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<FeedbackReceived>> Send(FeedbackRequest request, CancellationToken ct) =>
+        this.Feedback(await feedback.SendAsync(User.GetUserId(), request, ct), StatusCodes.Status201Created);
+}
+
 internal static class FeedbackResults
 {
     /// <summary>Feedback's own codes; the rest map as for issues.</summary>
     public static ActionResult<T> Feedback<T>(this ControllerBase controller, IssueResult<T> result, int successStatus = StatusCodes.Status200OK) =>
-        result.Error is { Code: "feedback_key_invalid" or "origin_not_allowed" or "feedback_web_only" or "feedback_rate_limited" or "project_not_found" } error
+        result.Error is { Code: "feedback_key_invalid" or "origin_not_allowed" or "feedback_web_only" or "feedback_off" or "feedback_rate_limited" or "project_not_found" } error
             ? controller.Problem(error.Code switch
             {
                 "feedback_key_invalid" => StatusCodes.Status401Unauthorized,
-                "origin_not_allowed" or "feedback_web_only" => StatusCodes.Status403Forbidden,
+                "origin_not_allowed" or "feedback_web_only" or "feedback_off" => StatusCodes.Status403Forbidden,
                 "project_not_found" => StatusCodes.Status404NotFound,
                 _ => StatusCodes.Status429TooManyRequests,
             }, error.Code, error.Detail)

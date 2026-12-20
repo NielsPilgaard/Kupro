@@ -47,6 +47,8 @@
   --sidebar: 240px;
   /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
   --tabbar: 0px;
+  /* How high toasts and the feedback button sit above it. */
+  --toast-bottom: 1rem;
 
   --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
   /* Backdrop behind the palette and dialogs: dims in both themes. */
@@ -60,6 +62,23 @@
   :root:has([data-tabbar]) {
     --tabbar: calc(60px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* A page with a bar of buttons along the bottom keeps them clear. */
+:root:has([data-bottom-bar]) {
+  --toast-bottom: 5rem;
+}
+
+/* Kupro's own feedback button (task 047 §5) shares the corner with toasts, which move up above it. */
+[data-kupro-feedback] {
+  --kupro-feedback-bottom: calc(var(--tabbar) + var(--toast-bottom));
+}
+:root:has([data-kupro-feedback]) {
+  --feedback-lift: 3.5rem;
+}
+/* Room to scroll the last row out from under it. */
+:root:has([data-kupro-feedback]) :is(main:not(:has([data-bottom-bar])), [data-clear-corner]) {
+  padding-bottom: calc(var(--toast-bottom) + var(--feedback-lift));
 }
 
 @media (prefers-color-scheme: dark) {

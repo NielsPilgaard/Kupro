@@ -35,25 +35,40 @@ public sealed partial class FeedbackIntakeService(
     /// The key's appearance for the widget, so an Owner changes the button without redeploying the site. A request from
     /// an allowed site also marks the key as seen, at most every <see cref="SeenEvery"/>, so a page load costs no write.
     /// </summary>
-    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, string? origin, CancellationToken ct)
+    /// <param name="allowedOnly">
+    /// Answer only where a report would be taken: refuse a site the key doesn't allow, rather than only not marking it as
+    /// seen, and a key whose agent is deactivated.
+    /// </param>
+    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, string? origin, CancellationToken ct, bool allowedOnly = false)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         if (await Active(db, key)
-                .Select(k => new { k.Id, k.Origins, k.LastSeenAt, Appearance = new FeedbackAppearance(k.Trigger, k.Position, k.ButtonText, k.Accent) })
+                .Select(k => new { k.Id, k.WorkspaceId, k.AgentId, k.Origins, k.LastSeenAt, Appearance = new FeedbackAppearance(k.Trigger, k.Position, k.ButtonText, k.Accent) })
                 .SingleOrDefaultAsync(ct) is not { } found)
         {
             return InvalidKey;
         }
 
+        var site = FeedbackKeyService.NormalizeOrigin(origin);
+        var allowed = site is not null && found.Origins.Contains(site);
+        if (allowedOnly && !allowed)
+        {
+            return OriginNotAllowed;
+        }
+
+        if (allowedOnly && !await ActiveAgent(db, found.WorkspaceId, found.AgentId).AnyAsync(m => m.UserId != null, ct))
+        {
+            return InvalidKey;
+        }
+
         var now = clock.GetUtcNow();
-        if (FeedbackKeyService.NormalizeOrigin(origin) is { } site && found.Origins.Contains(site)
-            && (found.LastSeenAt is not { } seen || now - seen >= SeenEvery))
+        if (allowed && (found.LastSeenAt is not { } seen || now - seen >= SeenEvery))
         {
             // The key alone finds the workspace (see Active), hence no tenant filter. The conditions are asked again
             // in the write: another page load may have marked the key, or an Owner removed the site, since the read.
             var due = now - SeenEvery;
             await db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-                .Where(k => k.Id == found.Id && k.Origins.Contains(site) && (k.LastSeenAt == null || k.LastSeenAt <= due))
+                .Where(k => k.Id == found.Id && k.Origins.Contains(site!) && (k.LastSeenAt == null || k.LastSeenAt <= due))
                 .ExecuteUpdateAsync(u => u.SetProperty(k => k.LastSeenAt, now), ct);
         }
 
@@ -66,10 +81,8 @@ public sealed partial class FeedbackIntakeService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var found = await Active(db, key).SingleOrDefaultAsync(ct);
-        // The agent acts for its owner (ADR-001 attribution). No workspace is resolved yet, hence no tenant filter.
-        var owner = found is null ? null : await db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-            .Where(m => m.Id == found.AgentId && m.WorkspaceId == found.WorkspaceId && m.Status == MemberStatus.Active)
-            .Select(m => m.UserId).FirstOrDefaultAsync(ct);
+        // The agent acts for its owner (ADR-001 attribution).
+        var owner = found is null ? null : await ActiveAgent(db, found.WorkspaceId, found.AgentId).Select(m => m.UserId).FirstOrDefaultAsync(ct);
         if (found is null || owner is null)
         {
             return InvalidKey;
@@ -77,7 +90,7 @@ public sealed partial class FeedbackIntakeService(
 
         if (FeedbackKeyService.NormalizeOrigin(origin) is not { } site || !found.Origins.Contains(site))
         {
-            return new IssueError("origin_not_allowed", "This key doesn't take reports from this site. An Owner adds it in Settings → Feedback.");
+            return OriginNotAllowed;
         }
 
         if (Invalid(request) is { } invalid)
@@ -123,6 +136,7 @@ public sealed partial class FeedbackIntakeService(
         }
 
         var stored = new List<string>();
+        var reportId = Guid.CreateVersion7();
         try
         {
             for (var i = 0; i < copies.Count; i++)
@@ -151,7 +165,7 @@ public sealed partial class FeedbackIntakeService(
 
                 filing.FeedbackReports.Add(new FeedbackReport
                 {
-                    Id = Guid.CreateVersion7(),
+                    Id = reportId,
                     WorkspaceId = found.WorkspaceId,
                     IssueId = ids[0],
                     KeyId = found.Id,
@@ -174,11 +188,49 @@ public sealed partial class FeedbackIntakeService(
 
             return new FeedbackReceived(created.Value![0].Key);
         }
-        catch
+        catch (Exception ex)
         {
-            await DeleteAsync(stored);
+            // The commit may have gone through and only the read after it failed: then the report is filed, its files stay
+            // and the reporter hears so, rather than sending it twice.
+            if (await FiledAsAsync(reportId, stored, ex) is { } reference)
+            {
+                return new FeedbackReceived(reference);
+            }
+
             throw;
         }
+    }
+
+    /// <summary>
+    /// The key of the issue a report was filed as, or null when it wasn't, with its stored files deleted. If the database
+    /// can't say, the files stay: a leftover file is better than a filed report without its screenshots.
+    /// </summary>
+    private async Task<string?> FiledAsAsync(Guid reportId, List<string> stored, Exception cause)
+    {
+        string? reference;
+        try
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(CancellationToken.None);
+            reference = await db.FeedbackReports.Where(r => r.Id == reportId)
+                .Select(r => db.Issues.Where(i => i.Id == r.IssueId).Select(i => i.Key).FirstOrDefault())
+                .SingleOrDefaultAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogOutcomeUnknown(logger, reportId, string.Join(", ", stored), ex);
+            return null;
+        }
+
+        if (reference is null)
+        {
+            await DeleteAsync(stored);
+        }
+        else
+        {
+            LogFiledDespite(logger, reference, cause);
+        }
+
+        return reference;
     }
 
     /// <summary>One copy of the screenshot as an attachment of the feedback agent; the raw copy is Owner-only.</summary>
@@ -292,10 +344,24 @@ public sealed partial class FeedbackIntakeService(
         db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
             .Where(k => k.Key == (key ?? "").Trim() && k.RevokedAt == null);
 
+    /// <summary>The key's agent while it may file. No workspace is resolved yet, hence no tenant filter.</summary>
+    private static IQueryable<Member> ActiveAgent(KuproDbContext db, Guid workspaceId, Guid agentId) =>
+        db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
+            .Where(m => m.Id == agentId && m.WorkspaceId == workspaceId && m.Status == MemberStatus.Active);
+
     private static IssueError InvalidKey => new("feedback_key_invalid", "This feedback key doesn't exist or was revoked.");
+
+    private static IssueError OriginNotAllowed =>
+        new("origin_not_allowed", "This key doesn't take reports from this site. An Owner adds it in Settings → Feedback.");
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't delete {ObjectKey} of a feedback report that didn't file")]
     private static partial void LogCleanupFailed(ILogger logger, string objectKey, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't tell whether feedback report {ReportId} was filed; its files stay: {ObjectKeys}")]
+    private static partial void LogOutcomeUnknown(ILogger logger, Guid reportId, string objectKeys, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Feedback report {IssueKey} was filed, but reading it back failed")]
+    private static partial void LogFiledDespite(ILogger logger, string issueKey, Exception exception);
 
     private static IssueError TooMany => new("feedback_rate_limited", "Too many reports from here. Try again in an hour.");
 }
