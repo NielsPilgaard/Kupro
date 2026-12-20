@@ -69,6 +69,10 @@ public sealed class FeedbackKey : ITenantOwned
     public Guid CreatedById { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
+
+    /// <summary>When the widget last loaded its button on an allowed site, at most every 10 minutes: Settings shows it as live.</summary>
+    public DateTimeOffset? LastSeenAt { get; set; }
+
     public DateTimeOffset? RevokedAt { get; set; }
 }
 

@@ -81,7 +81,10 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
     /// <summary>Two screenshots of up to 5 MB, as base64 in the JSON, and the rest of the report.</summary>
     private const long MaxBody = (FeedbackScreenshot.MaxBytes * 2L * 4 / 3) + (256 * 1024);
 
-    /// <summary>The key's button: floating or not, its side, text and colour. Cached for 5 minutes.</summary>
+    /// <summary>
+    /// The key's button: floating or not, its side, text and colour. Cached for 5 minutes. A request from one of the key's
+    /// sites marks the key as seen there, which Settings shows as live.
+    /// </summary>
     /// <param name="key">The publishable key, <c>kfb_pub_…</c>.</param>
     [HttpGet("config", Name = "getFeedbackConfig")]
     [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
@@ -89,7 +92,7 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<FeedbackAppearance>> Config([FromQuery] string? key, CancellationToken ct) =>
-        this.Feedback(await intake.ConfigAsync(key, ct));
+        this.Feedback(await intake.ConfigAsync(key, Request.Headers.Origin, ct));
 
     /// <summary>
     /// Send a report: it becomes an issue labelled <c>feedback</c> in the key's project. 401 for an unknown or revoked

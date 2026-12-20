@@ -73,9 +73,10 @@ public static class OpenApiExtensions
             document.Components ??= new OpenApiComponents();
             // A property that is a $ref gets its description after the schema transformer has run, so CRLF from a
             // Windows build would flip the committed spec. Only CRLF ones are set: the getter falls back to the target's.
+            // A nullable one is a oneOf of null and the $ref.
             foreach (var schema in document.Components.Schemas?.Values ?? [])
             {
-                foreach (var property in schema.Properties?.Values ?? [])
+                foreach (var property in (schema.Properties?.Values ?? []).SelectMany(p => p.OneOf ?? [p]))
                 {
                     if (property is OpenApiSchemaReference reference && reference.Description?.Contains('\r') == true)
                     {

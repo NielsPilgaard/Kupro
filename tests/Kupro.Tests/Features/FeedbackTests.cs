@@ -184,6 +184,41 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
     }
 
     [Fact]
+    public async Task A_key_is_seen_only_when_its_button_loads_on_one_of_its_sites()
+    {
+        var key = await CreateKeyAsync(Site);
+        using var anonymous = Factory.CreateClient();
+
+        async Task<FeedbackKeyResponse> LoadFromAsync(string? origin)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/feedback/config?key={key.Key}");
+            if (origin is not null)
+            {
+                request.Headers.Add("Origin", origin);
+            }
+
+            (await anonymous.SendAsync(request, Ct)).EnsureSuccessStatusCode();
+            return (await GetAsync<IReadOnlyList<FeedbackKeyResponse>>(_owner, $"{Ws}/feedback/keys")).Single();
+        }
+
+        (await LoadFromAsync(null)).LastSeenAt.ShouldBeNull();
+        (await LoadFromAsync("https://elsewhere.example.com")).LastSeenAt.ShouldBeNull();
+        var seen = await LoadFromAsync(Site);
+        seen.LastSeenAt.ShouldNotBeNull();
+        seen.LastUsedAt.ShouldBeNull();
+        (await LoadFromAsync(Site)).LastSeenAt.ShouldBe(seen.LastSeenAt, "a second load within 10 minutes writes nothing");
+
+        // Being seen on one site says nothing about another: it holds while sites are added, not once one goes.
+        const string Other = "https://other.example.com";
+        async Task<FeedbackKeyResponse> AllowAsync(params string[] origins) => await ReadAsync<FeedbackKeyResponse>(
+            await _owner.PatchAsJsonAsync($"{Ws}/feedback/keys/{key.Id}", new UpdateFeedbackKeyRequest(Origins: origins), Json.Options, Ct));
+        (await AllowAsync(Site, Other)).LastSeenAt.ShouldBe(seen.LastSeenAt);
+        (await AllowAsync(Other)).LastSeenAt.ShouldBeNull();
+        (await LoadFromAsync(Site)).LastSeenAt.ShouldBeNull();
+        (await LoadFromAsync(Other)).LastSeenAt.ShouldNotBeNull();
+    }
+
+    [Fact]
     public async Task A_reporter_past_the_hourly_limit_is_told_to_wait()
     {
         var key = await CreateKeyAsync(Site);

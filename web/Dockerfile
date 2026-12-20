@@ -1,5 +1,13 @@
 # SPA image (ADR-012 IMP-002). Build context = repo root.
 # Bun tag pinned to "packageManager" in package.json (ADR-003 IMP-005).
+# The feedback widget (task 047), served from /feedback/ so another site installs it with one line.
+FROM oven/bun:1.4.5-alpine AS feedback
+WORKDIR /app/packages/feedback
+COPY packages/feedback/package.json packages/feedback/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY packages/feedback/ .
+RUN bun run build && gzip -9 -k dist/*.js
+
 FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app/web
 
@@ -20,6 +28,7 @@ RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' \) -exec
 
 FROM nginx:1.31-alpine AS runtime
 COPY --from=build /app/web/dist /usr/share/nginx/html
+COPY --from=feedback /app/packages/feedback/dist/*.js /app/packages/feedback/dist/*.js.gz /usr/share/nginx/html/feedback/
 # Rendered by the nginx entrypoint (envsubst) into /etc/nginx/conf.d/default.conf at start.
 COPY web/nginx.conf /etc/nginx/templates/default.conf.template
 ENV API_UPSTREAM=http://api:8080
