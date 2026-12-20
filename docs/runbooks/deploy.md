@@ -79,8 +79,8 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `MEMBERS_GUESTS_PER_SEAT` | | `5` | `api` | Free guests per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `5`. Empty: no guest cap. |
 | `MEMBERS_AGENTS_PER_SEAT` | | `1` | `api` | Agents included per seat ([ADR-013](../adr/ADR-013-seats-billing.md)). Hosted Kupro sets `1`. Empty: no agent cap. |
 | `BETA_INVITE_ONLY` | | `true` | `api` | Private beta ([task 040](../../tasks/completed/040-launch-access.md)): creating a workspace needs a beta invite. Joining a workspace never does. Empty or `false`: anyone can, as when self-hosting. |
-| `BETA_OPERATOR_EMAIL` | | `contact@<domain>` | `api` | Private beta ([task 043](../../tasks/043-ai-hours-request.md)): where a workspace's request for more AI hours is emailed, with its usage numbers. The operator grants or declines it at `/operator`. Empty: only a log line. |
-| `VOICE_REPORTS_ENABLED` | | empty | `api` | Voice reports ([task 059](../../tasks/059-voice-reports.md)): people may send Kupro the recording of a voice command that went wrong, each time with their yes to [the consent text](../voice-report-consent.md) (legal review passed 2026-12-15). Empty or `true`: on. `false`: never offered. Turning it off stops new reports; those already sent are still deleted on time. |
+| `BETA_OPERATOR_EMAIL` | | `contact@<domain>` | `api` | Private beta ([task 043](../../tasks/completed/043-ai-hours-request.md)): where a workspace's request for more AI hours is emailed, with its usage numbers. The operator grants or declines it at `/operator`. Empty: only a log line. |
+| `VOICE_REPORTS_ENABLED` | | empty | `api` | Voice reports ([task 059](../../tasks/completed/059-voice-reports.md)): people may send Kupro the recording of a voice command that went wrong, each time with their yes to [the consent text](../voice-report-consent.md) (legal review passed 2026-12-15). Empty or `true`: on. `false`: never offered. Turning it off stops new reports; those already sent are still deleted on time. |
 | `FEEDBACK_KEY` | | empty | `api` | Kupro's own feedback button ([task 047](../../tasks/047-feedback-widget.md) §5): the `kfb_pub_…` key of a site in the operator workspace's Settings → Feedback, with `API_PUBLIC_URL` as its address. Reports, with screenshots of people's workspaces, go to that workspace, so check whose key it is. The button's look, and stopping it, are in Settings → Feedback. Empty: no button. |
 | `SITE_PUBLIC_URL` | | `https://<domain>` | `api` | The public site, no trailing slash, the same value as the `SITE_URL` GitHub variable. The only origin allowed to post the beta waitlist form (CORS), and where waitlist emails link. |
 
@@ -320,7 +320,7 @@ and starts `api` only if migrations succeeded. If a deploy fails:
 
 ## Automatic rollback
 
-[ADR-023](../adr/ADR-023-safe-delivery.md) §4, built in [task 039](../../tasks/039-safe-delivery.md) part D. After the
+[ADR-023](../adr/ADR-023-safe-delivery.md) §4, built in [task 039](../../tasks/completed/039-safe-delivery.md) part D. After the
 deploy, `cd.yml`:
 
 1. waits until `/api/v1/status` reports the commit (`scripts/deploy-wait.sh`);

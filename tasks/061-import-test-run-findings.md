@@ -39,7 +39,7 @@ fix what is still wrong.
 - [ ] **V2: tasks.** The plan showed 0 tasks.
 - [ ] **V3: sprints.** No sprints. Only iterations with both start and end dates become sprints
   (`ProjectInfo.SprintsByPath`); undated ones stay an iteration path. If dated sprints are still missing, that is a bug.
-- [ ] **V4: Epics as projects** ([055](055-import-epics-as-projects.md)). The Epic list comes from the plan, so it was
+- [ ] **V4: Epics as projects** ([055](completed/055-import-epics-as-projects.md)). The Epic list comes from the plan, so it was
   empty. This is 055's live run.
 
 ## 3. To build

@@ -94,7 +94,7 @@ Do this before adding operations, so the list of gaps lives in code and not in t
 - At least 30 corpus cases per language, negatives included (048 §1), before the code.
 - The diff on the voice card, an undo, and "via voice" in the activity log.
 - `kupro say` applies it too. MCP stays opted out: agents call the tools directly.
-- Features page copy that says voice can do it changes only once it is built ([task 053](053-site-story.md)).
+- Features page copy that says voice can do it changes only once it is built ([task 053](completed/053-site-story.md)).
 
 ## Decisions
 

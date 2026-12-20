@@ -111,7 +111,7 @@ running a fleet of agents.
   counts, access state and AI usage, works the waitlist and sends invites; once trials open, the operator also
   extends trials and grants or ends free access. The operator sees no workspace content (issues, comments, files,
   meetings), and every operator action is logged. Two exceptions, each sent by the person who saw it. A voice command
-  that a person chose to send to Kupro ([task 059](../../tasks/059-voice-reports.md)), which an operator can open and
+  that a person chose to send to Kupro ([task 059](../../tasks/completed/059-voice-reports.md)), which an operator can open and
   play, without seeing who sent it or from which workspace. Each opening and each listen is logged, and the MCP
   `operator` tool gives only the counts. And a report from Kupro's own feedback button
   ([task 047](../../tasks/047-feedback-widget.md) §5, 2026-12-20): an issue in the operator's own workspace, with the
@@ -150,7 +150,7 @@ workspace leaving the agent on all day must not cost more than it pays.
   can ask Kupro for more, from the app, API, CLI or MCP; any Owner or Member may ask. A workspace's first request is
   granted at once with half its monthly allowance. The operator reads every later one with the month's usage and
   grants extra hours for the rest of that month or declines with a reply. Grants are free and end with the month. Why: a team stuck mid-month is a team we'd rather hear from, and how often and how early teams
-  run out is the evidence for the seat price and OQ-4. Built in [task 043](../../tasks/043-ai-hours-request.md),
+  run out is the evidence for the seat price and OQ-4. Built in [task 043](../../tasks/completed/043-ai-hours-request.md),
   with a usage report across workspaces for pricing. When paid plans open, this is replaced by extra-hour packs or a
   higher tier, whichever the data supports.
 - **Not now**: extra-hour packs (only if customers ask), a higher seat tier with more hours (later, OQ-4).

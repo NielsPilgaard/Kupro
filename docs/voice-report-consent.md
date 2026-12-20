@@ -11,7 +11,7 @@ purpose: 'Proof of what people consented to: each stored consent names a version
 
 ## TL;DR
 
-- A voice report is one failed voice command that a person chose to send to Kupro ([task 059](../tasks/059-voice-reports.md)).
+- A voice report is one failed voice command that a person chose to send to Kupro ([task 059](../tasks/completed/059-voice-reports.md)).
 - Every report stores the **version** and **language** of the text the person saw. This file holds each version, word
   for word, so we can show later what somebody agreed to.
 - **Never edit a version that has been live.** Add the next one below it, raise `VoiceReportService.ConsentTextVersion`,

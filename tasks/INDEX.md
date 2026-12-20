@@ -27,32 +27,24 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 | # | Task | Priority | Phase | Depends on | Status |
 |---|---|---|---|---|---|
-| 3 | [013 Production deploy on OVHcloud + Dokploy](013-deploy.md) | P1 | 0 | 001, 002 | Todo |
-| 4 | [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](039-safe-delivery.md) | P1 | 0 | 001 (013 to close) | In progress |
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
-| 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 (013 to close) | In progress |
-| 22 | [022 Open-source readiness](022-open-source-readiness.md) | P1 | 1 | — | In progress |
-| 23 | [023 Import framework, CSV and snapshot import](023-import-framework.md) | P1 | 1 | 016 (013 to close) | In progress |
+| 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 | In progress |
+| 23 | [023 Import framework, CSV and snapshot import](023-import-framework.md) | P1 | 1 | 016 | In progress |
 | 25 | [025 Import from Azure DevOps (Services and Server)](025-import-azure-devops.md) | P1 | 1 | 023 | In progress |
-| 55 | [055 Import Epics as projects](055-import-epics-as-projects.md) | P1 | 1 | 023, 025 | Built; one live run left (manual step) |
 | 61 | [061 Findings from the Azure DevOps import test run](061-import-test-run-findings.md) | P1 | 1 | 023, 025, 055 | In progress |
 | 26 | [026 Import from Linear and Trello](026-import-linear-trello.md) | P2 | 1 | 023 | In progress |
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
-| 59 | [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](059-voice-reports.md) | P1 | 2 | 036, 048, 040 | In progress: built, legal review passed; waits for PR #120 and turning it on |
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
-| 43 | [043 Ask for more AI hours during the beta](043-ai-hours-request.md) | P1 | 1 | 017, 040 | In progress |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
 | 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
 | 63 | [063 What is still open for a milestone](063-milestone-health.md) | P1 | 1 | 009, 011 | Todo |
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
-| 50 | [050 Public site polish: language auto-pick, English meeting mock, standout features](050-site-polish.md) | P1 | 1 | — | In progress |
-| 53 | [053 Public site story: one promise, a features page, a founder note](053-site-story.md) | P1 | 1 | 050 | In progress |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Parked until model flakiness becomes a larger problem. TensorX checked; its eval needs a key in `notes/tensorx.env` |
@@ -65,47 +57,40 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 71 | [071 Acceptance criteria on an issue](071-acceptance-criteria.md) | P2 | 1 | 004, 025 | Todo: decide D1 to D3 first |
 | 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058 | Todo: decide D1 and D2 first |
 | 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016, 066 | Todo: decide D1 first |
+| 74 | [074 Signed Windows CLI releases](074-cli-signing.md) | P3 | 1 | 020 | Todo: waits on buying the signing account |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-08. The build order above is not the same as what is buildable. **Pick up next**: 048 (voice
+Checked 2026-12-20. The build order above is not the same as what is buildable. **Pick up next**: 036's 3 s measurement with the eval key, then 023's production run and CSV check; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
-(parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package and Settings → Feedback as prototype 07 with the one-line install; part 5, Kupro's own button (§5), is built and off; part 6, status emails (§3); next dictation, see its Progress). 060 (delete an issue) is recommended before 047's button is turned on, since widget reports are kept until their issue is deleted; 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (one PR); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions. 039 part D is built; its setup and drill need 013 live.
-050 is built (prototype 02b on the landing page) and waits for the owner's review of PR #90. 053 is built (landing page C3,
-Features page B4, founder note) and waits for the owner's review of PR #105. 056 (voice parity) comes
-now that 048's D7 and D9 are built; its open questions need grilling first. 059 is built and its legal review passed; it waits on the owner (PR #120 review, then turning it on). Every other open row waits on a person.
+(parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 060 (delete an issue) is recommended before 047's button is turned on, since widget reports are kept until their issue is deleted; 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
+056 (voice parity) comes now that 048's D7 and D9 are built; its open questions need grilling first. Every other open
+row waits on a person. On 2026-12-20 the owner closed 013, 022, 039, 043, 055 and 059, whose only open items were manual.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
 blocks *starting*; a dependency that only blocks closing a task is written "(N to close)".
 
 | Task | State | What unblocks an agent |
 |---|---|---|
-| 013 | Code is in the repo, and so is the go-live kit (`scripts/go-live/`), which scripts the setup. VPS, Dokploy and GitHub are set up; the first deploy went live on 2026-12-09, ahead of the EU contract by the owner's choice. Left: go-live steps from 6 on in [manual-steps](manual-steps.md) | The owner: Keycloak admin (step 6) and the rest of go-live |
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
-| 022 | Only manual steps left: the CLA test from a second account and the changelog workflow's Claude token; the README check on GitHub. The demo seed ran clean against a local stack on 2026-12-08 (after a CLI path fix) | The owner for the first two; any agent once the README is on `main` |
-| 020 | Code is in the repo and 0.1.0 is released, unsigned. Windows signing through Azure Artifact Signing is built but dormant until the owner buys the account; Windows blocked 0.1.0 on one PC | The checks on real PCs and, later, the signing account (manual steps) |
-| 023 | Built, web wizard and Hierarchy trees included. Left: three official product marks (manual) and the production run | The owner for the marks; 013 Done for the run |
-| 055 | Built (2026-12-14): the Projects step, CLI, plan and report. Left: one live run against a real organisation, checked by its owner | The owner (manual steps) |
-| 061 | The 2026-12-16 test run: the dry-run crash (F1) and stepper ticks (F2) fixed. QA (2026-12-18) confirmed people import (V1) and added Q1 to Q3 (§4). Left: verify V2 to V4 on the next live run, then build B1 to B7 and Q3 (B3 needs a prototype, B4 a decision, Q3 a repro on the real plan); Q1 and Q2 built | The owner's live run for §2; any agent for §3 |
+| 020 | Code is in the repo, 0.1.0 is released and the production realm has the CLI's client. Signing moved to [074](074-cli-signing.md) (2026-12-20). Left: the acceptance checks (`install mcp --remote` against production, idempotent install, `kupro update`, a half-failed upload, the skill test) and the clean-machine checks | Any agent for the checks it can run; the owner for the clean Windows, macOS and Linux machines (manual step) |
+| 023 | Built, web wizard and Hierarchy trees included; source cards keep plain names (no official marks, owner 2026-12-20). Left: the 1,000-row CSV check through web and CLI, and the 10,000-item run on production | Nothing: the owner allows an agent to do the production run (2026-12-20) |
+| 061 | The 2026-12-16 test run (055's live run with a real organisation is done, 2026-12-20; V2 to V4 not yet confirmed): the dry-run crash (F1) and stepper ticks (F2) fixed. QA (2026-12-18) confirmed people import (V1) and added Q1 to Q3 (§4). Left: verify V2 to V4 on the next live run, then build B1 to B7 and Q3 (B3 needs a prototype, B4 a decision, Q3 a repro on the real plan); Q1 and Q2 built | The owner's live run for §2; any agent for §3 |
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
-| 039 | ADR-023 accepted; parts A to D built: sharded parallel E2E, a test for every flow, migration lint, N-1 job, CD's smoke, bake, promote, rollback, revert PR and alert. Left: the smoke workspace, the drill, the internal flag | 013 live for the secrets and the drill (auto-merge is on since 2026-12-07) |
 | 058 | API, CLI, MCP, web (prototype 01, in the plan), tests and docs built. Left: the import of a Kupro export keeps the budget (`KuproExportConnector`, `SnapshotModel`, `ImportCommit`) | Nothing |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
-| 035 | ADR-022 accepted; everything built and tested, the key-leak tests included | A second Scaleway account (manual step) for the end-to-end try; the legal review |
-| 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass | A Scaleway key for the 3 s measurement |
+| 035 | ADR-022 accepted; everything built and tested, the key-leak tests included; legal review done (2026-12-20) | A second Scaleway account (manual step) for the end-to-end try |
+| 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass. Left: the 3 s p50 measurement | Nothing: the owner allows the eval key in `notes/voice-eval.env` for it (2026-12-20) |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
-| 043 | Built to the pick (tester 01, operator 03, usage 03): API, CLI, MCP, web, tests, deploy setting, and the E2E flow on the beta stack. Left: the privacy wording | The owner's legal review (manual step E2) |
 | 048 | Corpus (755 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout, `scripts/voice-eval.ps1`, D7–D10 and §5 (near-miss suggestions) built; OfflineFirst 100 % on the 132-case sample (2026-12-15); model comparison done 2026-12-18, the default stays | The transcription hint waits on the recordings. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`). Parts 3 and 4 (2026-12-19): Settings → Feedback as prototype 07, the one-line install (`/feedback/embed.js`), live check and hand-off page. Part 5 (2026-12-20): Kupro's own button, off until `FEEDBACK_KEY` is set. Part 6 (2026-12-20): status emails to the reporter, and a retry files a report once | Any agent: dictation (the widget's mic button), then a closing comment marked for the reporter (prototype first). Reports have no deadline (D6), so [060](060-delete-issue.md) is recommended before the button is on. Owner: turn it on ([manual step](manual-steps.md#by-task)) |
-| 059 | Built to prototype 01 (API, CLI, MCP, web, tests, docs); legal review passed 2026-12-15, wording on the privacy page; PR #120 | The owner's review of PR #120, then the manual step (tell Owners, turn it on); off until then |
 | 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 067, 070, 071 | Drafts from QA on 2026-12-18, each with proposals for its open questions | The owner's decisions |
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
-| 050 | Language auto-pick, the English meeting mock and the standout-features hero (prototype 02b) built | The owner's review of PR #90 |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 063 | Spec written 2026-12-16; no prototypes needed | Nothing |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
@@ -147,7 +132,16 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [024 Import from Jira (Cloud and Data Center)](completed/024-import-jira.md) | 1 | Done |
 | [034 Time registration](completed/034-time-registration.md) | 2 | Done |
 | [045 Review fixes: relations, settings shell, sprint dates](completed/045-review-fixes.md) | 1 | Done |
+| [013 Production deploy on OVHcloud + Dokploy](completed/013-deploy.md) | 0 | Done |
+| [022 Open-source readiness](completed/022-open-source-readiness.md) | 1 | Done |
+| [039 Safe delivery: merge gate, full parallel E2E, automatic rollback](completed/039-safe-delivery.md) | 0 | Done |
+| [043 Ask for more AI hours during the beta](completed/043-ai-hours-request.md) | 1 | Done |
+| [055 Import Epics as projects](completed/055-import-epics-as-projects.md) | 1 | Done |
+| [059 Voice reports: send a failed push-to-talk recording to Kupro, with consent](completed/059-voice-reports.md) | 2 | Done |
 | [046 Readability and structure: text size, issue panel, new issue, admin navigation](completed/046-ui-review-prototypes.md) | 1 | Done |
+| [050 Public site polish: language auto-pick, English meeting mock, standout features](completed/050-site-polish.md) | 1 | Done |
+| [053 Public site story: one promise, a features page, a founder note](completed/053-site-story.md) | 1 | Done |
+| [068 QA fixes: close the issue panel from outside, full label names](completed/068-qa-small-fixes.md) | 1 | Done |
 
 ## Rationale
 

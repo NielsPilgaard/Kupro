@@ -147,7 +147,7 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
 - **IMP-004**: Voice activity detection runs in the browser instead of the API (decision 1): the browser cuts
   utterances and posts each as 16 kHz WAV to `POST …/meetings/{id}/audio`. Simpler than binary streaming over
   SignalR, smaller uploads, and the same privacy: the API still keeps audio in memory only. Since
-  [task 059](../../tasks/059-voice-reports.md) there is one exception, for voice commands and never for meetings: a
+  [task 059](../../tasks/completed/059-voice-reports.md) there is one exception, for voice commands and never for meetings: a
   person can send Kupro the recording of a command that went wrong, with a yes for each one. It is a separate upload,
   stored at OVHcloud, heard by Kupro's operators only, never transcribed again or used to train a model, and deleted
   within 30 days.

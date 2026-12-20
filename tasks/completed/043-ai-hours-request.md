@@ -6,7 +6,7 @@ description: >-
   the operator works later ones in a queue, granting extra hours for the rest of the month or declining, and the
   people who asked get an email. A usage report across beta workspaces gives the numbers for
   setting the price and the hours per seat. Implements "More hours on request" in ADR-013.
-status: 'In progress'
+status: 'Done'
 phase: 1
 depends_on: ['017', '040']
 purpose: 'Implementation spec for task 043.'
@@ -17,7 +17,7 @@ purpose: 'Implementation spec for task 043.'
 ## TL;DR
 
 - **Why**: beta workspaces get 2 meeting hours per seat a month
-  ([ADR-013](../docs/adr/ADR-013-seats-billing.md#meeting-agent-usage-decided-2026-10-15)). When they run out, the
+  ([ADR-013](../../docs/adr/ADR-013-seats-billing.md#meeting-agent-usage-decided-2026-10-15)). When they run out, the
   microphone stops until the 1st. During the beta we want to hear about it, so we can decide whether to give them
   more. How often teams run out, and how early in the month, is also the best evidence we have for the seat price and
   the hours per seat (ADR-013 OQ-4).
@@ -28,9 +28,9 @@ purpose: 'Implementation spec for task 043.'
 - **Where**: `Features/Beta/` (requests, grants, report) plus one change in `MeetingBudget`: the month's grants add
   to the budget. Only with `Beta:InviteOnly`; self-hosted Kupro never shows the button.
 - **Not**: paid extra-hour packs (ADR-013 "Not now"), changing the hours per seat (configuration, the pricing skill),
-  the trial allowance ([task 041](041-trial-lifecycle.md)).
+  the trial allowance ([task 041](../041-trial-lifecycle.md)).
 - **Picked** (2026-12-04): tester 01 One click, operator 03 Queue, usage 03 Chart
-  ([`prototypes/ai-hours/`](../prototypes/ai-hours/pick.html)). Any Owner or Member may ask; the button shows from
+  ([`prototypes/ai-hours/`](../../prototypes/ai-hours/pick.html)). Any Owner or Member may ask; the button shows from
   80 %; the first request is granted automatically with +50 %. Runner-up for the tester: 02 Short form.
 
 ## Scope
@@ -40,7 +40,7 @@ purpose: 'Implementation spec for task 043.'
 - **When it shows**: in the beta (`Beta:InviteOnly`), from 80 % of the month's hours used (included plus granted),
   the same point as the 80 % email. Hitting the server-wide daily ceiling doesn't count: that one is ours to fix, and
   it resets tomorrow.
-  Not shown when the workspace's own AI key serves the capability ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)),
+  Not shown when the workspace's own AI key serves the capability ([ADR-022](../../docs/adr/ADR-022-ai-providers-byok.md)),
   since that use costs Kupro nothing and has no limit.
 - **Where it shows** (small additions to existing screens, prototype 01 One click):
   - the meeting panel: on the usage line from 80 %, in the "hours are used up" message at 100 %;
@@ -69,7 +69,7 @@ purpose: 'Implementation spec for task 043.'
   - meetings held this month.
 
   These are counts and numbers only. Like the rest of the backoffice, no issue, transcript or meeting content
-  ([task 040](completed/040-launch-access.md) "Operator").
+  ([task 040](040-launch-access.md) "Operator").
 
 ### Deciding (operator)
 
@@ -89,7 +89,7 @@ purpose: 'Implementation spec for task 043.'
   the same command again after a reopen is refused too.
 - `POST operator/hours-requests/{id}/decline` `{ note }`: the note is the reply the customer sees, so it is required.
 - Each is an `OperatorAction` (`grantHours`, `declineHours`) with the hours and the note.
-- **Emails** (EN/DA, in each recipient's language, [ADR-011](../docs/adr/ADR-011-i18n.md)):
+- **Emails** (EN/DA, in each recipient's language, [ADR-011](../../docs/adr/ADR-011-i18n.md)):
   - to `Beta:OperatorEmail` when a request opens or reopens, with the workspace and the snapshot. Without that
     setting, only a log line.
   - to everyone who asked, and to Owners and members with billing access, when it is granted or declined.
@@ -102,7 +102,7 @@ purpose: 'Implementation spec for task 043.'
   € Kupro paid, € on the workspace's own key (estimated at Kupro's rates), when it ran out, requests.
 - A summary per month: workspaces, median and 90th-percentile hours per seat, the share that ran out, the median day
   of the month they ran out, Kupro's AI cost per seat against the seat price. These are the numbers the
-  [pricing skill](../.claude/skills/pricing/SKILL.md) needs to set hours per seat and the price.
+  [pricing skill](../../.claude/skills/pricing/SKILL.md) needs to set hours per seat and the price.
 - CLI `kupro operator usage --months 6 [--csv]`. Web: a "Usage" view in `/operator` (prototype 03 Chart): the
   summary numbers, then hours per seat per workspace as bars against the 2 h line (Kupro's hours, ran out, own key),
   a month picker, the rows folded below, and a CSV download. MCP: the read-only `operator` tool gains `usage` and
@@ -115,7 +115,7 @@ purpose: 'Implementation spec for task 043.'
   the 80 % and 100 % emails count against the total.
 - A grant clears the month's 80 % and 100 % warnings, so the emails go out again against the new total.
 
-### Surfaces ([ADR-001](../docs/adr/ADR-001-agent-parity.md))
+### Surfaces ([ADR-001](../../docs/adr/ADR-001-agent-parity.md))
 
 | Operation | REST | CLI | MCP |
 |---|---|---|---|
@@ -127,7 +127,7 @@ purpose: 'Implementation spec for task 043.'
 
 ### Data
 
-- `AiHoursRequest` (tenant-owned, [ADR-009](../docs/adr/ADR-009-multi-tenancy.md)): workspace, month, status, the
+- `AiHoursRequest` (tenant-owned, [ADR-009](../../docs/adr/ADR-009-multi-tenancy.md)): workspace, month, status, the
   people who asked (the person's human membership and time, also when their agent asked), note, snapshot, decisions (grants with hours, operator and time; a decline with
   its note). Unique on (workspace, month). One migration.
 - Deleted with the workspace. The privacy policy's retention table gains a row (who asked, the note, usage numbers;
@@ -135,7 +135,7 @@ purpose: 'Implementation spec for task 043.'
 
 ## Decisions (the owner, 2026-12-04)
 
-- **OQ-1**: Which prototype. Picked from [`pick.html`](../prototypes/ai-hours/pick.html): tester 01 One click,
+- **OQ-1**: Which prototype. Picked from [`pick.html`](../../prototypes/ai-hours/pick.html): tester 01 One click,
   operator 03 Queue, usage 03 Chart.
 - **OQ-2**: Who may ask: any Owner or Member, because the person who hits the limit is often in a meeting.
 - **OQ-3**: Show the button from 80 %: yes, so a team can ask before a meeting stops.
@@ -161,8 +161,7 @@ purpose: 'Implementation spec for task 043.'
 - [x] Web: the button and its states in the meeting panel, the voice card and Settings → AI; the operator views, built
       to the pick. EN and DA. E2E: run out, ask, the operator grants, the microphone works
       (`ai-hours.beta.spec.ts`, on the beta stack).
-- [ ] Deploy runbook: `BETA_OPERATOR_EMAIL`. Privacy policy row reviewed by the owner. The runbook row is done; the
-      review is part of manual step E2.
+- [x] Deploy runbook: `BETA_OPERATOR_EMAIL`. Privacy policy row reviewed by the owner (2026-12-20).
 
 ## Progress
 

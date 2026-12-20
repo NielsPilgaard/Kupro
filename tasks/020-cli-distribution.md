@@ -65,8 +65,7 @@ Scope has nothing to change.
 - [ ] Running `install mcp` twice changes nothing the second time; `uninstall mcp` removes exactly what it added.
 - [ ] `kupro update` brings an old binary to the version in `cli/latest` and refreshes the skill.
 - [ ] A release whose upload fails half-way leaves `cli/latest` on the previous version.
-- [ ] A signed release: `Get-AuthenticodeSignature` on the installed `kupro.exe` says `Valid`, and it runs on a company
-  PC that blocked 0.1.0, after IT allows the publisher as [it-setup.md](../docs/it-setup.md) says.
+- A signed release moved to [task 074](074-cli-signing.md) (2026-12-20).
 - [ ] The skill test fails when the skill names a tool or command that does not exist.
 
 ## Out of scope

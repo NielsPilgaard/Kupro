@@ -64,7 +64,7 @@ purpose: 'Implementation spec for task 036.'
 - [x] The .NET integration tests run and pass (2026-11-27, with the full suite in Release). The first run found two
       budget bugs from the per-feature ledger rows, fixed on merge: the budget check now sums Kupro's rows, and the
       80/100 % warnings claim only the meetings row (regression test in `VoiceTests`).
-- [ ] Measure the 3 s p50 from release to card on Scaleway defaults (OQ-1). Needs a Scaleway key.
+- [ ] Measure the 3 s p50 from release to card on Scaleway defaults (OQ-1). The owner allows the eval key in `notes/voice-eval.env` for it (2026-12-20).
 - [x] Playwright on a 360 px phone and with the keyboard (2026-12-02): the `mobile` project (Galaxy S8, touch,
       `*.mobile.spec.ts`) runs `voice.mobile.spec.ts` (`@flow:voice-phone`): thumb button chosen in settings, tap to
       latch, the bottom sheet, typing instead, apply, undo, dismiss, "open KUP-12", and dictation with "Tidy up?" (the

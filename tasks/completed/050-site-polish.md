@@ -5,7 +5,7 @@ description: >-
   remembered), show the landing page's meeting mock in English on the English site, and make the four things that set
   Kupro apart (voice control, AI-native, speed, EU hosting) stand out. All three are built; the third is the 02b
   prototype, a hero with one tab per feature acted out on a mock sprint board.
-status: 'In progress'
+status: 'Done'
 phase: 1
 depends_on: []
 purpose: 'Implementation spec for task 050.'
@@ -16,13 +16,13 @@ purpose: 'Implementation spec for task 050.'
 ## TL;DR
 
 - **Language auto-pick** (built): nginx redirects an English page to its Danish twin when the browser lists Danish
-  first. The rules are in [ADR-017](../docs/adr/ADR-017-public-site.md) (Decision → Language auto-pick).
+  first. The rules are in [ADR-017](../../docs/adr/ADR-017-public-site.md) (Decision → Language auto-pick).
 - **English meeting mock** (built): the meeting section's standup quote is in English on the English site, Danish on
   the Danish.
 - **Standout features** (built, 02b): the hero has four tabs (voice, AI-native, fast, EU hosted) that act out each
-  feature on one mock sprint board, voice first as the core product ([task 048](048-voice-understanding.md)). The
-  prototypes are in [prototypes/site-pillars/](../prototypes/site-pillars/index.html); the story order is in
-  [ADR-017](../docs/adr/ADR-017-public-site.md).
+  feature on one mock sprint board, voice first as the core product ([task 048](../048-voice-understanding.md)). The
+  prototypes are in [prototypes/site-pillars/](../../prototypes/site-pillars/index.html); the story order is in
+  [ADR-017](../../docs/adr/ADR-017-public-site.md).
 
 ## Progress
 
@@ -44,7 +44,7 @@ purpose: 'Implementation spec for task 050.'
 |---|---|
 | Voice control | Push to talk (Ctrl+Space or the mic): change, navigate, dictate; plus the meeting agent. Danish and English |
 | AI-native | Web, CLI and MCP in parity; agents connect in two commands; every change says who made it and how |
-| Fast | < 500 ms for 99 of 100 actions at the server ([ADR-010](../docs/adr/ADR-010-performance-budget.md)); no setup |
+| Fast | < 500 ms for 99 of 100 actions at the server ([ADR-010](../../docs/adr/ADR-010-performance-budget.md)); no setup |
 | EU hosted | OVHcloud and Scaleway in France, built in Denmark, the AI included; nothing trains a model |
 
 Direction 02 needs client JavaScript for the hero (an external file: the CSP allows `script-src 'self'`); 01 and

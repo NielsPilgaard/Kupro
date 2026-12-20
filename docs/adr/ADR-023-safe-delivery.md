@@ -158,8 +158,8 @@ it; if it still contains the bad change it fails and rolls back too, which is no
 
 ## Implementation Notes
 
-- **IMP-001**: Built in [task 039](../../tasks/039-safe-delivery.md). The merge gate, E2E and migration parts work before
-  production exists; smoke, bake and rollback need [task 013](../../tasks/013-deploy.md) live.
+- **IMP-001**: Built in [task 039](../../tasks/completed/039-safe-delivery.md). The merge gate, E2E and migration parts work before
+  production exists; smoke, bake and rollback need [task 013](../../tasks/completed/013-deploy.md) live.
 - **IMP-002**: `scripts/deploy.mjs` stays the one way to deploy a tag; the rollback calls it with `LAST_GOOD_TAG`.
   Setting the repository variable needs a token with the **Variables** repository permission, write (a GitHub App or fine-grained token).
 - **IMP-003**: Until `LAST_GOOD_TAG` exists (first deploy), there is nothing to roll back to: CD fails without
