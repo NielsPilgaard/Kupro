@@ -46,6 +46,7 @@ Sovereignty is a core selling point. Customers will ask for a sub-processor list
 | Speech-to-text, Danish (alternative) | syv.ai (Hviske) | DK | Candidate — no public streaming API; per-language routing in [ADR-015](ADR-015-meeting-agent-vendors.md) |
 | Code signing (Windows CLI) | Microsoft Azure Artifact Signing | US | Exception (no customer data), not bought yet: gets a hash of the public CLI binary and the company's registration details, see [ADR-018](ADR-018-cli-distribution.md) |
 | Source + CI | GitHub | US | Exception (no customer data) |
+| Package registry (`@kupro/feedback`) | npm (GitHub) | US | Exception (no customer data): hosts the public widget package only; the script tag is served from Kupro's own domain |
 | Logs, traces, metrics | Grafana, Loki, Tempo, Prometheus (self-hosted OSS) | — | Chosen, see [ADR-014](ADR-014-observability.md) |
 | External uptime monitoring | PingPuffin | DK | Chosen — probes a public health endpoint only, see [ADR-014](ADR-014-observability.md) |
 | Backup heartbeats (dead-man's switch) | Healthchecks.io | LV | Chosen 2026-12-07, instead of elmah.io (its plan allows one heartbeat; we need four) — receives the backup agent's health and a short status text, no customer data, see [ADR-016](ADR-016-postgres-backups.md) |
