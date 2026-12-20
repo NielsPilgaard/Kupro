@@ -19,7 +19,8 @@ export interface Draft {
   mark?: Mark;
 }
 
-export type SendResult = { ok: true; reference: string } | { ok: false; message: string };
+/** `updates`: whether the reporter gets emails about it, now or once they confirm their address. */
+export type SendResult = { ok: true; reference: string; updates?: 'none' | 'confirm' | 'on' } | { ok: false; message: string };
 
 export interface PanelOptions {
   t: Strings;

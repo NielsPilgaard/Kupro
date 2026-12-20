@@ -45,6 +45,7 @@ const feedbackKey = (over: Partial<FeedbackKeyResponse> = {}): FeedbackKeyRespon
   lastUsedAt: null,
   revokedAt: null,
   lastSeenAt: null,
+  statusEmails: true,
   ...over,
 });
 
@@ -301,6 +302,16 @@ describe('FeedbackSettingsPage', () => {
     expect(within(form).getByText(/feedback\.open\(\)/)).toBeInTheDocument();
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(writes[0]?.body).toEqual({ trigger: 'none' }));
+  });
+
+  it('turns the status emails off and on', async () => {
+    const { writes } = fakeApi(workspace('owner'), [feedbackKey({ statusEmails: false })]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Access');
+    const emails = screen.getByRole('switch', { name: 'Status emails' });
+    expect(emails).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(emails);
+    await waitFor(() => expect(writes).toEqual([{ method: 'PATCH', path: '/feedback/keys/k1', body: { statusEmails: true } }]));
   });
 
   it('adds an allowed site, keeps the last one, and stops the button only after the Owner confirms', async () => {

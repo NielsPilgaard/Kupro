@@ -50,6 +50,8 @@ services:
       Email__Host: "mailpit"
       Email__Port: "1025"
       Email__StartTls: "false"
+      # Feedback status emails go with the outbox job (task 047), every 30 s in production.
+      Outbox__PollSeconds: "2"
       # Every test posts the waitlist from one address, and production's 10 an hour would refuse the suite run with
       # --repeat-each (task 039).
       Beta__WaitlistRequestsPerHour: "1000"

@@ -5,6 +5,7 @@ import { AuthedLayout } from './app/AuthedLayout';
 import { AiSettingsPage } from './features/ai/AiSettingsPage';
 import { callbackPath, completeSignIn, getSession, signIn } from './auth/auth';
 import { FeedbackSettingsPage } from './features/feedback/FeedbackSettingsPage';
+import { FeedbackEmailsPage } from './features/feedback/FeedbackEmailsPage';
 import { InstallGuidePage } from './features/feedback/InstallGuidePage';
 import { ImportPage, ImportsPage } from './features/imports/ImportsPage';
 import { ImportWizardPage, type WizardSearch } from './features/imports/ImportWizard';
@@ -61,6 +62,21 @@ const installGuideRoute = createRoute({
   path: '/install/$key',
   component: InstallGuidePage,
   validateSearch: (search: Record<string, unknown>): { site?: string } => (typeof search.site === 'string' ? { site: search.site } : {}),
+});
+
+/** The links in status emails (task 047 §3): public, as whoever sends feedback has no account here. */
+const withToken = (search: Record<string, unknown>): { token?: string } => (typeof search.token === 'string' ? { token: search.token } : {});
+const feedbackConfirmRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/feedback-emails/confirm',
+  component: () => <FeedbackEmailsPage step="confirm" />,
+  validateSearch: withToken,
+});
+const feedbackStopRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/feedback-emails/stop',
+  component: () => <FeedbackEmailsPage step="stop" />,
+  validateSearch: withToken,
 });
 
 /** Everything under this layout requires a Keycloak session. */
@@ -183,6 +199,8 @@ const projectRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   callbackRoute,
   installGuideRoute,
+  feedbackConfirmRoute,
+  feedbackStopRoute,
   authedRoute.addChildren([
     homeRoute,
     settingsRoute,

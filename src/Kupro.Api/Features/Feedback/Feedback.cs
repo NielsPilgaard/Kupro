@@ -72,6 +72,9 @@ public sealed class FeedbackKey : ITenantOwned
     /// <summary>The button's colour as <c>#rrggbb</c>; the widget's own accent when null.</summary>
     public string? Accent { get; set; }
 
+    /// <summary>Email reporters when their issue moves (§3). Keys from before it was built have it off until an Owner turns it on.</summary>
+    public bool StatusEmails { get; set; }
+
     public Guid CreatedById { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
@@ -98,7 +101,7 @@ public sealed class FeedbackReport : ITenantOwned
     public string? ReporterRef { get; set; }
     public string? ReporterName { get; set; }
 
-    /// <summary>Lower-cased. What the host claimed: unconfirmed in direct mode.</summary>
+    /// <summary>Lower-cased. What the host claimed, unless <see cref="ReporterVerified"/>.</summary>
     public string? ReporterEmail { get; set; }
 
     /// <summary>The description as written, before redaction. Owners only.</summary>
@@ -111,6 +114,21 @@ public sealed class FeedbackReport : ITenantOwned
     public double? MarkX { get; set; }
 
     public double? MarkY { get; set; }
+
+    /// <summary>The widget's id for this report: sent again after a lost answer, it gets the first one's reference.</summary>
+    public Guid? SubmissionId { get; set; }
+
+    /// <summary>The site it came from, as emails name it: <c>example.com</c>. Null on reports from before status emails.</summary>
+    public string? Site { get; set; }
+
+    /// <summary>The reporter is a signed-in person with a verified address, not a name a site claimed.</summary>
+    public bool ReporterVerified { get; set; }
+
+    /// <summary>The last status email; null before the first.</summary>
+    public FeedbackStage? LastTold { get; set; }
+
+    /// <summary>The issue that carries the rest of the work after a sprint close split the report's own.</summary>
+    public Guid? FollowsIssueId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 }
@@ -144,6 +162,11 @@ internal sealed class FeedbackReportConfiguration : IEntityTypeConfiguration<Fee
         builder.Property(r => r.ReporterRef).HasMaxLength(100);
         builder.Property(r => r.ReporterName).HasMaxLength(100);
         builder.Property(r => r.ReporterEmail).HasMaxLength(320);
+        builder.Property(r => r.Site).HasMaxLength(260);
+        builder.Property(r => r.LastTold).HasConversion<string>().HasMaxLength(16);
+        builder.HasOne<Issue>().WithMany().HasWorkspaceForeignKey(r => r.FollowsIssueId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(r => new { r.WorkspaceId, r.KeyId, r.SubmissionId }).IsUnique();
+        builder.HasIndex(r => new { r.WorkspaceId, r.ReporterEmail, r.CreatedAt });
         builder.Property(r => r.RawDescription).HasMaxLength(FeedbackRequest.MaxDescription);
         builder.HasIndex(r => new { r.WorkspaceId, r.IssueId }).IsUnique();
 

@@ -21,6 +21,8 @@ public static class EmailKinds
     public const string HoursRequest = "hours-request";
     public const string HoursDecision = "hours-decision";
     public const string VoiceReportsWaiting = "voice-reports-waiting";
+    public const string FeedbackConfirm = "feedback-confirm";
+    public const string FeedbackStatus = "feedback-status";
 }
 
 /// <summary>

@@ -90,7 +90,7 @@ pre { margin: 0; font: 13px/1.45 var(--mono); white-space: pre-wrap; word-break:
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2147483003;
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: var(--r2); box-shadow: var(--shadow);
-  display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); }
+  display: flex; gap: 10px; align-items: center; width: max-content; max-width: min(calc(100vw - 32px), 460px); }
 .flash { position: fixed; inset: 0; z-index: 2147483003; background: var(--panel); opacity: 0; pointer-events: none; animation: flash 260ms var(--ease); }
 @keyframes flash { 30% { opacity: 0.6; } }
 `;

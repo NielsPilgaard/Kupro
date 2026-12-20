@@ -65,6 +65,7 @@ public sealed class FeedbackKeyService(
             Position = request.Position,
             ButtonText = Text(request.ButtonText),
             Accent = Text(request.Accent)?.ToLowerInvariant(),
+            StatusEmails = request.StatusEmails,
             CreatedById = workspace.MemberId,
             CreatedAt = clock.GetUtcNow(),
         };
@@ -109,6 +110,7 @@ public sealed class FeedbackKeyService(
         key.Position = request.Position ?? key.Position;
         key.ButtonText = request.ButtonText is null ? key.ButtonText : Text(request.ButtonText);
         key.Accent = request.Accent is null ? key.Accent : Text(request.Accent)?.ToLowerInvariant();
+        key.StatusEmails = request.StatusEmails ?? key.StatusEmails;
         await db.SaveChangesAsync(ct);
         return await Responses(db, db.FeedbackKeys.Where(k => k.Id == id)).SingleAsync(ct);
     }
@@ -219,5 +221,6 @@ public sealed class FeedbackKeyService(
             k.CreatedAt,
             k.LastUsedAt,
             k.RevokedAt,
-            k.LastSeenAt));
+            k.LastSeenAt,
+            k.StatusEmails));
 }

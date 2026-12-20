@@ -183,6 +183,8 @@ export function createFeedback(options: FeedbackOptions): Feedback {
     }
     if (destroyed || mine !== generation) return;
 
+    // Sending the same report again, after a failure or a lost answer, files it once; a changed one is a new report.
+    let last: { draft: string; id?: string } | undefined;
     const current: Panel = new Panel({
       t,
       screenshot,
@@ -193,12 +195,16 @@ export function createFeedback(options: FeedbackOptions): Feedback {
       close,
       send: async (draft) => {
         const extra = (await options.headers?.()) ?? {};
-        const body = buildRequest(draft, screenshot, actions, context, outline, reporter);
+        const written = JSON.stringify(draft);
+        // randomUUID is missing on a plain http site: its reports go without an id.
+        if (last?.draft !== written) last = { draft: written, id: crypto.randomUUID?.() };
+        const body = buildRequest(draft, screenshot, actions, context, outline, reporter, last.id);
         const result = await post(endpoint, options.key, extra, body, t);
         if (result.ok) {
           // Only this report's dialog: the host may have closed it and opened another meanwhile.
           if (panel === current) close();
-          toast(format(t.thanks, { reference: result.reference }));
+          const news = result.updates === 'on' ? ` ${t.newsOn}` : result.updates === 'confirm' ? ` ${t.newsConfirm}` : '';
+          toast(format(t.thanks, { reference: result.reference }) + news);
           options.onSent?.(result.reference);
         }
         return result;
@@ -222,7 +228,8 @@ export function createFeedback(options: FeedbackOptions): Feedback {
   function toast(message: string): void {
     const el = h('div', { class: 'toast', role: 'status', 'data-testid': 'feedback-toast' }, icon('check'), h('span', {}, message));
     wrap.append(el);
-    setTimeout(() => el.remove(), 4000);
+    // Long enough to read: about 15 characters a second, and never less than 4 seconds.
+    setTimeout(() => el.remove(), Math.max(4000, message.length * 65));
   }
 
   const feedback: Feedback = {

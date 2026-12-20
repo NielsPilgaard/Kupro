@@ -28,6 +28,7 @@ export interface FeedbackRequest {
   context: FeedbackContext;
   outline: string;
   reporter?: Reporter;
+  submissionId?: string;
 }
 
 const KEY_HEADER = 'X-Kupro-Feedback-Key';
@@ -41,6 +42,7 @@ export function buildRequest(
   context: FeedbackContext,
   outline: string,
   reporter: Reporter | undefined,
+  submissionId?: string,
 ): FeedbackRequest {
   const shot = draft.attach && screenshot ? screenshot : null;
   const field = (value: unknown, max: number) =>
@@ -60,6 +62,7 @@ export function buildRequest(
     context,
     outline,
     reporter: who && (who.ref || who.name || who.email) ? who : undefined,
+    submissionId,
   };
 }
 
@@ -80,8 +83,8 @@ export async function post(
       signal,
     });
     if (response.ok) {
-      const received = (await response.json().catch(() => ({}))) as { reference?: string };
-      return { ok: true, reference: received.reference ?? '' };
+      const received = (await response.json().catch(() => ({}))) as Partial<Extract<SendResult, { ok: true }>>;
+      return { ok: true, reference: received.reference ?? '', updates: received.updates };
     }
     if (response.status === 429) return { ok: false, message: t.limited };
     if (response.status === 401 || response.status === 403) return { ok: false, message: t.refused };

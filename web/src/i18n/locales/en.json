@@ -333,6 +333,29 @@
     "onlyFrom": "Only from these sites",
     "onlyFromHint": "Reports from any other address are refused.",
     "removeSite": "Remove {{site}}",
+    "statusEmails": "Status emails",
+    "statusEmailsHint": "Email people when their report is received, in progress, fixed or closed. They confirm their address first and can stop any time.",
+    "emails": {
+      "failed": "That didn't work. Try again.",
+      "confirm": {
+        "askTitle": "Want news about your feedback?",
+        "ask": "We'll email you when someone works on it, and when it's fixed or closed. You can stop any time.",
+        "button": "Yes, email me",
+        "doneTitle": "You'll hear from us",
+        "done": "We'll email you when something happens with your feedback. You can close this page.",
+        "invalidTitle": "This link doesn't work any more",
+        "invalid": "It is more than 7 days old, or a newer email replaced it. Use the link in the newest one."
+      },
+      "stop": {
+        "askTitle": "Stop emails about your feedback?",
+        "ask": "You won't get any more emails about the feedback you send here. Your feedback stays.",
+        "button": "Stop the emails",
+        "doneTitle": "The emails have stopped",
+        "done": "You won't hear from us about your feedback again. You can close this page.",
+        "invalidTitle": "This link doesn't work",
+        "invalid": "Part of it may be missing. Open the link from the email again."
+      }
+    },
     "developers": "For developers: site key, CLI, stop the button",
     "siteKey": "Site key",
     "siteKeyHint": "(public, safe in your page's source)",
@@ -2061,7 +2084,9 @@
         "export-ready": "Export ready",
         "hours-request": "Hours request",
         "hours-decision": "Hours decision",
-        "voice-reports-waiting": "Voice reports waiting"
+        "voice-reports-waiting": "Voice reports waiting",
+        "feedback-confirm": "Feedback: confirm address",
+        "feedback-status": "Feedback status"
       }
     },
     "voiceReports": {

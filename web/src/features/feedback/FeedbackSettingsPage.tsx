@@ -524,6 +524,12 @@ function AccessTab({ workspace, item, site }: { workspace: string; item: Feedbac
       return refresh();
     },
   });
+  const emailsId = useId();
+  const switchEmails = useMutation({
+    ...updateFeedbackKeyMutation(),
+    onSuccess: refresh,
+    onError: (error) => toast.error(errorText(t, error)),
+  });
   const revoke = useMutation({
     ...revokeFeedbackKeyMutation(),
     onError: (error) => toast.error(errorText(t, error)),
@@ -592,6 +598,21 @@ function AccessTab({ workspace, item, site }: { workspace: string; item: Feedbac
           </p>
         )}
       </Question>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-3">
+          <span id={emailsId} className="flex-1 font-semibold">
+            {t('feedback.statusEmails')}
+          </span>
+          <Switch
+            on={item.statusEmails}
+            onChange={(statusEmails) => {
+              if (!switchEmails.isPending) switchEmails.mutate({ path: { workspace, id: item.id }, body: { statusEmails } });
+            }}
+            labelledBy={emailsId}
+          />
+        </div>
+        <span className="text-sm text-mute">{t('feedback.statusEmailsHint')}</span>
+      </div>
       <details className="rounded-r2 border border-line">
         <summary className="cursor-pointer px-3.5 py-2.5 text-sm text-mute">{t('feedback.developers')}</summary>
         <div className="flex flex-col gap-3 px-3.5 pb-3.5 text-sm">

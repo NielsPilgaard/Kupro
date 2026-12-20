@@ -15,6 +15,8 @@ public static class FeedbackSetup
         builder.Services.AddScoped<FeedbackKeyService>();
         builder.Services.AddScoped<FeedbackIntakeService>();
         builder.Services.AddScoped<OwnFeedbackService>();
+        builder.Services.AddScoped<FeedbackUpdates>();
+        builder.Services.AddSingleton<FeedbackMail>();
         builder.Services.AddSingleton<FeedbackAddressLimiter>();
         builder.Services.AddCors(cors => cors.AddPolicy(Cors, policy => policy
             .SetIsOriginAllowed(_ => true)

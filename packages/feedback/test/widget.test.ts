@@ -241,6 +241,42 @@ describe('the widget', () => {
     expect($<HTMLButtonElement>('feedback-open')!.disabled).toBe(false);
   });
 
+  it('sends the same report again under one id, and a changed one under a new id', async () => {
+    const calls = mockFetch({}, { status: 503 });
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en' });
+    await feedback.ready;
+    await feedback.open();
+    const text = $<HTMLTextAreaElement>('feedback-text')!;
+    const ids = () => calls.filter((c) => c.init?.method === 'POST').map((c) => (JSON.parse(c.init!.body as string) as { submissionId: string }).submissionId);
+    const send = async (words: string, count: number) => {
+      text.value = words;
+      await vi.waitFor(() => expect($<HTMLButtonElement>('feedback-send')!.disabled).toBe(false));
+      $('feedback-send')!.click();
+      await vi.waitFor(() => expect(ids()).toHaveLength(count));
+    };
+    await send('It broke', 1);
+    await send('It broke', 2);
+    await send('It broke, twice', 3);
+    const [first, again, changed] = ids();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(again).toBe(first);
+    expect(changed).not.toBe(first);
+  });
+
+  it.each([
+    ['none', 'Thanks, we got it. Reference WEB-12.'],
+    ['confirm', 'Thanks, we got it. Reference WEB-12. Once your email address is confirmed, we’ll write when something happens with it.'],
+    ['on', 'Thanks, we got it. Reference WEB-12. We’ll email you when something happens with it.'],
+  ])('says what the reporter will hear: %s', async (updates, said) => {
+    mockFetch({}, { status: 201, body: { reference: 'WEB-12', updates } });
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en' });
+    await feedback.ready;
+    await feedback.open();
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'It broke';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-toast')?.textContent).toBe(said));
+  });
+
   it('posts to a relay exactly as given and reads its config under it', async () => {
     const calls: Call[] = [];
     window.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

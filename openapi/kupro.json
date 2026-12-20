@@ -8170,6 +8170,126 @@
         }
       }
     },
+    "/api/v1/feedback/emails/confirm": {
+      "post": {
+        "tags": [
+          "FeedbackEmails"
+        ],
+        "summary": "Confirm your address, to get emails about the feedback you sent. The link works for 7 days.",
+        "operationId": "confirmFeedbackEmails",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/emails/stop": {
+      "post": {
+        "tags": [
+          "FeedbackEmails"
+        ],
+        "summary": "Stop every email about feedback you sent to this workspace's sites. Stopping twice is fine.",
+        "operationId": "stopFeedbackEmails",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/feedback": {
       "get": {
         "tags": [
@@ -10961,6 +11081,11 @@
               "string"
             ],
             "description": "Button colour `#rrggbb`; default the widget's own."
+          },
+          "statusEmails": {
+            "type": "boolean",
+            "description": "Email reporters when their issue is received, in progress, fixed or closed, once they confirmed\n    their address. Default true.",
+            "default": true
           }
         }
       },
@@ -11746,7 +11871,8 @@
           "createdAt",
           "lastUsedAt",
           "revokedAt",
-          "lastSeenAt"
+          "lastSeenAt",
+          "statusEmails"
         ],
         "type": "object",
         "properties": {
@@ -11801,6 +11927,22 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "statusEmails": {
+            "type": "boolean",
+            "description": "Whether reporters get an email when their issue moves."
+          }
+        }
+      },
+      "FeedbackLinkRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the email's link."
           }
         }
       },
@@ -11823,6 +11965,14 @@
           }
         }
       },
+      "FeedbackNotice": {
+        "enum": [
+          "none",
+          "confirm",
+          "on"
+        ],
+        "description": "Whether the reporter hears more by email."
+      },
       "FeedbackPosition": {
         "enum": [
           "bottomRight",
@@ -11832,13 +11982,18 @@
       },
       "FeedbackReceived": {
         "required": [
-          "reference"
+          "reference",
+          "updates"
         ],
         "type": "object",
         "properties": {
           "reference": {
             "type": "string",
             "description": "The issue the report became, e.g. `WEB-12`, for the reporter to quote."
+          },
+          "updates": {
+            "description": "none, confirm (once the reporter confirms their address) or on.",
+            "$ref": "#/components/schemas/FeedbackNotice"
           }
         }
       },
@@ -11863,7 +12018,7 @@
               "null",
               "string"
             ],
-            "description": "Where status emails will go, once the reporter confirms it (a later part of task 047)."
+            "description": "Where status emails go, once the reporter confirms it by the link in the first one."
           }
         }
       },
@@ -12006,6 +12161,14 @@
                 "$ref": "#/components/schemas/FeedbackReporter"
               }
             ]
+          },
+          "submissionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The sender's own id for this report. Sent again with the same id, it files nothing new and\n    answers with the first one's reference.",
+            "format": "uuid"
           }
         },
         "description": "A report from the feedback widget. The browser sends it with its key in `X-Kupro-Feedback-Key`."
@@ -18598,6 +18761,13 @@
               "string"
             ],
             "description": "New colour `#rrggbb`; empty goes back to the widget's own."
+          },
+          "statusEmails": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Turn emails to reporters on or off."
           }
         },
         "description": "Only the fields you set change."
@@ -19917,6 +20087,9 @@
     },
     {
       "name": "Exports"
+    },
+    {
+      "name": "FeedbackEmails"
     },
     {
       "name": "FeedbackIntake"

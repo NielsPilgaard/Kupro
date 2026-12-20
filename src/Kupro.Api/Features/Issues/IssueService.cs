@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Realtime;
@@ -28,6 +29,7 @@ public sealed class IssueService(
     ActivityLog activity,
     SprintLedger ledger,
     RealtimeEvents realtime,
+    FeedbackUpdates feedback,
     TimeProvider clock)
 {
     public const string Me = "me";
@@ -920,6 +922,7 @@ public sealed class IssueService(
         }
 
         await db.SaveChangesAsync(ct);
+        await feedback.ChangedAsync(db, before.Where(b => b.State.State != b.Issue.State).Select(b => b.Issue.Id).ToList(), ct);
         return updates.Select(u => issues[NormalizeKey(u.Key)].Id).Distinct().ToList();
     }
 
@@ -976,6 +979,11 @@ public sealed class IssueService(
         // A move keeps the issue's sprint, so the closed-sprint check can't apply.
         _ = await ledger.RecordAsync(db, [(issue.Id, ledgerBefore, LedgerState.Of(issue))], ct);
         await db.SaveChangesAsync(ct);
+        if (ledgerBefore.State != issue.State)
+        {
+            await feedback.ChangedAsync(db, [issue.Id], ct);
+        }
+
         return issue.Id;
     }
 
@@ -984,7 +992,19 @@ public sealed class IssueService(
     public async Task<IssueResult<IssueRelationResponse>> AddRelationAsync(
         string key, AddRelationRequest request, CancellationToken ct)
     {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var added = await InWriteAsync(db => ApplyRelationAsync(db, key, request, ct), ct);
+        if (added.Error is null)
+        {
+            await realtime.ChangedAsync(ChangeTopic.Issue, NormalizeKey(key));
+            await realtime.ChangedAsync(ChangeTopic.Issue, NormalizeKey(request.Target));
+        }
+
+        return added;
+    }
+
+    private async Task<IssueResult<IssueRelationResponse>> ApplyRelationAsync(
+        KuproDbContext db, string key, AddRelationRequest request, CancellationToken ct)
+    {
         var keys = new[] { NormalizeKey(key), NormalizeKey(request.Target) };
         var found = await db.Issues.Where(i => keys.Contains(i.Key))
             .ToDictionaryAsync(i => i.Key, i => new { i.Id, Ref = new IssueRef(i.Key, i.Title, i.Type, i.State) }, ct);
@@ -1040,15 +1060,33 @@ public sealed class IssueService(
             return new IssueError("relation_exists", $"{keys[0]} already {request.Type} {keys[1]}.");
         }
 
-        await realtime.ChangedAsync(ChangeTopic.Issue, keys[0]);
-        await realtime.ChangedAsync(ChangeTopic.Issue, keys[1]);
+        // A duplicate's reporter hears about the original from now on.
+        if (type == RelationType.Duplicates)
+        {
+            await feedback.ChangedAsync(db, [source], ct);
+        }
+
         return new IssueRelationResponse(relation.Id, request.Type, other.Ref);
     }
 
     public async Task<IssueError?> RemoveRelationAsync(string key, Guid relationId, CancellationToken ct)
     {
         var normalized = NormalizeKey(key);
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var removed = await InWriteAsync(db => ApplyRemoveRelationAsync(db, key, normalized, relationId, ct), ct);
+        if (removed.Error is not null)
+        {
+            return removed.Error;
+        }
+
+        await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
+        await realtime.ChangedAsync(ChangeTopic.Issue, removed.Value!);
+        return null;
+    }
+
+    /// <summary>Removes the relation and returns the other issue's key.</summary>
+    private async Task<IssueResult<string>> ApplyRemoveRelationAsync(
+        KuproDbContext db, string key, string normalized, Guid relationId, CancellationToken ct)
+    {
         var issueId = await db.Issues.Where(i => i.Key == normalized).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct);
         if (issueId is null)
         {
@@ -1057,7 +1095,7 @@ public sealed class IssueService(
 
         var relation = await db.IssueRelations
             .Where(r => r.Id == relationId && (r.SourceId == issueId || r.TargetId == issueId))
-            .Select(r => new { r.Id, r.Type, Other = db.Issues.Where(o => o.Id == (r.SourceId == issueId ? r.TargetId : r.SourceId)).Select(o => o.Key).First() })
+            .Select(r => new { r.Id, r.Type, r.SourceId, Other = db.Issues.Where(o => o.Id == (r.SourceId == issueId ? r.TargetId : r.SourceId)).Select(o => o.Key).First() })
             .SingleOrDefaultAsync(ct);
         if (relation is null)
         {
@@ -1067,9 +1105,13 @@ public sealed class IssueService(
         await db.IssueRelations.Where(r => r.Id == relationId).ExecuteDeleteAsync(ct);
         activity.Record(db, issueId.Value, "relation_removed", new { type = relation.Type, issue = relation.Other });
         await db.SaveChangesAsync(ct);
-        await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
-        await realtime.ChangedAsync(ChangeTopic.Issue, relation.Other);
-        return null;
+        // A former duplicate's reporter hears about its own issue again.
+        if (relation.Type == RelationType.Duplicates)
+        {
+            await feedback.ChangedAsync(db, [relation.SourceId], ct);
+        }
+
+        return relation.Other;
     }
 
     // ---------------------------------------------------------------- helpers
@@ -1218,6 +1260,12 @@ public sealed class IssueService(
         var relationKeys = await MoveOpenBlocksAsync(db, continuations.Select(c => c.Original.Id).Zip(created.Select(c => c.Id))
             .ToDictionary(p => p.First, p => p.Second), ct);
         await db.SaveChangesAsync(ct);
+        foreach (var (original, continuation) in continuations.Select(c => c.Original.Id).Zip(created.Select(c => c.Id)))
+        {
+            await FeedbackUpdates.SplitAsync(db, original, continuation, ct);
+        }
+
+        await feedback.ChangedAsync(db, unfinished.Where(i => IsClosed(i.State)).Select(i => i.Id).Concat(created.Select(i => i.Id)).ToList(), ct);
 
         return new AppliedClose(
             totals.OrderBy(t => t.Key).Select(t => new CloseOutcomeTotal(t.Key, t.Value.Count, t.Value.Hours)).ToList(),
