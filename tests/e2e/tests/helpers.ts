@@ -44,7 +44,7 @@ export async function createProject(page: Page, workspace: string) {
 const mailpit = process.env.KUPRO_MAILPIT_URL ?? 'http://localhost:8025';
 
 /** The first match of `pattern` in the newest email to `to` whose subject contains `subject`. */
-export async function linkIn(request: APIRequestContext, to: string, subject: string, pattern: RegExp) {
+export async function linkIn(request: APIRequestContext, to: string, subject: string, pattern: RegExp, timeout = 15_000) {
   let found: string | undefined;
   await expect(async () => {
     const search = await (await request.get(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json();
@@ -53,7 +53,7 @@ export async function linkIn(request: APIRequestContext, to: string, subject: st
     const text: string = (await (await request.get(`${mailpit}/api/v1/message/${message!.ID}`)).json()).Text;
     found = pattern.exec(text)?.[0];
     expect(found).toBeDefined();
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout });
   return found!;
 }
 

@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219210558_FeedbackKeySeen";
+    public override string LastMigrationId => "20261220120655_FeedbackStatusEmails";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -830,6 +830,67 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("workspace_exports");
             });
 
+        modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackContact", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ConfirmSentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirm_sent_at");
+
+                b.Property<byte[]>("ConfirmTokenHash")
+                    .HasColumnType("bytea")
+                    .HasColumnName("confirm_token_hash");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirmed_at");
+
+                b.Property<int>("ConfirmsSent")
+                    .HasColumnType("integer")
+                    .HasColumnName("confirms_sent");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)")
+                    .HasColumnName("email");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("language");
+
+                b.Property<DateTimeOffset?>("StoppedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("stopped_at");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_feedback_contacts");
+
+                b.HasIndex("ConfirmTokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_feedback_contacts_confirm_token_hash");
+
+                b.HasIndex("WorkspaceId", "Email")
+                    .IsUnique()
+                    .HasDatabaseName("ix_feedback_contacts_workspace_id_email");
+
+                b.ToTable("feedback_contacts");
+            });
+
         modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackKey", b =>
             {
                 b.Property<Guid>("Id")
@@ -898,6 +959,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("revoked_at");
 
+                b.Property<bool>("StatusEmails")
+                    .HasColumnType("boolean")
+                    .HasColumnName("status_emails");
+
                 b.Property<string>("Trigger")
                     .IsRequired()
                     .HasMaxLength(16)
@@ -944,6 +1009,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<Guid?>("FollowsIssueId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("follows_issue_id");
+
                 b.Property<Guid>("IssueId")
                     .HasColumnType("uuid")
                     .HasColumnName("issue_id");
@@ -951,6 +1020,11 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("KeyId")
                     .HasColumnType("uuid")
                     .HasColumnName("key_id");
+
+                b.Property<string>("LastTold")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("last_told");
 
                 b.Property<double?>("MarkX")
                     .HasColumnType("double precision")
@@ -985,6 +1059,19 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)")
                     .HasColumnName("reporter_ref");
 
+                b.Property<bool>("ReporterVerified")
+                    .HasColumnType("boolean")
+                    .HasColumnName("reporter_verified");
+
+                b.Property<string>("Site")
+                    .HasMaxLength(260)
+                    .HasColumnType("character varying(260)")
+                    .HasColumnName("site");
+
+                b.Property<Guid?>("SubmissionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("submission_id");
+
                 b.Property<Guid>("WorkspaceId")
                     .HasColumnType("uuid")
                     .HasColumnName("workspace_id");
@@ -992,12 +1079,22 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_feedback_reports");
 
+                b.HasIndex("WorkspaceId", "FollowsIssueId")
+                    .HasDatabaseName("ix_feedback_reports_workspace_id_follows_issue_id");
+
                 b.HasIndex("WorkspaceId", "IssueId")
                     .IsUnique()
                     .HasDatabaseName("ix_feedback_reports_workspace_id_issue_id");
 
                 b.HasIndex("WorkspaceId", "KeyId", "CreatedAt")
                     .HasDatabaseName("ix_feedback_reports_workspace_id_key_id_created_at");
+
+                b.HasIndex("WorkspaceId", "KeyId", "SubmissionId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_feedback_reports_workspace_id_key_id_submission_id");
+
+                b.HasIndex("WorkspaceId", "ReporterEmail", "CreatedAt")
+                    .HasDatabaseName("ix_feedback_reports_workspace_id_reporter_email_created_at");
 
                 b.ToTable("feedback_reports");
             });
@@ -3163,6 +3260,16 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_workspace_exports_members_workspace_id_requested_by_id");
             });
 
+        modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackContact", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_feedback_contacts_workspaces_workspace_id");
+            });
+
         modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackKey", b =>
             {
                 b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
@@ -3205,6 +3312,13 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_feedback_reports_workspaces_workspace_id");
+
+                b.HasOne("Kupro.Api.Features.Issues.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "FollowsIssueId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_feedback_reports_issues_workspace_id_follows_issue_id");
 
                 b.HasOne("Kupro.Api.Features.Issues.Issue", null)
                     .WithMany()

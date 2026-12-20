@@ -21,6 +21,7 @@ public sealed partial class FeedbackIntakeService(
     IssueService issues,
     ObjectStorage storage,
     FeedbackAddressLimiter addresses,
+    FeedbackUpdates updates,
     IOptions<FeedbackOptions> options,
     TimeProvider clock,
     ILogger<FeedbackIntakeService> logger)
@@ -75,9 +76,9 @@ public sealed partial class FeedbackIntakeService(
         return found.Appearance;
     }
 
-
+    /// <param name="verified">The reporter is signed in here with a verified address, rather than named by a site.</param>
     public async Task<IssueResult<FeedbackReceived>> SendAsync(
-        string? key, string? origin, string? address, FeedbackRequest request, CancellationToken ct)
+        string? key, string? origin, string? address, FeedbackRequest request, CancellationToken ct, bool verified = false)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var found = await Active(db, key).SingleOrDefaultAsync(ct);
@@ -112,12 +113,20 @@ public sealed partial class FeedbackIntakeService(
         var project = await db.Projects.Where(p => p.Id == found.ProjectId).Select(p => p.Key).SingleAsync(ct);
 
         var reporter = Reporter(request.Reporter);
+        var notice = await updates.NoticeAsync(db, found.StatusEmails, reporter?.Email, verified, ct);
+        if (await FiledBeforeAsync(db, found.Id, request.SubmissionId, ct) is { } before)
+        {
+            return new FeedbackReceived(before, notice);
+        }
+
         var now = clock.GetUtcNow();
         var since = now.AddHours(-1);
         var recent = db.FeedbackReports.Where(r => r.KeyId == found.Id && r.CreatedAt > since);
-        var who = reporter?.Ref ?? reporter?.Email;
+        // By address too: a new ref with each report would otherwise send someone else's address email after email.
+        var (who, email) = (reporter?.Ref, reporter?.Email);
         if (await recent.CountAsync(ct) >= options.Value.ReportsPerKeyPerHour
-            || (who is not null && await recent.CountAsync(r => (r.ReporterRef ?? r.ReporterEmail) == who, ct) >= options.Value.ReportsPerReporterPerHour))
+            || ((who ?? email) is not null && await recent.CountAsync(
+                r => (who != null && r.ReporterRef == who) || (email != null && r.ReporterEmail == email), ct) >= options.Value.ReportsPerReporterPerHour))
         {
             return TooMany;
         }
@@ -163,7 +172,7 @@ public sealed partial class FeedbackIntakeService(
                     filing.Attachments.Add(copy);
                 }
 
-                filing.FeedbackReports.Add(new FeedbackReport
+                var report = new FeedbackReport
                 {
                     Id = reportId,
                     WorkspaceId = found.WorkspaceId,
@@ -176,8 +185,17 @@ public sealed partial class FeedbackIntakeService(
                     RawScreenshotId = copies.Count > 1 ? copies[1].Id : null,
                     MarkX = request.Mark?.X,
                     MarkY = request.Mark?.Y,
+                    SubmissionId = request.SubmissionId,
+                    Site = new Uri(site).Authority,
+                    ReporterVerified = verified,
                     CreatedAt = now,
-                });
+                };
+                filing.FeedbackReports.Add(report);
+                if (found.StatusEmails)
+                {
+                    await updates.ReceivedAsync(filing, report, filing.Issues.Local.Single(i => i.Id == ids[0]).Key, request.Context?.Locale, ct);
+                }
+
                 await filing.FeedbackKeys.Where(k => k.Id == found.Id).ExecuteUpdateAsync(u => u.SetProperty(k => k.LastUsedAt, now), ct);
             }, ct);
             if (created.Error is { } error)
@@ -186,7 +204,7 @@ public sealed partial class FeedbackIntakeService(
                 return error;
             }
 
-            return new FeedbackReceived(created.Value![0].Key);
+            return new FeedbackReceived(created.Value![0].Key, notice);
         }
         catch (Exception ex)
         {
@@ -194,12 +212,26 @@ public sealed partial class FeedbackIntakeService(
             // and the reporter hears so, rather than sending it twice.
             if (await FiledAsAsync(reportId, stored, ex) is { } reference)
             {
-                return new FeedbackReceived(reference);
+                return new FeedbackReceived(reference, notice);
+            }
+
+            // Sent twice at once: the other one filed it first.
+            if (ex is DbUpdateException && await FiledBeforeAsync(db, found.Id, request.SubmissionId, ct) is { } first)
+            {
+                return new FeedbackReceived(first, notice);
             }
 
             throw;
         }
     }
+
+    /// <summary>The issue key a report with this submission id already got, or null.</summary>
+    private static async Task<string?> FiledBeforeAsync(KuproDbContext db, Guid keyId, Guid? submissionId, CancellationToken ct) =>
+        submissionId is null
+            ? null
+            : await db.FeedbackReports.Where(r => r.KeyId == keyId && r.SubmissionId == submissionId)
+                .Select(r => db.Issues.Where(i => i.Id == r.IssueId).Select(i => i.Key).FirstOrDefault())
+                .SingleOrDefaultAsync(ct);
 
     /// <summary>
     /// The key of the issue a report was filed as, or null when it wasn't, with its stored files deleted. If the database

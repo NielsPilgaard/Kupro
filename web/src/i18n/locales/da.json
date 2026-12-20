@@ -333,6 +333,29 @@
     "onlyFrom": "Kun fra disse sites",
     "onlyFromHint": "Meldinger fra alle andre adresser afvises.",
     "removeSite": "Fjern {{site}}",
+    "statusEmails": "Statusmails",
+    "statusEmailsHint": "Send folk en mail, når deres melding er modtaget, i gang, løst eller lukket. De bekræfter først deres adresse og kan altid stoppe.",
+    "emails": {
+      "failed": "Det virkede ikke. Prøv igen.",
+      "confirm": {
+        "askTitle": "Vil du høre nyt om din feedback?",
+        "ask": "Vi skriver, når nogen arbejder på den, og når den er løst eller lukket. Du kan altid stoppe.",
+        "button": "Ja, send mig mails",
+        "doneTitle": "Du hører fra os",
+        "done": "Vi skriver, når der sker noget med din feedback. Du kan lukke siden.",
+        "invalidTitle": "Linket virker ikke længere",
+        "invalid": "Det er mere end 7 dage gammelt, eller en nyere mail har erstattet det. Brug linket i den nyeste."
+      },
+      "stop": {
+        "askTitle": "Stop mails om din feedback?",
+        "ask": "Du får ikke flere mails om den feedback, du sender her. Din feedback bliver liggende.",
+        "button": "Stop mails",
+        "doneTitle": "Du får ikke flere mails",
+        "done": "Vi skriver ikke til dig om din feedback igen. Du kan lukke siden.",
+        "invalidTitle": "Linket virker ikke",
+        "invalid": "Måske mangler der noget af det. Åbn linket fra mailen igen."
+      }
+    },
     "developers": "For udviklere: sitenøgle, CLI, stop knappen",
     "siteKey": "Sitenøgle",
     "siteKeyHint": "(offentlig, sikker i din sides kildekode)",
@@ -2061,7 +2084,9 @@
         "export-ready": "Eksport klar",
         "hours-request": "Anmodning om timer",
         "hours-decision": "Svar på timer",
-        "voice-reports-waiting": "Stemmerapporter venter"
+        "voice-reports-waiting": "Stemmerapporter venter",
+        "feedback-confirm": "Feedback: bekræft adresse",
+        "feedback-status": "Feedbackstatus"
       }
     },
     "voiceReports": {

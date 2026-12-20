@@ -111,6 +111,39 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
 }
 
 /// <summary>
+/// The links in the emails to reporters (task 047 §3). Anonymous: the token is the whole permission. Posted by a page with
+/// a button, as mail scanners open links.
+/// </summary>
+[ApiController]
+[Route("api/v1/feedback/emails")]
+[AllowAnonymous]
+public sealed class FeedbackEmailsController(FeedbackUpdates updates) : ControllerBase
+{
+    private const string NoAgents = "A link in an email, opened in a browser.";
+
+    /// <summary>Confirm your address, to get emails about the feedback you sent. The link works for 7 days.</summary>
+    [HttpPost("confirm", Name = "confirmFeedbackEmails")]
+    [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Confirm(FeedbackLinkRequest request, CancellationToken ct) =>
+        await updates.ConfirmAsync(request.Token, ct)
+            ? NoContent()
+            : this.Problem(StatusCodes.Status404NotFound, "link_invalid", "This link is too old, or a newer one replaced it.");
+
+    /// <summary>Stop every email about feedback you sent to this workspace's sites. Stopping twice is fine.</summary>
+    [HttpPost("stop", Name = "stopFeedbackEmails")]
+    [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Stop(FeedbackLinkRequest request, CancellationToken ct) =>
+        await updates.StopAsync(request.Token, ct)
+            ? NoContent()
+            : this.Problem(StatusCodes.Status400BadRequest, "link_invalid", "This isn't a link from one of our emails.");
+}
+
+/// <summary>
 /// Kupro's own feedback button (task 047 §5): someone signed in reports a problem with Kupro itself, to the workspace
 /// of the server's operator.
 /// </summary>

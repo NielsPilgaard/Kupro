@@ -27,10 +27,10 @@ internal static class FeedbackCommands
         new ApiCommand("list", "Keys, active first, with their project and sites.", "listFeedbackKeys").Handle(async (c, ct) =>
         {
             var keys = (await (await c.InWorkspaceAsync(ct)).Feedback.Keys.GetAsync(cancellationToken: ct))!;
-            await c.Out.ListAsync(keys, ["ID", "NAME", "KEY", "PROJECT", "SITES", "BUTTON", "LAST USED", "STATUS"], k =>
+            await c.Out.ListAsync(keys, ["ID", "NAME", "KEY", "PROJECT", "SITES", "BUTTON", "EMAILS", "LAST USED", "STATUS"], k =>
             [
                 k.Id?.ToString(), k.Name, k.Key, k.Project, string.Join(", ", k.Origins ?? []), Button(k.Appearance),
-                Date(k.LastUsedAt) ?? "never", k.RevokedAt is { } revoked ? $"revoked {Date(revoked)}" : "active",
+                k.StatusEmails == true ? "on" : "off", Date(k.LastUsedAt) ?? "never", k.RevokedAt is { } revoked ? $"revoked {Date(revoked)}" : "active",
             ]);
         });
 
@@ -40,8 +40,9 @@ internal static class FeedbackCommands
         var project = new Option<string>("--project", "-p") { Description = "Project key the reports are filed in.", Required = true };
         var origins = Origins(required: true);
         var (trigger, position, text, accent) = Appearance();
+        var emails = StatusEmails();
         return new ApiCommand("create", "Create a key for a site. It is publishable: it goes in the page's source.", "createFeedbackKey")
-            { name, project, origins, trigger, position, text, accent }.Handle(async (c, ct) =>
+            { name, project, origins, trigger, position, text, accent, emails }.Handle(async (c, ct) =>
             {
                 var key = await (await c.InWorkspaceAsync(ct)).Feedback.Keys.PostAsync(new CreateFeedbackKeyRequest
                 {
@@ -52,6 +53,7 @@ internal static class FeedbackCommands
                     Position = c.Get(position),
                     ButtonText = c.Get(text),
                     Accent = c.Get(accent),
+                    StatusEmails = c.Get(emails),
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(key!, $"Created {key!.Key} for {string.Join(", ", key.Origins ?? [])}. Reports become {key.Project} issues labelled feedback.");
             });
@@ -63,8 +65,9 @@ internal static class FeedbackCommands
         var name = new Option<string?>("--name") { Description = "New name." };
         var origins = Origins(required: false);
         var (trigger, position, text, accent) = Appearance();
-        return new ApiCommand("update", "Change a key's name, sites or button. Empty --button-text or --accent goes back to the widget's own.",
-            "updateFeedbackKey") { id, name, origins, trigger, position, text, accent }.Handle(async (c, ct) =>
+        var emails = StatusEmails();
+        return new ApiCommand("update", "Change a key's name, sites, button or emails. Empty --button-text or --accent goes back to the widget's own.",
+            "updateFeedbackKey") { id, name, origins, trigger, position, text, accent, emails }.Handle(async (c, ct) =>
             {
                 var key = await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(id)].PatchAsync(new UpdateFeedbackKeyRequest
                 {
@@ -74,6 +77,7 @@ internal static class FeedbackCommands
                     Position = c.Get(position),
                     ButtonText = c.Get(text),
                     Accent = c.Get(accent),
+                    StatusEmails = c.Get(emails),
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(key!, $"Updated {key!.Name}.");
             });
@@ -105,6 +109,11 @@ internal static class FeedbackCommands
         new Option<string?>("--button-text") { Description = "The floating button's text." },
         new Option<string?>("--accent") { Description = "The button's colour, #rrggbb." }
     );
+
+    private static Option<bool?> StatusEmails() => new("--status-emails")
+    {
+        Description = "Email reporters when their issue moves, once they confirmed their address (true or false; new keys: true).",
+    };
 
     private static string Button(FeedbackAppearance? appearance) => appearance?.Trigger == FeedbackTrigger.None
         ? "none"

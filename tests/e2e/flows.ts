@@ -53,6 +53,7 @@ export const flows: Flow[] = [
   { id: 'epics-import', area: 'Data', name: 'Import Epics as projects' },
   { id: 'import-resume', area: 'Data', name: 'Continue an import setup in another browser, reconnect a source' },
   { id: 'feedback-keys', area: 'Data', name: 'Feedback button: add a site, see it go live, move the button, stop it (task 047)' },
+  { id: 'feedback-emails', area: 'Data', name: 'Someone who sent feedback confirms their address, hears when it is fixed, and stops the emails (task 047)' },
 
   { id: 'own-feedback', area: 'Data', name: 'Report a problem with Kupro from its own feedback button (task 047, beta stack)' },
 

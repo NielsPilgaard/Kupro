@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { bearerOf, projectName, signInToProject } from './helpers';
+import { bearerOf, linkIn, projectName, signInToProject } from './helpers';
 
 // Task 047 §4 (prototype 07): an Owner adds a site in Settings → Feedback, sees it turn live when the widget loads there,
 // moves its button and stops it; the widget's config follows.
@@ -40,6 +40,38 @@ test('owner adds a site, sees it go live, moves its button and stops it', { tag:
   await page.getByRole('button', { name: 'Stop the button' }).click();
   await expect(page.getByTestId('feedback-site').filter({ hasText: site }).getByTestId('feedback-status')).toHaveText(/^Stopped/);
   expect((await config()).status()).toBe(401);
+});
+
+// Task 047 §3: the reporter has no account, so they follow the links in the emails, signed out.
+test('someone who sent feedback confirms their address, hears when it is fixed and stops the emails', { tag: ['@flow:feedback-emails'] }, async ({ page, browser }) => {
+  // These emails go with the outbox job: every 2 s in the E2E stack, every 30 s in `aspire run`.
+  test.slow();
+  const { workspace, project } = await signInToProject(page);
+  const headers = { authorization: await bearerOf(page) };
+  const site = `e2e-${Date.now()}.example.com`;
+  const email = `reporter-${Date.now()}@e2e.kupro`;
+  const created = await page.request.post(`/api/v1/workspaces/${workspace}/feedback/keys`, { headers, data: { name: site, project, origins: [site] } });
+  expect(created.ok(), await created.text()).toBe(true);
+  const { key } = (await created.json()) as { key: string };
+  const sent = await page.request.post('/api/v1/feedback', {
+    headers: { 'X-Kupro-Feedback-Key': key, Origin: `https://${site}` },
+    data: { description: 'The report is empty', reporter: { email } },
+  });
+  expect(sent.ok(), await sent.text()).toBe(true);
+  const { reference, updates } = (await sent.json()) as { reference: string; updates: string };
+  expect(updates).toBe('confirm');
+
+  const visitor = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await visitor.goto(await linkIn(page.request, email, site, /https?:\S+\/feedback-emails\/confirm\S+/, 45_000));
+  await visitor.getByRole('button', { name: 'Yes, email me' }).click();
+  await expect(visitor.getByRole('heading', { name: "You'll hear from us" })).toBeVisible();
+
+  const done = await page.request.patch(`/api/v1/workspaces/${workspace}/issues/${reference}`, { headers, data: { state: 'done' } });
+  expect(done.ok(), await done.text()).toBe(true);
+  await visitor.goto(await linkIn(page.request, email, `fixed (${reference})`, /https?:\S+\/feedback-emails\/stop\S+/, 45_000));
+  await visitor.getByRole('button', { name: 'Stop the emails' }).click();
+  await expect(visitor.getByRole('heading', { name: 'The emails have stopped' })).toBeVisible();
+  await visitor.context().close();
 });
 
 // Task 047 §5: Kupro's own button masks what is marked data-sensitive, so everything people write has to be. One word

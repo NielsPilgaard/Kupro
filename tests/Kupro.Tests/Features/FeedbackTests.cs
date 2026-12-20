@@ -293,9 +293,10 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         var key = JsonElement.Parse(output);
         key.GetProperty("origins").EnumerateArray().Select(o => o.GetString()).ShouldBe(["https://shop.example.com", "http://localhost:5173"]);
         key.GetProperty("appearance").GetProperty("position").GetString().ShouldBe("bottomLeft");
+        key.GetProperty("statusEmails").GetBoolean().ShouldBeTrue();
         var id = key.GetProperty("id").GetString()!;
 
-        (exit, output, error) = await RunCliAsync(token, json: false, "feedback", "keys", "update", id, "--trigger", "none", "--origin", "shop.example.com");
+        (exit, output, error) = await RunCliAsync(token, json: false, "feedback", "keys", "update", id, "--trigger", "none", "--origin", "shop.example.com", "--status-emails", "false");
         exit.ShouldBe(0, error);
         output.ShouldContain("Updated Shop.");
 
@@ -304,6 +305,7 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         output.ShouldContain(key.GetProperty("key").GetString()!);
         output.ShouldContain("https://shop.example.com");
         output.ShouldNotContain("localhost");
+        (await GetAsync<IReadOnlyList<FeedbackKeyResponse>>(_owner, $"{Ws}/feedback/keys")).Single().StatusEmails.ShouldBeFalse();
 
         (exit, output, error) = await RunCliAsync(token, json: false, "feedback", "keys", "revoke", id);
         exit.ShouldBe(0, error);

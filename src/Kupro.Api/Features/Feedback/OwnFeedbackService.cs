@@ -34,7 +34,7 @@ public sealed class OwnFeedbackService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var user = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.DisplayName, u.Email }).SingleAsync(ct);
+        var user = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.DisplayName, u.Email, u.EmailVerified }).SingleAsync(ct);
         var name = user.DisplayName.Length <= MaxName ? user.DisplayName : user.DisplayName[..MaxName];
         // Counted per person, not per address: colleagues often share one.
         var sent = await intake.SendAsync(options.Value.Key, Site, $"user:{userId}", request with
@@ -42,7 +42,7 @@ public sealed class OwnFeedbackService(
             Reporter = new FeedbackReporter(userId.ToString(), name, user.Email),
             // Kupro's own redaction, always: a copy from the browser isn't another server's word.
             DescriptionRedacted = null,
-        }, ct);
+        }, ct, user.EmailVerified);
         // The key is the operator's to fix, and nothing the reporter can act on.
         return sent.Error is { Code: "feedback_key_invalid" or "origin_not_allowed" } ? Off : sent;
     }

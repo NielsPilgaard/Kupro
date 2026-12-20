@@ -16,6 +16,8 @@ public sealed record FeedbackAppearance(FeedbackTrigger Trigger, FeedbackPositio
 /// <param name="Position">Default bottomRight.</param>
 /// <param name="ButtonText">Floating button text; default the widget's own.</param>
 /// <param name="Accent">Button colour <c>#rrggbb</c>; default the widget's own.</param>
+/// <param name="StatusEmails">Email reporters when their issue is received, in progress, fixed or closed, once they confirmed
+/// their address. Default true.</param>
 public sealed record CreateFeedbackKeyRequest(
     [Required, StringLength(100, MinimumLength = 1)] string Name,
     [Required, StringLength(10)] string Project,
@@ -23,7 +25,8 @@ public sealed record CreateFeedbackKeyRequest(
     FeedbackTrigger Trigger = FeedbackTrigger.Floating,
     FeedbackPosition Position = FeedbackPosition.BottomRight,
     [StringLength(40)] string? ButtonText = null,
-    [RegularExpression(FeedbackKeyService.AccentPattern)] string? Accent = null);
+    [RegularExpression(FeedbackKeyService.AccentPattern)] string? Accent = null,
+    bool StatusEmails = true);
 
 /// <summary>Only the fields you set change.</summary>
 /// <param name="Name">New name.</param>
@@ -32,19 +35,22 @@ public sealed record CreateFeedbackKeyRequest(
 /// <param name="Position">bottomRight or bottomLeft.</param>
 /// <param name="ButtonText">New button text; empty goes back to the widget's own.</param>
 /// <param name="Accent">New colour <c>#rrggbb</c>; empty goes back to the widget's own.</param>
+/// <param name="StatusEmails">Turn emails to reporters on or off.</param>
 public sealed record UpdateFeedbackKeyRequest(
     [StringLength(100, MinimumLength = 1)] string? Name = null,
     [MinLength(1), MaxLength(FeedbackKeyService.MaxOrigins)] IReadOnlyList<string>? Origins = null,
     FeedbackTrigger? Trigger = null,
     FeedbackPosition? Position = null,
     [StringLength(40)] string? ButtonText = null,
-    [RegularExpression($"^$|{FeedbackKeyService.AccentPattern}")] string? Accent = null);
+    [RegularExpression($"^$|{FeedbackKeyService.AccentPattern}")] string? Accent = null,
+    bool? StatusEmails = null);
 
 /// <param name="Key">The publishable key, <c>kfb_pub_…</c>: it may sit in a page's source.</param>
 /// <param name="Project">Project key the reports are filed in.</param>
 /// <param name="Origins">Allowed origins, normalised.</param>
 /// <param name="LastUsedAt">When the last report came through it.</param>
 /// <param name="RevokedAt">Set once revoked: the key takes no more reports.</param>
+/// <param name="StatusEmails">Whether reporters get an email when their issue moves.</param>
 public sealed record FeedbackKeyResponse(
     Guid Id,
     string Name,
@@ -55,7 +61,8 @@ public sealed record FeedbackKeyResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastUsedAt,
     DateTimeOffset? RevokedAt,
-    DateTimeOffset? LastSeenAt);
+    DateTimeOffset? LastSeenAt,
+    bool StatusEmails);
 
 /// <summary>A report from the feedback widget. The browser sends it with its key in <c>X-Kupro-Feedback-Key</c>.</summary>
 /// <param name="Description">What the reporter wrote. Members see it with emails, phone, CPR and card numbers replaced.</param>
@@ -66,6 +73,8 @@ public sealed record FeedbackKeyResponse(
 /// <param name="Context">Browser, screen and page.</param>
 /// <param name="Outline">The page's landmarks, headings and controls as compact JSON, for agents that can't see the screenshot.</param>
 /// <param name="Reporter">Who sent it, as the host knows them.</param>
+/// <param name="SubmissionId">The sender's own id for this report. Sent again with the same id, it files nothing new and
+/// answers with the first one's reference.</param>
 public sealed record FeedbackRequest(
     [Required, StringLength(FeedbackRequest.MaxDescription, MinimumLength = 1)] string Description,
     [StringLength(FeedbackRequest.MaxDescription)] string? DescriptionRedacted = null,
@@ -74,7 +83,8 @@ public sealed record FeedbackRequest(
     [MaxLength(100)] IReadOnlyList<FeedbackAction>? Actions = null,
     FeedbackContext? Context = null,
     [StringLength(20_000)] string? Outline = null,
-    FeedbackReporter? Reporter = null)
+    FeedbackReporter? Reporter = null,
+    Guid? SubmissionId = null)
 {
     public const int MaxDescription = 5000;
 }
@@ -126,14 +136,31 @@ public sealed record FeedbackContext(
     [MaxLength(20)] IReadOnlyDictionary<string, string>? Extra = null);
 
 /// <param name="Ref">The host's own id for the person.</param>
-/// <param name="Email">Where status emails will go, once the reporter confirms it (a later part of task 047).</param>
+/// <param name="Email">Where status emails go, once the reporter confirms it by the link in the first one.</param>
 public sealed record FeedbackReporter(
     [StringLength(100)] string? Ref = null,
     [StringLength(100)] string? Name = null,
     [EmailAddress, StringLength(320)] string? Email = null);
 
+/// <summary>Whether the reporter hears more by email.</summary>
+public enum FeedbackNotice
+{
+    /// <summary>No emails: none asked for, or the site has them off.</summary>
+    None,
+
+    /// <summary>Emails come once the address is confirmed, by a link sent to it.</summary>
+    Confirm,
+
+    /// <summary>Emails come.</summary>
+    On,
+}
+
 /// <param name="Reference">The issue the report became, e.g. <c>WEB-12</c>, for the reporter to quote.</param>
-public sealed record FeedbackReceived(string Reference);
+/// <param name="Updates">none, confirm (once the reporter confirms their address) or on.</param>
+public sealed record FeedbackReceived(string Reference, FeedbackNotice Updates);
+
+/// <param name="Token">The token from the email's link.</param>
+public sealed record FeedbackLinkRequest([Required, StringLength(500, MinimumLength = 1)] string Token);
 
 /// <param name="Button">How Kupro's own feedback button looks; null when this server shows none.</param>
 public sealed record OwnFeedbackResponse(FeedbackAppearance? Button);
