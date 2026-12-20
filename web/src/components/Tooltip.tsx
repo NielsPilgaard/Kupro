@@ -31,6 +31,7 @@ export function Tooltip({ text, children }: { text: ReactNode; children: ReactEl
         <span
           id={id}
           role="tooltip"
+          data-sensitive
           style={{ left: at.x, top: at.y }}
           className="pointer-events-none fixed z-50 w-max max-w-xs -translate-x-1/2 -translate-y-[calc(100%+4px)] rounded-r1 bg-ink px-2 py-1 text-xs break-words text-bg shadow-float"
         >

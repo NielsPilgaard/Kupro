@@ -178,7 +178,7 @@ function Card({ issue, overlay = false }: { issue: IssueSummary; overlay?: boole
       </div>
       <div className="flex items-start gap-1.5">
         <TypeTag type={issue.type} />
-        <span className="line-clamp-3">{issue.title}</span>
+        <span data-sensitive className="line-clamp-3">{issue.title}</span>
       </div>
       <div className="flex items-center gap-2">
         <Labels names={issue.labels} />

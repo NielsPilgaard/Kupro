@@ -246,7 +246,7 @@ function IssueBody({
       className={`${tileValue} ${issue.assignee ? '' : 'font-normal text-mute'}`}
     >
       <Avatar member={issue.assignee} size={20} />
-      <span className="truncate">{issue.assignee?.name ?? t('issue.unassigned')}</span>
+      <span data-sensitive className="truncate">{issue.assignee?.name ?? t('issue.unassigned')}</span>
     </Picker>
   );
   const priority = (
@@ -405,7 +405,7 @@ function IssueBody({
   const activity = (
     <>
       <ActivityFeed workspace={workspace} issueKey={issue.key} />
-      {!loading && <p className="text-sm text-mute">{t('issue.createdBy', { name: issue.createdBy.name })}</p>}
+      {!loading && <p data-sensitive className="text-sm text-mute">{t('issue.createdBy', { name: issue.createdBy.name })}</p>}
     </>
   );
 
@@ -425,7 +425,7 @@ function IssueBody({
   ];
 
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col overflow-auto">
+    <div data-clear-corner="" className="@container flex min-h-0 flex-1 flex-col overflow-auto">
       <div className={`flex flex-col gap-3 px-4 pt-4 ${wide ? '@3xl:px-6' : ''}`}>
         {titleRow}
         <div className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
@@ -602,7 +602,7 @@ function ParentLink({ issueRef }: { issueRef: { key: string; title: string } }) 
       }
       className="min-w-0 truncate rounded-r1 px-1 hover:bg-sel hover:text-ink"
     >
-      <span className="font-mono">{issueRef.key}</span> {issueRef.title}
+      <span className="font-mono">{issueRef.key}</span> <span data-sensitive>{issueRef.title}</span>
     </button>
   );
 }
@@ -643,7 +643,7 @@ function SprintSelect({ workspace, issue, disabled, onChange }: { workspace: str
       onPick={(v) => onChange(v === NONE ? null : v)}
     >
       <SprintIcon active={current?.state === 'active'} />
-      {current ? current.name : <span className="text-mute">{t('issue.noSprint')}</span>}
+      {current ? <span data-sensitive>{current.name}</span> : <span className="text-mute">{t('issue.noSprint')}</span>}
     </Picker>
   );
 }
@@ -764,7 +764,7 @@ function IssueLink({
       <StatusRing state={issueRef.state} />
       <span className="font-mono text-sm text-mute">{issueRef.key}</span>
       <TypeTag type={issueRef.type} />
-      <span className="truncate">{issueRef.title}</span>
+      <span data-sensitive className="truncate">{issueRef.title}</span>
     </button>
   );
 }
@@ -1000,7 +1000,7 @@ function RelationSearch({
                   <Highlight text={hit.key} query={q.toLowerCase()} />
                 </span>
                 <TypeTag type={hit.type} />
-                <span className="min-w-0 truncate">
+                <span data-sensitive className="min-w-0 truncate">
                   <Highlight text={hit.title} query={search.toLowerCase()} />
                 </span>
               </li>

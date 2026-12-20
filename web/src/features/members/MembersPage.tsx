@@ -256,18 +256,19 @@ function MemberRow({ member, columns, workspace, isOwner, lastAction, onAction }
           <span className="flex min-w-0 items-center gap-2.5">
             <Avatar member={member} />
             <span className="flex min-w-0 flex-col">
-              <span className={`truncate font-semibold ${human ? '' : 'font-mono'}`}>{member.name}</span>
-              {email && <span className="truncate text-sm text-mute sm:hidden">{email}</span>}
+              <span data-sensitive className={`truncate font-semibold ${human ? '' : 'font-mono'}`}>{member.name}</span>
+              {email && <span data-sensitive className="truncate text-sm text-mute sm:hidden">{email}</span>}
             </span>
           </span>
         </td>
         {human ? (
           <>
-            <td className={`${td} text-mute max-sm:hidden`}>{email}</td>
+            <td data-sensitive className={`${td} text-mute max-sm:hidden`}>{email}</td>
             <td className={td}>
               {editable ? (
                 <select
                   value={member.role}
+                  data-sensitive
                   aria-label={t('members.roleOf', { name: member.name })}
                   onChange={(e) => change({ role: e.target.value as WorkspaceRole })}
                   className="h-[calc(var(--control)-4px)] rounded-r1 border border-line bg-panel px-1.5"
@@ -289,7 +290,7 @@ function MemberRow({ member, columns, workspace, isOwner, lastAction, onAction }
             <td className={`${td} text-mute max-md:hidden`}>{member.joinedAt && member.status === 'active' ? date(member.joinedAt) : ''}</td>
           </>
         ) : (
-          <td className={td}>{member.ownerName}</td>
+          <td data-sensitive className={td}>{member.ownerName}</td>
         )}
         <td className={`${td} text-right`}>
           {editable && (
@@ -302,7 +303,7 @@ function MemberRow({ member, columns, workspace, isOwner, lastAction, onAction }
       {confirming && (
         <tr>
           <td colSpan={columns} className="px-3 pb-2">
-            <div role="alertdialog" aria-label={t('members.deactivateTitle', { name: member.name })} className="flex flex-wrap items-center gap-3 rounded-r1 bg-sel p-2 text-sm">
+            <div role="alertdialog" data-sensitive aria-label={t('members.deactivateTitle', { name: member.name })} className="flex flex-wrap items-center gap-3 rounded-r1 bg-sel p-2 text-sm">
               <span className="min-w-48 flex-1">{t('members.deactivateConfirm', { name: member.name })}</span>
               <Button variant="ghost" onClick={() => setConfirming(false)}>
                 {t('common.cancel')}
@@ -382,8 +383,8 @@ export function PlaceholderRow({
       <div className="flex min-h-[var(--row)] flex-wrap items-center gap-3">
         <Avatar member={member} />
         <span className="flex min-w-0 flex-1 basis-48 flex-col">
-          <span className="truncate font-semibold">{member.name}</span>
-          {member.email && <span className="truncate text-sm text-mute">{member.email}</span>}
+          <span data-sensitive className="truncate font-semibold">{member.name}</span>
+          {member.email && <span data-sensitive className="truncate text-sm text-mute">{member.email}</span>}
         </span>
         {isOwner && (
           <>
@@ -433,7 +434,7 @@ export function PlaceholderRow({
         </form>
       )}
       {open === 'merge' && (
-        <div role="alertdialog" aria-label={t('members.mergeTarget', { name: member.name })} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
+        <div role="alertdialog" data-sensitive aria-label={t('members.mergeTarget', { name: member.name })} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
           <span>{t('members.mergeConfirm', { name: member.name })}</span>
           <div className="flex flex-wrap items-center gap-3">
             <select

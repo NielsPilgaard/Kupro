@@ -35,7 +35,8 @@ public sealed partial class FeedbackIntakeService(
     /// The key's appearance for the widget, so an Owner changes the button without redeploying the site. A request from
     /// an allowed site also marks the key as seen, at most every <see cref="SeenEvery"/>, so a page load costs no write.
     /// </summary>
-    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, string? origin, CancellationToken ct)
+    /// <param name="allowedOnly">Refuse a site the key doesn't allow, rather than only not marking it as seen.</param>
+    public async Task<IssueResult<FeedbackAppearance>> ConfigAsync(string? key, string? origin, CancellationToken ct, bool allowedOnly = false)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         if (await Active(db, key)
@@ -45,15 +46,21 @@ public sealed partial class FeedbackIntakeService(
             return InvalidKey;
         }
 
+        var site = FeedbackKeyService.NormalizeOrigin(origin);
+        var allowed = site is not null && found.Origins.Contains(site);
+        if (allowedOnly && !allowed)
+        {
+            return OriginNotAllowed;
+        }
+
         var now = clock.GetUtcNow();
-        if (FeedbackKeyService.NormalizeOrigin(origin) is { } site && found.Origins.Contains(site)
-            && (found.LastSeenAt is not { } seen || now - seen >= SeenEvery))
+        if (allowed && (found.LastSeenAt is not { } seen || now - seen >= SeenEvery))
         {
             // The key alone finds the workspace (see Active), hence no tenant filter. The conditions are asked again
             // in the write: another page load may have marked the key, or an Owner removed the site, since the read.
             var due = now - SeenEvery;
             await db.FeedbackKeys.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-                .Where(k => k.Id == found.Id && k.Origins.Contains(site) && (k.LastSeenAt == null || k.LastSeenAt <= due))
+                .Where(k => k.Id == found.Id && k.Origins.Contains(site!) && (k.LastSeenAt == null || k.LastSeenAt <= due))
                 .ExecuteUpdateAsync(u => u.SetProperty(k => k.LastSeenAt, now), ct);
         }
 
@@ -77,7 +84,7 @@ public sealed partial class FeedbackIntakeService(
 
         if (FeedbackKeyService.NormalizeOrigin(origin) is not { } site || !found.Origins.Contains(site))
         {
-            return new IssueError("origin_not_allowed", "This key doesn't take reports from this site. An Owner adds it in Settings → Feedback.");
+            return OriginNotAllowed;
         }
 
         if (Invalid(request) is { } invalid)
@@ -293,6 +300,9 @@ public sealed partial class FeedbackIntakeService(
             .Where(k => k.Key == (key ?? "").Trim() && k.RevokedAt == null);
 
     private static IssueError InvalidKey => new("feedback_key_invalid", "This feedback key doesn't exist or was revoked.");
+
+    private static IssueError OriginNotAllowed =>
+        new("origin_not_allowed", "This key doesn't take reports from this site. An Owner adds it in Settings → Feedback.");
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't delete {ObjectKey} of a feedback report that didn't file")]
     private static partial void LogCleanupFailed(ILogger logger, string objectKey, Exception exception);

@@ -29,7 +29,7 @@ button:disabled { cursor: default; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ico { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-.fab { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2147483000; display: inline-flex; align-items: center;
+.fab { position: fixed; bottom: var(--kupro-feedback-bottom, calc(16px + env(safe-area-inset-bottom))); z-index: 2147483000; display: inline-flex; align-items: center;
   gap: 8px; height: 44px; padding: 0 16px 0 14px; border-radius: 999px; border: 0; background: var(--fab-bg, var(--ink));
   color: var(--fab-ink, var(--bg)); font-weight: 600; box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.5); }
 .fab.right { right: 16px; } .fab.left { left: 16px; }

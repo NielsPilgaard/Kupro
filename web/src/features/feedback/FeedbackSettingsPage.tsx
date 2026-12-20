@@ -113,7 +113,7 @@ function SiteCard({ item, onOpen }: { item: FeedbackKeyResponse; onOpen: () => v
     <>
       <SitePreview site={siteOf(item.origins, item.name)} look={item.appearance} />
       <span className="flex flex-col gap-1 px-1 pb-1">
-        <span className="font-semibold">{item.name}</span>
+        <span data-sensitive className="font-semibold">{item.name}</span>
         <Status item={item} />
         <span className="text-xs text-mute">
           {item.lastUsedAt ? t('feedback.lastReport', { date: date(item.lastUsedAt) }) : t('feedback.noReports')} ·{' '}
@@ -275,10 +275,10 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
         {t('feedback.back')}
       </button>
       <section className="flex flex-col gap-1.5">
-        <h2 className="font-display text-xl font-semibold">{item.name}</h2>
+        <h2 id={`site-${item.id}`} data-sensitive className="font-display text-xl font-semibold">{item.name}</h2>
         <Status item={item} />
       </section>
-      <div role="tablist" aria-label={item.name} className="flex gap-1 border-b border-line">
+      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex gap-1 border-b border-line">
         {tabs.map((k) => (
           <button
             key={k}
@@ -536,7 +536,7 @@ function AccessTab({ workspace, item, site }: { workspace: string; item: Feedbac
       <Question label={t('feedback.reportsTo')} hint={t('feedback.reportsToHint')}>
         <span>
           <span className="font-mono">{item.project}</span>
-          {project && ` · ${project.name}`} <LabelPill name="feedback" />
+          {project && <span data-sensitive> · {project.name}</span>} <LabelPill name="feedback" />
         </span>
       </Question>
       <Question label={t('feedback.onlyFrom')} hint={t('feedback.onlyFromHint')}>

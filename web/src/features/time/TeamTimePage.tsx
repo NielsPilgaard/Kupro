@@ -92,7 +92,7 @@ export function TeamTimePage() {
               {data && people.map((m) => (
                 <tr key={m.id} className="h-[var(--row)] border-t border-line">
                   <td className="px-2.5">
-                    {m.name}
+                    <span data-sensitive>{m.name}</span>
                     {m.status === 'deactivated' && <span className="ml-1.5 text-sm text-mute">{t('time.team.left')}</span>}
                   </td>
                   {week.map((d, i) => (

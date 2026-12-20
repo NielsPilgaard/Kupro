@@ -45,14 +45,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed right-4 bottom-[calc(var(--tabbar)+var(--toast-bottom,1rem))] z-50 flex flex-col items-end gap-2" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed right-4 bottom-[calc(var(--tabbar)+var(--toast-bottom)+var(--feedback-lift,0px))] z-50 flex flex-col items-end gap-2" role="status" aria-live="polite">
         {toasts.map((toast) => (
           <div
             key={toast.id}
             className="pointer-events-auto flex max-w-sm items-start gap-3 rounded-r2 bg-ink px-3 py-2 text-sm text-bg shadow-float"
           >
             {toast.tone === 'error' && <span className="font-semibold text-bad">!</span>}
-            <span className="min-w-0 flex-1">{toast.message}</span>
+            <span data-sensitive className="min-w-0 flex-1">{toast.message}</span>
             {toast.actions.map((action) => (
               <button
                 key={action.label}

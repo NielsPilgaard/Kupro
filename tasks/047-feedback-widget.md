@@ -154,9 +154,39 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
 - Not built, by the owner's decision (2026-12-19): **sites asking to be allowed** (an unlisted origin stays refused;
   sites are typed) and 07's **report link** (no hosted form at Kupro).
 
-Next, in order: Kupro's own embed (§5, relay through its own API), status emails (§3),
-retention, dictation (the widget's mic button), then relay mode for other hosts once tokens have scopes
-([task 051](051-token-scopes.md)).
+**Part 5 built 2026-12-20**: Kupro's own button (§5), off until a key is set.
+
+- **One setting, `Feedback:Key`** (`FEEDBACK_KEY`), instead of the spec's `Feedback:Enabled`: the key of a site in the
+  operator workspace's Settings → Feedback whose address is this server's. Empty is off. The operator moves, words and
+  stops the button there like on any other site. Chosen over a switch plus a workspace slug: a mistyped slug would send
+  screenshots of people's workspaces to someone else, a mistyped key sends nothing.
+- `GET|POST /api/v1/me/feedback` (people only, no agent or workspace tokens; CLI and MCP opt-outs) relays to the same intake,
+  limits and redaction. The reporter is always the session; a `reporter` or `descriptionRedacted` in the body is
+  ignored. Reports count per person (10 an hour) and per key, not per address, which colleagues share.
+- `web/` loads `/feedback/feedback.js` from its own server when the button is on, so it adds nothing to the bundle. The
+  Vite dev server serves it too once `packages/feedback` is built. A key set to "no floating button" shows none in
+  Kupro, which has no other button for it.
+- **Masking**: everything people write is `data-sensitive` (titles, descriptions, comments, labels, people, projects,
+  sprints, milestones, workspace names, toasts, pickers, the palette, imports, the operator pages). The action log has
+  route patterns, and `:workspace`, `:project` and `:label` in request paths (new widget option `requestPattern`).
+- The button sits above the tab bar and above a page's bottom bar, toasts rise above it, and lists and panels can scroll
+  their last row clear of it (`data-clear-corner`). New widget property `--kupro-feedback-bottom`. Keys typed in the
+  dialog no longer reach the host's shortcuts.
+- **Fixed on the way**: nginx refused a report over 2 MB, so a large screenshot failed in production on every site. The
+  two feedback endpoints now take 15 MB.
+- The operator seeing this content is a second exception in
+  [ADR-013](../docs/adr/ADR-013-seats-billing.md) (Operator).
+- Tests: `FeedbackTests` (off without a key, the session is the reporter, a key that doesn't allow this server),
+  `OwnFeedback.test.tsx`, the widget's tests, and the E2E flow `own-feedback`: on the beta stack a member of another
+  workspace reports, the Owner sees both screenshots and a Member only the masked one; on the main stack a test puts one
+  word in every kind of text and fails where it shows outside a marked element.
+- Open, for every site: in production the per-address limit probably sees the TLS proxy's address for everyone (Traefik,
+  then nginx; ASP.NET Core reads only the last hop), so all sites together get 30 reports an hour. Not checked live.
+- **Before turning it on**: retention (the unmasked copies must go on time) and the privacy page
+  ([manual step](manual-steps.md#by-task)).
+
+Next, in order: retention (the own button waits for it), status emails (§3), dictation (the widget's mic button), then
+relay mode for other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 
 ## Scope
 
@@ -255,7 +285,7 @@ are an explicit opt-out from CLI/MCP: agents file issues directly.
 ### 5. Kupro dogfoods it
 
 Kupro's `web/` embeds the widget in relay mode through its own API (the signed-in user is the reporter), behind
-`Feedback:Enabled`, on in the beta. Reports go to the operator's own Kupro workspace. Kupro marks its personal-data
+`Feedback:Key` (built instead of `Feedback:Enabled`, see Progress), on in the beta. Reports go to the operator's own Kupro workspace. Kupro marks its personal-data
 components `data-sensitive`.
 
 ### 6. Docs

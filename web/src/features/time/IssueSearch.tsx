@@ -59,7 +59,7 @@ export function IssueSearch({
             >
               <StatusRing state={i.state} />
               <span className="font-mono text-sm text-mute">{i.key}</span>
-              <span className="truncate">{i.title}</span>
+              <span data-sensitive className="truncate">{i.title}</span>
               {closed(i.state) && <span className="ml-auto text-xs text-mute">{t('time.locked')}</span>}
             </button>
           </li>

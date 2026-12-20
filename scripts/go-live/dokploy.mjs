@@ -13,6 +13,8 @@ const HOSTED = domain => ({
     BETA_OPERATOR_EMAIL: `contact@${domain}`,
     // Voice reports (task 059): empty is on; "false" turns them off.
     VOICE_REPORTS_ENABLED: "",
+    // Kupro's own feedback button (task 047): empty until the operator workspace has a key for this server.
+    FEEDBACK_KEY: "",
     SITE_PUBLIC_URL: `https://${domain}`,
     // The app's own emails; the domain is verified in Scaleway TEM by 'email'. Replies go to a mailbox people read.
     EMAIL_FROM: `Kupro <no-reply@${domain}>`,
@@ -20,7 +22,7 @@ const HOSTED = domain => ({
 });
 
 // Variables that may stay empty: CD sets the images; the rest switch optional features off.
-const MAY_BE_EMPTY = /^(\w+_IMAGE|HEARTBEAT_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|VOICE_REPORTS_ENABLED|EMAIL_REPLY_TO)$/;
+const MAY_BE_EMPTY = /^(\w+_IMAGE|HEARTBEAT_\w+|TRELLO_API_KEY|SCALEWAY_AI_KEY|MEMBERS_GUESTS_PER_SEAT|MEMBERS_AGENTS_PER_SEAT|BETA_INVITE_ONLY|BETA_OPERATOR_EMAIL|VOICE_REPORTS_ENABLED|FEEDBACK_KEY|EMAIL_REPLY_TO)$/;
 
 function client(kit) {
     const base = kit.need("DOKPLOY_URL").replace(/\/$/, "");

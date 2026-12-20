@@ -81,7 +81,7 @@ export function MyIssues({ workspace, issues, emptyText }: { workspace: string; 
     activeRow.current?.scrollIntoView({ block: 'nearest' });
   }, [ui.activeKey]);
 
-  if (sections.length === 0) return <p className="p-8 text-center text-md text-mute">{emptyText}</p>;
+  if (sections.length === 0) return <p data-sensitive className="p-8 text-center text-md text-mute">{emptyText}</p>;
 
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 p-4 md:p-6 3xl:max-w-[2200px] 3xl:gap-8 3xl:p-8">
@@ -172,7 +172,7 @@ function Row({
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <TypeTag type={issue.type} />
-        <span className={`truncate ${isClosed(issue.state) ? 'text-mute' : ''}`}>{issue.title}</span>
+        <span data-sensitive className={`truncate ${isClosed(issue.state) ? 'text-mute' : ''}`}>{issue.title}</span>
       </span>
       <span className="hidden 2xl:flex">
         <Labels names={issue.labels} />

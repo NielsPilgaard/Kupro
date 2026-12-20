@@ -68,7 +68,7 @@ function Question({ workspace, name }: { workspace: string; name: string }) {
       className="fixed inset-0 z-50 grid place-items-center overflow-auto bg-bg p-5 text-ink"
     >
       <section className="flex w-full max-w-[560px] flex-col gap-4 lg:max-w-[720px] lg:gap-5">
-        <span className="text-sm text-mute lg:text-md">{t('onboarding.firstRun.welcome', { workspace: info?.name ?? '', name })}</span>
+        <span data-sensitive className="text-sm text-mute lg:text-md">{t('onboarding.firstRun.welcome', { workspace: info?.name ?? '', name })}</span>
         <h2 id="first-run-title" ref={heading} tabIndex={-1} className="font-display text-3xl leading-tight font-bold outline-none lg:text-4xl">
           {t('onboarding.firstRun.title')}
         </h2>

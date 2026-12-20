@@ -7,10 +7,16 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Kupro.Api.Features.Feedback;
 
-/// <summary>Configuration section <c>Feedback</c> (task 047): the intake's rate limits.</summary>
+/// <summary>Configuration section <c>Feedback</c> (task 047): the intake's rate limits and Kupro's own button.</summary>
 public sealed class FeedbackOptions
 {
     public const string Section = "Feedback";
+
+    /// <summary>
+    /// The feedback key Kupro's own button reports through (§5), from the operator's own workspace; its sites must
+    /// include this server's <c>Api:PublicUrl</c>. Unset, as when self-hosted: Kupro shows no feedback button.
+    /// </summary>
+    public string? Key { get; set; }
 
     /// <summary>Reports one client address may send in an hour, over every key.</summary>
     public int ReportsPerAddressPerHour { get; set; } = 30;

@@ -66,11 +66,11 @@ function Header({ review }: { review: SprintReview }) {
   const { sprint } = review;
   return (
     <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <h1 className="font-display text-lg font-bold">{sprint.state === 'active' ? t('sprintClose.closeTitle', { name: sprint.name }) : t('sprintClose.reportTitle', { name: sprint.name })}</h1>
+      <h1 data-sensitive className="font-display text-lg font-bold">{sprint.state === 'active' ? t('sprintClose.closeTitle', { name: sprint.name }) : t('sprintClose.reportTitle', { name: sprint.name })}</h1>
       <span className="font-mono text-sm text-mute">
         {date(sprint.startDate)} – {date(sprint.endDate)}
       </span>
-      {sprint.goal && <span className="text-mute">{sprint.goal}</span>}
+      {sprint.goal && <span data-sensitive className="text-mute">{sprint.goal}</span>}
     </header>
   );
 }
@@ -133,7 +133,7 @@ function Charts({ burndown, atStart }: { burndown: SprintBurndown; atStart: numb
             {assignees.map((a) => {
               const name = a.assignee?.name ?? t('sprintClose.unassigned');
               return (
-                <div key={a.assignee?.id ?? 'unassigned'} className="flex flex-col gap-1">
+                <div key={a.assignee?.id ?? 'unassigned'} data-sensitive className="flex flex-col gap-1">
                   <span className="flex items-center gap-2 text-sm font-semibold">
                     <Avatar member={a.assignee} size={18} />
                     {name}
@@ -157,7 +157,7 @@ function Charts({ burndown, atStart }: { burndown: SprintBurndown; atStart: numb
             <tbody className="font-mono tabular-nums">
               {assignees.map((a) => (
                 <tr key={a.assignee?.id ?? 'unassigned'} className="border-b border-line">
-                  <th scope="row" className="py-1 text-left font-sans font-normal">{a.assignee?.name ?? t('sprintClose.unassigned')}</th>
+                  <th scope="row" data-sensitive className="py-1 text-left font-sans font-normal">{a.assignee?.name ?? t('sprintClose.unassigned')}</th>
                   <td className="py-1 text-right">{hours(a.atStart)}</td>
                   <td className="py-1 text-right">{hours(a.added)}</td>
                   <td className="py-1 text-right">{hours(a.completed)}</td>
@@ -191,7 +191,7 @@ function IssueTable({ title, issues, workspace, collapsed = false }: { title: st
         <li key={i.key} className="flex h-[var(--row)] items-center gap-3 border-b border-line">
           <IssueLinkCell workspace={workspace} issueKey={i.key} />
           <StatusRing state={i.state} />
-          <span className="min-w-0 flex-1 truncate">{i.title}</span>
+          <span data-sensitive className="min-w-0 flex-1 truncate">{i.title}</span>
           {i.continuedIn ? (
             <span className="text-sm text-mute">
               {t('sprintClose.continuedIn')} <IssueLinkCell workspace={workspace} issueKey={i.continuedIn} />
@@ -308,7 +308,7 @@ function CloseReview({ workspace, review }: { workspace: string; review: SprintR
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-6 p-4">
+      <div data-clear-corner="" className="flex flex-1 flex-col gap-6 p-4">
         <section aria-label={t('sprintClose.unfinished')} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-semibold">{t('sprintClose.unfinished')}</h2>
@@ -378,14 +378,14 @@ function CloseReview({ workspace, review }: { workspace: string; review: SprintR
         </section>
         <IssueTable title={t('sprintClose.completed', { count: completed.length })} issues={completed} workspace={workspace} collapsed />
       </div>
-      <footer className="sticky bottom-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-panel px-4 py-2">
+      <footer data-bottom-bar="" className="sticky bottom-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-panel px-4 py-2">
         <span className="min-w-0 flex-1 text-sm" data-testid="close-summary">
           {summary.join(' · ') || t('sprintClose.footer.nothing')}
         </span>
         {target && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={startNext} onChange={(e) => setStartNext(e.target.checked)} />
-            {t('sprintClose.startNext', { name: target.name })}
+            <span data-sensitive>{t('sprintClose.startNext', { name: target.name })}</span>
           </label>
         )}
         <Button
@@ -450,7 +450,7 @@ function UnfinishedRow({
         <input type="checkbox" checked={selected} onChange={(e) => onSelect(e.target.checked)} aria-label={t('sprintClose.selectRow', { key: issue.key })} />
         <IssueLinkCell workspace={workspace} issueKey={issue.key} />
         <StatusRing state={issue.state} />
-        <span className="min-w-40 flex-1 truncate">{issue.title}</span>
+        <span data-sensitive className="min-w-40 flex-1 truncate">{issue.title}</span>
         <Avatar member={issue.assignee} size={18} />
         <span className="w-12 text-right font-mono text-sm text-mute tabular-nums">{issue.effort == null ? '–' : hours(issue.effort)}</span>
         <div role="radiogroup" aria-label={t('sprintClose.outcomeOf', { key: issue.key })} className="flex rounded-r1 bg-sunk p-0.5">
@@ -485,7 +485,7 @@ function UnfinishedRow({
             />
           </label>
           {left !== null ? (
-            <span className="text-mute">
+            <span data-sensitive className="text-mute">
               {t('sprintClose.splitPreview', { key: issue.key, done: hours((issue.effort ?? 0) - left), left: hours(left), target: targetName ?? '' })}
             </span>
           ) : (

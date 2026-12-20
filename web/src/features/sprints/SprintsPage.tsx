@@ -85,9 +85,9 @@ function ActiveSprint({ workspace, sprint }: { workspace: string; sprint: Sprint
   const review = { to: '/w/$workspace/sprints/$sprintId', params: { workspace, sprintId: sprint.id } } as const;
 
   return (
-    <section aria-label={sprint.name} className="flex min-h-[420px] flex-col">
+    <section aria-labelledby={`sprint-${sprint.id}`} className="flex min-h-[420px] flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-4">
-        <h2 className="font-display text-lg font-bold">{sprint.name}</h2>
+        <h2 id={`sprint-${sprint.id}`} data-sensitive className="font-display text-lg font-bold">{sprint.name}</h2>
         <span className="font-mono text-sm text-mute">
           {date(sprint.startDate)} – {date(sprint.endDate)}
         </span>
@@ -97,7 +97,7 @@ function ActiveSprint({ workspace, sprint }: { workspace: string; sprint: Sprint
         <span className="h-1.5 w-32 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
           <span className="block h-full bg-ok" style={{ width: `${progress}%` }} />
         </span>
-        {sprint.goal && <span className="text-mute">{sprint.goal}</span>}
+        {sprint.goal && <span data-sensitive className="text-mute">{sprint.goal}</span>}
         <Button className="ml-auto" onClick={() => void navigate(review)}>
           {t('sprint.close')}
         </Button>
@@ -123,14 +123,14 @@ function Notice({ workspace, sprints }: { workspace: string; sprints: SprintResp
       <Info size={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
       {kind === 'ended' ? (
         <>
-          {t('sprint.notice.ended', { name: sprint.name, date: date(sprint.endDate) })}
+          <span data-sensitive>{t('sprint.notice.ended', { name: sprint.name, date: date(sprint.endDate) })}</span>
           <Link to="/w/$workspace/sprints/$sprintId" params={{ workspace, sprintId: sprint.id }} className="font-semibold text-acc-ink underline">
             {t('sprint.reviewAndClose')}
           </Link>
         </>
       ) : (
         <>
-          {t('sprint.notice.due', { name: sprint.name, date: date(sprint.startDate) })}
+          <span data-sensitive>{t('sprint.notice.due', { name: sprint.name, date: date(sprint.startDate) })}</span>
           <Button className="h-7" disabled={start.isPending} onClick={() => start.mutate({ path: { workspace, id: sprint.id } })}>
             {t('sprint.start')}
           </Button>
@@ -165,7 +165,7 @@ function Closed({ workspace, sprints }: { workspace: string; sprints: SprintResp
           params={{ workspace, sprintId: s.id }}
           className="flex h-[var(--row)] items-center gap-3 border-b border-line hover:bg-sel"
         >
-          <span className="font-semibold">{s.name}</span>
+          <span data-sensitive className="font-semibold">{s.name}</span>
           <span className="font-mono text-sm text-mute">
             {date(s.startDate)} – {date(s.endDate)}
           </span>
@@ -193,7 +193,7 @@ function Planned({ workspace, project, sprints, canStart }: { workspace: string;
       <h2 className="font-semibold">{t('sprint.planned')}</h2>
       {sprints.map((s) => (
         <div key={s.id} className="flex h-[var(--row)] items-center gap-3 border-b border-line">
-          <span className="font-semibold">{s.name}</span>
+          <span data-sensitive className="font-semibold">{s.name}</span>
           <span className="font-mono text-sm text-mute">
             {date(s.startDate)} – {date(s.endDate)}
           </span>

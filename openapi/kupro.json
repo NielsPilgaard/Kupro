@@ -8170,6 +8170,107 @@
         }
       }
     },
+    "/api/v1/me/feedback": {
+      "get": {
+        "tags": [
+          "OwnFeedback"
+        ],
+        "summary": "Whether this server takes feedback about Kupro itself, and how the button looks.",
+        "operationId": "getOwnFeedback",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnFeedbackResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "OwnFeedback"
+        ],
+        "summary": "Report a problem with Kupro to the people who run this server. You are the reporter: whoever the body names is\nignored. 403 `feedback_off` when the server takes none, 429 past the hourly limits.",
+        "operationId": "sendOwnFeedback",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReceived"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/exports": {
       "post": {
         "tags": [
@@ -16152,6 +16253,25 @@
           }
         }
       },
+      "OwnFeedbackResponse": {
+        "required": [
+          "button"
+        ],
+        "type": "object",
+        "properties": {
+          "button": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How Kupro's own feedback button looks; null when this server shows none.",
+                "$ref": "#/components/schemas/FeedbackAppearance"
+              }
+            ]
+          }
+        }
+      },
       "PersonAction": {
         "enum": [
           "member",
@@ -19839,6 +19959,9 @@
     },
     {
       "name": "OperatorVoiceReports"
+    },
+    {
+      "name": "OwnFeedback"
     },
     {
       "name": "Plan"

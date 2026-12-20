@@ -216,7 +216,7 @@ function RejectedBanner({
         <span className="text-bad" aria-hidden="true">
           ×
         </span>
-        {t('ai.rejected.title', { name: connection.name })}
+        <span data-sensitive>{t('ai.rejected.title', { name: connection.name })}</span>
       </h2>
       {connection.lastError && (
         <p className="break-words">
@@ -256,7 +256,7 @@ function Disconnect({ workspace, connection, onCancel }: { workspace: string; co
     },
   });
   return (
-    <div role="alertdialog" aria-label={t('ai.connection.disconnectTitle', { name: connection.name })} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
+    <div role="alertdialog" data-sensitive aria-label={t('ai.connection.disconnectTitle', { name: connection.name })} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
       <span>{t('ai.connection.disconnectConfirm', { name: connection.name })}</span>
       {remove.isError && (
         <span role="alert" className="text-bad">
@@ -307,7 +307,7 @@ function ConnectionCard({
   return (
     <section aria-labelledby={`ai-${connection.id}`} className={card} data-testid="ai-connection">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id={`ai-${connection.id}`} className="min-w-0 truncate text-lg font-semibold">
+        <h2 id={`ai-${connection.id}`} data-sensitive className="min-w-0 truncate text-lg font-semibold">
           {connection.name}
         </h2>
         <span className="font-mono text-sm text-mute">

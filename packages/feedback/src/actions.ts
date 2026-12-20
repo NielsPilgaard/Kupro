@@ -2,7 +2,7 @@
 // changes. Never typed text, input values or response bodies, and nothing inside [data-sensitive].
 
 import { fieldLabel, fieldOf, labelledByText, safeText } from './dom';
-import { pathPattern, requestPattern } from './paths';
+import { pathPattern } from './paths';
 
 export type ActionKind = 'route' | 'click' | 'request' | 'error' | 'resize';
 
@@ -113,6 +113,8 @@ export interface RecorderOptions {
   /** The widget's own requests and elements are left out. */
   ignoreUrl: (url: string) => boolean;
   ignoreElement: (el: Element) => boolean;
+  /** A request's URL as it goes in the log. */
+  request: (url: string) => string;
 }
 
 /** Starts recording; returns a function that stops it and puts back what it wrapped. */
@@ -173,10 +175,10 @@ export function record(opts: RecorderOptions): () => void {
       const started = performance.now();
       try {
         const response = await originalFetch.call(win, input, init);
-        log.add('request', requestText(method, url, response.status, started, (n) => response.headers.get(n)));
+        log.add('request', requestText(method, opts.request(url), response.status, started, (n) => response.headers.get(n)));
         return response;
       } catch (error) {
-        log.add('request', `${method} ${requestPattern(url, location.origin)} failed (${elapsed(started)})`);
+        log.add('request', `${method} ${opts.request(url)} failed (${elapsed(started)})`);
         throw error;
       }
     };
@@ -196,7 +198,7 @@ export function record(opts: RecorderOptions): () => void {
         const started = performance.now();
         this.addEventListener(
           'loadend',
-          () => log.add('request', requestText(m.method, m.url, this.status, started, (n) => this.getResponseHeader(n))),
+          () => log.add('request', requestText(m.method, opts.request(m.url), this.status, started, (n) => this.getResponseHeader(n))),
           { once: true, signal: stopped.signal },
         );
       }
@@ -233,14 +235,14 @@ export function record(opts: RecorderOptions): () => void {
 
 function requestText(
   method: string,
-  url: string,
+  path: string,
   status: number,
   started: number,
   header: (name: string) => string | null,
 ): string {
   const correlation = CORRELATION.map(header).find(Boolean);
   const id = correlation ? ` · ${truncate(correlation, 64)}` : '';
-  return `${method} ${requestPattern(url, location.origin)} ${status || 'failed'} (${elapsed(started)})${id}`;
+  return `${method} ${path} ${status || 'failed'} (${elapsed(started)})${id}`;
 }
 
 function elapsed(started: number): string {

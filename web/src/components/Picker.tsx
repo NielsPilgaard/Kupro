@@ -101,7 +101,7 @@ export function Picker({
       className="flex h-8 cursor-pointer items-center gap-2 rounded-r1 px-2 data-[selected=true]:bg-sel"
     >
       {o.icon && <span className="flex w-5 shrink-0 justify-center">{o.icon}</span>}
-      <span className="min-w-0 flex-1 truncate">
+      <span data-sensitive className="min-w-0 flex-1 truncate">
         <Highlight text={o.label} query={typed} />
       </span>
       {o.hint && <span className="shrink-0 text-sm text-mute">{o.hint}</span>}
@@ -166,7 +166,7 @@ export function Picker({
               g ? (
                 <Command.Group
                   key={g}
-                  heading={g}
+                  heading={<span data-sensitive>{g}</span>}
                   className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-mute"
                 >
                   {options.filter((o) => o.group === g).map(item)}
@@ -188,7 +188,7 @@ export function Picker({
                 <span className="flex w-5 shrink-0 justify-center">
                   <Plus size={14} strokeWidth={1.5} aria-hidden="true" className="text-mute" />
                 </span>
-                <span className="truncate">{t('palette.newLabel', { name: typed })}</span>
+                <span data-sensitive className="truncate">{t('palette.newLabel', { name: typed })}</span>
               </Command.Item>
             )}
           </Command.List>

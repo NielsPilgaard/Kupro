@@ -143,15 +143,15 @@ export function ReportText({ content, heard, understood, note }: { content: Voic
   return (
     <>
       {content.transcript && (
-        <p>
+        <p data-sensitive>
           <b>{heard}</b> “{content.transcript}”
         </p>
       )}
-      <p>
+      <p data-sensitive>
         <b>{understood}</b> {describeReading(t, content.reading)}
       </p>
       {content.note && (
-        <p>
+        <p data-sensitive>
           <b>{note}</b> {content.note}
         </p>
       )}

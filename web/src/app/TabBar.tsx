@@ -128,7 +128,7 @@ export function TabBar({ workspace }: { workspace: string }) {
                   activeProps={active}
                 >
                   <span className={`size-2.5 shrink-0 rounded-[2px] ${projectColorClass[p.color]}`} aria-hidden="true" />
-                  <span className="truncate">{p.name}</span>
+                  <span data-sensitive className="truncate">{p.name}</span>
                   <span className="ml-auto font-mono text-sm text-mute">{p.key}</span>
                 </Link>
               ))}
@@ -157,7 +157,7 @@ export function TabBar({ workspace }: { workspace: string }) {
               {nav.otherWorkspaces.map((w) => (
                 <Link key={w.id} to="/w/$workspace" params={{ workspace: w.slug }} className={item}>
                   <Layers size={18} strokeWidth={1.5} aria-hidden="true" />
-                  <span className="truncate">{w.name}</span>
+                  <span data-sensitive className="truncate">{w.name}</span>
                 </Link>
               ))}
               <Group />
@@ -199,7 +199,7 @@ function sheetLink({ key, label, icon: Icon, link }: NavLink) {
 
 function Group({ label }: { label?: string }) {
   return label ? (
-    <div className="truncate px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-mute uppercase">{label}</div>
+    <div data-sensitive className="truncate px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-mute uppercase">{label}</div>
   ) : (
     <hr className="mx-3 my-2 border-line" />
   );
@@ -255,7 +255,7 @@ function Recent({ places, links, nav, workspace }: { places: string[]; links: Na
         return p && (
           <Link key={place} to="/w/$workspace/p/$project" params={{ workspace, project: p.key }} search={{ view: 'list' }} className={chip}>
             <span className={`size-2.5 shrink-0 rounded-[2px] ${projectColorClass[p.color]}`} aria-hidden="true" />
-            <span className="truncate">{p.name}</span>
+            <span data-sensitive className="truncate">{p.name}</span>
           </Link>
         );
       }
@@ -323,7 +323,7 @@ function MoreResults({
       {matching.map((p) => (
         <Link key={p.id} to="/w/$workspace/p/$project" params={{ workspace, project: p.key }} search={{ view: 'list' }} className={item}>
           <span className={`size-2.5 shrink-0 rounded-[2px] ${projectColorClass[p.color]}`} aria-hidden="true" />
-          <span className="truncate">{p.name}</span>
+          <span data-sensitive className="truncate">{p.name}</span>
           <span className="ml-auto font-mono text-sm text-mute">{p.key}</span>
         </Link>
       ))}
@@ -340,7 +340,7 @@ function MoreResults({
           }}
         >
           <StatusRing state={i.state} />
-          <span className="min-w-0 flex-1 truncate">{i.title}</span>
+          <span data-sensitive className="min-w-0 flex-1 truncate">{i.title}</span>
           <span className="font-mono text-sm text-mute">{i.key}</span>
         </button>
       ))}

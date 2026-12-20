@@ -100,7 +100,7 @@ export function LabelPill({ name, wrap = false }: { name: string; wrap?: boolean
         className={`inline-flex min-h-[19px] shrink-0 items-center gap-1.5 rounded-full border border-line px-2 text-xs text-mute ${wrap ? 'max-w-full' : 'max-w-32'}`}
       >
         <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-        <span ref={text} className={wrap ? 'min-w-0 break-words' : 'truncate'}>
+        <span data-sensitive ref={text} className={wrap ? 'min-w-0 break-words' : 'truncate'}>
           {name}
         </span>
       </span>
@@ -201,6 +201,7 @@ export function Avatar({ member, size = 26 }: { member: MemberRef | null | undef
       <span
         style={box}
         title={member.name}
+        data-sensitive
         role="img"
         aria-label={t('issue.agent', { name: member.name })}
         className="inline-flex shrink-0 items-center justify-center rounded-[6px] bg-ink font-mono text-bg"
@@ -221,6 +222,7 @@ export function Avatar({ member, size = 26 }: { member: MemberRef | null | undef
     <span
       style={box}
       title={member.name}
+      data-sensitive
       role="img"
       aria-label={member.name}
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-on-acc ${tone}`}

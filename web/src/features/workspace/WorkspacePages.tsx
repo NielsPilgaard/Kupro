@@ -68,7 +68,7 @@ function Onboarding() {
         <div className="flex w-full flex-col gap-2">
           {invites.map((invite) => (
             <div key={invite.memberId} className="flex items-center gap-3 rounded-r2 border border-line bg-panel p-3">
-              <span className="flex-1">{t('onboarding.invited', { name: invite.workspaceName })}</span>
+              <span data-sensitive className="flex-1">{t('onboarding.invited', { name: invite.workspaceName })}</span>
               <Button variant="primary" onClick={() => accept.mutate({ path: { memberId: invite.memberId } })}>
                 {t('onboarding.join')}
               </Button>

@@ -61,13 +61,16 @@ and `accent` passed here win. With `trigger: 'none'` there is no floating button
 | `reporter()` | Who reports: `ref`, `name`, `email`, as your app knows them. |
 | `context()` | Your own context. `appVersion` has its own field; up to 20 more entries are listed as is. |
 | `routePattern()` | The route as a pattern. Without it the widget replaces numbers, UUIDs, keys like `WEB-12`, long tokens and query values in the path. |
+| `requestPattern(path)` | A request's path in the action log, after the widget's own replacements: replace what only your app knows to be private, e.g. a tenant's slug. |
 | `trigger`, `position`, `buttonText`, `accent` | Override the key's appearance. |
 | `theme` | `auto` (default), `light` or `dark`. |
 | `headers()` | Extra headers for each report. |
 | `onSent(reference)` | Called with the issue's key once filed. |
 
 `createFeedback` returns `{ open, close, destroy, ready }`. The host's CSS can't reach the widget (Shadow DOM); its
-colours follow `--kupro-feedback-*` custom properties set on any ancestor, e.g. `--kupro-feedback-acc`.
+colours follow `--kupro-feedback-*` custom properties set on any ancestor, e.g. `--kupro-feedback-acc`. `--kupro-feedback-bottom` moves the floating button up,
+above your own bottom bar. Keys pressed in the dialog don't reach the page, so your app's shortcuts stay quiet while
+someone types.
 
 ## What is sent, and what is not
 

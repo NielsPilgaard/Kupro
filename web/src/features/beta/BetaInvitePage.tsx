@@ -71,7 +71,7 @@ function SignedInAs() {
   if (!me) return null;
   return (
     <p className="text-sm text-mute">
-      {t('beta.signedInAs', { email: me.email })}{' '}
+      <span data-sensitive>{t('beta.signedInAs', { email: me.email })}</span>{' '}
       <button type="button" className="text-acc-ink underline" onClick={() => void signOut()}>
         {t('auth.signOut')}
       </button>

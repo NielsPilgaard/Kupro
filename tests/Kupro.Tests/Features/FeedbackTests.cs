@@ -17,6 +17,7 @@ using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using CliApp = Kupro.Cli.Cli;
@@ -32,6 +33,8 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
     : ApiTestBase(postgres, Settings(storage)), IClassFixture<StorageFixture>
 {
     private const string Site = "https://shop.example.com";
+    private const string OwnSite = "https://app.kupro.example";
+    private const string Own = "/api/v1/me/feedback";
     private static readonly byte[] Masked = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 1, 1, 1];
     private static readonly byte[] Raw = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 2, 2, 2, 2];
 
@@ -41,7 +44,7 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
     private string Ws => $"/api/v1/workspaces/{_workspace.Slug}";
 
     private static Dictionary<string, string?> Settings(StorageFixture storage) =>
-        new(storage.Settings) { ["Feedback:ReportsPerReporterPerHour"] = "2" };
+        new(storage.Settings) { ["Feedback:ReportsPerReporterPerHour"] = "2", ["Api:PublicUrl"] = OwnSite + "/" };
 
     public override async ValueTask InitializeAsync()
     {
@@ -322,6 +325,94 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
     }
 
     [Fact]
+    public async Task Feedback_about_kupro_lands_in_the_operators_workspace_with_the_session_as_reporter()
+    {
+        var key = await CreateKeyAsync(OwnSite);
+        UseForKupro(key.Key);
+        var tester = TestUser.New("Tester");
+        var client = Factory.CreateUserClient(tester);
+
+        (await GetAsync<OwnFeedbackResponse>(client, Own)).Button.ShouldBe(key.Appearance);
+        (await GetAsync<IReadOnlyList<FeedbackKeyResponse>>(_owner, $"{Ws}/feedback/keys")).Single().LastSeenAt.ShouldNotBeNull();
+
+        // The body claims to be Jane, with a "redacted" copy that isn't: neither counts.
+        var claim = Report() with { DescriptionRedacted = "Mail jane@example.com" };
+        var received = await ReadAsync<FeedbackReceived>(await client.PostAsJsonAsync(Own, claim, Json.Options, Ct), HttpStatusCode.Created);
+
+        received.Reference.ShouldBe("WEB-1");
+        var issue = await GetAsync<IssueDetail>(_owner, $"{Ws}/issues/WEB-1");
+        issue.Title.ShouldBe("The board drops cards one column too far");
+        issue.CreatedBy.Name.ShouldBe(FeedbackKeyService.AgentName);
+        issue.Description!.ShouldContain("- Reporter: Tester");
+        issue.Description!.ShouldNotContain("jane@example.com");
+        issue.Description!.ShouldNotContain(tester.Email);
+        var report = await GetAsync<FeedbackReportResponse>(_owner, $"{Ws}/feedback/reports/WEB-1");
+        report.Reporter!.Name.ShouldBe("Tester");
+        report.Reporter.Email.ShouldBe(tester.Email.ToLowerInvariant());
+        report.Reporter.Ref.ShouldNotBe("u-42");
+        // Reporting to a workspace gives no way into it.
+        (await client.GetAsync($"{Ws}/issues/WEB-1", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        await ReadAsync<FeedbackReceived>(await client.PostAsJsonAsync(Own, Report(), Json.Options, Ct), HttpStatusCode.Created);
+        await ShouldBeProblemAsync(await client.PostAsJsonAsync(Own, Report(), Json.Options, Ct), HttpStatusCode.TooManyRequests, "feedback_rate_limited");
+    }
+
+    [Fact]
+    public async Task Kupro_shows_no_button_and_takes_no_report_without_a_working_key()
+    {
+        async Task ShouldBeOffAsync()
+        {
+            (await GetAsync<OwnFeedbackResponse>(_owner, Own)).Button.ShouldBeNull();
+            await ShouldBeProblemAsync(await _owner.PostAsJsonAsync(Own, Report(), Json.Options, Ct), HttpStatusCode.Forbidden, "feedback_off");
+        }
+
+        await ShouldBeOffAsync();
+        UseForKupro("kfb_pub_nope");
+        await ShouldBeOffAsync();
+
+        // A key for another site only: Kupro's own address isn't one of its sites.
+        var key = await CreateKeyAsync(Site);
+        UseForKupro(key.Key);
+        await ShouldBeOffAsync();
+
+        await ReadAsync<FeedbackKeyResponse>(await _owner.PatchAsJsonAsync($"{Ws}/feedback/keys/{key.Id}",
+            new UpdateFeedbackKeyRequest(Origins: [Site, OwnSite]), Json.Options, Ct));
+        (await GetAsync<OwnFeedbackResponse>(_owner, Own)).Button.ShouldNotBeNull();
+
+        (await _owner.DeleteAsync($"{Ws}/feedback/keys/{key.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ShouldBeOffAsync();
+        (await GetAsync<IssuePage>(_owner, $"{Ws}/issues")).Items.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Colleagues_on_one_address_dont_use_up_each_others_reports_about_kupro()
+    {
+        UseForKupro((await CreateKeyAsync(OwnSite)).Key);
+        Factory.Services.GetRequiredService<IOptions<FeedbackOptions>>().Value.ReportsPerAddressPerHour = 1;
+
+        foreach (var name in new[] { "Ann", "Bo" })
+        {
+            var client = Factory.CreateUserClient(TestUser.New(name));
+            await ReadAsync<FeedbackReceived>(await client.PostAsJsonAsync(Own, Report(), Json.Options, Ct), HttpStatusCode.Created);
+        }
+    }
+
+    [Fact]
+    public async Task Only_a_signed_in_person_reports_about_kupro()
+    {
+        UseForKupro((await CreateKeyAsync(OwnSite)).Key);
+
+        using var anonymous = Factory.CreateClient();
+        (await anonymous.GetAsync(Own, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.PostAsJsonAsync(Own, Report(), Json.Options, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        var agent = Factory.CreateBearerClient((await NewTokenAsync(_owner,
+            new CreateApiTokenRequest("bot", ApiTokenKind.Agent, "claude", Workspace: _workspace.Slug))).Secret);
+        (await agent.PostAsJsonAsync(Own, Report(), Json.Options, Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await GetAsync<IssuePage>(_owner, $"{Ws}/issues")).Items.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task An_export_keeps_the_raw_screenshot_but_an_import_of_it_leaves_it_behind()
     {
         var key = await CreateKeyAsync(Site);
@@ -389,6 +480,9 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
         title.Length.ShouldBeLessThanOrEqualTo(120);
         title.ShouldEndWith("word…");
     }
+
+    /// <summary>The operator's setting: the key Kupro's own button reports through.</summary>
+    private void UseForKupro(string key) => Factory.Services.GetRequiredService<IOptions<FeedbackOptions>>().Value.Key = key;
 
     private static FeedbackRequest Report() => new(
         "The board drops cards one column too far\nMail me at jane@example.com, my CPR is 010190-1234 and my phone 12 34 56 78.",

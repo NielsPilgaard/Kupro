@@ -26,6 +26,8 @@ services:
     environment:
       Beta__InviteOnly: "true"
       Beta__OperatorEmail: "operator@kupro.local"
+      # Kupro's own feedback button (task 047 §5): own-feedback.beta.spec.ts gives its site this key.
+      Feedback__Key: "kfb_pub_e2eKuproOwnButton0000000"
       MeetingAgent__Transcription__Endpoint: "http://fake-ai:8080/v1"
       MeetingAgent__Transcription__ApiKey: "e2e-fake-ai"
       MeetingAgent__Extraction__Endpoint: "http://fake-ai:8080/v1"

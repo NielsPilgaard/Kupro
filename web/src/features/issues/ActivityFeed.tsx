@@ -246,7 +246,7 @@ function EventItem({ item }: { item: FeedItem }) {
   return (
     <li className="flex gap-2 text-sm text-mute">
       <Avatar member={item.actor} size={16} />
-      <span className="min-w-0 flex-1">
+      <span data-sensitive className="min-w-0 flex-1">
         {lines.map((l, i) => (
           <span key={i} className="block">
             {l}
@@ -293,7 +293,7 @@ function CommentItem({
     <li className="flex flex-col gap-1.5 rounded-r2 border border-line bg-panel p-3">
       <div className="flex items-center gap-2 text-sm">
         <Avatar member={item.actor} size={18} />
-        <span className="font-semibold">
+        <span data-sensitive className="font-semibold">
           {item.sourceActor ?? item.actor.name}
         </span>
         {item.editedAt && <span className="text-mute">{t("feed.edited")}</span>}
@@ -358,6 +358,7 @@ function MeetingNote({ meeting }: { meeting: FeedMeeting }) {
         ...prev,
         meeting: meeting.meetingId,
       })}
+      data-sensitive
       className="block hover:underline"
     >
       {meeting.snippet && <q className="italic">{meeting.snippet}</q>}

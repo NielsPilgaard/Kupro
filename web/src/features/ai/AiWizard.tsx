@@ -596,7 +596,7 @@ function ReplaceStep({ workspace, connection, onCancel, onDone }: { workspace: s
         />
         <span className="text-sm text-mute">{t('ai.wizard.secretKeyHint')}</span>
       </label>
-      <div aria-live="polite" className="flex flex-col gap-2">
+      <div data-sensitive aria-live="polite" className="flex flex-col gap-2">
         {save.isPending && <Checking name={connection.name} />}
         {!save.isPending && result && <CheckResult connection={result} />}
         {save.isError && (

@@ -284,7 +284,7 @@ export function PlanPage() {
                 className="pointer-events-none absolute top-0 z-30 border-l-[1.5px] border-dashed border-acc-ink"
                 style={{ left: LABEL_W + t2.x(m.date), height: totalHeight }}
               >
-                <span className="absolute left-1 text-xs leading-5 font-bold whitespace-nowrap text-acc-ink" style={{ top: MONTH_ROW_H }}>
+                <span data-sensitive className="absolute left-1 text-xs leading-5 font-bold whitespace-nowrap text-acc-ink" style={{ top: MONTH_ROW_H }}>
                   {m.name}
                   {m.projectKey ? ` · ${m.projectKey}` : ''}
                 </span>
@@ -339,7 +339,7 @@ function EpicSummary({ epic, features }: { epic: PlanCard; features: PlanCard[] 
       <span className="flex items-center gap-2 font-semibold">
         <StatusRing state={epic.state} />
         <span className="font-mono text-sm font-normal text-mute">{epic.key}</span>
-        {epic.title}
+        <span data-sensitive>{epic.title}</span>
       </span>
       <span className="text-mute">
         {epic.startDate && epic.dueDate ? `${date.format(new Date(epic.startDate))} → ${date.format(new Date(epic.dueDate))}` : t('plan.noDates')}
@@ -422,7 +422,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex min-w-0 items-center gap-1.5 font-semibold">
           <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: `var(--proj-${p.color})` }} aria-hidden="true" />
-          <span className="truncate" title={p.name}>
+          <span data-sensitive className="truncate" title={p.name}>
             {p.name}
           </span>
         </span>
@@ -463,7 +463,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         {row.kind === 'epic' ? (
           <button type="button" data-key={row.card.key} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 items-center gap-1.5 text-left font-semibold hover:underline">
             <span className="font-mono text-sm font-normal text-mute">{row.card.key}</span>
-            <span className="truncate">{row.card.title}</span>
+            <span data-sensitive className="truncate">{row.card.title}</span>
           </button>
         ) : (
           <span className="truncate text-mute italic">{t('plan.noEpic')}</span>
@@ -485,7 +485,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
       <button type="button" data-key={row.card.key} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
         <StatusRing state={row.card.state} />
         <span className="font-mono text-sm text-mute">{row.card.key}</span>
-        <span className="truncate">{row.card.title}</span>
+        <span data-sensitive className="truncate">{row.card.title}</span>
         <span className="ml-auto shrink-0 font-mono text-xs text-mute tabular-nums">{row.card.effort ? hours(row.card.effort) : ''}</span>
       </button>
     );
@@ -623,7 +623,7 @@ function Toolbar({ workspace, plan, epics, focus, onFocus, allFolded, onFoldAll,
         onPick={(v) => onFocus(v === ALL ? undefined : v)}
       >
         <Crosshair size={14} strokeWidth={1.5} aria-hidden="true" className={focus ? 'text-acc-ink' : 'text-mute'} />
-        <span className="max-w-60 truncate">{current ? current.title : t('plan.allEpics')}</span>
+        <span data-sensitive className="max-w-60 truncate">{current ? current.title : t('plan.allEpics')}</span>
         <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" className="text-mute" />
       </Picker>
       {!focus && (
@@ -703,6 +703,7 @@ const Card = memo(function Card({ card, color, left, width, top, violated, timel
       role="button"
       tabIndex={0}
       data-key={card.key}
+      data-sensitive
       aria-label={`${card.key} ${card.title}`}
       title={`${card.key} ${card.title}${card.effort ? ` · ${card.effort}h` : ''}`}
       onKeyDown={(e) => e.key === 'Enter' && onOpen(card.key)}

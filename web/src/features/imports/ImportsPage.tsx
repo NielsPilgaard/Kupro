@@ -112,7 +112,7 @@ function ImportRow({ workspace, imp }: { workspace: string; imp: ImportResponse 
       <SourceMark kind={imp.sourceKind} large />
       <Link to="/w/$workspace/imports/$importId" params={{ workspace, importId: imp.id }} className="flex min-w-0 flex-1 flex-col">
         <b className="truncate">{sourceName(imp.sourceKind)}</b>
-        <span className="truncate text-sm text-mute">{subtitle(imp)}</span>
+        <span data-sensitive className="truncate text-sm text-mute">{subtitle(imp)}</span>
       </Link>
       <div className="flex flex-col gap-0.5 max-[960px]:hidden">
         <Chip tone={s.tone} className="self-start">
@@ -191,7 +191,7 @@ export function ImportPage() {
             {imp && <SourceMark kind={imp.sourceKind} large />}
             <div className="flex min-w-0 flex-col">
               <h1 className="truncate font-display text-xl font-bold">{imp ? sourceName(imp.sourceKind) : ''}</h1>
-              <span className="truncate text-sm text-mute">{imp ? subtitle(imp) : ''}</span>
+              <span data-sensitive className="truncate text-sm text-mute">{imp ? subtitle(imp) : ''}</span>
             </div>
           </div>
           <div role="tablist" className="flex gap-4 border-b border-line">
@@ -209,7 +209,7 @@ export function ImportPage() {
               </button>
             ))}
           </div>
-          <div role="tabpanel" className="flex flex-col gap-3">
+          <div role="tabpanel" data-sensitive className="flex flex-col gap-3">
             {tab === 'runs' && <RunsTab workspace={workspace} importId={importId} runs={runs} />}
             {tab === 'conflicts' && <ConflictsTab workspace={workspace} importId={importId} sourceKind={imp?.sourceKind} />}
             {tab === 'people' && <PeopleTab workspace={workspace} people={imp?.people ?? []} onChange={refreshPeople} />}
@@ -496,7 +496,7 @@ function ConnectionCard({ workspace, imp, runs }: { workspace: string; imp: Impo
         {imp.baseUrl && (
           <>
             <dt>{t('importPage.address')}</dt>
-            <dd className="truncate">{imp.baseUrl.replace(/^https?:\/\//, '')}</dd>
+            <dd data-sensitive className="truncate">{imp.baseUrl.replace(/^https?:\/\//, '')}</dd>
           </>
         )}
         <dt>{t('importPage.token')}</dt>
