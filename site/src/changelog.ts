@@ -16,6 +16,31 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-21',
+    en: {
+      title: 'A feedback button for your own site',
+      items: [
+        'Owners can put a feedback button on their own site: add the site under Settings → Feedback and paste one script tag. A report brings a screenshot with field text and sensitive parts blurred, and becomes an issue labelled feedback in the site’s project. `kupro feedback keys` manages the keys.',
+        'Turn on status emails, and people who sent feedback hear from you when their report is received, in progress, fixed or closed. They confirm their address first and can stop any time.',
+        'Say “Let’s make a new sprint for 2027”, and Kupro proposes the project’s next sprint at its usual length; Undo deletes it. Say “Open AI settings” or “How do I import a project?” to go to that page. `kupro sprint delete` removes a planned, empty sprint.',
+        'Voice understands misheard keys such as “kub 12” when one project key sounds like it, and “issue 12” for the project on screen. When it doesn’t understand you, it suggests a command to try, also in `kupro say`.',
+        'When a voice command goes wrong, you can send us that one recording, with your yes each time. It is deleted within 30 days, Settings → Voice lists what you sent, and Owners can turn it off under Settings → AI.',
+        'Click outside the issue panel to close it, and labels show their full names. You can choose a new project’s key. An import’s People tab lists everyone it brought in, also in `kupro import show`, and Azure DevOps dry runs no longer fail on links without a URL.',
+      ],
+    },
+    da: {
+      title: 'En feedbackknap til dit eget site',
+      items: [
+        'Ejere kan sætte en feedbackknap på deres eget site: tilføj sitet under Indstillinger → Feedback, og indsæt ét script-tag. En rapport kommer med et skærmbillede, hvor tekst i felter og følsomme dele er sløret, og bliver til en opgave med labelen feedback i sitets projekt. `kupro feedback keys` styrer nøglerne.',
+        'Slå statusmails til, så hører folk, der har sendt feedback, fra dig, når deres rapport er modtaget, i gang, løst eller lukket. De bekræfter deres adresse først og kan altid stoppe.',
+        'Sig "Lad os lave et nyt sprint for 2027", så foreslår Kupro projektets næste sprint med den sædvanlige længde, og Fortryd sletter det igen. Sig "Naviger til AI-indstillinger" eller "Hvordan importerer jeg et projekt?" for at komme til siden. `kupro sprint delete` sletter et planlagt, tomt sprint.',
+        'Stemmestyringen forstår nøgler, der er hørt forkert, som "kub 12", når én projektnøgle lyder sådan, og "opgave 12" om projektet på skærmen. Forstår den dig ikke, foreslår den en kommando, du kan prøve, også i `kupro say`.',
+        'Går en stemmekommando galt, kan du sende os netop den optagelse, hver gang med dit ja. Den bliver slettet inden for 30 dage, Indstillinger → Tale viser, hvad du har sendt, og ejere kan slå det fra under Indstillinger → AI.',
+        'Klik uden for opgavepanelet for at lukke det, og labels viser hele deres navn. Du kan selv vælge nøglen til et nyt projekt. Fanen Personer på en import viser alle, den har bragt med, også i `kupro import show`, og prøvekørsler fra Azure DevOps fejler ikke længere på links uden en URL.',
+      ],
+    },
+  },
+  {
     date: '2026-12-14',
     en: {
       title: 'Rename issues by voice, and give a project an hour budget',
