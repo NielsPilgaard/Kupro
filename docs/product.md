@@ -59,7 +59,8 @@ and delivery dates over the year and shows whether the team you have can deliver
 
 ## Integrations
 
-- **Git**: GitHub first (link `KEY-123` in branch/PR → link + state transitions), then GitLab, Gitea, Bitbucket.
+- **Git**: GitHub first (link `KEY-123` in branch/PR → link + state transitions), then GitLab, Gitea, Bitbucket ([task 076](../tasks/076-github-integration.md), [077](../tasks/077-gitlab-integration.md)).
+- **Helpdesk**: Herodesk, then Zendesk: escalate a ticket to an issue, status back to the ticket ([task 078](../tasks/078-helpdesk-integrations.md)).
 - **Import**: Jira and Azure DevOps first, then Linear and Trello, then GitHub Issues, Monday and YouTrack ([ADR-019](adr/ADR-019-import.md)).
 
 ## After v1
