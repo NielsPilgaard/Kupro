@@ -41,6 +41,7 @@ internal static class ExportWriter
         typeof(WorkspaceImport), typeof(ImportRun), typeof(ImportedItem), typeof(IssueAlias), typeof(ImportConflict),
         typeof(TimeEntry), typeof(TimeEntryChange), typeof(FeedbackKey), typeof(FeedbackReport),
         typeof(FeedbackContact),
+        typeof(FeedbackNotifyTarget),
     };
 
     /// <summary>
@@ -179,6 +180,7 @@ internal static class ExportWriter
         await ArrayAsync(json, "feedbackKeys", db.FeedbackKeys.AsNoTracking().OrderBy(k => k.CreatedAt), ct);
         await ArrayAsync(json, "feedbackReports", db.FeedbackReports.AsNoTracking().OrderBy(r => r.CreatedAt), ct);
         await ArrayAsync(json, "feedbackContacts", db.FeedbackContacts.AsNoTracking().OrderBy(c => c.CreatedAt), ct);
+        await ArrayAsync(json, "feedbackNotifyTargets", db.FeedbackNotifyTargets.AsNoTracking().OrderBy(t => t.CreatedAt), ct);
         json.WriteEndObject();
     }
 

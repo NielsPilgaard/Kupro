@@ -23,6 +23,8 @@ public static class EmailKinds
     public const string VoiceReportsWaiting = "voice-reports-waiting";
     public const string FeedbackConfirm = "feedback-confirm";
     public const string FeedbackStatus = "feedback-status";
+    public const string FeedbackNotify = "feedback-notify";
+    public const string FeedbackNotifyConfirm = "feedback-notify-confirm";
 }
 
 /// <summary>

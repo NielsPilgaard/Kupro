@@ -81,6 +81,7 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<FeedbackKey> FeedbackKeys => Set<FeedbackKey>();
     public DbSet<FeedbackReport> FeedbackReports => Set<FeedbackReport>();
     public DbSet<FeedbackContact> FeedbackContacts => Set<FeedbackContact>();
+    public DbSet<FeedbackNotifyTarget> FeedbackNotifyTargets => Set<FeedbackNotifyTarget>();
 
     /// <summary>
     /// Workspace of the current request; null outside a workspace route, which makes every tenant-owned query empty

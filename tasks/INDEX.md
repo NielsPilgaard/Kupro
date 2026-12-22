@@ -40,7 +40,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
-| 79 | [079 Feedback notifications: hear about new reports](079-feedback-notifications.md) | P1 | 1 | 047 | Todo |
+| 79 | [079 Feedback notifications: hear about new reports](079-feedback-notifications.md) | P1 | 1 | 047 | In progress |
 | 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
 | 63 | [063 What is still open for a milestone](063-milestone-health.md) | P1 | 1 | 009, 011 | Todo |
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
@@ -92,7 +92,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 048 | Corpus (755 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout, `scripts/voice-eval.ps1`, D7–D10 and §5 (near-miss suggestions) built; OfflineFirst 100 % on the 132-case sample (2026-12-15); model comparison done 2026-12-18, the default stays | The transcription hint waits on the recordings. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`). Parts 3 and 4 (2026-12-19): Settings → Feedback as prototype 07, the one-line install (`/feedback/embed.js`), live check and hand-off page. Part 5 (2026-12-20): Kupro's own button, off until `FEEDBACK_KEY` is set. Part 6 (2026-12-20): status emails to the reporter, and a retry files a report once | Any agent: dictation (the widget's mic button), then a closing comment marked for the reporter (prototype first). Reports have no deadline (D6), so [060](060-delete-issue.md) is recommended before the button is on. Owner: turn it on ([manual step](manual-steps.md#by-task)) |
-| 079 | Spec and prototypes 09–11 written; owner picked 09 as a Notifications tab per site, email only, D1–D6 decided (2026-12-22) | Any agent: build it |
+| 079 | Built 2026-12-22 (API, CLI, web, tests). Left: the privacy text, in 047's manual step for turning the button on | Nothing: the owner's manual step |
 | 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 067, 070, 071 | Drafts from QA on 2026-12-18, each with proposals for its open questions | The owner's decisions |
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |

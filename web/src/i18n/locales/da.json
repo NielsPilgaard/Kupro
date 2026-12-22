@@ -274,6 +274,7 @@
     "tabs": {
       "install": "Installér",
       "button": "Knap",
+      "notifications": "Notifikationer",
       "access": "Adgang"
     },
     "builtWith": "Hvad er {{site}} bygget med?",
@@ -356,6 +357,88 @@
         "done": "Vi skriver ikke til dig om din feedback igen. Du kan lukke siden.",
         "invalidTitle": "Linket virker ikke",
         "invalid": "Måske mangler der noget af det. Åbn linket fra mailen igen."
+      },
+      "notifyConfirm": {
+        "askTitle": "Vil du have mails om nye meldinger?",
+        "ask": "En ejer i Kupro vil gerne have, at denne adresse får en mail, når nogen melder et problem på deres site. Du kan altid stoppe.",
+        "button": "Ja, send mig mails om meldinger",
+        "doneTitle": "Du får meldingerne",
+        "done": "Denne adresse får nu en mail om nye meldinger. Hver mail har et link til at stoppe dem. Du kan lukke siden.",
+        "invalidTitle": "Linket virker ikke længere",
+        "invalid": "Det er mere end 7 dage gammelt, eller adressen er taget af listen. Bed den ejer, der tilføjede den, om at sende et nyt."
+      },
+      "notifyStop": {
+        "askTitle": "Stop mails om nye meldinger?",
+        "ask": "Denne adresse får ikke flere mails om meldinger på dette site.",
+        "button": "Stop mails",
+        "doneTitle": "Du får ikke flere mails",
+        "done": "Denne adresse får ikke flere mails om dette sites meldinger. Du kan lukke siden.",
+        "invalidTitle": "Linket virker ikke",
+        "invalid": "Måske mangler der noget af det. Åbn linket fra mailen igen."
+      }
+    },
+    "notify": {
+      "lede": "Sådan hører du om nye meldinger fra {{site}}. Med mail indtil videre.",
+      "how": "Send en mail, når en melding kommer",
+      "hows": {
+        "each": "Hver melding",
+        "daily": "Én gang om dagen",
+        "off": "Ingen mails"
+      },
+      "hints": {
+        "each": "Én mail pr. melding, når den kommer. Efter 20 på en time venter resten på én samlet mail.",
+        "daily": "Én mail kl. 8.00 med det seneste døgns meldinger. Ingenting på en dag uden meldinger.",
+        "off": "Meldinger bliver stadig til opgaver. Ingen får en mail."
+      },
+      "sendTo": "Send til",
+      "loadFailed": "Listen kunne ikke hentes. Genindlæs siden for at prøve igen.",
+      "empty": "Der er ingen på listen, så ingen får en mail. Meldinger bliver stadig til opgaver.",
+      "address": "Mailadresse",
+      "addHint": "Alle adresser virker, en person eller en fælles indbakke. Den får først én mail med en bekræft-knap og intet andet, før nogen trykker på den. Hver mail har et link til at stoppe dem.",
+      "remove": "Fjern {{address}}",
+      "sendAgain": "Send igen",
+      "askAgain": "Spørg igen",
+      "resendLater": "Sendt for nylig: prøv igen i morgen. En adresse får højst tre mails om at bekræfte.",
+      "states": {
+        "you": "Dig · din Kupro-adresse",
+        "confirmed": "Bekræftet {{date}}",
+        "waiting": "Venter på, at de bekræfter · sendt {{date}}",
+        "stopped": "De har stoppet disse mails"
+      },
+      "pill": {
+        "emails_one": "Mailer {{count}} adresse",
+        "emails_other": "Mailer {{count}} adresser",
+        "waiting_one": "{{count}} venter",
+        "waiting_other": "{{count}} venter",
+        "daily": ", én gang om dagen",
+        "noOne": "Mailer ingen",
+        "off": "Ingen mails"
+      },
+      "addSiteNote": "Nye meldinger sendes til dig ({{me}}). Tilføj andre under sitets Notifikationer.",
+      "mail": {
+        "title": "Det får de",
+        "reportTab": "En ny melding",
+        "dailyTab": "Den daglige mail",
+        "confirmTab": "Mailen om at bekræfte",
+        "from": "Fra Kupro",
+        "reportSubject": "Ny melding på {{site}}: {{reference}}",
+        "reportBody": "Nogen har meldt et problem på {{site}}. Det ligger i Kupro som {{reference}}.",
+        "quote": "Gem-knappen gør ingenting, når jeg…",
+        "quote2": "Fravær viser forkert dato for [email]",
+        "quoteHint": "Meldingens første linje, uden persondata. Ren tekst, aldrig links.",
+        "open": "Åbn {{reference}} i Kupro",
+        "dailySubject_one": "{{count}} ny melding på {{site}}",
+        "dailySubject_other": "{{count}} nye meldinger på {{site}}",
+        "dailyBody_one": "Det seneste døgn har nogen meldt {{count}} problem på {{site}}:",
+        "dailyBody_other": "Det seneste døgn har nogen meldt {{count}} problemer på {{site}}:",
+        "seeThem": "Se dem i Kupro",
+        "footer": "Sendt af Kupro. En ejer af {{workspace}} har tilføjet denne adresse. Stop disse mails",
+        "confirmSubject": "Bekræft mails om meldinger fra {{site}}",
+        "confirmBody": "{{owner}}, der er ejer af {{workspace}} i Kupro, vil gerne have, at denne adresse får en mail, når nogen melder et problem på {{site}}.",
+        "confirmButton": "Bekræft",
+        "confirmIgnore": "Linket virker i 7 dage. Venter du ikke denne mail, så se bort fra den. Så sender vi ikke mere.",
+        "confirmFooter": "Sendt af Kupro for {{workspace}}. Du får den, fordi en ejer har skrevet adressen. Sig nej tak til flere",
+        "account": "Åbn i Kupro kræver en konto i {{workspace}}. En fælles indbakke uden en får stadig referencen og første linje."
       }
     },
     "developers": "For udviklere: sitenøgle, CLI, stop knappen",
@@ -377,6 +460,13 @@
       "feedback_key_revoked": "Knappen er stoppet. Tilføj sitet igen.",
       "feedback_key_not_found": "Sitet findes ikke længere. Genindlæs siden.",
       "feedback_agent_unavailable": "Feedback-widgettens agentmedlem kunne ikke oprettes. Prøv igen.",
+      "address_invalid": "Det er ikke en mailadresse.",
+      "feedback_notify_exists": "Adressen er allerede på listen.",
+      "feedback_notify_full": "Et site kan maile højst 20 adresser. Fjern en først.",
+      "feedback_notify_confirmed": "Adressen har allerede bekræftet.",
+      "feedback_notify_limit": "Den blev sendt for nylig: prøv igen i morgen. En adresse får højst tre mails om at bekræfte.",
+      "feedback_notify_unavailable": "Kupro kan ikke sende mails lige nu: der er ingen offentlig adresse sat op.",
+      "feedback_notify_target_not_found": "Adressen er ikke længere på listen. Genindlæs siden.",
       "failed": "Det virkede ikke. Prøv igen."
     }
   },

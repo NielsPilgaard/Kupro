@@ -74,6 +74,47 @@ test('someone who sent feedback confirms their address, hears when it is fixed a
   await visitor.context().close();
 });
 
+// Task 079 (prototype 09): an Owner adds a shared inbox on a site's Notifications tab; it confirms, signed out, and then
+// gets an email when a report comes in.
+test("an inbox the Owner adds confirms, then hears about the site's new reports", { tag: ['@flow:feedback-notify'] }, async ({ page, browser }) => {
+  test.slow();
+  const { workspace, project } = await signInToProject(page);
+  const headers = { authorization: await bearerOf(page) };
+  const site = `e2e-${Date.now()}.example.com`;
+  const inbox = `support-${Date.now()}@e2e.kupro`;
+  const created = await page.request.post(`/api/v1/workspaces/${workspace}/feedback/keys`, { headers, data: { name: site, project, origins: [site] } });
+  expect(created.ok(), await created.text()).toBe(true);
+  const { key } = (await created.json()) as { key: string };
+
+  await page.goto(`/w/${workspace}/settings/feedback`);
+  await page.getByTestId('feedback-site').filter({ hasText: site }).click();
+  await page.getByRole('tab', { name: 'Notifications' }).click();
+  await expect(page.getByTestId('notify-target').first().getByTestId('notify-state')).toHaveText('You · your Kupro address');
+  await page.getByLabel('Email address').fill(inbox);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const row = page.getByTestId('notify-target').filter({ hasText: inbox });
+  await expect(row.getByTestId('notify-state')).toHaveText(/^Waiting for them to confirm/);
+
+  const visitor = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await visitor.goto(await linkIn(page.request, inbox, `Confirm emails about feedback on ${site}`, /https?:\S+\/feedback-emails\/confirm\S+/, 45_000));
+  await visitor.getByRole('button', { name: 'Yes, email me about reports' }).click();
+  await expect(visitor.getByRole('heading', { name: "You'll get the reports" })).toBeVisible();
+  await visitor.context().close();
+  await page.reload();
+  await page.getByTestId('feedback-site').filter({ hasText: site }).click();
+  await page.getByRole('tab', { name: 'Notifications' }).click();
+  await expect(row.getByTestId('notify-state')).toHaveText(/^Confirmed/);
+
+  const sent = await page.request.post('/api/v1/feedback', {
+    headers: { 'X-Kupro-Feedback-Key': key, Origin: `https://${site}` },
+    data: { description: 'The checkout button does nothing' },
+  });
+  expect(sent.ok(), await sent.text()).toBe(true);
+  const { reference } = (await sent.json()) as { reference: string };
+  const link = await linkIn(page.request, inbox, `New report on ${site}: ${reference}`, /https?:\S+\/w\/\S+issue=\S+/, 45_000);
+  expect(link).toContain(`issue=${reference}`);
+});
+
 // Task 047 §5: Kupro's own button masks what is marked data-sensitive, so everything people write has to be. One word
 // goes into every kind of text; wherever a page shows it or names a control by it, it must sit inside a marked element.
 // Fields are masked without a mark.

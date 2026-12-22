@@ -16,6 +16,7 @@ public sealed class FeedbackKeyService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     WorkspaceService workspaces,
+    FeedbackNotifications notifications,
     TimeProvider clock)
 {
     /// <summary>The widget's agent member. The space keeps it out of reach of agent tokens, whose names are slugs.</summary>
@@ -66,10 +67,12 @@ public sealed class FeedbackKeyService(
             ButtonText = Text(request.ButtonText),
             Accent = Text(request.Accent)?.ToLowerInvariant(),
             StatusEmails = request.StatusEmails,
+            Notify = request.Notify,
             CreatedById = workspace.MemberId,
             CreatedAt = clock.GetUtcNow(),
         };
         db.FeedbackKeys.Add(key);
+        await notifications.AddCreatorAsync(db, key, ct);
         await db.SaveChangesAsync(ct);
         return await Responses(db, db.FeedbackKeys.Where(k => k.Id == key.Id)).SingleAsync(ct);
     }
@@ -111,6 +114,7 @@ public sealed class FeedbackKeyService(
         key.ButtonText = request.ButtonText is null ? key.ButtonText : Text(request.ButtonText);
         key.Accent = request.Accent is null ? key.Accent : Text(request.Accent)?.ToLowerInvariant();
         key.StatusEmails = request.StatusEmails ?? key.StatusEmails;
+        key.Notify = request.Notify ?? key.Notify;
         await db.SaveChangesAsync(ct);
         return await Responses(db, db.FeedbackKeys.Where(k => k.Id == id)).SingleAsync(ct);
     }
@@ -222,5 +226,9 @@ public sealed class FeedbackKeyService(
             k.LastUsedAt,
             k.RevokedAt,
             k.LastSeenAt,
-            k.StatusEmails));
+            k.StatusEmails,
+            k.Notify,
+            db.FeedbackNotifyTargets.Count(t => t.KeyId == k.Id && t.RemovedAt == null && t.ConfirmedAt != null && t.StoppedAt == null),
+            db.FeedbackNotifyTargets.Count(t => t.KeyId == k.Id && t.RemovedAt == null
+                && (t.StoppedAt == null ? t.ConfirmedAt == null : t.ConfirmSentAt > t.StoppedAt))));
 }

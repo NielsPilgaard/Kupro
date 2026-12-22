@@ -6,7 +6,7 @@ namespace Kupro.Cli.Commands;
 
 /// <summary>
 /// feedback keys list|create|update|revoke (task 047): the publishable keys a site's feedback widget sends reports
-/// with. Owners only. The reports themselves are issues labelled <c>feedback</c>: read them with <c>issue list</c>.
+/// with. feedback notifications list|add|remove|resend (task 079): who is emailed about a site's reports. Owners only. The reports themselves are issues labelled <c>feedback</c>: read them with <c>issue list</c>.
 /// </summary>
 internal static class FeedbackCommands
 {
@@ -20,6 +20,13 @@ internal static class FeedbackCommands
         }
 
         feedback.Subcommands.Add(keys);
+        var notifications = new Command("notifications", "Who is emailed about a site's new reports. Each address confirms first. Owners only.");
+        foreach (var command in new[] { Notifications(), AddNotification(), RemoveNotification(), ResendNotification() })
+        {
+            notifications.Subcommands.Add(command);
+        }
+
+        feedback.Subcommands.Add(notifications);
         yield return feedback;
     }
 
@@ -27,10 +34,10 @@ internal static class FeedbackCommands
         new ApiCommand("list", "Keys, active first, with their project and sites.", "listFeedbackKeys").Handle(async (c, ct) =>
         {
             var keys = (await (await c.InWorkspaceAsync(ct)).Feedback.Keys.GetAsync(cancellationToken: ct))!;
-            await c.Out.ListAsync(keys, ["ID", "NAME", "KEY", "PROJECT", "SITES", "BUTTON", "EMAILS", "LAST USED", "STATUS"], k =>
+            await c.Out.ListAsync(keys, ["ID", "NAME", "KEY", "PROJECT", "SITES", "BUTTON", "EMAILS", "NOTIFY", "LAST USED", "STATUS"], k =>
             [
                 k.Id?.ToString(), k.Name, k.Key, k.Project, string.Join(", ", k.Origins ?? []), Button(k.Appearance),
-                k.StatusEmails == true ? "on" : "off", Date(k.LastUsedAt) ?? "never", k.RevokedAt is { } revoked ? $"revoked {Date(revoked)}" : "active",
+                k.StatusEmails == true ? "on" : "off", Notify(k), Date(k.LastUsedAt) ?? "never", k.RevokedAt is { } revoked ? $"revoked {Date(revoked)}" : "active",
             ]);
         });
 
@@ -41,8 +48,9 @@ internal static class FeedbackCommands
         var origins = Origins(required: true);
         var (trigger, position, text, accent) = Appearance();
         var emails = StatusEmails();
-        return new ApiCommand("create", "Create a key for a site. It is publishable: it goes in the page's source.", "createFeedbackKey")
-            { name, project, origins, trigger, position, text, accent, emails }.Handle(async (c, ct) =>
+        var notify = NotifyOption();
+        return new ApiCommand("create", "Create a key for a site. It is publishable: it goes in the page's source. New reports are emailed to you.",
+            "createFeedbackKey") { name, project, origins, trigger, position, text, accent, emails, notify }.Handle(async (c, ct) =>
             {
                 var key = await (await c.InWorkspaceAsync(ct)).Feedback.Keys.PostAsync(new CreateFeedbackKeyRequest
                 {
@@ -54,6 +62,7 @@ internal static class FeedbackCommands
                     ButtonText = c.Get(text),
                     Accent = c.Get(accent),
                     StatusEmails = c.Get(emails),
+                    Notify = c.Get(notify) ?? FeedbackNotify.Each,
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(key!, $"Created {key!.Key} for {string.Join(", ", key.Origins ?? [])}. Reports become {key.Project} issues labelled feedback.");
             });
@@ -66,8 +75,9 @@ internal static class FeedbackCommands
         var origins = Origins(required: false);
         var (trigger, position, text, accent) = Appearance();
         var emails = StatusEmails();
+        var notify = NotifyOption();
         return new ApiCommand("update", "Change a key's name, sites, button or emails. Empty --button-text or --accent goes back to the widget's own.",
-            "updateFeedbackKey") { id, name, origins, trigger, position, text, accent, emails }.Handle(async (c, ct) =>
+            "updateFeedbackKey") { id, name, origins, trigger, position, text, accent, emails, notify }.Handle(async (c, ct) =>
             {
                 var key = await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(id)].PatchAsync(new UpdateFeedbackKeyRequest
                 {
@@ -78,6 +88,7 @@ internal static class FeedbackCommands
                     ButtonText = c.Get(text),
                     Accent = c.Get(accent),
                     StatusEmails = c.Get(emails),
+                    Notify = c.Get(notify),
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(key!, $"Updated {key!.Name}.");
             });
@@ -93,6 +104,73 @@ internal static class FeedbackCommands
                 await c.Out.MessageAsync("Revoked: the key takes no more reports.");
             });
     }
+
+    private static Command Notifications()
+    {
+        var site = SiteOption();
+        return new ApiCommand("list", "The addresses emailed about a site's reports, and whether each has confirmed.", "listFeedbackNotifications")
+            { site }.Handle(async (c, ct) =>
+            {
+                var targets = (await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(site)].Notifications.GetAsync(cancellationToken: ct))!;
+                await c.Out.ListAsync(targets, ["ID", "ADDRESS", "STATE", "ADDED"], t =>
+                    [t.Id?.ToString(), t.Address, Cli.Dashed(t.State?.ToString() ?? ""), Date(t.CreatedAt)]);
+            });
+    }
+
+    private static Command AddNotification()
+    {
+        var site = SiteOption();
+        var address = new Argument<string>("address") { Description = "The email address to add." };
+        return new ApiCommand("add", "Email an address about a site's reports. It gets one email asking to confirm; nothing more until it does.",
+            "addFeedbackNotification") { site, address }.Handle(async (c, ct) =>
+            {
+                var target = await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(site)].Notifications
+                    .PostAsync(new AddFeedbackNotifyTargetRequest { Address = c.Get(address) }, cancellationToken: ct);
+                await c.Out.DoneAsync(target!, target!.State == FeedbackNotifyState.Confirmed
+                    ? $"Added {target.Address}: confirmed, it gets the next report."
+                    : $"Added {target.Address}: it gets one email asking to confirm.");
+            });
+    }
+
+    private static Command RemoveNotification()
+    {
+        var site = SiteOption();
+        var target = TargetArgument();
+        return new ApiCommand("remove", "Stop emailing an address about a site's reports.", "removeFeedbackNotification") { site, target }
+            .Handle(async (c, ct) =>
+            {
+                await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(site)].Notifications[c.Get(target)].DeleteAsync(cancellationToken: ct);
+                await c.Out.MessageAsync("Removed: the address gets no more emails about this site.");
+            });
+    }
+
+    private static Command ResendNotification()
+    {
+        var site = SiteOption();
+        var target = TargetArgument();
+        return new ApiCommand("resend", "Send the confirmation email again: once a day, three times in all. Also asks an address that stopped.",
+            "resendFeedbackNotification") { site, target }.Handle(async (c, ct) =>
+            {
+                var sent = await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(site)].Notifications[c.Get(target)].Resend
+                    .PostAsync(cancellationToken: ct);
+                await c.Out.DoneAsync(sent!, $"Sent {sent!.Address} the confirmation email again.");
+            });
+    }
+
+    private static Option<Guid> SiteOption() => new("--site")
+    {
+        Description = "Key id of the site, from `feedback keys list`.",
+        Required = true,
+    };
+
+    private static Argument<Guid> TargetArgument() => new("id") { Description = "Address id, from `feedback notifications list`." };
+
+    private static Option<FeedbackNotify?> NotifyOption() =>
+        Cli.EnumOption<FeedbackNotify>("--notify", "How often new reports are emailed: each, daily (08:00 Copenhagen) or off");
+
+    private static string Notify(FeedbackKeyResponse key) => key.Notify == FeedbackNotify.Off
+        ? "off"
+        : $"{key.Notified ?? 0} address(es){(key.NotifyWaiting is > 0 ? $", {key.NotifyWaiting} waiting" : "")}{(key.Notify == FeedbackNotify.Daily ? ", daily" : "")}";
 
     private static Option<string[]> Origins(bool required) => new("--origin")
     {

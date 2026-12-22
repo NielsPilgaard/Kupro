@@ -18,6 +18,8 @@ public sealed record FeedbackAppearance(FeedbackTrigger Trigger, FeedbackPositio
 /// <param name="Accent">Button colour <c>#rrggbb</c>; default the widget's own.</param>
 /// <param name="StatusEmails">Email reporters when their issue is received, in progress, fixed or closed, once they confirmed
 /// their address. Default true.</param>
+/// <param name="Notify">How often the site's notification list hears about new reports: each, daily or off. Default
+/// each. The list starts with you.</param>
 public sealed record CreateFeedbackKeyRequest(
     [Required, StringLength(100, MinimumLength = 1)] string Name,
     [Required, StringLength(10)] string Project,
@@ -26,7 +28,8 @@ public sealed record CreateFeedbackKeyRequest(
     FeedbackPosition Position = FeedbackPosition.BottomRight,
     [StringLength(40)] string? ButtonText = null,
     [RegularExpression(FeedbackKeyService.AccentPattern)] string? Accent = null,
-    bool StatusEmails = true);
+    bool StatusEmails = true,
+    FeedbackNotify Notify = FeedbackNotify.Each);
 
 /// <summary>Only the fields you set change.</summary>
 /// <param name="Name">New name.</param>
@@ -36,6 +39,7 @@ public sealed record CreateFeedbackKeyRequest(
 /// <param name="ButtonText">New button text; empty goes back to the widget's own.</param>
 /// <param name="Accent">New colour <c>#rrggbb</c>; empty goes back to the widget's own.</param>
 /// <param name="StatusEmails">Turn emails to reporters on or off.</param>
+/// <param name="Notify">each, daily or off.</param>
 public sealed record UpdateFeedbackKeyRequest(
     [StringLength(100, MinimumLength = 1)] string? Name = null,
     [MinLength(1), MaxLength(FeedbackKeyService.MaxOrigins)] IReadOnlyList<string>? Origins = null,
@@ -43,7 +47,8 @@ public sealed record UpdateFeedbackKeyRequest(
     FeedbackPosition? Position = null,
     [StringLength(40)] string? ButtonText = null,
     [RegularExpression($"^$|{FeedbackKeyService.AccentPattern}")] string? Accent = null,
-    bool? StatusEmails = null);
+    bool? StatusEmails = null,
+    FeedbackNotify? Notify = null);
 
 /// <param name="Key">The publishable key, <c>kfb_pub_…</c>: it may sit in a page's source.</param>
 /// <param name="Project">Project key the reports are filed in.</param>
@@ -51,6 +56,9 @@ public sealed record UpdateFeedbackKeyRequest(
 /// <param name="LastUsedAt">When the last report came through it.</param>
 /// <param name="RevokedAt">Set once revoked: the key takes no more reports.</param>
 /// <param name="StatusEmails">Whether reporters get an email when their issue moves.</param>
+/// <param name="Notify">How often the notification list hears about new reports.</param>
+/// <param name="Notified">Addresses on the list that confirmed.</param>
+/// <param name="NotifyWaiting">Addresses on the list that haven't confirmed yet.</param>
 public sealed record FeedbackKeyResponse(
     Guid Id,
     string Name,
@@ -62,7 +70,10 @@ public sealed record FeedbackKeyResponse(
     DateTimeOffset? LastUsedAt,
     DateTimeOffset? RevokedAt,
     DateTimeOffset? LastSeenAt,
-    bool StatusEmails);
+    bool StatusEmails,
+    FeedbackNotify Notify,
+    int Notified,
+    int NotifyWaiting);
 
 /// <summary>A report from the feedback widget. The browser sends it with its key in <c>X-Kupro-Feedback-Key</c>.</summary>
 /// <param name="Description">What the reporter wrote. Members see it with emails, phone, CPR and card numbers replaced.</param>
@@ -178,3 +189,30 @@ public sealed record FeedbackReportResponse(
     FeedbackReporter? Reporter,
     string? Key,
     DateTimeOffset CreatedAt);
+
+/// <param name="Address">An email address: a person or a shared inbox.</param>
+/// <param name="Channel">Default email, the only one so far.</param>
+public sealed record AddFeedbackNotifyTargetRequest(
+    [Required, StringLength(320, MinimumLength = 3)] string Address,
+    FeedbackNotifyChannel Channel = FeedbackNotifyChannel.Email);
+
+/// <summary>confirmed: gets the emails. waiting: has a confirmation and gets nothing else until they press it. stopped: said no more.</summary>
+public enum FeedbackNotifyState
+{
+    Confirmed,
+    Waiting,
+    Stopped,
+}
+
+/// <param name="ConfirmSentAt">When the newest confirmation went out.</param>
+/// <param name="CanResend">A new confirmation may go out now: one a day, three ever.</param>
+public sealed record FeedbackNotifyTargetResponse(
+    Guid Id,
+    FeedbackNotifyChannel Channel,
+    string Address,
+    FeedbackNotifyState State,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ConfirmSentAt,
+    DateTimeOffset? ConfirmedAt,
+    DateTimeOffset? StoppedAt,
+    bool CanResend);

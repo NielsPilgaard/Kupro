@@ -13,7 +13,7 @@ namespace Kupro.Api.Features.Feedback;
 [ApiController]
 [Route("api/v1/workspaces/{workspace}/feedback")]
 [WorkspaceRole(WorkspaceRole.Owner)]
-public sealed class FeedbackKeysController(FeedbackKeyService keys, FeedbackIntakeService intake) : ControllerBase
+public sealed class FeedbackKeysController(FeedbackKeyService keys, FeedbackIntakeService intake, FeedbackNotifications notifications) : ControllerBase
 {
     private const string NoMcp = "Set up once by an Owner, in Settings or with `kupro feedback keys`; the MCP tool list stays small (ADR-001 IMP-003).";
 
@@ -51,6 +51,49 @@ public sealed class FeedbackKeysController(FeedbackKeyService keys, FeedbackInta
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Revoke(Guid id, CancellationToken ct) =>
         await keys.RevokeAsync(id, ct) is { } error ? this.ToProblem(error) : NoContent();
+
+    /// <summary>Who hears about the site's new reports (task 079), with whether each has confirmed. Never a link's token.</summary>
+    [HttpGet("keys/{id:guid}/notifications", Name = "listFeedbackNotifications")]
+    [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<FeedbackNotifyTargetResponse>>> Notifications(Guid id, CancellationToken ct) =>
+        this.ToResult(await notifications.ListAsync(id, ct));
+
+    /// <summary>
+    /// Add an address to the site's list. Your own verified Kupro address is on at once; any other first gets one email
+    /// with a confirm button, and nothing else until someone there presses it. At most 20 addresses.
+    /// </summary>
+    [HttpPost("keys/{id:guid}/notifications", Name = "addFeedbackNotification")]
+    [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
+    [ProducesResponseType<FeedbackNotifyTargetResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FeedbackNotifyTargetResponse>> AddNotification(Guid id, AddFeedbackNotifyTargetRequest request, CancellationToken ct) =>
+        this.ToResult(await notifications.AddAsync(id, request, ct), StatusCodes.Status201Created);
+
+    /// <summary>Take an address off the site's list. Added again, it keeps whether it confirmed or stopped.</summary>
+    [HttpDelete("keys/{id:guid}/notifications/{target:guid}", Name = "removeFeedbackNotification")]
+    [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveNotification(Guid id, Guid target, CancellationToken ct) =>
+        await notifications.RemoveAsync(id, target, ct) is { } error ? this.ToProblem(error) : NoContent();
+
+    /// <summary>
+    /// Send the confirmation again, to an address that hasn't answered or that stopped the emails. One a day, three ever
+    /// per address and site: 429 past that.
+    /// </summary>
+    [HttpPost("keys/{id:guid}/notifications/{target:guid}/resend", Name = "resendFeedbackNotification")]
+    [NoAgentSurface(AgentSurface.Mcp, NoMcp)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<FeedbackNotifyTargetResponse>> ResendNotification(Guid id, Guid target, CancellationToken ct) =>
+        this.ToResult(await notifications.ResendAsync(id, target, ct));
 
     /// <summary>
     /// What only Owners see of a feedback issue: the description before redaction, the unmasked screenshot, the marked
@@ -117,28 +160,38 @@ public sealed class FeedbackIntakeController(FeedbackIntakeService intake) : Con
 [ApiController]
 [Route("api/v1/feedback/emails")]
 [AllowAnonymous]
-public sealed class FeedbackEmailsController(FeedbackUpdates updates) : ControllerBase
+public sealed class FeedbackEmailsController(FeedbackUpdates updates, FeedbackNotifications notifications) : ControllerBase
 {
     private const string NoAgents = "A link in an email, opened in a browser.";
 
-    /// <summary>Confirm your address, to get emails about the feedback you sent. The link works for 7 days.</summary>
+    /// <summary>
+    /// Confirm your address, to get emails about the feedback you sent or, from a site's notification list, about its new
+    /// reports. The link works for 7 days.
+    /// </summary>
     [HttpPost("confirm", Name = "confirmFeedbackEmails")]
     [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Confirm(FeedbackLinkRequest request, CancellationToken ct) =>
-        await updates.ConfirmAsync(request.Token, ct)
+        await (request.Token.StartsWith(FeedbackNotifications.TokenPrefix, StringComparison.Ordinal)
+                ? notifications.ConfirmAsync(request.Token, ct)
+                : updates.ConfirmAsync(request.Token, ct))
             ? NoContent()
             : this.Problem(StatusCodes.Status404NotFound, "link_invalid", "This link is too old, or a newer one replaced it.");
 
-    /// <summary>Stop every email about feedback you sent to this workspace's sites. Stopping twice is fine.</summary>
+    /// <summary>
+    /// Stop every email about feedback you sent to this workspace's sites or, from a site's notification list, every
+    /// email about its reports. Stopping twice is fine.
+    /// </summary>
     [HttpPost("stop", Name = "stopFeedbackEmails")]
     [NoAgentSurface(AgentSurface.Cli | AgentSurface.Mcp, NoAgents)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Stop(FeedbackLinkRequest request, CancellationToken ct) =>
-        await updates.StopAsync(request.Token, ct)
+        await (request.Token.StartsWith(FeedbackNotifications.TokenPrefix, StringComparison.Ordinal)
+                ? notifications.StopAsync(request.Token, ct)
+                : updates.StopAsync(request.Token, ct))
             ? NoContent()
             : this.Problem(StatusCodes.Status400BadRequest, "link_invalid", "This isn't a link from one of our emails.");
 }

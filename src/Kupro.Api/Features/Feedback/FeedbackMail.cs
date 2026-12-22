@@ -21,6 +21,9 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
     /// <summary>Stop links carry the contact's id, encrypted: every email has one, and they keep working.</summary>
     private readonly IDataProtector _stop = protection.CreateProtector("Kupro.Feedback.Stop");
 
+    /// <summary>The same for a site's notification list (task 079), with its own purpose so neither link opens the other.</summary>
+    private readonly IDataProtector _notifyStop = protection.CreateProtector("Kupro.Feedback.NotifyStop");
+
     /// <summary>False without a public address, as a self-hosted Kupro may be: the links would lead nowhere, so no email goes out.</summary>
     public bool CanLink => !string.IsNullOrEmpty(configuration["Api:PublicUrl"]);
 
@@ -36,6 +39,117 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
             return null;
         }
     }
+
+    /// <summary>The notification target a stop link was made for; null when the token isn't one.</summary>
+    public Guid? StoppedTarget(string token)
+    {
+        if (!token.StartsWith(FeedbackNotifications.TokenPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Guid.Parse(_notifyStop.Unprotect(token[FeedbackNotifications.TokenPrefix.Length..]), CultureInfo.InvariantCulture);
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A page of the web app, e.g. an issue: <c>/w/acme/p/WEB?issue=WEB-1</c>.</summary>
+    public string AppLink(string path) => $"{configuration["Api:PublicUrl"]?.TrimEnd('/')}{path}";
+
+    /// <summary>Asks an address an Owner typed whether it wants to hear about a site's reports (task 079).</summary>
+    public EmailMessage NotifyConfirm(FeedbackNotifyTarget to, FeedbackNotifySite site, string owner, string token)
+    {
+        var confirm = Link("confirm", token);
+        return to.Language == "da"
+            ? new EmailMessage(to.Address, $"Bekræft mails om meldinger fra {site.Site}", $"""
+                Hej
+
+                {owner}, der er ejer af {site.Workspace} i Kupro, vil gerne have, at denne adresse får en mail, når nogen melder et problem på {site.Site}.
+
+                Vil du det? Bekræft her:
+                {confirm}
+
+                Linket virker i {FeedbackUpdates.ConfirmWindow.Days} dage. Venter du ikke denne mail, så se bort fra den. Så sender vi ikke mere.
+
+                Sendt af Kupro for {site.Workspace}. Du får den, fordi en ejer har skrevet adressen. Sig nej tak til flere: {NotifyStopLink(to)}
+                """)
+            : new EmailMessage(to.Address, $"Confirm emails about feedback on {site.Site}", $"""
+                Hi,
+
+                {owner}, an Owner of {site.Workspace} in Kupro, would like this address to get an email when someone reports a problem on {site.Site}.
+
+                Do you want that? Confirm here:
+                {confirm}
+
+                The link works for {FeedbackUpdates.ConfirmWindow.Days} days. Not expecting this? Ignore it, and nothing more is sent.
+
+                Sent by Kupro for {site.Workspace}. You get this because an Owner typed this address. Say no to any more: {NotifyStopLink(to)}
+                """);
+    }
+
+    /// <summary>One new report (task 079 D5): the site, the reference, a link and the first line, redacted and plain.</summary>
+    public EmailMessage NotifyReport(FeedbackNotifyTarget to, FeedbackNotifySite site, FeedbackNotifyItem report, string link)
+    {
+        var danish = to.Language == "da";
+        var quote = report.Quote is null ? "" : $"\n“{report.Quote}”\n";
+        return new EmailMessage(to.Address, danish ? $"Ny melding på {site.Site}: {report.Reference}" : $"New report on {site.Site}: {report.Reference}", $"""
+            {(danish ? "Hej" : "Hi,")}
+
+            {(danish ? $"Nogen har meldt et problem på {site.Site}. Det ligger i Kupro som {report.Reference}." : $"Someone reported a problem on {site.Site}. It is in Kupro as {report.Reference}.")}
+            {quote}
+            {(danish ? $"Åbn {report.Reference} i Kupro" : $"Open {report.Reference} in Kupro")}: {link}
+
+            {Footer(to, site, danish)}
+            """);
+    }
+
+    /// <summary>
+    /// Several reports at once: the rest of an hour past the limit, or a day's. Lists the first
+    /// <see cref="FeedbackNotifications.ListedInBatch"/>; <paramref name="total"/> counts them all.
+    /// </summary>
+    public EmailMessage NotifyBatch(FeedbackNotifyTarget to, FeedbackNotifySite site, bool daily, IReadOnlyList<FeedbackNotifyItem> reports, int total, string link)
+    {
+        var danish = to.Language == "da";
+        var subject = (daily, danish) switch
+        {
+            (true, true) => $"{total} {(total == 1 ? "ny melding" : "nye meldinger")} på {site.Site}",
+            (true, false) => $"{total} new report{(total == 1 ? "" : "s")} on {site.Site}",
+            (false, true) => $"{total} {(total == 1 ? "melding" : "meldinger")} mere på {site.Site} den sidste time",
+            (false, false) => $"{total} more report{(total == 1 ? "" : "s")} on {site.Site} in the last hour",
+        };
+        var lead = (daily, danish) switch
+        {
+            (true, true) => $"Det seneste døgn har nogen meldt {total} problem{(total == 1 ? "" : "er")} på {site.Site}:",
+            (true, false) => $"In the last day, people reported {total} problem{(total == 1 ? "" : "s")} on {site.Site}:",
+            (false, true) => $"Der kom så mange på en time, at resten samles her. {total} mere på {site.Site}:",
+            (false, false) => $"So many came in one hour that the rest are gathered here. {total} more on {site.Site}:",
+        };
+        var lines = string.Join("\n", reports.Select(r => r.Quote is null ? $"- {r.Reference}" : $"- {r.Reference}: “{r.Quote}”"));
+        var more = total > reports.Count ? (danish ? $"\n… og {total - reports.Count} mere." : $"\n… and {total - reports.Count} more.") : "";
+        return new EmailMessage(to.Address, subject, $"""
+            {(danish ? "Hej" : "Hi,")}
+
+            {lead}
+
+            {lines}{more}
+
+            {(danish ? "Se dem i Kupro" : "See them in Kupro")}: {link}
+
+            {Footer(to, site, danish)}
+            """);
+    }
+
+    private string Footer(FeedbackNotifyTarget to, FeedbackNotifySite site, bool danish) => danish
+        ? $"Sendt af Kupro. En ejer af {site.Workspace} har tilføjet denne adresse. Stop disse mails: {NotifyStopLink(to)}"
+        : $"Sent by Kupro. An Owner of {site.Workspace} added this address. Stop these emails: {NotifyStopLink(to)}";
+
+    private string NotifyStopLink(FeedbackNotifyTarget to) =>
+        Link("stop", FeedbackNotifications.TokenPrefix + _notifyStop.Protect(to.Id.ToString()));
 
     public EmailMessage Confirm(FeedbackContact to, FeedbackNews news, string token)
     {
