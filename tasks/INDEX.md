@@ -58,8 +58,12 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 71 | [071 Acceptance criteria on an issue](071-acceptance-criteria.md) | P2 | 1 | 004, 025 | Todo: decide D1 to D3 first |
 | 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058 | Todo: decide D1 and D2 first |
 | 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016, 066 | Todo: decide D1 first |
+| 75 | [075 Outbound webhooks](075-webhooks.md) | P2 | 1 | 012, 044 | Todo: decide D1 to D4 first |
+| 76 | [076 GitHub integration: issue keys in branches, commits and pull requests](076-github-integration.md) | P2 | 1 | 004, 008, 044 | Todo: decide D1 to D4 first |
+| 77 | [077 GitLab integration (gitlab.com and self-managed)](077-gitlab-integration.md) | P2 | 1 | 076 | Todo: after 076 |
 | 74 | [074 Signed Windows CLI releases](074-cli-signing.md) | P3 | 1 | 020 | Todo: waits on buying the signing account |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
+| 78 | [078 Helpdesk integrations: Herodesk, then Zendesk](078-helpdesk-integrations.md) | P3 | 1 | 047, 075 | Todo: decide D1 to D3; contact Herodesk |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
@@ -97,6 +101,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 063 | Spec written 2026-12-16; no prototypes needed | Nothing |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
+| 075 to 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
 
 ## Completed
 
@@ -170,6 +175,9 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
   and control: a sheet-like table, a roadmap for stakeholders, and "what's open for the next milestone". The delivery
   plan is the differentiator, and these make it usable for them. 062 and 064 are P2: useful, but the sheet can be
   dropped without them.
+- **075 to 077 are P2**: the Git integration is in [product.md](../docs/product.md)'s Integrations, and webhooks are
+  the layer it and the helpdesks build on (075 D1 moves them into v1). **078 is P3**: helpdesks extend 047's loop,
+  but no v1 customer depends on them.
 - **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 
