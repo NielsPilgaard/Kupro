@@ -47,7 +47,9 @@ purpose: 'Implementation spec for task 075.'
   `X-Kupro-Event`, `X-Kupro-Delivery` (id, for deduplication) and `X-Kupro-Signature` (HMAC-SHA256 of the body with the
   secret). Timeout 10 s; any non-2xx is retried on the outbox schedule.
 - An endpoint that fails for 3 days in a row is disabled, and the workspace admins get an email.
-- A delivery log per endpoint: last 30 days, status code, duration, redelivery.
+- A delivery log per endpoint: last 30 days, status code, duration, redelivery. Each entry keeps the event as sent
+  (id and body, `changes` included, encrypted like the outbox payloads), so a redelivery sends the same event even
+  after the outbox row is gone or the issue changed again.
 - SSRF guard: HTTPS only, no private, loopback or link-local addresses, checked again after DNS resolution.
 - Payloads: the issue as REST returns it, plus `changes` for updates. The API docs list them, with a signature
   check example.

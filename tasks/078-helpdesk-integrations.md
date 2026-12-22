@@ -18,8 +18,8 @@ purpose: 'Implementation spec for task 078.'
   tracker by hand and forgets to tell the customer when it is fixed. Kupro already does that loop for the feedback
   widget (047: report → issue → status email to the reporter); a helpdesk is the same loop with the ticket as the
   reporter. Herodesk is Danish, which fits the brand and can bring customers; Zendesk is the larger market.
-- **What**: a helpdesk connection per workspace; "Create Kupro issue" and "Link to Kupro issue" on a ticket; a
-  ticket link on the issue; status changes written back to the ticket as an internal note (and, on request, a
+- **What**: a helpdesk connection per workspace; an issue created from a ticket, or a ticket linked to an issue
+  (from Kupro, or from the helpdesk if D2 picks a sidebar app); a ticket link on the issue; status changes written back to the ticket as an internal note (and, on request, a
   public reply). Several tickets can link to one issue, and the count shows how many customers it affects.
 - **Where**: new `Features/Helpdesk/` (connection, ticket links, provider-neutral rules, one adapter per helpdesk),
   the issue panel, Settings → Integrations, `Kupro.Cli`, `KuproTools.cs`.
@@ -53,7 +53,9 @@ purpose: 'Implementation spec for task 078.'
   issue, provider, ticket id, URL, subject, requester name, status, linked by).
 - "New issue from ticket": paste a ticket URL, Kupro fills title and description from the ticket and links it. The same
   on REST, CLI (`kupro issue create --from-ticket <url>`) and MCP (`create_issues` takes a `ticket` property).
-- Status notes are sent through the outbox with the webhook layer from 075, so a helpdesk outage only delays them.
+- Status notes are sent through the outbox with the webhook layer from 075, so a helpdesk outage only delays them:
+  a note still failing a day after it was written is given up, alerted and shown on the operator page, where an
+  operator retries it ([ADR-025](../docs/adr/ADR-025-outbox.md), "Given up: the operator decides"). The outbox deletes every row 30 days after it was written, so a note not retried by then is lost.
 - The issue panel shows linked tickets with their status and a "+N customers" count on cards with more than one.
 - Requester names are personal data: deleted with the link, and a ticket link is not exported to other workspaces.
 
@@ -61,7 +63,8 @@ purpose: 'Implementation spec for task 078.'
 
 - [ ] D1 to D4 decided and recorded here; Research done for the first helpdesk.
 - [ ] A ticket pasted into Kupro becomes a linked issue on web, REST, CLI and MCP.
-- [ ] Moving the issue to `done` adds an internal note to the ticket; a helpdesk outage delays it and doesn't lose it.
+- [ ] Moving the issue to `done` adds an internal note to the ticket; a helpdesk outage delays it and doesn't lose it
+      while it is retried within 30 days (see [Scope](#scope-with-d2-a)).
 - [ ] Two tickets on one issue show as two linked tickets and "+1 customers" on the card.
 
 ## Testing

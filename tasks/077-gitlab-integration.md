@@ -24,7 +24,10 @@ purpose: 'Implementation spec for task 077.'
 
 - **D1: How to connect.** GitLab has no app install like GitHub's. **Proposal**: a group access token with `api`
   scope, pasted in Settings, and Kupro registers the group webhook itself with a secret it makes. The token is stored
-  encrypted like AI connection keys ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)).
+  encrypted like AI connection keys ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)). Group webhooks need GitLab
+  Premium or Ultimate; on a Free group Kupro registers one project webhook per project the token can see instead, and
+  adds it to projects created later when it next syncs. Research before building: which token types a Free group on
+  gitlab.com can create.
 - **D2: Self-managed servers.** **Proposal**: the base URL is a field; the SSRF guard from 075 applies, so a server on
   a private network can't be reached from hosted Kupro. Self-hosted Kupro (after v1) lifts that.
 
@@ -37,7 +40,7 @@ purpose: 'Implementation spec for task 077.'
 
 ## Acceptance criteria
 
-- [ ] D1 and D2 decided and recorded here.
+- [ ] D1 and D2 decided and recorded here, the GitLab tier rule included.
 - [ ] A merge request on gitlab.com naming `KUP-12` shows on the issue and moves it like a GitHub pull request.
 - [ ] A self-managed server on a public address works with the same flow.
 - [ ] A wrong token is refused.
