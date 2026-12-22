@@ -5,10 +5,12 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createFeedbackKeyMutation,
+  createProjectMutation,
   getWorkspaceOptions,
   listFeedbackKeysOptions,
   listFeedbackKeysQueryKey,
   listProjectsOptions,
+  listProjectsQueryKey,
   revokeFeedbackKeyMutation,
   updateFeedbackKeyMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
@@ -16,7 +18,8 @@ import type { FeedbackAppearance, FeedbackKeyResponse, FeedbackPosition, UpdateF
 import { CopyText } from '../../components/CopyText';
 import { useToast } from '../../components/Toasts';
 import { Button, LabelPill } from '../../components/ui';
-import { useDate, useDateTime } from '../../lib/format';
+import { freeKeyOf, useDate, useDateTime } from '../../lib/format';
+import { problemCode } from '../ai/ai';
 import { SettingsArea } from '../settings/SettingsArea';
 import { darkTextOn, errorText, guideLink, siteOf } from './feedbackKeys';
 import { InstallSteps } from './InstallSteps';
@@ -26,6 +29,8 @@ const labelled = 'flex flex-col gap-1 text-sm';
 const box = 'rounded-r2 border border-line bg-panel p-4';
 /** While a site isn't seen yet, the list is asked again this often, so "Waiting" turns green by itself. */
 const waitingPoll = 10_000;
+/** The project picker's last option: make a project for the site's reports. */
+const newProject = '+new';
 
 /**
  * `/w/:workspace/settings/feedback` (task 047 §4, prototype 07, the owner's pick): one card per site, each a small
@@ -174,16 +179,32 @@ function SitePreview({ site, look, big = false }: { site: string; look: Feedback
   );
 }
 
-/** The dashed card that turns into the two questions a new site needs: its address and its project. */
+/**
+ * The dashed card that turns into the two questions a new site needs: its address and its project. The project can be
+ * a new one, made first; a workspace without projects starts there.
+ */
 function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: FeedbackKeyResponse) => void }) {
   const { t } = useTranslation();
   const id = useId();
+  const qc = useQueryClient();
   const refresh = useRefreshKeys(workspace);
   const { data: projects } = useQuery(listProjectsOptions({ path: { workspace } }));
   const [adding, setAdding] = useState(false);
   const [address, setAddress] = useState('');
   const [project, setProject] = useState('');
-  const chosen = project || projects?.[0]?.key || '';
+  const [projectName, setProjectName] = useState('');
+  const chosen = project || projects?.[0]?.key || (projects ? newProject : '');
+  const making = chosen === newProject;
+  // As on the New project page, the key comes from the name and skips the workspace's keys.
+  const newKey = freeKeyOf(projectName, projects?.map((p) => p.key) ?? []);
+  const makeProject = useMutation({
+    ...createProjectMutation(),
+    onSuccess: (p) => {
+      setProject(p.key);
+      setProjectName('');
+      void qc.invalidateQueries({ queryKey: listProjectsQueryKey({ path: { workspace } }) });
+    },
+  });
   const create = useMutation({
     ...createFeedbackKeyMutation(),
     onSuccess: (key) => {
@@ -196,6 +217,12 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
   // The API reads the address, scheme included (http://localhost:5173); the name is the same without it, at most 100.
   const origin = address.trim().replace(/\/+$/, '');
   const site = origin.replace(/^https?:\/\//, '');
+  const ready = site && (making ? newKey.length >= 2 && projectName.trim() : chosen);
+  const submit = async () => {
+    // A project made on an earlier try that the key then refused stays chosen, so a retry doesn't make it twice.
+    const key = making ? (await makeProject.mutateAsync({ path: { workspace }, body: { key: newKey, name: projectName.trim() } })).key : chosen;
+    create.mutate({ path: { workspace }, body: { name: site.slice(0, 100), project: key, origins: [origin] } });
+  };
 
   if (!adding)
     return (
@@ -216,7 +243,7 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
       className="flex flex-col gap-3 rounded-r2 border border-dashed border-line bg-panel p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (site && chosen) create.mutate({ path: { workspace }, body: { name: site.slice(0, 100), project: chosen, origins: [origin] } });
+        if (ready) submit().catch(() => {}); // the alerts below show what failed
       }}
     >
       <span className="font-semibold">{t('feedback.add')}</span>
@@ -234,21 +261,52 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
       />
       <label className={labelled}>
         {t('feedback.reportsTo')}
-        <select value={chosen} onChange={(e) => setProject(e.target.value)} className={field}>
+        <select
+          value={chosen}
+          onChange={(e) => {
+            setProject(e.target.value);
+            makeProject.reset();
+          }}
+          className={field}
+        >
           {projects?.map((p) => (
             <option key={p.key} value={p.key}>
               {p.key} · {p.name}
             </option>
           ))}
+          <option value={newProject}>{t('feedback.newProject')}</option>
         </select>
       </label>
+      {making && (
+        <div className={labelled}>
+          <label htmlFor={`${id}-project`}>{t('project.name')}</label>
+          <input
+            id={`${id}-project`}
+            value={projectName}
+            onChange={(e) => {
+              setProjectName(e.target.value);
+              makeProject.reset();
+            }}
+            maxLength={100}
+            className={field}
+          />
+          <span className="text-xs text-mute" data-sensitive={newKey.length >= 2 || undefined}>
+            {newKey.length >= 2 ? t('project.keyHint', { key: newKey }) : t('project.nameHint')}
+          </span>
+        </div>
+      )}
+      {makeProject.isError && (
+        <p role="alert" className="text-sm text-bad">
+          {problemCode(makeProject.error) === 'project_key_taken' ? t('project.keyTaken', { key: newKey }) : errorText(t, makeProject.error)}
+        </p>
+      )}
       {create.isError && (
         <p role="alert" className="text-sm text-bad">
           {errorText(t, create.error)}
         </p>
       )}
       <div className="flex gap-2">
-        <Button variant="primary" type="submit" disabled={!site || !chosen || create.isPending}>
+        <Button variant="primary" type="submit" disabled={!ready || makeProject.isPending || create.isPending}>
           {t('feedback.create')}
         </Button>
         <Button variant="ghost" onClick={() => setAdding(false)}>
