@@ -501,6 +501,8 @@ public sealed partial class ImportJob(
             await using var snapshot = await SnapshotReader.OpenAsync(file, ct);
             if (run.Kind == ImportRunKind.DryRun)
             {
+                // A file or a snapshot read before needs no read: the plan is the phase showing (task 061 B5).
+                run.Counts ??= await SaveCountsAsync(scope, run.Id, new ImportRunCounts { ReadFinished = true }, ct);
                 var plan = await scope.ServiceProvider.GetRequiredService<ImportCommit>().PlanAsync(import, snapshot, mapping, ct);
                 run.Report = JsonSerializer.Serialize(plan, JsonSerializerOptions.Web);
             }
@@ -607,7 +609,8 @@ public sealed partial class ImportJob(
                 }
             }
 
-            await SaveCountsAsync(scope, run.Id, new ImportRunCounts { Read = read.Count, ReadFinished = true }, ct);
+            // On the tracked run too: a commit carries its counts on from it.
+            run.Counts = await SaveCountsAsync(scope, run.Id, new ImportRunCounts { Read = read.Count, ReadFinished = true }, ct);
 
             await snapshots.StoreAsync(import.WorkspaceId, import.Id, path, ct);
         }
@@ -701,11 +704,12 @@ public sealed partial class ImportJob(
         }
     }
 
-    private static async Task SaveCountsAsync(AsyncServiceScope scope, Guid runId, ImportRunCounts counts, CancellationToken ct)
+    private static async Task<string> SaveCountsAsync(AsyncServiceScope scope, Guid runId, ImportRunCounts counts, CancellationToken ct)
     {
         var json = JsonSerializer.Serialize(counts, JsonSerializerOptions.Web);
         await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(ct);
         await db.ImportRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Counts, json), ct);
+        return json;
     }
 
     private async Task CommitAsync(AsyncServiceScope scope, KuproDbContext db, ImportRun run, WorkspaceImport import, SnapshotReader snapshot, ImportMapping mapping, CancellationToken ct)

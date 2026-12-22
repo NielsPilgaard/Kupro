@@ -287,6 +287,40 @@ public sealed class AzureDevOpsConnectorTests
     }
 
     [Fact]
+    public async Task A_batch_where_no_item_reads_stops_the_read()
+    {
+        // The fault is shared, not in the items: the run fails rather than leaving everything out.
+        var ado = new FakeAzureDevOps();
+        ado.Fields.AddRange(FakeAzureDevOps.StandardFields());
+        var ops = ado.AddProject("Ops", FakeProcess.Basic, 3);
+        ado.AddItem(ops, 1, "Task", "To Do", "One", T0).Update(T0.AddDays(1), Sofie(), [("System.Title", "Task", "One")])
+            .Updates.Add(new JsonObject { ["id"] = "not-a-number" });
+        ado.AddItem(ops, 2, "Task", "To Do", "Two", T0).Update(T0.AddDays(1), Sofie(), [("System.Title", "Task", "Two")])
+            .Updates.Add(new JsonObject { ["id"] = "not-a-number" });
+
+        var error = await Should.ThrowAsync<SourceAccessException>(Connect(ado).ReadAsync(new ReadScope(), null, Ct).ToListAsync(Ct).AsTask());
+
+        error.Message.ShouldContain("any of 2 work items");
+    }
+
+    [Fact]
+    public async Task A_relation_from_an_item_left_out_still_comes_from_its_peer()
+    {
+        var ado = new FakeAzureDevOps();
+        ado.Fields.AddRange(FakeAzureDevOps.StandardFields());
+        var ops = ado.AddProject("Ops", FakeProcess.Basic, 3);
+        var broken = ado.AddItem(ops, 1, "Task", "To Do", "Broken", T0).Link("System.LinkTypes.Related", 2, "Related");
+        broken.Relations.Add(Relation("AttachedFile", "https://dev.azure.com/acme/_apis/wit/attachments/huge?fileName=huge.bin", "huge.bin",
+            new JsonObject { ["resourceSize"] = 1e20m }));
+        ado.AddItem(ops, 2, "Task", "To Do", "Fine", T0).Link("System.LinkTypes.Related", 1, "Related");
+
+        var records = await Connect(ado).ReadAsync(new ReadScope(), null, Ct).ToListAsync(Ct);
+
+        records.OfType<SourceUnread>().Single().Id.ShouldBe("1");
+        records.OfType<SourceRelation>().Select(r => (r.From, r.To, r.Kind)).ShouldBe([("2", "1", RelationKinds.Relates)]);
+    }
+
+    [Fact]
     public async Task Hidden_types_are_left_out_and_types_without_items_are_marked_and_skipped_by_default()
     {
         // Task 061 B2: Code Review Request and friends showed up as types to map, and so did every unused type.

@@ -336,7 +336,9 @@ public static class ImportMappingDefaults
             {
                 skip.Add(type.Id);
             }
-            else if (string.Equals(type.Name, "Issue", StringComparison.OrdinalIgnoreCase))
+
+            // Its target holds for when the owner turns a skipped type on.
+            if (string.Equals(type.Name, "Issue", StringComparison.OrdinalIgnoreCase))
             {
                 types[type.Id] = new TypeTarget(string.Equals(process, "Basic", StringComparison.OrdinalIgnoreCase) ? IssueType.Feature : IssueType.Task);
             }

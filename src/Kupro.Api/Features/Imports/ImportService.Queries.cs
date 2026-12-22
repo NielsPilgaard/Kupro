@@ -257,7 +257,15 @@ public sealed partial class ImportService
             return new IssueError("invalid_mapping", "A person is mapped to someone who isn't an active member or placeholder of this workspace.");
         }
 
-        import!.Mapping = mapping.ToJson();
+        // A type turned back on brings its items from before the cursor too: the next run reads the whole source (task 061 B2).
+        if (import!.Cursor is not null && import.Mapping is { } saved
+            && ImportMapping.FromJson(saved).Scope.SkipTypes.Except(mapping.Scope.SkipTypes, StringComparer.Ordinal).Any())
+        {
+            import.Cursor = null;
+            import.SourceReadAt = null;
+        }
+
+        import.Mapping = mapping.ToJson();
         await db.SaveChangesAsync(ct);
         return mapping;
     }

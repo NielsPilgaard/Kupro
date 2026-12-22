@@ -507,11 +507,14 @@ function Footer(props: {
   } else if (last) {
     label = props.hadCommit ? t('importWizard.runAgain') : t('importWizard.importN', { count: plan?.create.count ?? 0, n: number.format(plan?.create.count ?? 0) });
     disabled ||= open.length > 0 || !props.planCurrent;
-    tone = props.planError ? 'warn' : open.length > 0 ? 'todo' : null;
+    // Taken or missing project keys warn here as on the Projects step.
+    const keysWrong = !!(plan?.projectKeysTaken?.length || plan?.projectsMissing?.length);
+    const OpenLine = keysWrong ? WarnLine : TodoLine;
+    tone = props.planError || (open.length > 0 && keysWrong) ? 'warn' : open.length > 0 ? 'todo' : null;
     message = props.planError ? (
       <WarnLine>{t('importRail.failed', { error: props.planError })}</WarnLine>
     ) : open.length ? (
-      <TodoLine>
+      <OpenLine>
         {t('importWizard.decisionsLeft', { count: open.length })}{' '}
         {open.map((s, i) => (
           <span key={s}>
@@ -521,7 +524,7 @@ function Footer(props: {
             </button>
           </span>
         ))}
-      </TodoLine>
+      </OpenLine>
     ) : !props.planCurrent ? (
       <span className="text-sm text-mute">{t('importRail.planning')}</span>
     ) : (

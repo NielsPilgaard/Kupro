@@ -196,7 +196,7 @@ public sealed partial class ImportCommit
 
             if (moved && decisions[ImportedField.Named(ImportedField.Parent)] != ImportFieldDecision.Conflict)
             {
-                row.SourceParent = item.Parent;
+                row.SourceParent = RememberedParent(item, fit.Items[item.Id].Parent);
                 row.UpdatedAt = now;
             }
 

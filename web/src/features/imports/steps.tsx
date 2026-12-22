@@ -633,8 +633,9 @@ export function TypesStep({ mapping, update, description }: StepProps) {
   const scoped = (description.itemTypes ?? []).filter((type) => projectInScope(mapping, type.project));
   // Task 061 B2: types with no items in the source fold away below; they are skipped by default.
   const unused = new Set(scoped.filter((type) => type.inUse === false).map((type) => type.id));
-  const rows = groupTypesByName(scoped);
-  const quiet = rows.filter((type) => type.ids.every((id) => unused.has(id)));
+  // Grouped apart, so one row never stands for types whose skip defaults differ.
+  const rows = groupTypesByName(scoped.filter((type) => !unused.has(type.id)));
+  const quiet = groupTypesByName(scoped.filter((type) => unused.has(type.id)));
   const row = (type: (typeof rows)[number]) => {
     const [first] = type.ids as [string];
     const target = mapping.types?.[first];
@@ -689,7 +690,7 @@ export function TypesStep({ mapping, update, description }: StepProps) {
       <StepHead title={t('importWizard.typesTitle')} lede={t('importWizard.typesLede')} />
       <TableCard>
         {head}
-        <tbody>{rows.filter((type) => !quiet.includes(type)).map(row)}</tbody>
+        <tbody>{rows.map(row)}</tbody>
       </TableCard>
       {quiet.length > 0 && (
         <details className="text-sm">

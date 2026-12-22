@@ -24,11 +24,14 @@ describe('TypesStep', () => {
     } as unknown as StepProps;
     const { container } = render(<TypesStep {...props} />);
 
+    // An Issue used in one process and not in another is two rows: one row would show only the first one's skip.
     const folded = container.querySelector('details')!;
-    expect(within(folded).getByText('1 type with no items in the source')).toBeTruthy();
-    expect(within(folded).getAllByRole('row').map((r) => r.querySelector('td')?.textContent)).toEqual([undefined, 'Risk']);
+    expect(within(folded).getByText('2 types with no items in the source')).toBeTruthy();
+    expect(within(folded).getAllByRole('row').map((r) => r.querySelector('td')?.textContent)).toEqual([undefined, 'Issue', 'Risk']);
+    expect(within(folded).getByRole('combobox', { name: /Issue/ })).toHaveProperty('value', 'skip');
     const shown = [...container.querySelectorAll('table')][0]!;
     expect(within(shown).getAllByRole('row').map((r) => r.querySelector('td')?.textContent)).toEqual([undefined, 'Bug', 'Issue', 'Story']);
-    expect(screen.getAllByRole('combobox')).toHaveLength(4);
+    expect(within(shown).getByRole('combobox', { name: /Issue/ })).toHaveProperty('value', 'task');
+    expect(screen.getAllByRole('combobox')).toHaveLength(5);
   });
 });

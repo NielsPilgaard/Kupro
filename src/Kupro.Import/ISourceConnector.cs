@@ -27,26 +27,26 @@ public static class SourceConnectorExtensions
     /// Reads a connector into a snapshot ZIP: the CLI's <c>--local</c> mode, and how tests turn a fake source into an
     /// upload. With <paramref name="includeFiles"/> attachment bytes go into the ZIP, so the import never calls back.
     /// </summary>
-    /// <returns>How many files couldn't be fetched; they are in the snapshot without their bytes, so the import counts
-    /// them as missing.</returns>
-    public static async Task<int> WriteSnapshotAsync(
+    /// <returns>How many files couldn't be fetched (in the snapshot without their bytes, so the import counts them as
+    /// missing) and how many items couldn't be read (task 061 B1).</returns>
+    public static async Task<SnapshotWritten> WriteSnapshotAsync(
         this ISourceConnector connector, Stream output, ReadScope scope, string? cursor, bool includeFiles,
         TimeProvider time, CancellationToken ct) =>
         await connector.WriteSnapshotAsync(output, _ => scope, cursor, includeFiles, time, null, ct);
 
     /// <summary>As above, telling <paramref name="itemsRead"/> how many items are in so far: the job's dry-run progress (task 061 B5).</summary>
-    public static async Task<int> WriteSnapshotAsync(
+    public static async Task<SnapshotWritten> WriteSnapshotAsync(
         this ISourceConnector connector, Stream output, ReadScope scope, string? cursor, bool includeFiles,
         TimeProvider time, IProgress<int>? itemsRead, CancellationToken ct) =>
         await connector.WriteSnapshotAsync(output, _ => scope, cursor, includeFiles, time, itemsRead, ct);
 
     /// <summary>As above, with the scope picked from what Describe found (the CLI matches project keys to IDs).</summary>
-    public static async Task<int> WriteSnapshotAsync(
+    public static async Task<SnapshotWritten> WriteSnapshotAsync(
         this ISourceConnector connector, Stream output, Func<SourceDescription, ReadScope> scopeFor, string? cursor,
         bool includeFiles, TimeProvider time, CancellationToken ct) =>
         await connector.WriteSnapshotAsync(output, scopeFor, cursor, includeFiles, time, null, ct);
 
-    private static async Task<int> WriteSnapshotAsync(
+    private static async Task<SnapshotWritten> WriteSnapshotAsync(
         this ISourceConnector connector, Stream output, Func<SourceDescription, ReadScope> scopeFor, string? cursor,
         bool includeFiles, TimeProvider time, IProgress<int>? itemsRead, CancellationToken ct)
     {
@@ -59,12 +59,15 @@ public static class SourceConnectorExtensions
         await using var writer = new SnapshotWriter(output, description) { Partial = cursor is not null };
         var missing = 0;
         var items = 0;
+        var unread = 0;
         await foreach (var record in connector.ReadAsync(scope, cursor, ct))
         {
             if (record is SourceItem)
             {
                 itemsRead?.Report(++items);
             }
+
+            unread += record is SourceUnread ? 1 : 0;
 
             if (includeFiles && record is SourceAttachment attachment && attachment.File is null)
             {
@@ -93,7 +96,7 @@ public static class SourceConnectorExtensions
         }
 
         await writer.CompleteAsync(time.GetUtcNow(), ct);
-        return missing;
+        return new SnapshotWritten(missing, unread);
     }
 
     /// <summary>
@@ -138,3 +141,6 @@ public static class SourceConnectorExtensions
         };
     }
 }
+
+/// <summary>What a snapshot written by <see cref="SourceConnectorExtensions"/> left out.</summary>
+public readonly record struct SnapshotWritten(int MissingFiles, int Unread);

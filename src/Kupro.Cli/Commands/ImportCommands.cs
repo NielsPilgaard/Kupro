@@ -149,10 +149,10 @@ internal static class ImportCommands
             var part = c.Get(output) is null ? file : new FileInfo($"{file.FullName}.{Guid.NewGuid():N}.part");
             try
             {
-                int missing;
+                SnapshotWritten written;
                 await using (var zip = part.Create())
                 {
-                    missing = await connector.WriteSnapshotAsync(zip, d => Scope(d, wanted, c.Get(board), c.Get(columns) ?? []), cursor: null, includeFiles: true, TimeProvider.System, ct);
+                    written = await connector.WriteSnapshotAsync(zip, d => Scope(d, wanted, c.Get(board), c.Get(columns) ?? []), cursor: null, includeFiles: true, TimeProvider.System, ct);
                 }
 
                 if (part != file)
@@ -160,9 +160,15 @@ internal static class ImportCommands
                     part.MoveTo(file.FullName, overwrite: true);
                 }
 
-                if (missing > 0)
+                if (written.MissingFiles > 0)
                 {
-                    await c.Out.MessageAsync($"{missing} file(s) couldn't be downloaded from {name}; the import lists them as missing.");
+                    await c.Out.MessageAsync($"{written.MissingFiles} file(s) couldn't be downloaded from {name}; the import lists them as missing.");
+                }
+
+                if (written.Unread > 0)
+                {
+                    // The snapshot can't fetch them later: only a new export brings them.
+                    await c.Out.MessageAsync($"{written.Unread} item(s) couldn't be read from {name}; the import lists them as not read. Export again once {name} reads them.");
                 }
             }
             catch (SourceAccessException e)

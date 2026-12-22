@@ -51,7 +51,9 @@ fix what is still wrong.
   Built: the Azure DevOps read turns an item it can't read into a `SourceUnread` (snapshot header `unread`); the plan,
   the run report and the CLI show it as "Not read" with its key. A whole read doesn't take it for deleted, and the
   delta cursor stays before it, so the next sync tries it again. A failure of the read as a whole (network, access,
-  throttling) still stops the run. Other connectors can emit `SourceUnread` the same way when they need it.
+  throttling) still stops the run, and so does a batch of at least two where no item reads (the fault is shared).
+  A child whose parent didn't read goes under it once it reads. Other connectors can emit `SourceUnread` the same way
+  when they need it.
 - [x] **B2: types nobody uses.** The Types step lists every type in the process (`_apis/wit/workitemtypes`): Code
   Review Request/Response, Feedback Request/Response, Shared Steps, Shared Parameter, Test Plan/Suite/Case. Leave out
   the types in `Microsoft.HiddenCategory` (`_apis/wit/workitemtypecategories`), and skip by default and collapse the
@@ -59,7 +61,8 @@ fix what is still wrong.
   Built: hidden types are left out of the description and the read. Each type gets `inUse` from one WIQL query
   (`$top=1`) per process and type, so a describe costs one extra request per type. The default mapping skips types
   with `inUse: false`, and the Types step folds them under "N types with no items in the source". A type that gets
-  its first item later stays skipped until the owner turns it on.
+  its first item later stays skipped until the owner turns it on; turning a skipped type on clears the delta cursor,
+  so the next run reads the whole source.
 - [ ] **B3: the same status once per type.** Statuses are per type (`process/type/state`), so "Done" shows once for
   Epic, Feature, PBI, Bug, Task, Test Case, Technical Debt and more. Group the States step by status name: one choice
   per name sets it for every type, with a per-type override. A larger change to the step: prototype it first
@@ -83,6 +86,13 @@ fix what is still wrong.
 **Next for §3:** B3 (prototype the grouped States step first), B4 (the owner decides on running jobs and the stored
 token and snapshot), B7 (with the owner). On a phone the footer's next-step text still wraps over several lines in
 `text-md`; B7 is the place to fix it.
+
+**Open from the PR #142 review:**
+- Items of a hidden type imported before B2 show as "deleted in source" on a whole read, since the read no longer sees
+  them. The fix needs a "seen but not imported" list in the snapshot header.
+- An unread item between an Epic and its descendants hides the Epic's mapping or exclusion from them. Holding the
+  descendants back conflicts with the delta cursor; it needs its own design.
+- Finish and auto-sync's 30-day idle shutdown ignore items still waiting as not read. Goes with B4.
 
 ## 4. QA findings (2026-12-18)
 

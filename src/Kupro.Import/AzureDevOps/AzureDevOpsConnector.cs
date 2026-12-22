@@ -143,6 +143,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                         AzureDevOpsJson.Default.AdoBatchRequest, AzureDevOpsJson.Default.AdoListAdoWorkItem, ct);
                     var items = new List<(AdoWorkItem Raw, SourceItem Item)>(chunk.Length);
                     var unread = new List<(AdoWorkItem Raw, Exception Error)>();
+                    var tried = 0;
                     foreach (var raw in batch.Value)
                     {
                         if (raw is null)
@@ -155,6 +156,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                             continue;
                         }
 
+                        tried++;
                         SourceItem item;
                         try
                         {
@@ -205,6 +207,8 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                         }
                         catch (Exception e) when (BrokeOnItem(e))
                         {
+                            // Its peer brings the relation instead.
+                            reading.ForgetRelated();
                             unread.Add((raw, e));
                             continue;
                         }
@@ -218,6 +222,14 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                         {
                             yield return record;
                         }
+                    }
+
+                    if (unread.Count >= 2 && unread.Count == tried)
+                    {
+                        // Not one item of the batch read: the fault is shared (a route, a proxy), not in the items.
+                        var (_, first) = unread[0];
+                        throw new SourceAccessException(
+                            $"Azure DevOps couldn't read any of {tried} work items in a row, so the read stopped: {first.GetType().Name}: {first.Message}", first);
                     }
 
                     foreach (var (raw, error) in unread)
@@ -247,7 +259,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
     /// (task 061 B1). A refused token, an outage or a cancel stops the read, since every other item would fail too.
     /// </summary>
     private static bool BrokeOnItem(Exception e) =>
-        e is not (OperationCanceledException or HttpRequestException)
+        e is not (OperationCanceledException or HttpRequestException or IOException)
         && e is not SourceAccessException { Status: not System.Net.HttpStatusCode.NotFound };
 
     private static SourceUnread Unread(AdoWorkItem raw, Exception error)

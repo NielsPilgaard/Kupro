@@ -138,7 +138,7 @@ public sealed partial class ImportCommitTests
         projects.Count.ShouldBe(2, "Seed KCM and KTM first: an empty scope would record every project on the site.");
         await using (var file = new MemoryStream())
         {
-            (await connector.WriteSnapshotAsync(file, new ReadScope { Projects = projects }, null, includeFiles: true, TimeProvider.System, Ct)).ShouldBe(0);
+            (await connector.WriteSnapshotAsync(file, new ReadScope { Projects = projects }, null, includeFiles: true, TimeProvider.System, Ct)).ShouldBe(new SnapshotWritten(0, 0));
         }
 
         recorder.Save(Path.Combine(SourceDir(), "Recorded", JiraFixture + ".json"), site, now, new Dictionary<string, string>
