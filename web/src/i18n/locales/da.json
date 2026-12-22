@@ -258,6 +258,7 @@
     "addHint": "Tager et minut: én linje på sitet.",
     "address": "Adresse",
     "reportsTo": "Meldinger går til",
+    "newProject": "Nyt projekt…",
     "create": "Tilføj",
     "status": {
       "live": "Aktiv · sidst set {{date}}",

@@ -89,6 +89,10 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
         keys.unshift(made);
         return Response.json(made, { status: 201 });
       }
+      if (request.method === 'POST' && path === '/projects') {
+        const sent = body as { key: string; name: string };
+        return Response.json({ id: 'p9', ...sent }, { status: 201 });
+      }
       if (request.method === 'DELETE') {
         keys.find((x) => path.endsWith(x.id))!.revokedAt = '2026-12-19T09:00:00Z';
         return new Response(null, { status: 204 });
@@ -218,6 +222,23 @@ describe('FeedbackSettingsPage', () => {
     expect(await screen.findByRole('tab', { name: 'Install', selected: true })).toBeInTheDocument();
     expect(screen.getByTestId('feedback-snippet')).toHaveTextContent('/feedback/embed.js" data-key="kfb_pub_NEWNEWNEWNEWNEWNEWNEWe41c"');
     expect(screen.getByTestId('feedback-waiting')).toHaveTextContent('Waiting for kupro.dk…');
+  });
+
+  it('makes a new project for the reports, then the site that reports to it', async () => {
+    const { writes } = fakeApi(workspace('owner'), []);
+    show();
+    fireEvent.click(await screen.findByTestId('feedback-add'));
+    await screen.findByRole('option', { name: 'WEB · Website' });
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'kupro.dk' } });
+    fireEvent.change(screen.getByLabelText('Reports go to'), { target: { value: '+new' } });
+    fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Kupro Site' } });
+    expect(screen.getByText('Issues will be KUPR-1, KUPR-2, …')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[0]).toEqual({ method: 'POST', path: '/projects', body: { key: 'KUPR', name: 'Kupro Site' } });
+    expect(writes[1]?.body).toEqual({ name: 'kupro.dk', project: 'KUPR', origins: ['kupro.dk'] });
+    expect(await screen.findByRole('tab', { name: 'Install', selected: true })).toBeInTheDocument();
   });
 
   it('keeps http:// for a local site and cuts a long name, not its address', async () => {

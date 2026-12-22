@@ -258,6 +258,7 @@
     "addHint": "Takes a minute: one line on the site.",
     "address": "Address",
     "reportsTo": "Reports go to",
+    "newProject": "New project…",
     "create": "Add",
     "status": {
       "live": "Live · last seen {{date}}",
