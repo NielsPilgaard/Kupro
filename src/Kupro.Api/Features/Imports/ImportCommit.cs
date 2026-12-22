@@ -58,6 +58,12 @@ public sealed class ImportRunCounts
     /// <summary>How far into the snapshot's changes the run got: a resumed run starts after them.</summary>
     public int ChangesRead { get; set; }
 
+    /// <summary>Items read from the source so far, saved every few seconds while the run reads it (task 061 B5).</summary>
+    public int Read { get; set; }
+
+    /// <summary>The source read is done: a dry run is planning now.</summary>
+    public bool ReadFinished { get; set; }
+
     /// <summary>Issues an earlier run imported that this one changed.</summary>
     public int Updated { get; set; }
 
@@ -103,6 +109,8 @@ public sealed class ImportRunCounts
         AliasesSkipped += other.AliasesSkipped;
         Truncated += other.Truncated;
         AlreadyImported += other.AlreadyImported;
+        Read += other.Read;
+        ReadFinished |= other.ReadFinished;
     }
 }
 
@@ -181,6 +189,7 @@ public sealed partial class ImportCommit(
     private SnapshotHeader _header = null!;
     private ImportMapping _mapping = null!;
     private MappedSource _source = null!;
+    private HashSet<string> _unread = [];
     private ImportDescription _description = null!;
     private ItemValues _values = null!;
     private ChangeTranslator _changes = null!;
@@ -237,7 +246,7 @@ public sealed partial class ImportCommit(
         await InviteAsync(ct);
 
         _counts.AlreadyImported = read.Refs.Count(r => _items.ContainsKey(r.Id)) - _counts.Issues;
-        Report = await ReportAsync(read, ct);
+        Report = await ReportAsync(read, ct) with { Unread = ImportPlanner.Unread(snapshot.Header) };
         return _counts;
     }
 
@@ -252,7 +261,15 @@ public sealed partial class ImportCommit(
         _description = new ImportDescription(_header, mapping);
         _values = new ItemValues(_source, _description);
         _changes = new ChangeTranslator(_header, _source);
+        _unread = _header.Unread.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
     }
+
+    /// <summary>
+    /// The source parent an item is remembered under. A parent the read couldn't read, that left the item without one,
+    /// is remembered as none: the run that reads it sees the item move and puts it there (task 061 B1).
+    /// </summary>
+    private string? RememberedParent(SourceItem item, string? fitted) =>
+        fitted is null && item.Parent is { } parent && _unread.Contains(parent) ? null : item.Parent;
 
     // ---------------------------------------------------------------- what is there already
 
@@ -721,7 +738,7 @@ public sealed partial class ImportCommit(
 
                 var imported = Record(db, ImportedKinds.Item, item.Id, ImportedEntityKind.Issue, id);
                 imported.LastValues = ImportedField.Serialize(values);
-                imported.SourceParent = item.Parent;
+                imported.SourceParent = RememberedParent(item, fitted.Parent);
                 imported.Level = _source.Input(item).Level;
                 foreach (var (checklistItem, line) in checklists[item.Id])
                 {

@@ -127,6 +127,29 @@ public sealed class ImportMarkupTests
     }
 
     [Fact]
+    public void An_unused_azure_devops_type_is_skipped_and_keeps_its_target_for_when_it_is_turned_on()
+    {
+        var header = new SnapshotHeader
+        {
+            Format = 1,
+            Source = new SnapshotSource { Kind = SourceKinds.AzureDevOps },
+            CreatedAt = DateTimeOffset.UnixEpoch,
+            Projects = [new SourceProject { Id = "basic", Name = "Basic one", Process = "Basic" }, new SourceProject { Id = "cmmi", Name = "Cmmi one", Process = "CMMI" }],
+            ItemTypes =
+            [
+                new SourceItemType { Id = "b-issue", Name = "Issue", Project = "basic", InUse = false },
+                new SourceItemType { Id = "c-risk", Name = "Risk", Project = "cmmi", InUse = false },
+            ],
+        };
+
+        var mapping = ImportMappingDefaults.Propose(header, []);
+
+        mapping.Scope.SkipTypes.ShouldBe(["b-issue", "c-risk"]);
+        mapping.Types["b-issue"].ShouldBe(new TypeTarget(IssueType.Feature));
+        mapping.Types["c-risk"].ShouldBe(new TypeTarget(IssueType.Task, "risk"));
+    }
+
+    [Fact]
     public void Html_text_is_not_taken_for_markdown()
     {
         Html("<p>2 * 3 and [x] and &lt;b&gt;</p>").ShouldBe("2 \\* 3 and \\[x\\] and \\<b>");

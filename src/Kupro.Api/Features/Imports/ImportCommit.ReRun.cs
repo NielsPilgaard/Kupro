@@ -16,6 +16,9 @@ public sealed record ImportRunReport(PlanCount Conflicts, PlanCount DeletedInSou
     /// <summary>Epics that appeared since the run before and nobody decided on. They went to the source project's own project.</summary>
     public PlanCount NewEpics { get; init; } = PlanCount.None;
 
+    /// <summary>Items the run's read found but couldn't read (task 061 B1). They were left out.</summary>
+    public PlanCount Unread { get; init; } = PlanCount.None;
+
     /// <summary>Per Kupro project, by key. Empty on reports stored before it existed.</summary>
     public IReadOnlyList<ImportProjectSummary> Projects { get; init; } = [];
 }
@@ -193,7 +196,7 @@ public sealed partial class ImportCommit
 
             if (moved && decisions[ImportedField.Named(ImportedField.Parent)] != ImportFieldDecision.Conflict)
             {
-                row.SourceParent = item.Parent;
+                row.SourceParent = RememberedParent(item, fit.Items[item.Id].Parent);
                 row.UpdatedAt = now;
             }
 

@@ -21,6 +21,7 @@ public sealed class SnapshotWriter : IAsyncDisposable
     private readonly Dictionary<string, SourcePerson> _people = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SourceSprint> _sprints = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SourceVersion> _versions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, SourceUnread> _unread = new(StringComparer.Ordinal);
     private readonly Part _items = new(SnapshotParts.Items);
     private readonly Part _relations = new(SnapshotParts.Relations);
     private readonly Part _comments = new(SnapshotParts.Comments);
@@ -57,6 +58,9 @@ public sealed class SnapshotWriter : IAsyncDisposable
                 break;
             case SourceVersion version:
                 _versions[version.Id] = version;
+                break;
+            case SourceUnread unread:
+                _unread[unread.Id] = unread;
                 break;
             case ReadCursor cursor:
                 _cursor = cursor.Cursor;
@@ -120,6 +124,7 @@ public sealed class SnapshotWriter : IAsyncDisposable
             Fields = _description.Fields,
             Sprints = [.. _sprints.Values],
             Versions = [.. _versions.Values],
+            Unread = [.. _unread.Values],
             Counts = new SnapshotCounts
             {
                 Items = _items.Count,

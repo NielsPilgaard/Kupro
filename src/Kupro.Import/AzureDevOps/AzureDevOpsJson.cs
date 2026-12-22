@@ -98,6 +98,15 @@ internal sealed record AdoNodeAttributes
 
 internal sealed record AdoWiqlRequest(string Query);
 
+/// <summary>A category of work item types (<c>wit/workitemtypecategories</c>), such as <c>Microsoft.HiddenCategory</c>.</summary>
+internal sealed record AdoWorkItemTypeCategory
+{
+    public string? ReferenceName { get; init; }
+    public IReadOnlyList<AdoWorkItemTypeName> WorkItemTypes { get; set; } = [];
+}
+
+internal sealed record AdoWorkItemTypeName(string Name);
+
 internal sealed record AdoWiqlResult
 {
     public IReadOnlyList<AdoWorkItemReference> WorkItems { get; set; } = [];
@@ -187,6 +196,7 @@ internal sealed record AdoComment
 [JsonSerializable(typeof(AdoBacklogConfiguration))]
 [JsonSerializable(typeof(AdoList<AdoField>))]
 [JsonSerializable(typeof(AdoClassificationNode))]
+[JsonSerializable(typeof(AdoList<AdoWorkItemTypeCategory>))]
 [JsonSerializable(typeof(AdoWiqlRequest))]
 [JsonSerializable(typeof(AdoWiqlResult))]
 [JsonSerializable(typeof(AdoBatchRequest))]

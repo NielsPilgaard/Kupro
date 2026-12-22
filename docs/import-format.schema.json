@@ -25,6 +25,7 @@
         "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } },
         "sprints": { "type": "array", "items": { "$ref": "#/$defs/sprint" } },
         "versions": { "type": "array", "items": { "$ref": "#/$defs/version" } },
+        "unread": { "type": "array", "items": { "$ref": "#/$defs/unread" }, "description": "Items the source has but the read could not take in; not counted as deleted." },
         "counts": { "$ref": "#/$defs/counts" }
       },
       "required": ["format", "source", "createdAt"]
@@ -90,9 +91,20 @@
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
         "project": { "type": ["string", "null"] },
-        "level": { "type": ["integer", "null"], "description": "Hierarchy level, higher is bigger." }
+        "level": { "type": ["integer", "null"], "description": "Hierarchy level, higher is bigger." },
+        "inUse": { "type": ["boolean", "null"], "description": "false: the source has no items of this type, so the default mapping skips it." }
       },
       "required": ["id", "name"]
+    },
+    "unread": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "key": { "type": ["string", "null"] },
+        "title": { "type": ["string", "null"] },
+        "reason": { "type": "string", "description": "What went wrong reading it, for support." }
+      },
+      "required": ["id", "reason"]
     },
     "status": {
       "type": "object",

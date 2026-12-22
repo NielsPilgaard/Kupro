@@ -315,8 +315,8 @@ public static class ImportMappingDefaults
 
     /// <summary>
     /// Azure DevOps by process (task 025): Basic's Issue sits between Epic and Task, so it is a Feature; elsewhere it is
-    /// a Task. Impediments and CMMI's change requests, risks and reviews keep their type as a label. Test artefacts are
-    /// left out. Priorities run 1 to 4 with nothing urgent, and states in progress named for review or test are In Review.
+    /// a Task. Impediments and CMMI's change requests, risks and reviews keep their type as a label. Test artefacts and
+    /// types with no items are left out. Priorities run 1 to 4 with nothing urgent, and states in progress named for review or test are In Review.
     /// </summary>
     private static ImportMapping AzureDevOps(SnapshotHeader header, ImportMapping mapping)
     {
@@ -331,11 +331,14 @@ public static class ImportMappingDefaults
         foreach (var type in header.ItemTypes.DistinctBy(t => t.Id))
         {
             var process = ProcessOf(type);
-            if (tests.Contains(type.Name, StringComparer.OrdinalIgnoreCase))
+            // A type nobody used has nothing to bring; skipped, a later item of it doesn't arrive unasked (task 061 B2).
+            if (tests.Contains(type.Name, StringComparer.OrdinalIgnoreCase) || type.InUse == false)
             {
                 skip.Add(type.Id);
             }
-            else if (string.Equals(type.Name, "Issue", StringComparison.OrdinalIgnoreCase))
+
+            // Its target holds for when the owner turns a skipped type on.
+            if (string.Equals(type.Name, "Issue", StringComparison.OrdinalIgnoreCase))
             {
                 types[type.Id] = new TypeTarget(string.Equals(process, "Basic", StringComparison.OrdinalIgnoreCase) ? IssueType.Feature : IssueType.Task);
             }

@@ -28,6 +28,7 @@ internal sealed class AzureDevOpsReading(Catalog catalog, Uri collection)
     private readonly Dictionary<string, bool> _people = new(StringComparer.Ordinal);
     private readonly List<SourcePerson> _pending = [];
     private readonly HashSet<string> _relations = new(StringComparer.Ordinal);
+    private readonly List<string> _related = [];
 
     /// <summary>People first seen since the last call, to stream before the records that refer to them.</summary>
     public List<SourcePerson> TakePeople()
@@ -121,6 +122,7 @@ internal sealed class AzureDevOpsReading(Catalog catalog, Uri collection)
     /// </summary>
     public IEnumerable<ISnapshotRecord> Related(AdoWorkItem raw, SourceItem item)
     {
+        _related.Clear();
         foreach (var relation in raw.Relations.Where(r => r.IsComplete))
         {
             var other = Ado.WorkItemId(relation.Url);
@@ -143,12 +145,20 @@ internal sealed class AzureDevOpsReading(Catalog catalog, Uri collection)
                     var kind = relation.Rel.Replace("-Forward", "", StringComparison.Ordinal).Replace("-Reverse", "", StringComparison.Ordinal);
                     if (other is not null && _relations.Add($"{pair}|{kind}"))
                     {
+                        _related.Add($"{pair}|{kind}");
                         yield return new SourceRelation { From = item.Id, To = other, Kind = RelationKinds.Relates, Name = name };
                     }
 
                     break;
             }
         }
+    }
+
+    /// <summary>Undoes the last <see cref="Related"/>'s claims on shared relations: its item was left out.</summary>
+    public void ForgetRelated()
+    {
+        _relations.ExceptWith(_related);
+        _related.Clear();
     }
 
     public SourceComment Comment(SourceItem item, AdoComment comment) => new()

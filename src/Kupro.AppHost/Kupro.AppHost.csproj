@@ -16,6 +16,7 @@
     <PackageReference Include="ModelContextProtocol" VersionOverride="1.4.2" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" VersionOverride="1.21.0" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" VersionOverride="1.21.0" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
 </Project>

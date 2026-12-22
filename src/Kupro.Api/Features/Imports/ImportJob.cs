@@ -489,7 +489,7 @@ public sealed partial class ImportJob(
             var mapping = import.Mapping is { } saved ? ImportMapping.FromJson(saved) : throw new ImportFailedException("Save a mapping before running the import.");
             if (starting && import.EncryptedToken is not null && NeedsRead(import, run))
             {
-                await ReadSourceAsync(scope, db, import, mapping, ct);
+                await ReadSourceAsync(scope, db, run, import, mapping, ct);
             }
             else if (starting && import.SourceKind is SourceKinds.Csv or SourceKinds.Kupro)
             {
@@ -501,6 +501,8 @@ public sealed partial class ImportJob(
             await using var snapshot = await SnapshotReader.OpenAsync(file, ct);
             if (run.Kind == ImportRunKind.DryRun)
             {
+                // A file or a snapshot read before needs no read: the plan is the phase showing (task 061 B5).
+                run.Counts ??= await SaveCountsAsync(scope, run.Id, new ImportRunCounts { ReadFinished = true }, ct);
                 var plan = await scope.ServiceProvider.GetRequiredService<ImportCommit>().PlanAsync(import, snapshot, mapping, ct);
                 run.Report = JsonSerializer.Serialize(plan, JsonSerializerOptions.Web);
             }
@@ -529,7 +531,7 @@ public sealed partial class ImportJob(
             OutboxService.DiscardStaged(db);
             run.State = ImportRunState.Failed;
             run.CompletedAt = clock.GetUtcNow();
-            run.Error = ex is ImportFailedException or SnapshotFormatException ? Cut(ex.Message) : "The import failed unexpectedly. It can be run again; it continues from what it finished.";
+            run.Error = ex is ImportFailedException or SnapshotFormatException ? Cut(ex.Message) : "The import stopped on an error Kupro didn't expect; it has been logged. Anything already imported is kept. Running it again helps only if the cause was on the source's side and is gone now.";
             // A failed plan is shown to the owner who just asked for it; a failed commit may have run unattended.
             var email = run.Kind == ImportRunKind.Commit ? await AddDoneEmailAsync(scope, db, import, run, CancellationToken.None) : null;
             await db.SaveChangesAsync(CancellationToken.None);
@@ -574,7 +576,7 @@ public sealed partial class ImportJob(
         import.SourceReadAt is null || (run.Kind == ImportRunKind.Commit && import.SourceReadAt <= import.LastRunAt);
 
     /// <summary>Runs the import's connector into a fresh snapshot, from the saved cursor less the overlap, files included.</summary>
-    private async Task ReadSourceAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceImport import, ImportMapping mapping, CancellationToken ct)
+    private async Task ReadSourceAsync(AsyncServiceScope scope, KuproDbContext db, ImportRun run, WorkspaceImport import, ImportMapping mapping, CancellationToken ct)
     {
         string token;
         try
@@ -590,11 +592,25 @@ public sealed partial class ImportJob(
         var path = Path.GetTempFileName();
         try
         {
-            await using (var file = File.Create(path))
+            var read = new ItemsRead();
+            using (var stop = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
-                var connector = sources.Create(import, token);
-                await connector.WriteSnapshotAsync(file, ImportSources.Scope(mapping, now), ImportSources.WithOverlap(import.Cursor), includeFiles: true, clock, ct);
+                var saving = SaveReadAsync(scope, run.Id, read, stop.Token);
+                try
+                {
+                    await using var file = File.Create(path);
+                    var connector = sources.Create(import, token);
+                    await connector.WriteSnapshotAsync(file, ImportSources.Scope(mapping, now), ImportSources.WithOverlap(import.Cursor), includeFiles: true, clock, read, ct);
+                }
+                finally
+                {
+                    await stop.CancelAsync();
+                    await saving;
+                }
             }
+
+            // On the tracked run too: a commit carries its counts on from it.
+            run.Counts = await SaveCountsAsync(scope, run.Id, new ImportRunCounts { Read = read.Count, ReadFinished = true }, ct);
 
             await snapshots.StoreAsync(import.WorkspaceId, import.Id, path, ct);
         }
@@ -654,6 +670,46 @@ public sealed partial class ImportJob(
 
         import.SourceReadAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Items read so far, from the read's thread; the saver picks it up (task 061 B5).</summary>
+    private sealed class ItemsRead : IProgress<int>
+    {
+        private int _count;
+
+        public int Count => Volatile.Read(ref _count);
+
+        public void Report(int value) => Volatile.Write(ref _count, value);
+    }
+
+    /// <summary>Saves how far the source read got every two seconds, so the wizard can show it, until stopped.</summary>
+    private async Task SaveReadAsync(AsyncServiceScope scope, Guid runId, ItemsRead read, CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2), clock);
+        var saved = 0;
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                if (read.Count != saved)
+                {
+                    saved = read.Count;
+                    await SaveCountsAsync(scope, runId, new ImportRunCounts { Read = saved }, ct);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped: the read is over.
+        }
+    }
+
+    private static async Task<string> SaveCountsAsync(AsyncServiceScope scope, Guid runId, ImportRunCounts counts, CancellationToken ct)
+    {
+        var json = JsonSerializer.Serialize(counts, JsonSerializerOptions.Web);
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(ct);
+        await db.ImportRuns.Where(r => r.Id == runId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Counts, json), ct);
+        return json;
     }
 
     private async Task CommitAsync(AsyncServiceScope scope, KuproDbContext db, ImportRun run, WorkspaceImport import, SnapshotReader snapshot, ImportMapping mapping, CancellationToken ct)

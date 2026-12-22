@@ -149,10 +149,10 @@ internal static class ImportCommands
             var part = c.Get(output) is null ? file : new FileInfo($"{file.FullName}.{Guid.NewGuid():N}.part");
             try
             {
-                int missing;
+                SnapshotWritten written;
                 await using (var zip = part.Create())
                 {
-                    missing = await connector.WriteSnapshotAsync(zip, d => Scope(d, wanted, c.Get(board), c.Get(columns) ?? []), cursor: null, includeFiles: true, TimeProvider.System, ct);
+                    written = await connector.WriteSnapshotAsync(zip, d => Scope(d, wanted, c.Get(board), c.Get(columns) ?? []), cursor: null, includeFiles: true, TimeProvider.System, ct);
                 }
 
                 if (part != file)
@@ -160,9 +160,15 @@ internal static class ImportCommands
                     part.MoveTo(file.FullName, overwrite: true);
                 }
 
-                if (missing > 0)
+                if (written.MissingFiles > 0)
                 {
-                    await c.Out.MessageAsync($"{missing} file(s) couldn't be downloaded from {name}; the import lists them as missing.");
+                    await c.Out.MessageAsync($"{written.MissingFiles} file(s) couldn't be downloaded from {name}; the import lists them as missing.");
+                }
+
+                if (written.Unread > 0)
+                {
+                    // The snapshot can't fetch them later: only a new export brings them.
+                    await c.Out.MessageAsync($"{written.Unread} item(s) couldn't be read from {name}; the import lists them as not read. Export again once {name} reads them.");
                 }
             }
             catch (SourceAccessException e)
@@ -598,7 +604,7 @@ internal static class ImportCommands
         {
             await c.Out.ItemAsync(detail, ("Run", run.Id.ToString()), ("State", Cli.Dashed(run.State.ToString()!)), ("Create", Count(plan.Create) ?? "0"),
                 ("Update", Count(plan.Update)), ("Conflicts", Count(plan.Conflicts)), ("Keys taken", Count(plan.KeysTaken)), ("Re-parented", Count(plan.Reparented)),
-                ("Skipped", Count(plan.SkippedByScope)), ("Deleted there", Count(plan.DeletedInSource)), ("Statuses to check", Count(plan.StatusesToReview)),
+                ("Skipped", Count(plan.SkippedByScope)), ("Deleted there", Count(plan.DeletedInSource)), ("Not read", Count(plan.Unread)), ("Statuses to check", Count(plan.StatusesToReview)),
                 ("Project keys taken", plan.ProjectKeysTaken is { Count: > 0 } keys ? string.Join(", ", keys) : null),
                 ("Comments", plan.Comments?.ToString(CultureInfo.InvariantCulture)), ("Attachments", plan.Attachments?.ToString(CultureInfo.InvariantCulture)),
                 ("Time entries", plan.Worklogs is > 0 ? plan.Worklogs.Value.ToString(CultureInfo.InvariantCulture) : null),
@@ -616,6 +622,7 @@ internal static class ImportCommands
             ("Comments", counts?.Comments?.ToString(CultureInfo.InvariantCulture)), ("Attachments", counts?.Attachments?.ToString(CultureInfo.InvariantCulture)),
             ("Time entries", counts?.TimeEntries is > 0 ? counts.TimeEntries.Value.ToString(CultureInfo.InvariantCulture) : null),
             ("Conflicts", Count(detail.Report?.Conflicts)), ("Deleted there", Count(detail.Report?.DeletedInSource)),
+            ("Not read", Count(detail.Report?.Unread)),
             ("Per project", detail.Report?.Projects is { Count: > 0 } projects
                 ? string.Join("; ", projects.Select(p => $"{p.Project}: {p.Imported} imported, {p.Reparented} re-parented, {p.Conflicts} conflicts"))
                 : null),

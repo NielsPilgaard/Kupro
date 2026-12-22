@@ -60,6 +60,27 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task Turning_a_skipped_type_back_on_reads_the_whole_source_again()
+    {
+        // Task 061 B2: a delta would miss the type's items from before the cursor.
+        var source = Source(Item("a", key: "WEB-1"));
+        source.NextCursor = "2026-01-01T00:00:00Z";
+        Serve(source);
+        var import = await ConnectedAsync(source);
+        var mapping = await MappingAsync(source);
+        source.Cursors.Clear();
+        (await WithImportsAsync(s => s.SetMappingAsync(import, mapping with { Scope = mapping.Scope with { SkipTypes = ["bug"] } }, Ct))).Error.ShouldBeNull();
+        (await RunAsync(import, ImportRunKind.Commit)).State.ShouldBe(ImportRunState.Succeeded);
+
+        (await WithImportsAsync(s => s.SetMappingAsync(import, mapping with { Scope = mapping.Scope with { SkipTypes = ["bug", "chore"] } }, Ct))).Error.ShouldBeNull();
+        (await RunAsync(import, ImportRunKind.Commit)).State.ShouldBe(ImportRunState.Succeeded);
+        (await WithImportsAsync(s => s.SetMappingAsync(import, mapping, Ct))).Error.ShouldBeNull();
+        (await RunAsync(import, ImportRunKind.Commit)).State.ShouldBe(ImportRunState.Succeeded);
+
+        source.Cursors.ShouldBe([null, "2025-12-31T23:50:00.0000000Z", null], "skipping one more is a delta; turning one on reads it all");
+    }
+
+    [Fact]
     public async Task A_rejected_token_fails_the_run_and_pauses_auto_sync_until_it_is_replaced()
     {
         var source = Source(Item("a", key: "WEB-1"));

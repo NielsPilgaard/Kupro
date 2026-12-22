@@ -26,6 +26,9 @@ internal sealed partial class FakeAzureDevOps : HttpMessageHandler
     public List<FakeProject> Projects { get; } = [];
     public List<FakeWorkItem> Items { get; } = [];
     public List<JsonObject> Fields { get; } = [];
+
+    /// <summary>Types every process also has, in <c>Microsoft.HiddenCategory</c> (code reviews, shared steps, test plans).</summary>
+    public List<string> HiddenTypes { get; } = [];
     public Dictionary<string, byte[]> Files { get; } = [];
 
     /// <summary>The next N requests are answered 429 with <see cref="RetryAfter"/>.</summary>
@@ -120,8 +123,22 @@ internal sealed partial class FakeAzureDevOps : HttpMessageHandler
                 return Projects.Select(p => p.Process).FirstOrDefault(p => p.TypeId == id) is { } process
                     ? Json(HttpStatusCode.OK, new JsonObject { ["typeId"] = process.TypeId, ["name"] = process.Name, ["parentProcessTypeId"] = process.ParentTypeId })
                     : null;
+            case [var id, "_apis", "wit", "workitemtypecategories"] when Project(id) is { } project:
+                return List(
+                [
+                    new JsonObject
+                    {
+                        ["referenceName"] = "Microsoft.HiddenCategory",
+                        ["workItemTypes"] = new JsonArray([.. HiddenTypes.Select(n => (JsonNode)new JsonObject { ["name"] = n })]),
+                    },
+                    new JsonObject
+                    {
+                        ["referenceName"] = "Microsoft.TaskCategory",
+                        ["workItemTypes"] = new JsonArray(new JsonObject { ["name"] = "Task" }),
+                    },
+                ]);
             case [var id, "_apis", "wit", "workitemtypes"] when Project(id) is { } project:
-                return List(project.Process.Types.Select(t => new JsonObject
+                return List(project.Process.Types.Concat(HiddenTypes.Select(n => new FakeType(n, null, [("Active", "InProgress")]))).Select(t => new JsonObject
                 {
                     ["name"] = t.Name,
                     ["referenceName"] = "Microsoft.VSTS.WorkItemTypes." + t.Name.Replace(" ", "", StringComparison.Ordinal),
@@ -148,6 +165,8 @@ internal sealed partial class FakeAzureDevOps : HttpMessageHandler
                 return List(Fields.Select(f => f.DeepClone().AsObject()));
             case [var id, "_apis", "wit", "classificationnodes", var group] when Project(id) is { } project:
                 return Json(HttpStatusCode.OK, Node(group == "Iterations" ? project.Iterations : project.Areas));
+            case ["_apis", "wit", "wiql"] when method == HttpMethod.Post:
+                return TypeInUse(body!["query"]!.GetValue<string>());
             case [var id, "_apis", "wit", "wiql"] when method == HttpMethod.Post && Project(id) is { } project:
                 return Wiql(project, body!["query"]!.GetValue<string>(), Int("$top", int.MaxValue));
             case ["_apis", "wit", "workitemsbatch"] when method == HttpMethod.Post:
@@ -210,6 +229,20 @@ internal sealed partial class FakeAzureDevOps : HttpMessageHandler
         });
     }
 
+    /// <summary>The connector's collection-wide "any item of this type in these projects" query, with <c>$top=1</c>.</summary>
+    private HttpResponseMessage TypeInUse(string query)
+    {
+        var type = OfType().Match(query).Groups[1].Value.Replace("''", "'", StringComparison.Ordinal);
+        var names = InProjects().Match(query).Groups[1].Value.Split(", ").Select(n => n.Trim('\'').Replace("''", "'", StringComparison.Ordinal)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var ids = Projects.Where(p => names.Contains(p.Name)).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        var found = Items.FirstOrDefault(i => ids.Contains(i.ProjectId) && i.Type.Equals(type, StringComparison.OrdinalIgnoreCase));
+        return Json(HttpStatusCode.OK, new JsonObject
+        {
+            ["queryType"] = "flat",
+            ["workItems"] = found is null ? new JsonArray() : new JsonArray(new JsonObject { ["id"] = found.Id }),
+        });
+    }
+
     private static JsonObject Node(FakeNode node)
     {
         var json = new JsonObject { ["id"] = node.Id, ["identifier"] = Guid.NewGuid().ToString(), ["name"] = node.Name, ["hasChildren"] = node.Children.Count > 0 };
@@ -240,6 +273,12 @@ internal sealed partial class FakeAzureDevOps : HttpMessageHandler
 
     [GeneratedRegex(@"\[System\.ChangedDate\] >= '([^']+)'")]
     private static partial Regex ChangedSince();
+
+    [GeneratedRegex(@"\[System\.WorkItemType\] = '((?:[^']|'')*)'")]
+    private static partial Regex OfType();
+
+    [GeneratedRegex(@"\[System\.TeamProject\] IN \(([^)]*)\)")]
+    private static partial Regex InProjects();
 
     // ---- Building a collection ----
 
