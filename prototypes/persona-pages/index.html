@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kupro persona pages</title>
+<meta name="claude:search" content="A prototype of six landing page heroes for an issue tracker website: a default page and one page per kind of customer. Switch between the pages and between Danish and English to compare the headline, sub text, illustration and the order of the sections below. Looks like a product marketing site in a calm teal and copper palette.">
+<style>
+/* Kobber design tokens (docs/design-guide.md), copied for a self-contained prototype. */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f3; --panel: #ffffff; --sunk: #e7ecea; --line: #d3dbd8; --ink: #16201d; --mute: #56655f;
+  --acc: #2c7a6a; --acc-ink: #246859; --on-acc: #ffffff; --side: #1c2a26; --side-ink: #cfe0da;
+  --prog: #b5651f; --rev: #6553a8; --ok: #3f8a3c;
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+  --r1: 5px; --r2: 7px;
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.25);
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #121a17; --panel: #1a2421; --sunk: #0e1513; --line: #2b3834; --ink: #e4ece9; --mute: #9aaaa4;
+  --acc: #4fb19c; --acc-ink: #6cc4b0; --on-acc: #0b1311; --side: #0b1311; --side-ink: #cfe0da;
+  --prog: #d98a45; --rev: #9a8ae0; --ok: #6cb868;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  color-scheme: dark;
+  --bg: #121a17; --panel: #1a2421; --sunk: #0e1513; --line: #2b3834; --ink: #e4ece9; --mute: #9aaaa4;
+  --acc: #4fb19c; --acc-ink: #6cc4b0; --on-acc: #0b1311; --side: #0b1311; --side-ink: #cfe0da;
+  --prog: #d98a45; --rev: #9a8ae0; --ok: #6cb868;
+} }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-ui); overflow-x: clip; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+.bar { position: sticky; top: 0; z-index: 2; background: var(--side); color: var(--side-ink); padding: 10px max(4vw, 16px); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.bar b { font-weight: 600; margin-right: 4px; }
+.tabs, .lang { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs button, .lang button { min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r2); background: none; cursor: pointer; color: var(--side-ink); }
+.tabs button[aria-pressed=true], .lang button[aria-pressed=true] { background: color-mix(in srgb, var(--side-ink) 14%, transparent); border-color: color-mix(in srgb, var(--side-ink) 30%, transparent); color: #fff; }
+.lang { margin-left: auto; }
+.url { width: 100%; font: 13px var(--font-mono); opacity: .75; }
+
+.site { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 64px; }
+.nav { display: flex; align-items: center; gap: 24px; padding: 18px 0; color: var(--mute); font-size: 15px; }
+.nav .logo { font: 700 22px var(--font-display); color: var(--ink); margin-right: auto; }
+.nav .logo span { color: var(--acc); }
+@media (max-width: 600px) { .nav a:not(.logo) { display: none; } }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(24px, 5vw, 64px) 0; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+.eyebrow { color: var(--acc-ink); font-weight: 600; font-size: 15px; }
+h1 { font: 700 clamp(34px, 4.6vw, 52px)/1.05 var(--font-display); margin: 10px 0 18px; letter-spacing: -0.01em; }
+h1 span { display: block; }
+.sub { font-size: 17px; color: var(--mute); max-width: 36em; margin: 0 0 24px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--r2); border: 1px solid var(--line); background: var(--panel); text-decoration: none; color: var(--ink); font-weight: 600; }
+.btn.pri { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.fine { font-size: 14px; color: var(--mute); margin: 14px 0 0; }
+
+.mock { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-float); padding: 18px; }
+.mock h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mock h3 small { color: var(--mute); font-weight: 400; font-size: 13px; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.row:first-of-type { border-top: 0; }
+.who { font: 13px var(--font-mono); color: var(--rev); white-space: nowrap; padding-top: 2px; }
+.who.h { color: var(--prog); }
+.key { font: 14px var(--font-mono); color: var(--acc-ink); }
+.said { grid-column: 2; font-size: 13px; color: var(--mute); }
+.tick { width: 18px; height: 18px; border-radius: 50%; background: var(--ok); margin-top: 3px; position: relative; }
+.tick::after { content: ''; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.done { margin: 12px 0 0; font-size: 14px; color: var(--ok); font-weight: 600; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 13px; background: var(--sunk); }
+.pill.rev { background: color-mix(in srgb, var(--rev) 16%, transparent); color: var(--rev); }
+.pill.prog { background: color-mix(in srgb, var(--prog) 16%, transparent); color: var(--prog); }
+
+.phone { width: min(300px, 100%); margin: 0 auto; background: var(--side); border-radius: 34px; padding: 12px; box-shadow: var(--shadow-float); }
+.screen { background: var(--bg); border-radius: 24px; padding: 18px 14px 14px; min-height: 440px; display: flex; flex-direction: column; gap: 12px; }
+.screen .t { font-weight: 600; font-size: 15px; }
+.bubble { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 14px; color: var(--mute); }
+.card { background: var(--panel); border: 1px solid var(--acc); border-radius: 14px; padding: 12px; font-size: 14px; }
+.card .row { padding: 6px 0; font-size: 14px; }
+.card .btn { width: 100%; justify-content: center; margin-top: 8px; }
+.talk { margin: auto auto 0; width: 76px; height: 76px; border-radius: 50%; background: var(--acc); display: grid; place-items: center; box-shadow: 0 0 0 10px var(--sel); }
+.talk svg { width: 30px; height: 30px; fill: var(--on-acc); }
+
+.vend .row { grid-template-columns: minmax(0, 1fr) auto; }
+.vend .row b { font-weight: 600; }
+.vend .row span { color: var(--mute); font-size: 14px; text-align: right; }
+.flag { display: flex; gap: 10px; align-items: center; padding: 12px; margin-top: 10px; border-radius: var(--r2); background: var(--sel); font-size: 14px; }
+
+.cap { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) 7.5em; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+.track { position: relative; height: 14px; background: var(--sunk); border-radius: 99px; }
+.fill { height: 100%; border-radius: 99px; background: var(--acc); }
+.fill.over { background: var(--prog); }
+.track i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.cap .v { font-family: var(--font-mono); font-size: 13px; }
+.sh { color: var(--prog); font-weight: 600; }
+.sp { color: var(--mute); }
+.vb { grid-template-columns: minmax(0, 1fr) auto; }
+.vb b { font-weight: 600; }
+.vb span { color: var(--mute); font-size: 14px; }
+.who-row { margin: 0 0 40px; }
+.who-row h2 { font: 700 24px var(--font-display); margin: 0 0 14px; }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.door { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 16px; cursor: pointer; min-height: 44px; }
+.door:hover { border-color: var(--acc); }
+.door b { display: block; margin-bottom: 4px; }
+.door span { color: var(--mute); font-size: 14px; }
+
+.order h2 { font: 700 24px var(--font-display); margin: 0 0 6px; }
+.order p { color: var(--mute); margin: 0 0 16px; }
+.sections { display: grid; gap: 8px; }
+.sec { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2); padding: 14px 16px; }
+.sec .n { font: 15px var(--font-mono); color: var(--mute); }
+.sec .e { color: var(--acc-ink); font-size: 14px; font-weight: 600; grid-column: 2; }
+.sec .ti { grid-column: 2; font-weight: 600; font-size: 17px; }
+.sec .new { grid-row: 1; grid-column: 3; font-size: 13px; color: var(--prog); }
+.note { font-size: 13px; color: var(--mute); margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Persona pages</b>
+  <div class="tabs" id="tabs" role="group" aria-label="Page"></div>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="l-da" aria-pressed="true">Dansk</button>
+    <button id="l-en" aria-pressed="false">English</button>
+  </div>
+  <div class="url" id="url"></div>
+</div>
+
+<main class="site">
+  <nav class="nav"><a class="logo">Kupro<span>.</span></a><a id="n1"></a><a id="n2"></a><a id="n3"></a></nav>
+  <section class="hero">
+    <div>
+      <span class="eyebrow" id="eyebrow"></span>
+      <h1 id="title"></h1>
+      <p class="sub" id="sub"></p>
+      <div class="ctas"><a class="btn pri" id="cta1"></a><a class="btn" id="cta2"></a></div>
+      <p class="fine" id="fine"></p>
+    </div>
+    <div id="mock"></div>
+  </section>
+  <section class="who-row" id="doors-wrap"><h2 id="doors-h"></h2><div class="doors" id="doors"></div></section>
+  <section class="order"><h2 id="order-h"></h2><p id="order-p"></p><div class="sections" id="sections"></div></section>
+  <p class="note" id="note"></p>
+</main>
+
+<script>
+{
+const S = {
+  chores: { da: ['Mødeagent', 'Efter standup skal nogen lige…'], en: ['Meeting agent', 'After the standup, someone has to…'] },
+  meeting: { da: ['Mødeagent', 'Intet ændres, før nogen godkender det.'], en: ['Meeting agent', 'Nothing changes until someone approves it.'] },
+  agents: { da: ['Agenter', 'Jeres agenter klarer resten af oprydningen.'], en: ['Agents', 'Your agents do the rest of the bookkeeping.'] },
+  plan: { da: ['Leveranceplan', 'Se allerede i januar, at maj ikke går op.'], en: ['Delivery plan', 'See in January that May won’t fit.'] },
+  calm: { da: ['Hurtig, enkel, europæisk', 'Intet at sætte op. Intet forlader EU.'], en: ['Fast, simple, European', 'Nothing to configure. Nothing leaves the EU.'] },
+  voice: { da: ['Stemme', 'Hold knappen nede, og sig det.'], en: ['Voice', 'Hold the button and say it.'], isNew: true },
+  switch: { da: ['Skift', 'Skifter I fra Jira, Azure DevOps, Linear eller Trello?'], en: ['Switch', 'Switching from Jira, Azure DevOps, Linear or Trello?'] },
+  founder: { da: ['Hvem bygger Kupro', 'En hilsen fra stifteren'], en: ['Who builds Kupro', 'A note from the founder'] },
+};
+
+const P = {
+  default: {
+    tab: { da: 'Forside', en: 'Default' }, path: { da: '/da/', en: '/' }, mock: 'chores',
+    order: ['chores', 'meeting', 'agents', 'plan', 'calm', 'founder'],
+    da: { eyebrow: 'Issue tracker · lavet i Danmark', title: ['Ingen opdaterer trackeren.', 'Den er opdateret alligevel.'],
+      sub: 'Efter hvert møde skal nogen flytte opgaver, rette titler og fordele arbejdet. Med Kupro er listen klaret, før mødet slutter. I godkender, og Kupro klarer resten.',
+      cta2: 'Se priser', fine: 'Gratis i den lukkede beta, mødeagenten inklusive. Dansk og engelsk.' },
+    en: { eyebrow: 'Issue tracker · made in Denmark', title: ['Nobody updates the tracker.', 'It’s up to date anyway.'],
+      sub: 'After every meeting someone moves the cards, fixes the titles and assigns the work. With Kupro, that list is done before the meeting ends. You approve; it does the bookkeeping.',
+      cta2: 'See pricing', fine: 'Free during the private beta, meeting agent included. Danish and English.' },
+  },
+  ai: {
+    tab: { da: 'AI-udviklere', en: 'AI developers' }, path: { da: '/da/til/ai-udviklere', en: '/for/ai-developers' }, mock: 'feed',
+    order: ['agents', 'calm', 'meeting', 'plan', 'founder'],
+    door: { da: 'Du bygger med agenter og arbejder for hurtigt til Jira. Teamet skal stadig vide, hvad du laver.', en: 'You build with agents and move too fast for Jira. Your team still needs to know what you are doing.' },
+    da: { eyebrow: 'Til udviklere, der bygger med AI', title: ['Byg i dit tempo.', 'Teamet er stadig i sync.'],
+      sub: 'Din agent leverer på timer, og opgaverne flytter sig hurtigere, end nogen når at opdatere dem. I Kupro opretter, flytter og lukker din agent selv opgaverne via CLI og MCP, så teamet kan se, hvad der sker, uden at du stopper op.',
+      cta2: 'Forbind din agent', fine: 'Alt, du kan i appen, kan din agent også. Hver ændring viser, hvem der lavede den.' },
+    en: { eyebrow: 'For developers who build with AI', title: ['Build at your pace.', 'Your team stays in sync.'],
+      sub: 'Your agent ships in hours, and issues move faster than anyone can update them. In Kupro your agent creates, moves and closes issues itself through the CLI and MCP, so the team sees what is happening without you stopping to tell them.',
+      cta2: 'Connect your agent', fine: 'Anything you can do in the app, your agent can do too. Every change says who made it.' },
+  },
+  standups: {
+    tab: { da: 'Standups', en: 'Standups' }, path: { da: '/da/til/standups', en: '/for/standups' }, mock: 'chores',
+    order: ['chores', 'meeting', 'plan', 'agents', 'calm', 'founder'],
+    door: { da: 'I vil have standup og sprintplanlægning skrevet ind, uden at nogen skal gøre det bagefter.', en: 'You want standup and sprint planning recorded, without anyone doing it afterwards.' },
+    da: { eyebrow: 'Til teams med standup og sprintplanlægning', title: ['Sig det på mødet.', 'Kupro opdaterer opgaverne.'],
+      sub: 'Kupro lytter med til standup og sprintplanlægning og foreslår ændringerne: status, hvem der tager hvad, og hvad der kommer med i sprintet. I godkender, før mødet slutter.',
+      cta2: 'Sådan virker mødeagenten', fine: 'Intet ændres, før nogen siger ja. Lyden slettes efter få sekunder.' },
+    en: { eyebrow: 'For teams with standups and sprint planning', title: ['Say it in standup.', 'It’s in the tracker.'],
+      sub: 'Kupro listens to standup and sprint planning and proposes the changes: status, who takes what, and what goes into the sprint. You approve them before the meeting ends.',
+      cta2: 'How the meeting agent works', fine: 'Nothing changes until someone says yes. Audio is deleted within seconds.' },
+  },
+  voice: {
+    tab: { da: 'Uden at skrive', en: 'No typing' }, path: { da: '/da/til/uden-at-skrive', en: '/for/no-typing' }, mock: 'phone',
+    order: ['voice', 'meeting', 'calm', 'plan', 'founder'],
+    door: { da: 'Du vil gerne have styr på opgaverne, men vil hellere sige det end skrive det, fx på vej fra et kundemøde.', en: 'You want your work organised, but would rather say it than type it, for example on the way back from a client.' },
+    da: { eyebrow: 'Til dem, der hellere vil sige det end skrive det', title: ['Hold styr på opgaverne.', 'Uden at skrive.'],
+      sub: 'Hold knappen nede, og sig, hvad der er sket, på vej fra kundemødet eller ved skrivebordet. Kupro viser ændringen, og med et tryk er den registreret. Struktur som i en rigtig tracker, uden at du skal skrive en linje.',
+      cta2: 'Sådan virker stemme', fine: 'Virker i browseren på telefonen og computeren. Intet at installere.' },
+    en: { eyebrow: 'For people who would rather say it than type it', title: ['Keep your work organised.', 'Without typing.'],
+      sub: 'Hold the button and say what happened, on the way back from a client or at your desk. Kupro shows the change, and one tap records it. The structure of a real tracker, without writing a line.',
+      cta2: 'How voice works', fine: 'Works in the browser on your phone and computer. Nothing to install.' },
+  },
+  capacity: {
+    tab: { da: 'Kapacitet', en: 'Capacity' }, path: { da: '/da/til/kapacitet', en: '/for/capacity' }, mock: 'capacity',
+    order: ['plan', 'calm', 'agents', 'meeting', 'founder'],
+    door: { da: 'Du skal vide, om I har folk nok til alle projekterne, eller om I skal ansætte.', en: 'You need to know whether you have enough people for every project, or need to hire.' },
+    da: { eyebrow: 'Til dem, der planlægger folk og projekter', title: ['Har I hænder nok?', 'Planen viser det, måned for måned.'],
+      sub: 'Læg alle projekters epics ind med estimater og timebudgetter. Kupro lægger timerne sammen pr. måned og holder dem op mod de folk, I har: hvor I mangler hænder, og hvor der er luft. Så ved I i god tid, om I skal ansætte, eller om der er plads til et projekt mere.',
+      cta2: 'Sådan virker leveranceplanen', fine: 'Estimater i timer, kapacitet pr. person. Timebudget pr. projekt er valgfrit.' },
+    en: { eyebrow: 'For people who plan people and projects', title: ['Do you have enough hands?', 'The plan shows it, month by month.'],
+      sub: 'Put every project’s epics in with estimates and hour budgets. Kupro adds up the hours per month and holds them against the people you have: where you are short, and where there is room. So you know in good time whether to hire, or whether there is room for one more project.',
+      cta2: 'How the delivery plan works', fine: 'Estimates in hours, capacity per person. An hour budget per project is optional.' },
+  },
+  eu: {
+    tab: { da: 'EU-tech', en: 'EU tech' }, path: { da: '/da/til/eu', en: '/for/eu' }, mock: 'vendors',
+    order: ['calm', 'switch', 'meeting', 'agents', 'plan', 'founder'],
+    door: { da: 'Jeres data og jeres AI skal blive i Europa.', en: 'Your data and your AI have to stay in Europe.' },
+    da: { eyebrow: 'Til dem, der vil have europæisk teknologi', title: ['Alt kører i EU.', 'Også AI’en.'],
+      sub: 'Servere, database, e-mail og transskription ligger hos europæiske firmaer. Koden er offentlig, og I må hoste Kupro selv, gratis for jeres eget firma. Ingen sporingscookies.',
+      cta2: 'Se, hvem der rører jeres data', fine: 'Lavet i Danmark. Dansk og engelsk.' },
+    en: { eyebrow: 'For people who want European tech', title: ['It all runs in the EU.', 'The AI too.'],
+      sub: 'Servers, database, email and transcription are with European companies. The code is public, and you may host Kupro yourselves, free for your own company. No tracking cookies.',
+      cta2: 'See who touches your data', fine: 'Made in Denmark. Danish and English.' },
+  },
+};
+
+const T = {
+  da: { cta1: 'Bliv en del af den lukkede beta', nav: ['Funktioner', 'Priser', 'Nyheder'], doors: 'Hvem er det til?',
+    orderH: 'Sektionerne under heroen', orderP: 'Samme sektioner som forsiden, i den rækkefølge, der passer til personaen.', isNew: 'ny sektion',
+    note: 'Prototype. Opgaver, navne og agentnavne er eksempler.' },
+  en: { cta1: 'Join the private beta', nav: ['Features', 'Pricing', 'News'], doors: 'Who is it for?',
+    orderH: 'The sections under the hero', orderP: 'The same sections as the default page, in the order that suits the persona.', isNew: 'new section',
+    note: 'Prototype. Issues, names and agent names are examples.' },
+};
+
+const M = {
+  chores: {
+    da: { h: 'Efter standup skal nogen lige…', s: 'Kupro lytter med · Standup', done: 'Alle fem var klaret, før mødet sluttede.', rows: [
+      ['mødeagent', 'Flytte <span class="key">KUP-212</span> Login-fix til review', 'Mette: "Login-fixet er i review nu."'],
+      ['mødeagent', 'Give momsfeltet til Mette', 'Mette: "Og momsfeltet tager jeg i morgen."'],
+      ['stemme', 'Omdøbe <span class="key">KUP-140</span> til "Danske datoformater"', 'Dig: "Omdøb KUP-140 til Danske datoformater."'],
+      ['mødeagent', 'Tage to fejl med i sprintet', 'Jonas: "Lad os tage de to fakturafejl med i sprintet."'] ] },
+    en: { h: 'After the standup, someone has to…', s: 'Kupro is listening · Standup', done: 'All five done before the meeting ended.', rows: [
+      ['meeting agent', 'Move <span class="key">KUP-212</span> Login fix to review', 'Mette: "The login fix is in review now."'],
+      ['meeting agent', 'Give the VAT field to Mette', 'Mette: "And I’ll take the VAT field tomorrow."'],
+      ['voice', 'Rename <span class="key">KUP-140</span> to "Danish date formats"', 'You: "Rename KUP-140 to Danish date formats."'],
+      ['meeting agent', 'Pull two bugs into the sprint', 'Jonas: "Let’s take the two invoice bugs into the sprint."'] ] },
+  },
+  feed: {
+    da: { h: 'Aktivitet · i dag', s: 'Mens du arbejdede', rows: [
+      ['Sofies agent', 'oprettede <span class="key">KUP-231</span> CSV-eksport', 'via MCP · 09:12'],
+      ['Sofies agent', '<span class="key">KUP-231</span> CSV-eksport <span class="pill">Klar</span> → <span class="pill prog">I gang</span>', 'via MCP · 09:13'],
+      ['Sofies agent', 'delte <span class="key">KUP-231</span> CSV-eksport i 3 tasks', 'via MCP · 09:40'],
+      ['jonas', '<span class="key">KUP-228</span> Momsfelt <span class="pill prog">I gang</span> → <span class="pill rev">Til review</span>', 'via CLI · 10:05'],
+      ['Sofies agent', '<span class="key">KUP-231</span> CSV-eksport <span class="pill prog">I gang</span> → <span class="pill rev">Til review</span>', 'via MCP · 11:02 · PR #212'],
+      ['mette', 'kommenterede <span class="key">KUP-231</span> CSV-eksport: "Ser godt ud, jeg tester den."', 'i appen · 11:20'] ] },
+    en: { h: 'Activity · today', s: 'While you were working', rows: [
+      ['Sofie’s agent', 'created <span class="key">KUP-231</span> CSV export', 'via MCP · 09:12'],
+      ['Sofie’s agent', '<span class="key">KUP-231</span> CSV export <span class="pill">Todo</span> → <span class="pill prog">In Progress</span>', 'via MCP · 09:13'],
+      ['Sofie’s agent', 'split <span class="key">KUP-231</span> CSV export into 3 tasks', 'via MCP · 09:40'],
+      ['jonas', '<span class="key">KUP-228</span> VAT field <span class="pill prog">In Progress</span> → <span class="pill rev">In Review</span>', 'via CLI · 10:05'],
+      ['Sofie’s agent', '<span class="key">KUP-231</span> CSV export <span class="pill prog">In Progress</span> → <span class="pill rev">In Review</span>', 'via MCP · 11:02 · PR #212'],
+      ['mette', 'commented on <span class="key">KUP-231</span> CSV export: "Looks good, I’ll test it."', 'in the app · 11:20'] ] },
+  },
+  phone: {
+    da: { t: 'Kupro · Mine opgaver', said: '"Kunden vil have eksport til Excel. Opret en opgave til Mette, og flyt tilbuddet til review."', card: [
+      ['Ny: Excel-eksport til kunden', 'Mette'], ['<span class="key">KUP-301</span> Tilbud til kunden', '<span class="pill prog">I gang</span> → <span class="pill rev">Til review</span>'],
+       ], ok: 'Gem 2 ændringer' },
+    en: { t: 'Kupro · My issues', said: '"The client wants an Excel export. Create an issue for Mette, and move the quote to review."', card: [
+      ['New: Excel export for the client', 'Mette'], ['<span class="key">KUP-301</span> Quote for the client', '<span class="pill prog">In Progress</span> → <span class="pill rev">In Review</span>'],
+       ], ok: 'Save 2 changes' },
+  },
+  capacity: {
+    da: { h: 'Så mange folk kræver arbejdet', s: 'Teamet: 3 personer', months: ['jan', 'feb', 'mar', 'apr', 'maj', 'jun'], short: 'mangler', spare: 'luft',
+      bh: 'Timebudget pr. projekt', budgets: [['Webshop', 320, 400], ['App', 180, 150], ['Intern', 60, 120]], unit: 't', over: 'over budget' },
+    en: { h: 'How many people the work needs', s: 'Team: 3 people', months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], short: 'short', spare: 'spare',
+      bh: 'Hour budget per project', budgets: [['Webshop', 320, 400], ['App', 180, 150], ['Internal', 60, 120]], unit: 'h', over: 'over budget' },
+  },
+  vendors: {
+    da: { h: 'Hvem rører jeres data', s: 'Alle i EU', rows: [
+      ['OVHcloud', 'Servere, database · Frankrig'], ['Scaleway', 'E-mail, transskription, AI · Frankrig'], ['Kupro', 'Udvikling, support · Danmark'] ],
+      flag: 'Selvhosting er tilladt: gratis for jeres eget firma, uden grænse på antal pladser.' },
+    en: { h: 'Who touches your data', s: 'All in the EU', rows: [
+      ['OVHcloud', 'Servers, database · France'], ['Scaleway', 'Email, transcription, AI · France'], ['Kupro', 'Development, support · Denmark'] ],
+      flag: 'Self-hosting is allowed: free for your own company, with no seat limit.' },
+  },
+};
+
+const mic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z"/></svg>';
+const mock = (kind, l) => {
+  const m = M[kind][l];
+  if (kind === 'chores') return `<div class="mock"><h3>${m.h}<small>${m.s}</small></h3>${m.rows.map(r => `<div class="row"><span class="tick"></span><div>${r[1]} <span class="who">${r[0]}</span></div><div class="said">${r[2]}</div></div>`).join('')}<p class="done">${m.done}</p></div>`;
+  if (kind === 'feed') return `<div class="mock"><h3>${m.h}<small>${m.s}</small></h3>${m.rows.map(r => `<div class="row"><span class="who${r[0].includes('agent') ? '' : ' h'}">${r[0]}</span><div>${r[1]}</div><div class="said">${r[2]}</div></div>`).join('')}</div>`;
+  if (kind === 'phone') return `<div class="phone"><div class="screen"><div class="t">${m.t}</div><div class="bubble">${m.said}</div><div class="card">${m.card.map(r => `<div class="row"><span class="tick"></span><div>${r[0]}<div class="said" style="grid-column:auto">${r[1]}</div></div></div>`).join('')}<a class="btn pri">${m.ok}</a></div><div class="talk">${mic}</div></div></div>`;
+  if (kind === 'capacity') {
+    const need = [2.4, 2.8, 3, 2.7, 4.5, 2], have = 3, max = 5, n = x => x.toLocaleString(lang === 'da' ? 'da-DK' : 'en-GB');
+    const bars = need.map((v, i) => { const d = v - have, tag = d > 0 ? `<b class="sh">${m.short} ${n(d)}</b>` : d <= -1 ? `<span class="sp">${m.spare} ${n(-d)}</span>` : '';
+      return `<div class="cap"><span>${m.months[i]}</span><div class="track"><div class="fill${d > 0 ? ' over' : ''}" style="width:${v / max * 100}%"></div><i style="left:${have / max * 100}%"></i></div><span class="v">${n(v)} ${tag}</span></div>`; }).join('');
+    const bud = m.budgets.map(([p, used, b]) => `<div class="row vb"><b>${p}</b><span>${used} / ${b} ${m.unit}${used > b ? ` · <b class="sh">${m.over}</b>` : ''}</span></div>`).join('');
+    return `<div class="mock"><h3>${m.h}<small>${m.s}</small></h3>${bars}<h3 style="margin-top:18px">${m.bh}</h3>${bud}</div>`;
+  }
+  return `<div class="mock vend"><h3>${m.h}<small>${m.s}</small></h3>${m.rows.map(r => `<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}<div class="flag">${m.flag}</div></div>`;
+};
+
+let page = 'default', lang = 'da';
+try { lang = localStorage.getItem('persona-lang') || 'da'; } catch {}
+const $ = id => document.getElementById(id);
+
+function render() {
+  const p = P[page], c = p[lang], t = T[lang];
+  document.documentElement.lang = lang;
+  $('tabs').innerHTML = Object.keys(P).map(k => `<button data-k="${k}" aria-pressed="${k === page}">${P[k].tab[lang]}</button>`).join('');
+  $('l-da').setAttribute('aria-pressed', lang === 'da'); $('l-en').setAttribute('aria-pressed', lang === 'en');
+  $('url').textContent = 'kupro.dk' + p.path[lang];
+  t.nav.forEach((n, i) => $('n' + (i + 1)).textContent = n);
+  $('eyebrow').textContent = c.eyebrow;
+  $('title').innerHTML = c.title.map(s => `<span>${s}</span>`).join('');
+  $('sub').textContent = c.sub; $('cta1').textContent = t.cta1; $('cta2').textContent = c.cta2; $('fine').textContent = c.fine;
+  $('mock').innerHTML = mock(p.mock, lang);
+  $('doors-wrap').hidden = page !== 'default';
+  $('doors-h').textContent = t.doors;
+  $('doors').innerHTML = Object.keys(P).filter(k => k !== 'default').map(k => `<button class="door" data-k="${k}"><b>${P[k][lang].title.join(' ')}</b><span>${P[k].door[lang]}</span></button>`).join('');
+  $('order-h').textContent = t.orderH; $('order-p').textContent = t.orderP;
+  $('sections').innerHTML = p.order.map((s, i) => `<div class="sec"><span class="n">${i + 1}</span><span class="e">${S[s][lang][0]}</span><span class="ti">${S[s][lang][1]}</span>${S[s].isNew ? `<span class="new">${t.isNew}</span>` : ''}</div>`).join('');
+  $('note').textContent = t.note;
+}
+
+function fromHash() { const h = location.hash.slice(1); page = P[h] ? h : 'default'; render(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-k]');
+  if (b) { location.hash = b.dataset.k; window.scrollTo({ top: 0 }); }
+});
+$('l-da').addEventListener('click', () => { lang = 'da'; try { localStorage.setItem('persona-lang', lang); } catch {} render(); });
+$('l-en').addEventListener('click', () => { lang = 'en'; try { localStorage.setItem('persona-lang', lang); } catch {} render(); });
+addEventListener('hashchange', fromHash);
+fromHash();
+}
+</script>
+</body>
+</html>
