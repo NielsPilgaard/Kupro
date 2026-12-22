@@ -44,14 +44,22 @@ fix what is still wrong.
 
 ## 3. To build
 
-- [ ] **B1: one bad item fails the whole run.** Any exception while reading an item ends the run, and the message says
+- [x] **B1: one bad item fails the whole run.** Any exception while reading an item ends the run, and the message says
   "it can be run again; it continues from what it finished", which isn't true when the same item fails again. Read
   on: skip the item, count it in the plan's warnings with its key, and keep the run going. Reword the failure message
   for the cases that do stop the run.
-- [ ] **B2: types nobody uses.** The Types step lists every type in the process (`_apis/wit/workitemtypes`): Code
+  Built: the Azure DevOps read turns an item it can't read into a `SourceUnread` (snapshot header `unread`); the plan,
+  the run report and the CLI show it as "Not read" with its key. A whole read doesn't take it for deleted, and the
+  delta cursor stays before it, so the next sync tries it again. A failure of the read as a whole (network, access,
+  throttling) still stops the run. Other connectors can emit `SourceUnread` the same way when they need it.
+- [x] **B2: types nobody uses.** The Types step lists every type in the process (`_apis/wit/workitemtypes`): Code
   Review Request/Response, Feedback Request/Response, Shared Steps, Shared Parameter, Test Plan/Suite/Case. Leave out
   the types in `Microsoft.HiddenCategory` (`_apis/wit/workitemtypecategories`), and skip by default and collapse the
   types with no items in the read.
+  Built: hidden types are left out of the description and the read. Each type gets `inUse` from one WIQL query
+  (`$top=1`) per process and type, so a describe costs one extra request per type. The default mapping skips types
+  with `inUse: false`, and the Types step folds them under "N types with no items in the source". A type that gets
+  its first item later stays skipped until the owner turns it on.
 - [ ] **B3: the same status once per type.** Statuses are per type (`process/type/state`), so "Done" shows once for
   Epic, Feature, PBI, Bug, Task, Test Case, Technical Debt and more. Group the States step by status name: one choice
   per name sets it for every type, with a per-type override. A larger change to the step: prototype it first
@@ -60,12 +68,21 @@ fix what is still wrong.
   discarding a draft (no commit yet) on REST, CLI and MCP (ADR-001), with a button in the wizard and on the imports
   list. Decide first: can an import with a running job be discarded (cancel the job), and what happens to its stored
   token and snapshot.
-- [ ] **B5: no feedback during the dry run.** While the dry run runs, the preview shows nothing. Show its phase and
+- [x] **B5: no feedback during the dry run.** While the dry run runs, the preview shows nothing. Show its phase and
   progress the way the import's run view does (`Phases`, `ProgressBar`).
-- [ ] **B6: the footer looks like a warning.** The wizard footer uses `--warn` (yellow) for "what's next", which
+  Built: the dry run saves how many items it has read every 2 seconds (`counts.read`) and marks the end of the read
+  (`counts.readFinished`). The rail shows two phases (reading the source, working out the plan) and the count. The
+  source gives no total up front, so the bar moves by phase, not by item.
+- [x] **B6: the footer looks like a warning.** The wizard footer uses `--warn` (yellow) for "what's next", which
   reads as a problem. Use the accent (`--acc`, teal) for the next-step state; keep `--warn` for a real blocker or a
   failed plan (`ImportWizard.tsx`, the `warning` footer).
+  Built: the footer has a `tone`. Open decisions and missing input are a next step (accent, arrow); taken or missing
+  project keys and a failed plan warn.
 - [ ] **B7: the wizard is cramped.** Reduce type size and spacing a little; the owner checks the result.
+
+**Next for §3:** B3 (prototype the grouped States step first), B4 (the owner decides on running jobs and the stored
+token and snapshot), B7 (with the owner). On a phone the footer's next-step text still wraps over several lines in
+`text-md`; B7 is the place to fix it.
 
 ## 4. QA findings (2026-12-18)
 
