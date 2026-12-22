@@ -217,6 +217,8 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
   the issue page, so it needs a prototype, and only people should be able to do it: an agent that reads an untrusted
   report could otherwise be talked into mailing text out.
 
+Notifications to the team about new reports: [task 079](079-feedback-notifications.md).
+
 Next, in order: dictation (the widget's mic button), the marked closing comment (prototype first), then relay mode for
 other hosts once tokens have scopes ([task 051](051-token-scopes.md)).
 
