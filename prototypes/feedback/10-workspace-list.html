@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 One list for all sites · Task 079</title>
+<meta name="claude:search" content="Clickable prototype of an issue tracker settings screen for a feedback button. An admin chooses how often new bug reports are emailed and adds addresses that must confirm before they get anything, with previews of the emails. Settings page mock-up with site cards and tabs.">
+<style>/* Kobber design tokens — the only file allowed to contain colours and font names (docs/design-guide.md). */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f4f3;
+  --panel: #ffffff;
+  --sunk: #e7ecea;
+  --line: #d3dbd8;
+  --ink: #16201d;
+  --mute: #56655f;
+  --acc: #2c7a6a;
+  --acc-ink: #246859;
+  --on-acc: #ffffff;
+  --side: #1c2a26;
+  --side-ink: #cfe0da;
+  --prog: #b5651f;
+  --rev: #6553a8;
+  --ok: #3f8a3c;
+  --warn: #a9801a;
+  --bad: #b3393b;
+
+  /* Project colours (named in the API: ProjectColor). */
+  --proj-verdigris: #2c7a6a;
+  --proj-copper: #b5651f;
+  --proj-plum: #6553a8;
+  --proj-moss: #3f8a3c;
+  --proj-ochre: #a9801a;
+  --proj-brick: #b3393b;
+  --proj-slate: #56708a;
+  --proj-fjord: #2f6f9f;
+
+  --sel: color-mix(in srgb, var(--acc) 13%, transparent);
+  --side-sel: color-mix(in srgb, var(--side-ink) 11%, transparent);
+
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, Consolas, monospace;
+
+  --r1: 5px;
+  --r2: 7px;
+  --row: 34px;
+  --nav-item: 28px;
+  --topbar: 48px;
+  --control: 30px;
+  --sidebar: 212px;
+  /* The phone tab bar's height (task 042): 0 wherever there is none, so anything fixed to the bottom adds it. */
+  --tabbar: 0px;
+
+  --shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.45);
+  /* Backdrop behind the palette and dialogs: dims in both themes. */
+  --scrim: rgb(0 0 0 / 0.35);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+}
+
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --panel: #161f1d;
+    --sunk: #0b100f;
+    --line: #25322e;
+    --ink: #e2ece8;
+    --mute: #8fa29b;
+    --acc: #5bb8a3;
+    --acc-ink: #6cc4af;
+    --on-acc: #08130f;
+    --side: #0b100f;
+    --side-ink: #b7cac3;
+    --prog: #e08e52;
+    --rev: #a194e6;
+    --ok: #78c36f;
+    --warn: #e3bc55;
+    --bad: #ee6e6e;
+    --proj-verdigris: #5bb8a3;
+    --proj-copper: #e08e52;
+    --proj-plum: #a194e6;
+    --proj-moss: #78c36f;
+    --proj-ochre: #e3bc55;
+    --proj-brick: #ee6e6e;
+    --proj-slate: #93a9c0;
+    --proj-fjord: #6faedc;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --panel: #161f1d;
+  --sunk: #0b100f;
+  --line: #25322e;
+  --ink: #e2ece8;
+  --mute: #8fa29b;
+  --acc: #5bb8a3;
+  --acc-ink: #6cc4af;
+  --on-acc: #08130f;
+  --side: #0b100f;
+  --side-ink: #b7cac3;
+  --prog: #e08e52;
+  --rev: #a194e6;
+  --ok: #78c36f;
+  --warn: #e3bc55;
+  --bad: #ee6e6e;
+  --proj-verdigris: #5bb8a3;
+  --proj-copper: #e08e52;
+  --proj-plum: #a194e6;
+  --proj-moss: #78c36f;
+  --proj-ochre: #e3bc55;
+  --proj-brick: #ee6e6e;
+  --proj-slate: #93a9c0;
+  --proj-fjord: #6faedc;
+}
+
+/* Large monitors (Tailwind 3xl, 1920 px): wider, roomier sidebar. */
+@media (min-width: 120rem) {
+  :root {
+    --sidebar: 252px;
+    --nav-item: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+  }
+}
+
+
+
+/* Picked type scale (task 046: 1.25×). */
+:root{--xs:14px;--sm:15px;--base:16px;--md:18px;--lg:20px;--xl:24px;--row:41px;--nav-item:34px;--control:36px;--topbar:54px;--sidebar:240px;--panel-w:640px;--ic:16px;--av:26px}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 var(--base)/1.4 var(--font-ui);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.sm{font-size:var(--sm)}.xs{font-size:var(--xs)}.b{font-weight:600}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.proto{background:var(--side);color:var(--side-ink);font:12px/1.4 var(--font-mono);padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none;position:relative;z-index:100}
+.proto .t{flex:1;min-width:200px}.proto a{color:inherit}
+.proto button{background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:var(--r1);padding:2px 8px;font:inherit}
+.proto button[aria-pressed=true]{background:var(--side-ink);color:var(--side)}
+.note{font-size:var(--sm);color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r2);padding:10px 12px;margin:12px 16px}
+/* The stage holds the host app. Its transform makes it the containing block for fixed children, so the phone frame
+   keeps the widget inside it. */
+.stage{flex:1;min-height:0;position:relative;transform:translateZ(0);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+:root[data-device=phone] body{background:var(--sunk)}
+:root[data-device=phone] .stage{flex:none;width:360px;height:740px;margin:16px auto;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-float)}
+:root[data-device=phone] .wide-only{display:none!important}
+.ico{width:var(--ic);height:var(--ic);flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control);padding:0 12px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.btn:hover{background:var(--sel)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}.btn.pri:hover{filter:brightness(1.1)}
+.btn.ghost{border-color:transparent;background:none;color:var(--mute)}.btn.ghost:hover{background:var(--sel);color:var(--ink)}
+.btn:focus-visible,.fbx :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+kbd{font:var(--xs) var(--font-mono);border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--mute)}
+.key{font-family:var(--font-mono);color:var(--mute);font-size:var(--sm);white-space:nowrap}
+.av{width:var(--av);height:var(--av);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:calc(var(--av) * .4);font-weight:600;color:var(--on-acc);flex:none}
+.lbl{display:inline-flex;align-items:center;gap:5px;height:calc(var(--xs) + 8px);padding:0 8px;border:1px solid var(--line);border-radius:999px;font-size:var(--xs);color:var(--mute);white-space:nowrap}
+.lbl i{width:6px;height:6px;border-radius:50%;background:var(--mute)}.lbl.fb i{background:var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:calc(var(--sm) + 8px);padding:0 8px;border-radius:999px;font-size:var(--sm);white-space:nowrap}
+.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.pill.mute{color:var(--mute);background:var(--sunk)}
+.pill.acc{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.pill.warn{color:var(--ink);background:color-mix(in srgb,var(--warn) 18%,transparent)}
+
+/* --- Host app: Kupro's list, as a page to report on ------------------------------------------------------------ */
+.host{flex:1;min-height:0;display:flex}
+.hside{width:var(--sidebar);flex:none;background:var(--side);color:var(--side-ink);padding:8px;display:flex;flex-direction:column;gap:2px}
+.hside a{display:flex;align-items:center;gap:8px;height:var(--nav-item);padding:0 8px;border-radius:var(--r1);color:inherit;text-decoration:none}
+.hside a.on{background:var(--side-sel);font-weight:600}
+.hside .ws{font-weight:600;height:36px;display:flex;align-items:center;padding:0 8px;margin-bottom:8px}
+:root[data-device=phone] .hside{display:none}
+.hcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.htop{height:var(--topbar);flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line)}
+.htop h1{font-size:var(--base);margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow{display:flex;align-items:center;gap:10px;height:var(--row);padding:0 16px;border-bottom:1px solid var(--line)}
+.hrow .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghd{display:flex;align-items:center;gap:8px;height:var(--row);padding:0 16px;background:var(--sunk);font-weight:600}
+.ring{width:var(--ic);height:var(--ic);flex:none}
+
+.seg{display:inline-flex;background:var(--sunk);border-radius:var(--r1);padding:2px}.seg button{border:0;background:none;padding:0 10px;height:28px;border-radius:4px;color:var(--mute);display:flex;gap:6px;align-items:center;font-size:var(--sm)}
+.seg [aria-pressed=true],.seg [aria-selected=true]{background:var(--panel);color:var(--ink);font-weight:600}
+.smenu{width:calc(var(--sidebar) - 12px);flex:none;border-right:1px solid var(--line);padding:16px 8px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.smenu .h{font-size:var(--xs);color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:0 8px 4px}
+.smenu a{display:flex;align-items:center;gap:8px;height:var(--nav-item);padding:0 8px;border-radius:var(--r1);color:var(--ink);text-decoration:none;white-space:nowrap}.smenu a.on{background:var(--sel);font-weight:600}
+.smenu .ico{color:var(--mute)}
+:root[data-device=phone] .sarea{flex-direction:column}
+:root[data-device=phone] .smenu{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:8px;gap:4px}:root[data-device=phone] .smenu .h{display:none}:root[data-device=phone] .smenu>div{display:flex;gap:4px}
+.page{max-width:900px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:28px;width:100%}
+:root[data-device=phone] .page{padding:16px}
+.page h2{font-size:var(--lg);margin:0;display:flex;gap:8px;align-items:baseline}.page h2 .n{font-weight:400;color:var(--mute);font-size:var(--base)}
+.hint{font-size:var(--sm);color:var(--mute);margin:4px 0 10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:auto;position:relative}.box.pad{padding:14px 16px}
+table.t{width:100%;border-collapse:collapse}
+table.t th{text-align:left;font-size:var(--sm);font-weight:600;color:var(--mute);padding:0 12px;height:var(--row);border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:0 12px;height:var(--row);border-bottom:1px solid var(--line);white-space:nowrap}table.t tr:last-child td{border-bottom:0}
+input.f,select.f,textarea.f{height:var(--control);border:1px solid var(--line);border-radius:var(--r1);background:var(--panel);padding:0 10px}textarea.f{height:auto;padding:8px 10px;resize:vertical}
+.code{font:var(--sm)/1.5 var(--font-mono);background:var(--sunk);border-radius:var(--r1);padding:10px 12px;margin:0;white-space:pre;overflow:auto;position:relative}
+.secret{border:1px solid var(--acc-ink);border-radius:var(--r2);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+
+/* --- 06–08: Settings → Feedback, redesigned around sites (not keys) and a one-line install ----------------------- */
+.page{gap:22px}
+.page h2.big{font-size:var(--xl);font-family:var(--font-display)}
+.page h3{font-size:var(--md);margin:0}
+.lede{font-size:var(--md);margin:6px 0 0;max-width:62ch;line-height:1.45}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.how div{display:flex;gap:10px;align-items:center;font-size:var(--sm)}
+.how .num{width:26px;height:26px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--sel);color:var(--acc-ink);font-weight:700}
+:root[data-device=phone] .how{grid-template-columns:1fr}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block;flex:none}
+.dot.live{background:var(--ok)}.dot.wait{background:var(--warn)}.dot.off{background:var(--bad)}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:var(--sm)}
+/* A small browser window: the host site with the button where it will sit. */
+.browser{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--panel);position:relative;min-height:150px}
+.browser.big{min-height:300px}
+.browser .chrome{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--sunk);border-bottom:1px solid var(--line);font:var(--xs) var(--font-mono);color:var(--mute)}
+.browser .chrome i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.browser .url{flex:1;background:var(--panel);border-radius:4px;padding:0 8px;height:20px;line-height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.browser .pb{padding:16px;display:flex;flex-direction:column;gap:9px}
+.browser .ln{height:9px;border-radius:3px;background:var(--line)}
+.browser .blk{height:54px;border-radius:var(--r1);background:var(--sunk)}
+.browser.big .blk{height:120px}
+.fabp{position:absolute;bottom:12px;right:12px;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 11px;border-radius:999px;font-weight:600;font-size:var(--sm);box-shadow:0 6px 18px -6px rgb(0 0 0/.5);white-space:nowrap}
+.fabp.left{right:auto;left:12px}
+.nofab{position:absolute;bottom:12px;right:12px;font-size:var(--xs);color:var(--mute);border:1px dashed var(--line);border-radius:var(--r1);padding:4px 8px;background:var(--panel)}
+/* Install: platform, the one line, hand-off, live check. */
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tile{border:1px solid var(--line);border-radius:999px;background:var(--panel);height:32px;padding:0 12px;font-size:var(--sm)}
+.tile:hover{background:var(--sel)}
+.tile[aria-pressed=true]{border-color:var(--acc);background:var(--sel);color:var(--acc-ink);font-weight:600}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+ol.steps code,p code{font:var(--xs) var(--font-mono);background:var(--sunk);padding:1px 4px;border-radius:3px}
+.oneline{display:flex;gap:8px;align-items:stretch}
+.oneline .code{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
+:root[data-device=phone] .oneline{flex-direction:column}
+.handoff{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:var(--r2);background:var(--sunk);font-size:var(--sm)}
+.handoff span{flex:1;min-width:180px}
+.check{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--r2);border:1px dashed var(--line);font-size:var(--sm)}
+.check.ok{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--panel))}
+.check.ok .ico{color:var(--ok)}
+.check .link{border:0;background:none;padding:0;color:var(--acc-ink);text-decoration:underline;font-size:var(--xs)}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--line);border-top-color:var(--warn);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.stack{display:flex;flex-direction:column;gap:12px}
+/* A site asks to be allowed. */
+.asks{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel));border-radius:var(--r2);padding:10px 14px;font-size:var(--sm)}
+.asks span{flex:1;min-width:220px}
+/* Questions in plain words. */
+.q{display:flex;flex-direction:column;gap:6px}
+.q>.lab{font-weight:600}
+.q .hint{margin:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.swatches{display:flex;gap:8px}
+.swatches button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);padding:0}
+.swatches button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font:var(--sm) var(--font-mono)}
+.chip button{border:0;background:none;width:22px;height:22px;border-radius:50%;color:var(--mute);display:inline-flex;align-items:center;justify-content:center}
+.chip button:hover{background:var(--sel);color:var(--ink)}
+details.dev{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+details.dev summary{cursor:pointer;padding:10px 14px;font-size:var(--sm);color:var(--mute)}
+details.dev .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px;font-size:var(--sm)}
+.btn.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.back{border:0;background:none;padding:0;color:var(--acc-ink);font-size:var(--sm);display:inline-flex;gap:4px;align-items:center}
+.back .ico{transform:rotate(90deg)}
+.switch{position:relative;width:38px;height:22px;flex:none;border:0;border-radius:999px;background:var(--line);padding:0}
+.switch[aria-checked=true]{background:var(--acc)}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--panel);transition:left var(--dur-1)}
+.switch[aria-checked=true]::after{left:19px}
+a.btn{text-decoration:none;color:inherit}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.scard{display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);text-align:left;color:inherit}
+button.scard:hover{border-color:var(--acc)}
+.scard .browser{min-height:130px;pointer-events:none}
+.scard .meta{display:flex;flex-direction:column;gap:4px;padding:0 4px 4px}
+.scard.add{align-items:center;justify-content:center;border-style:dashed;min-height:230px;color:var(--mute);text-align:center}
+form.scard.add{align-items:stretch;text-align:left;color:var(--ink);justify-content:flex-start;padding:14px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:8px 12px;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs [aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+:root[data-device=phone] section.box.pad[style*=grid]{grid-template-columns:1fr!important}
+:root[data-device=phone] section.box.pad[style*=grid] .browser{order:-1}
+
+/* --- 09–11 (task 079): who is emailed when a report comes in --------------------------------------------------- */
+.rlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel)}
+.rlist li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+.rlist li:last-child{border-bottom:0}
+.rmail{display:inline-flex;gap:8px;align-items:center;flex:1;min-width:200px}
+.ract{display:inline-flex;gap:4px;align-items:center}
+.btn.sm{height:26px;font-size:var(--xs)}
+.icon{border:0;background:none;width:26px;height:26px;border-radius:var(--r1);color:var(--mute);display:inline-flex;align-items:center;justify-content:center}
+.icon:hover{background:var(--sel);color:var(--ink)}
+.err{color:var(--bad);font-size:var(--sm);margin:0}
+.warnline{color:var(--warn);font-size:var(--sm);margin:0}
+.mail{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);overflow:hidden}
+.mail .mh{padding:10px 14px;background:var(--sunk);font-size:var(--sm);display:flex;flex-direction:column;gap:2px}
+.mail .mb{padding:16px;display:flex;flex-direction:column;gap:12px;font-size:var(--sm);max-width:56ch}
+.mail .quote{border-left:3px solid var(--line);padding:4px 10px}
+.mail .foot{font-size:var(--xs);color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.mail ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:var(--xs);color:var(--mute)}
+.pill .ico{width:13px;height:13px}
+.note{font-size:var(--xs);color:var(--mute);border:1px dashed var(--line);border-radius:var(--r1);padding:6px 10px}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const IC={x:'<path d="M4 4l8 8M12 4l-8 8"/>',mic:'<rect x="6" y="1.5" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5v2"/>',
+ bubble:'<path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"/><path d="M5.5 6.5h5M5.5 8.5h3"/>',check:'<path d="M3 8.5 6.5 12 13 4.5"/>',camera:'<path d="M2 5h3l1.2-1.8h3.6L11 5h3v8H2z"/><circle cx="8" cy="9" r="2.4"/>',
+ lock:'<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>',eye:'<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+ click:'<path d="M6 2v2M2.5 3.5 4 5M2 7h2M7 7l6.5 2.5-3 1-1 3z"/>',route:'<path d="M3 13V8a3 3 0 0 1 3-3h7M10 2l3 3-3 3"/>',net:'<path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/><circle cx="8" cy="8" r="6"/>',
+ bug:'<rect x="4.5" y="5" width="7" height="8.5" rx="3.5"/><path d="M8 5V3M5.5 3.5 6.5 5M10.5 3.5 9.5 5M2 9h2.5M11.5 9H14M2.5 12.5l2-1M13.5 12.5l-2-1"/>',
+ key:'<circle cx="5" cy="11" r="3"/><path d="M7.2 8.8 14 2M11.5 4.5l2 2"/>',copy:'<rect x="5" y="5" width="9" height="9" rx="1"/><path d="M11 5V2H2v9h3"/>',plus:'<path d="M8 3v10M3 8h10"/>',
+ settings:'<circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
+ mail:'<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="m2.5 4.5 5.5 4 5.5-4"/>',dots:'<circle cx="3.5" cy="8" r=".8"/><circle cx="8" cy="8" r=".8"/><circle cx="12.5" cy="8" r=".8"/>',
+ monitor:'<rect x="1.5" y="2.5" width="13" height="9" rx="1"/><path d="M5.5 14h5M8 11.5V14"/>',chev:'<path d="M4 6l4 4 4-4"/>',inbox:'<path d="M2 9h3l1 2h4l1-2h3M2 9l2-6h8l2 6v4H2z"/>',
+ members:'<circle cx="6" cy="6" r="2.5"/><path d="M1.5 13.5c.5-2.5 2.3-3.5 4.5-3.5s4 1 4.5 3.5"/>',user:'<circle cx="8" cy="6" r="3"/><path d="M2.5 14c.7-2.8 2.9-4 5.5-4s4.8 1.2 5.5 4"/>',
+ ai:'<path d="M2 8h1.5M4.5 5v6M7 3v10M9.5 5.5v5M12 7v2"/>',imports:'<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/>',sliders:'<path d="M2 4h7M12 4h2M2 12h2M7 12h7M9 2v4M4 10v4"/>',
+ down:'<path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M2.5 14h11"/>'};
+const ico=(n,cls='ico')=>`<svg viewBox="0 0 16 16" class="${cls}" aria-hidden="true">${IC[n]}</svg>`;
+/* Prototype bar: device frame, language, theme. Changing them redraws through `onChange`. */
+function protoBar(title,onChange,opts={}){const bar=document.createElement('div');bar.className='proto';
+ bar.innerHTML=`<span class="t">PROTOTYPE · Task 079 · ${esc(title)} · <a href="index.html">all</a></span>`+
+  (opts.noDevice?'':'<span>Device</span><button type="button" data-dev="desktop">Desktop</button><button type="button" data-dev="phone">Phone 360</button>')+
+  (opts.noLang?'':'<span>Language</span><button type="button" data-lang="en">EN</button><button type="button" data-lang="da">DA</button>')+(opts.extra||'')+'<button type="button" id="theme">Theme</button>';
+ document.body.prepend(bar);
+ const sync=()=>{$$('[data-dev]',bar).forEach(b=>b.setAttribute('aria-pressed',(document.documentElement.dataset.device||'desktop')===b.dataset.dev));$$('[data-lang]',bar).forEach(b=>b.setAttribute('aria-pressed',LANG===b.dataset.lang))};
+ $$('[data-dev]',bar).forEach(b=>b.onclick=()=>{document.documentElement.dataset.device=b.dataset.dev;sync();onChange&&onChange()});
+ $$('[data-lang]',bar).forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;document.documentElement.lang=LANG;sync();onChange&&onChange()});
+ $('#theme',bar).onclick=()=>{const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'};
+ if(opts.lang)LANG=opts.lang;sync();return bar}
+const phone=()=>document.documentElement.dataset.device==='phone';
+
+let LANG='en';
+IC.globe='<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/>';
+IC.link='<path d="M7 9a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.8.8M9 7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.8-.8"/>';
+IC.issue='<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8l2 2 3-4"/>';
+
+/* A site is what an Owner thinks in: one key per site, named after it. */
+const PROJECTS=[['SKOLE','Skoleoverblikket'],['WEB','Website'],['CORE','Kobber core']];
+const COLORS=[['ink','Dark'],['acc','Kupro green'],['proj-fjord','Fjord'],['proj-copper','Copper'],['proj-plum','Plum']];
+const SITES=[
+ {id:'skole',url:'skoleoverblikket.dk',proj:'SKOLE',status:'live',last:'2 hours ago',week:12,pos:'right',text:'Feedback',float:true,color:'ink',key:'kfb_pub_9Kd3x81a',hosts:['skoleoverblikket.dk','www.skoleoverblikket.dk'],platform:'npm'},
+ {id:'web',url:'kupro.dk',proj:'WEB',status:'wait',last:'',week:0,pos:'right',text:'Report a bug',float:true,color:'acc',key:'kfb_pub_7Qm2e41c',hosts:['kupro.dk'],platform:'webflow'}];
+let REQ={host:'staging.skoleoverblikket.dk',site:'skole'};
+const site=id=>SITES.find(s=>s.id===id);
+const projName=k=>(PROJECTS.find(p=>p[0]===k)||[k,k])[1];
+function newSite(url,proj){const id='s'+Date.now();const h=url.replace(/^https?:\/\//,'').replace(/\/.*$/,'')||'example.com';
+ const s={id,url:h,proj,status:'wait',last:'',week:0,pos:'right',text:'Feedback',float:true,color:'ink',key:'kfb_pub_'+Math.random().toString(36).slice(2,10),hosts:[h],platform:'html'};SITES.push(s);return s}
+
+const fabStyle=c=>c==='ink'?'background:var(--ink);color:var(--bg)':`background:var(--${c});color:var(--on-acc)`;
+function browser(s,big=false){return `<div class="browser${big?' big':''}" data-preview="${s.id}" role="img" aria-label="${esc(s.url)} with the button">
+ <div class="chrome"><i></i><i></i><i></i><span class="url">${esc(s.url)}</span></div>
+ <div class="pb"><div class="ln" style="width:38%;height:13px"></div><div class="ln"></div><div class="ln" style="width:82%"></div><div class="blk"></div><div class="ln" style="width:64%"></div></div>
+ ${s.float?`<span class="fabp ${s.pos}" style="${fabStyle(s.color)}">${ico('bubble')}${esc(s.text||'Feedback')}</span>`:`<span class="nofab">Your own menu item opens it</span>`}</div>`}
+function refreshPreview(s){$$(`[data-preview="${s.id}"]`).forEach(el=>{el.outerHTML=browser(s,el.classList.contains('big'))})}
+const status=s=>s.status==='live'?`<span class="status"><span class="dot live"></span>Live · last report ${s.last}</span>`
+ :s.status==='off'?`<span class="status"><span class="dot off"></span>Stopped</span>`:`<span class="status"><span class="dot wait"></span>Not seen on ${esc(s.url)} yet</span>`;
+
+const howItWorks=()=>`<div class="how">
+ <div><span class="num">1</span><span>Someone presses <b>Feedback</b> on your site</span></div>
+ <div><span class="num">2</span><span>They mark the spot and say what went wrong</span></div>
+ <div><span class="num">3</span><span>It lands here as an issue, with a screenshot</span></div></div>`;
+
+/* One line, whatever the site is built with. Look, project and language come from Kupro, so it is never edited again. */
+const PLAT={html:['Any website',['Paste the line just before <code>&lt;/body&gt;</code> on every page, or once in your shared layout.']],
+ wordpress:['WordPress',['Open your theme’s footer scripts box, or install a “header and footer” plugin.','Paste the line in the footer box and save.']],
+ shopify:['Shopify',['Online Store → Themes → ⋯ → Edit code → <b>theme.liquid</b>.','Paste the line just before <code>&lt;/body&gt;</code> and save.']],
+ webflow:['Webflow',['Site settings → Custom code → <b>Footer code</b>.','Paste the line, save and publish.']],
+ gtm:['Tag Manager',['New tag → <b>Custom HTML</b>. Paste the line.','Trigger: All pages. Submit.']],
+ npm:['React, Vue… (npm)',null]};
+const line=s=>`<script src="https://app.kupro.dk/f/${s.key}.js" async><\/script>`;
+const npmCode=s=>`npm install @kupro/feedback\n\nimport { createFeedback } from '@kupro/feedback';\ncreateFeedback({ key: '${s.key}' });`;
+function install(s,{title=true}={}){const p=PLAT[s.platform];
+ return `<div class="stack">${title?`<h3>Put it on ${esc(s.url)}</h3>`:''}
+ <div class="tiles" role="group" aria-label="What the site is built with">${Object.entries(PLAT).map(([k,[n]])=>`<button type="button" class="tile" data-act="plat" data-site="${s.id}" data-v="${k}" aria-pressed="${s.platform===k}">${n}</button>`).join('')}</div>
+ ${p[1]?`<ol class="steps sm">${p[1].map(x=>`<li>${x}</li>`).join('')}</ol><div class="oneline"><pre class="code">${esc(line(s))}</pre><button type="button" class="btn pri" data-act="copy">${ico('copy')}Copy</button></div>
+  <p class="xs mute" style="margin:0">That one line is all. How the button looks, where reports go and the language (from your page) are set here, so nobody touches the site again.</p>`
+ :`<div class="oneline"><pre class="code">${esc(npmCode(s))}</pre><button type="button" class="btn pri" data-act="copy">${ico('copy')}Copy</button></div>
+  <p class="xs mute" style="margin:0">Optional: <code>reporter: () =&gt; ({ name, email })</code> says who is reporting, so you can answer them. Mark personal data with <code>data-sensitive</code>; it is blurred and never logged.</p>`}
+ <div class="handoff">${ico('mail')}<span>Someone else edits the site? Send them a page with these steps. It can’t change anything here.</span><button type="button" class="btn" data-act="copy">${ico('link')}Copy link</button><button type="button" class="btn ghost">Email it</button></div>
+ ${check(s)}</div>`}
+function check(s){return s.status==='live'?`<div class="check ok">${ico('check')}<span><b>The button is live on ${esc(s.url)}.</b> Try it there: press it and send a test report.</span></div>`
+ :`<div class="check"><span class="spin" aria-hidden="true"></span><span style="flex:1"><b>Waiting for ${esc(s.url)}…</b> Open the site once after adding the line; this turns green by itself.</span><button type="button" class="link" data-act="live" data-site="${s.id}">prototype: the site opened</button></div>`}
+
+/* How the button looks: four plain questions; the preview follows each change. */
+function look(s){return `<div class="stack">
+ <div class="q"><div class="row"><span class="lab" style="flex:1;font-weight:600">Floating button</span><button type="button" role="switch" class="switch" aria-checked="${s.float}" aria-label="Floating button" data-act="float" data-site="${s.id}"></button></div>
+  <p class="hint">${s.float?'Sits in a corner of every page.':'Hidden. Your own menu item or button opens the form (developers: <code>feedback.open()</code>).'}</p></div>
+ ${s.float?`<div class="q"><span class="lab">Corner</span><div class="seg" role="group" aria-label="Corner">${[['left','Bottom left'],['right','Bottom right']].map(([k,n])=>`<button type="button" data-act="pos" data-site="${s.id}" data-v="${k}" aria-pressed="${s.pos===k}">${n}</button>`).join('')}</div></div>
+ <div class="q"><label class="lab" for="tx-${s.id}">Text</label><input class="f" id="tx-${s.id}" maxlength="40" value="${esc(s.text)}" data-in="text" data-site="${s.id}" style="max-width:280px"></div>
+ <div class="q"><span class="lab">Colour</span><div class="swatches" role="group" aria-label="Colour">${COLORS.map(([c,n])=>`<button type="button" title="${n}" aria-label="${n}" data-act="color" data-site="${s.id}" data-v="${c}" aria-pressed="${s.color===c}" style="background:var(--${c})"></button>`).join('')}</div></div>`:''}</div>`}
+
+/* Where reports go and who may send them. Typing hosts is optional: a new host asks first (see the banner). */
+function access(s){return `<div class="stack">
+ <div class="q"><label class="lab" for="pj-${s.id}">Reports go to</label><select class="f" id="pj-${s.id}" style="max-width:280px">${PROJECTS.map(([k,n])=>`<option ${k===s.proj?'selected':''}>${k} · ${n}</option>`).join('')}</select>
+  <p class="hint">As issues labelled <span class="lbl fb"><i></i>feedback</span>.</p></div>
+ <div class="q"><span class="lab">Only from these sites</span><div class="row">${s.hosts.map(h=>`<span class="chip">${esc(h)}<button type="button" aria-label="Remove ${esc(h)}" data-act="unhost" data-site="${s.id}" data-v="${esc(h)}">${ico('x')}</button></span>`).join('')}
+  ${s.adding?`<input class="f" id="nh-${s.id}" placeholder="app.example.com" aria-label="Site address" style="max-width:220px"><button type="button" class="btn" data-act="savehost" data-site="${s.id}">Add</button>`:`<button type="button" class="btn ghost" data-act="addhost" data-site="${s.id}">${ico('plus')}Add</button>`}</div>
+  <p class="hint">Reports from any other address are refused.</p></div>
+ <details class="dev"${s.arm?" open":""}><summary>For developers: site key, CLI, stop the button</summary><div class="in">
+  <div class="row"><span style="flex:1">Site key <span class="mono">${s.key}</span> <span class="mute">(public, safe in your page’s source)</span></span><button type="button" class="btn" data-act="copy">${ico('copy')}Copy</button></div>
+  <div class="mono xs mute">kupro feedback keys create --project ${s.proj} --origin ${esc(s.url)}</div>
+  <div class="row"><span style="flex:1" class="mute">Stopping is immediate. The line on the site then does nothing.</span><button type="button" class="btn bad" data-act="stop" data-site="${s.id}">${s.arm?'Click again to stop':'Stop the button'}</button></div></div></details></div>`}
+
+const asks=()=>REQ?`<div class="asks">${ico('globe')}<span><b>${esc(REQ.host)}</b> tried to show the ${esc(site(REQ.site).url)} button. Reports from it are refused until you allow it.</span><button type="button" class="btn pri" data-act="allow">Allow</button><button type="button" class="btn ghost" data-act="ignore">Ignore</button></div>`:'';
+
+/* Kupro's Settings area around the page (046's pick, as in 05). */
+const shell=inner=>`<div class="host"><nav class="hside" aria-label="Workspace"><div class="ws">Havnelab</div>${['My issues','Delivery plan','Sprints','Kobber core','Website'].map(n=>`<a href="#">${n}</a>`).join('')}<span style="flex:1"></span><a href="#" class="on">${ico('settings')}Settings</a></nav>
+ <div class="hcol"><header class="htop"><h1><span class="mute" style="font-weight:400">Settings /</span> Feedback</h1></header><div class="sarea" style="flex:1;min-height:0;display:flex">
+ <nav class="smenu" aria-label="Settings menu"><div><div class="h">Havnelab</div>${[['sliders','General'],['members','Members'],['ai','AI'],['imports','Import'],['bubble','Feedback',1]].map(([i,n,on])=>`<a href="#" class="${on?'on':''}">${ico(i)}${n}</a>`).join('')}</div>
+  <div><div class="h">You</div>${[['user','Profile'],['key','API tokens and agents'],['mic','Voice'],['down','Exports']].map(([i,n])=>`<a href="#">${ico(i)}${n}</a>`).join('')}</div></nav>
+ <div style="flex:1;min-width:0;overflow:auto" id="scroll"><div class="page">${inner}</div></div></div></div></div>`;
+
+/* Shared actions; each file adds its own to ACT and defines draw(). */
+const stage=$('#stage');
+const ACT={
+ plat:(b,s)=>{s.platform=b.dataset.v;draw()},
+ copy:b=>{const t=b.innerHTML;b.textContent='Copied';setTimeout(()=>b.innerHTML=t,1400)},
+ live:(b,s)=>{s.status='live';s.last='just now';draw()},
+ float:(b,s)=>{s.float=!s.float;draw()},pos:(b,s)=>{s.pos=b.dataset.v;draw()},color:(b,s)=>{s.color=b.dataset.v;draw()},
+ unhost:(b,s)=>{s.hosts=s.hosts.filter(h=>h!==b.dataset.v);draw()},
+ addhost:(b,s)=>{s.adding=true;draw();$('#nh-'+s.id).focus()},
+ savehost:(b,s)=>{const h=$('#nh-'+s.id).value.trim();s.adding=false;if(h)s.hosts.push(h);draw()},
+ stop:(b,s)=>{if(!s.arm){s.arm=true;draw();return}s.arm=false;s.status='off';draw()},
+ allow:()=>{site(REQ.site).hosts.push(REQ.host);REQ=null;draw()},ignore:()=>{REQ=null;draw()}};
+stage.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!stage.contains(b))return;e.preventDefault();ACT[b.dataset.act]?.(b,site(b.dataset.site))});
+stage.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='text'){const s=site(t.dataset.site);s.text=t.value;refreshPreview(s)}});
+
+
+/* 09–11 (task 079): when a report comes in, Kupro emails a list of addresses. Each new address confirms first; the
+   adding Owner's own Kupro address is already verified, so it needs no confirmation. */
+REQ=null;
+IC.bell='<path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 13.5a1.5 1.5 0 0 0 3 0"/>';
+const ME='anna@havnelab.dk';
+const CFG={};
+const you=()=>({email:ME,state:'ok',note:'You · your Kupro address, already verified',sites:'all'});
+const HOWS=[['each','Each report'],['daily','Once a day'],['off','No emails']];
+const howSeg=(c,ctx)=>`<div class="q"><span class="lab">Email when a report comes in</span><div class="seg" role="group" aria-label="How often">${HOWS.map(([k,n])=>`<button type="button" data-act="how" data-ctx="${ctx}" data-v="${k}" aria-pressed="${c.how===k}">${n}</button>`).join('')}</div>
+ <p class="hint">${c.how==='each'?'One email per report, as it arrives. After 20 in an hour, the rest wait for one summary.':c.how==='daily'?'One email at 08:00 with the day’s reports. Nothing on a day without reports.':'Reports still land as issues. Nobody is emailed.'}</p></div>`;
+function rstate(r){return r.state==='ok'?`<span class="status"><span class="dot live"></span>${r.note||'Confirmed'}</span>`
+ :r.state==='wait'?`<span class="status"><span class="dot wait"></span>Waiting for them to confirm · sent ${r.sent||'just now'}</span>`
+ :`<span class="status"><span class="dot off"></span>They stopped these emails</span>`}
+/* The list with add, remove, send again. `extra(r,i)` adds a control per row (10: which sites). */
+function recipients(c,ctx,extra){return `<div class="q"><span class="lab">Send to</span>
+ ${c.list.length?`<ul class="rlist">${c.list.map((r,i)=>`<li><span class="rmail">${ico('mail')}<span class="mono">${esc(r.email)}</span></span>${extra?extra(r,i):''}${rstate(r)}
+  <span class="ract">${r.state==='wait'?`<button type="button" class="btn ghost sm" data-act="resend" data-ctx="${ctx}" data-i="${i}" ${r.resent?'disabled':''}>${r.resent?'Sent again':'Send again'}</button><button type="button" class="link xs" data-act="conf" data-ctx="${ctx}" data-i="${i}" style="border:0;background:none;color:var(--acc-ink);text-decoration:underline">prototype: they confirmed</button>`:''}
+  ${r.state==='stop'?`<button type="button" class="btn ghost sm" data-act="resend" data-ctx="${ctx}" data-i="${i}">Ask again</button>`:''}
+  <button type="button" class="icon" aria-label="Remove ${esc(r.email)}" data-act="unr" data-ctx="${ctx}" data-i="${i}">${ico('x')}</button></span></li>`).join('')}</ul>`
+  :'<p class="warnline">No one is on the list, so no one is emailed. Reports still land as issues.</p>'}
+ <form class="row" onsubmit="return false"><input class="f" type="email" id="nr-${ctx}" placeholder="support@example.com" aria-label="Email address" style="flex:1;max-width:300px"><button type="submit" class="btn" data-act="addr" data-ctx="${ctx}">${ico('plus')}Add</button></form>
+ ${c.err?`<p class="err">${esc(c.err)}</p>`:''}
+ <p class="hint">Any address works, a person or a shared inbox. It first gets one email with a confirm button, and nothing else until someone there presses it. Every email has a link to stop them.</p></div>`}
+const summary=c=>{if(c.how==='off')return'No emails';const ok=c.list.filter(r=>r.state==='ok').length,w=c.list.filter(r=>r.state==='wait').length;
+ return ok||w?`Emails ${ok} address${ok===1?'':'es'}${w?` · ${w} waiting`:''}${c.how==='daily'?', once a day':''}`:'Emails no one'};
+const pill=c=>`<span class="pill">${ico(c.how==='off'?'x':'mail')}${summary(c)}</span>`;
+
+/* What a recipient sees. Text from a report is written by anyone, so it is the first line only, redacted and plain. */
+let mailTab='report';
+function mailPreview(c,url='skoleoverblikket.dk',ref='SKOLE-142'){
+ const T=[['report',c.how==='daily'?'The daily email':'A new report'],['confirm','The confirm email']];
+ const to=(c.list.find(r=>r.email!==ME)||{email:'support@example.com'}).email;
+ return `<div class="stack"><div class="row"><h3 style="flex:1">What they get</h3><div class="seg" role="group" aria-label="Email">${T.map(([k,n])=>`<button type="button" data-act="mailtab" data-v="${k}" aria-pressed="${mailTab===k}">${n}</button>`).join('')}</div></div>
+ <div class="mail">${mailTab==='confirm'?`<div class="mh"><span><b>Confirm emails about feedback on ${esc(url)}</b></span><span class="mute">Kupro &lt;noreply@kupro.dk&gt; to ${esc(to)}</span></div>
+  <div class="mb"><p style="margin:0">Anna Holm, an Owner of <b>Havnelab</b> in Kupro, would like this address to get an email when someone reports a problem on <b>${esc(url)}</b>.</p>
+   <span><button type="button" class="btn pri">Yes, email me about reports</button></span>
+   <p class="mute" style="margin:0">Not expecting this? Ignore it and nothing more is sent. The button works for 7 days.</p>
+   <div class="foot">Kupro · Havnelab · You get this because an Owner typed this address.</div></div>`
+ :c.how==='daily'?`<div class="mh"><span><b>3 new reports on ${esc(url)}</b></span><span class="mute">Kupro &lt;noreply@kupro.dk&gt; to ${esc(to)}</span></div>
+  <div class="mb"><p style="margin:0">Yesterday, people reported 3 problems on <b>${esc(url)}</b>:</p>
+   <ul><li><b>SKOLE-142</b> · “The save button does nothing when I…”</li><li><b>SKOLE-143</b> · “Fravær viser forkert dato for [email]”</li><li><b>SKOLE-144</b> · No text, screenshot only</li></ul>
+   <span><button type="button" class="btn pri">${ico('issue')}See them in Kupro</button></span>
+   <div class="foot">Kupro · Havnelab · An Owner added this address. <a href="#">Stop these emails</a></div></div>`
+ :`<div class="mh"><span><b>New report on ${esc(url)}: ${ref}</b></span><span class="mute">Kupro &lt;noreply@kupro.dk&gt; to ${esc(to)}</span></div>
+  <div class="mb"><p style="margin:0">Someone reported a problem on <b>${esc(url)}</b>. It is in Kupro as <b>${ref}</b>, with a screenshot.</p>
+   <div class="quote">“The save button does nothing when I…”</div>
+   <p class="xs mute" style="margin:0">The report’s first line, with personal data removed. Shown as plain text, never as links.</p>
+   <span><button type="button" class="btn pri">${ico('issue')}Open ${ref} in Kupro</button></span>
+   <div class="foot">Kupro · Havnelab · An Owner added this address. <a href="#">Stop these emails</a></div></div>`}</div>
+ <p class="note">Open in Kupro needs a Havnelab account. A shared inbox without one still gets the reference and the first line.</p></div>`}
+
+/* Sites, as in 07: cards, then Install, Button, Access, and here an Emails tab. Each file supplies meta, overview,
+   tabs and the emails tab. */
+let cur=null,tab='install',adding=false;
+let ADDNOTE=`New reports are emailed to you (${ME}). Add others on its Emails tab.`;
+function cardsBase(meta,below=''){return `<section><h2 class="big">Feedback button</h2><p class="lede">People report bugs from your site in two clicks. Each report becomes an issue here, with a screenshot.</p></section>
+ <section class="cards">${SITES.map(s=>`<button type="button" class="scard" data-act="open" data-site="${s.id}">${browser(s)}
+  <span class="meta"><b>${esc(s.url)}</b>${status(s)}<span class="xs mute">${s.week?`${s.week} reports this week · `:''}to ${s.proj}</span>${meta(s)}</span></button>`).join('')}
+  ${adding?`<form class="scard add stack" onsubmit="return false"><b>Add a site</b><div class="q"><label class="lab sm" for="url">Address</label><input class="f" id="url" placeholder="example.com"></div>
+   <div class="q"><label class="lab sm" for="pj">Reports go to</label><select class="f" id="pj">${PROJECTS.map(([k,n])=>`<option value="${k}" ${k==='WEB'?'selected':''}>${k} · ${n}</option>`).join('')}</select></div>
+   <p class="xs mute" style="margin:0">${ico('mail')} ${ADDNOTE}</p>
+   <div class="row"><button type="submit" class="btn pri" data-act="create">Add</button><button type="button" class="btn ghost" data-act="cancel">Cancel</button></div></form>`
+  :`<button type="button" class="scard add" data-act="add">${ico('plus')}<b>Add a site</b><span class="xs mute">Takes a minute: one line on the site.</span></button>`}</section>${below}`}
+function detailBase(tabs,emails){const s=cur;
+ return `<button type="button" class="back" data-act="home">${ico('chev')}All sites</button>
+ <section class="row" style="align-items:flex-start"><div style="flex:1"><h2>${esc(s.url)}</h2><div style="margin-top:6px">${status(s)}</div></div>${s.week?`<a class="btn" href="#">${ico('issue')}${s.week} reports this week</a>`:''}</section>
+ <div class="tabs" role="tablist">${tabs.map(([k,n])=>`<button type="button" role="tab" aria-selected="${tab===k}" data-act="tab" data-v="${k}">${n}</button>`).join('')}</div>
+ ${tab==='install'?`<section class="box pad">${install(s,{title:false})}</section>`
+ :tab==='look'?`<section class="box pad" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px" >${look(s)}${browser(s,true)}</section>`
+ :tab==='access'?`<section class="box pad">${access(s)}</section>`:emails(s)}`}
+let onNewSite=()=>{};
+Object.assign(ACT,{open:(b,s)=>{cur=s;tab=s.status==='live'?'look':'install';draw()},home:()=>{cur=null;draw()},tab:b=>{tab=b.dataset.v;draw()},
+ add:()=>{adding=true;draw();$('#url').focus()},cancel:()=>{adding=false;draw()},
+ create:()=>{const u=$('#url').value.trim();if(!u){$('#url').focus();return}adding=false;cur=newSite(u,$('#pj').value);onNewSite(cur);tab='install';draw()},
+ how:b=>{CFG[b.dataset.ctx].how=b.dataset.v;draw()},
+ addr:b=>{const k=b.dataset.ctx,c=CFG[k],v=$('#nr-'+k).value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){c.err='That isn’t an email address.';draw();$('#nr-'+k).focus();return}
+  if(c.list.some(r=>r.email===v)){c.err=v+' is already on the list.';draw();return}
+  c.err='';c.list.push({email:v,state:'wait',sent:'just now',sites:'all'});draw()},
+ unr:b=>{CFG[b.dataset.ctx].list.splice(+b.dataset.i,1);draw()},
+ resend:b=>{const r=CFG[b.dataset.ctx].list[+b.dataset.i];if(r.state==='stop'){r.state='wait';r.sent='just now'}else r.resent=true;draw()},
+ conf:b=>{const r=CFG[b.dataset.ctx].list[+b.dataset.i];r.state='ok';r.note='Confirmed just now';draw()},
+ mailtab:b=>{mailTab=b.dataset.v;draw()}});
+stage.addEventListener('change',e=>{const t=e.target;if(t.dataset.chg==='rsites'){CFG[t.dataset.ctx].list[+t.dataset.i].sites=t.value;draw()}});
+
+/* 10: One list for the whole workspace, under the site cards. Each address says which sites it hears about, so a
+   shared inbox can follow one site and the Owner all of them. Sites have no Emails tab. */
+ADDNOTE=`Emails go to the list below the sites.`;
+CFG.all={how:'each',list:[you(),{email:'support@skoleoverblikket.dk',state:'ok',note:'Confirmed 3 Dec',sites:'skole'},{email:'mads@skoleoverblikket.dk',state:'wait',sent:'yesterday',sites:'skole'}]};
+const siteSel=(r,i)=>`<select class="f" style="height:26px;font-size:var(--xs)" aria-label="Sites for ${esc(r.email)}" data-chg="rsites" data-ctx="all" data-i="${i}">
+ <option value="all" ${r.sites==='all'?'selected':''}>All sites</option>${SITES.map(s=>`<option value="${s.id}" ${r.sites===s.id?'selected':''}>${esc(s.url)}</option>`).join('')}</select>`;
+const forSite=s=>({how:CFG.all.how,list:CFG.all.list.filter(r=>r.sites==='all'||r.sites===s.id)});
+const below10=()=>`<section class="box pad stack"><h3>${ico('mail')} Emails about new reports</h3>${howSeg(CFG.all,'all')}${CFG.all.how==='off'?'':recipients(CFG.all,'all',siteSel)}</section>
+ ${CFG.all.how==='off'?'':`<section class="box pad">${mailPreview(CFG.all)}</section>`}`;
+function draw(){stage.innerHTML=shell(cur?detailBase([['install','Install'],['look','Button'],['access','Access']])
+ .replace('</section>',`</section><p class="xs mute" style="margin:-8px 0 0">${ico('mail')} ${summary(forSite(cur))} about this site. <button type="button" class="back" data-act="home" style="display:inline">Change under All sites</button></p>`)
+ :cardsBase(s=>pill(forSite(s)),below10()))}
+protoBar('10 One list, each address picks its sites',draw,{noLang:true});draw();
+</script>
+</body>
+</html>
