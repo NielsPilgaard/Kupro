@@ -12997,6 +12997,10 @@
             "description": "Imported items a whole snapshot no longer has. They are left alone.",
             "$ref": "#/components/schemas/PlanCount"
           },
+          "unread": {
+            "description": "Items the read found but couldn't read (task 061 B1). They are left out; the next run reads them again.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
           "projectKeysTaken": {
             "type": "array",
             "items": {
@@ -13254,6 +13258,15 @@
             "description": "How far into the snapshot's changes the run got: a resumed run starts after them.",
             "format": "int32"
           },
+          "read": {
+            "type": "integer",
+            "description": "Items read from the source so far, saved every few seconds while the run reads it (task 061 B5).",
+            "format": "int32"
+          },
+          "readFinished": {
+            "type": "boolean",
+            "description": "The source read is done: a dry run is planning now."
+          },
           "updated": {
             "type": "integer",
             "description": "Issues an earlier run imported that this one changed.",
@@ -13351,6 +13364,10 @@
           },
           "newEpics": {
             "description": "Epics that appeared since the run before and nobody decided on. They went to the source project's own project.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "unread": {
+            "description": "Items the run's read found but couldn't read (task 061 B1). They were left out.",
             "$ref": "#/components/schemas/PlanCount"
           },
           "projects": {
@@ -17732,6 +17749,13 @@
             ],
             "description": "Hierarchy level as the source ranks it, higher is bigger (Jira hierarchy level, ADO backlog level).",
             "format": "int32"
+          },
+          "inUse": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "False when the source has no item of this type: skipped by default, collapsed in the wizard. Null when unknown."
           }
         }
       },

@@ -1270,6 +1270,8 @@
     "typesLede": "Hver type i kilden bliver en type i Kupro eller springes over. En label viser, hvor opgaven kom fra.",
     "skip": "Spring over",
     "typeFor": "Type i Kupro for {{name}}",
+    "unusedTypes_one": "{{count}} type uden opgaver i kilden",
+    "unusedTypes_other": "{{count}} typer uden opgaver i kilden",
     "labelFor": "Label for {{name}}",
     "statesTitle": "Status",
     "statesLede": "Mappet efter statussens kategori, hvor kilden har en. Når du ændrer en række, opdateres planen til højre.",
@@ -1332,6 +1334,8 @@
       "conflicts_other": "{{count}} felter er ændret begge steder. Kupro beholder sine værdier.",
       "deletedInSource_one": "{{count}} importeret opgave er væk fra kilden. Den bliver ikke rørt.",
       "deletedInSource_other": "{{count}} importerede opgaver er væk fra kilden. De bliver ikke rørt.",
+      "unread_one": "{{count}} opgave kunne ikke læses fra kilden og er udeladt. Næste kørsel prøver igen.",
+      "unread_other": "{{count}} opgaver kunne ikke læses fra kilden og er udeladt. Næste kørsel prøver igen.",
       "parentLoops_one": "{{count}} opgave er i en forældreløkke og bliver en opgave på øverste niveau.",
       "parentLoops_other": "{{count}} opgaver er i en forældreløkke og bliver opgaver på øverste niveau.",
       "skippedByScope_one": "{{count}} opgave falder uden for afgrænsningen.",
@@ -1355,7 +1359,12 @@
     "lede": "Prøvekørsel, der opdateres, mens du mapper. Sidste kolonne viser ændringen siden din seneste rettelse.",
     "empty": "Forbind en kilde for at se en live prøvekørsel af, hvad Kupro vil oprette.",
     "then": "Derefter, i {{count}} korte trin:",
-    "first": "Læser kilden til den første prøvekørsel…",
+    "phases": {
+      "read": "Læser kilden",
+      "plan": "Beregner planen"
+    },
+    "itemsRead_one": "{{n}} opgave læst",
+    "itemsRead_other": "{{n}} opgaver læst",
     "planning": "Opdaterer",
     "needsYou": "Skal afklares før import",
     "noOpen": "Ingen åbne valg",
@@ -1397,6 +1406,7 @@
       "history": "Genafspiller historik"
     },
     "counts": {
+      "read": "Læst fra kilden",
       "issues": "Opgaver",
       "projects": "Projekter",
       "members": "Pladsholdere",
@@ -1493,6 +1503,8 @@
     "planLine": "Ville have oprettet {{create}} og opdateret {{update}} opgaver.",
     "deleted_one": "{{count}} opgave er væk fra kilden og blev ikke rørt:",
     "deleted_other": "{{count}} opgaver er væk fra kilden og blev ikke rørt:",
+    "unread_one": "{{count}} opgave kunne ikke læses fra kilden og blev udeladt:",
+    "unread_other": "{{count}} opgaver kunne ikke læses fra kilden og blev udeladt:",
     "movedProject_one": "{{count}} opgave er flyttet til et andet projekt i kilden og har beholdt sit projekt og sin nøgle i Kupro:",
     "movedProject_other": "{{count}} opgaver er flyttet til et andet projekt i kilden og har beholdt deres projekt og nøgle i Kupro:",
     "newEpics_one": "{{count}} ny opgave på øverste niveau havnede i sit kildeprojekt. Ret mapningen for at gøre den til et projekt:",

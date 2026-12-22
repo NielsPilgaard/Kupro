@@ -32,12 +32,23 @@ public static class SourceConnectorExtensions
     public static async Task<int> WriteSnapshotAsync(
         this ISourceConnector connector, Stream output, ReadScope scope, string? cursor, bool includeFiles,
         TimeProvider time, CancellationToken ct) =>
-        await connector.WriteSnapshotAsync(output, _ => scope, cursor, includeFiles, time, ct);
+        await connector.WriteSnapshotAsync(output, _ => scope, cursor, includeFiles, time, null, ct);
+
+    /// <summary>As above, telling <paramref name="itemsRead"/> how many items are in so far: the job's dry-run progress (task 061 B5).</summary>
+    public static async Task<int> WriteSnapshotAsync(
+        this ISourceConnector connector, Stream output, ReadScope scope, string? cursor, bool includeFiles,
+        TimeProvider time, IProgress<int>? itemsRead, CancellationToken ct) =>
+        await connector.WriteSnapshotAsync(output, _ => scope, cursor, includeFiles, time, itemsRead, ct);
 
     /// <summary>As above, with the scope picked from what Describe found (the CLI matches project keys to IDs).</summary>
     public static async Task<int> WriteSnapshotAsync(
         this ISourceConnector connector, Stream output, Func<SourceDescription, ReadScope> scopeFor, string? cursor,
-        bool includeFiles, TimeProvider time, CancellationToken ct)
+        bool includeFiles, TimeProvider time, CancellationToken ct) =>
+        await connector.WriteSnapshotAsync(output, scopeFor, cursor, includeFiles, time, null, ct);
+
+    private static async Task<int> WriteSnapshotAsync(
+        this ISourceConnector connector, Stream output, Func<SourceDescription, ReadScope> scopeFor, string? cursor,
+        bool includeFiles, TimeProvider time, IProgress<int>? itemsRead, CancellationToken ct)
     {
         var description = await connector.DescribeAsync(ct);
         var scope = scopeFor(description);
@@ -47,8 +58,14 @@ public static class SourceConnectorExtensions
         description = Picked(description, scope);
         await using var writer = new SnapshotWriter(output, description) { Partial = cursor is not null };
         var missing = 0;
+        var items = 0;
         await foreach (var record in connector.ReadAsync(scope, cursor, ct))
         {
+            if (record is SourceItem)
+            {
+                itemsRead?.Report(++items);
+            }
+
             if (includeFiles && record is SourceAttachment attachment && attachment.File is null)
             {
                 // A file deleted since the read, or one the token may not download, is one file short, not a failed read.

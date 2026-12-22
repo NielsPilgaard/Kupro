@@ -17,6 +17,20 @@ describe('usePlanner', () => {
     vi.clearAllMocks();
   });
 
+  it('shows the dry run as it is polled and lets it go once it is done (task 061 B5)', async () => {
+    const running = { state: 'running', counts: { read: 40, readFinished: false } };
+    vi.mocked(getImportRun)
+      .mockResolvedValueOnce({ data: { run: running } } as never)
+      .mockResolvedValueOnce({ data: { run: { state: 'succeeded' }, plan: {} } } as never);
+    const { result } = renderHook(() => usePlanner('acme', 'i1'));
+    act(() => result.current.request({}, 0));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(result.current.run).toEqual(running);
+    await act(() => vi.runAllTimersAsync());
+    expect(result.current.run).toBeUndefined();
+    expect(result.current.current).toBe(true);
+  });
+
   it('saves a step change without a new plan, and the plan stays current', async () => {
     const { result } = renderHook(() => usePlanner('acme', 'i1'));
     act(() => result.current.request({}, 0));

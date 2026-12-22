@@ -30,6 +30,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
     };
 
     private const string AreaPath = "System.AreaPath";
+    private const string HiddenCategory = "Microsoft.HiddenCategory";
     private const string IterationPath = "System.IterationPath";
 
     /// <summary>Fields that become <see cref="SourceItem"/> properties or the description, so not <see cref="SourceField"/>s.</summary>
@@ -119,6 +120,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
         var started = _time.GetUtcNow();
         var catalog = await CatalogAsync(ct);
         var since = DeltaCursor.Since(cursor);
+        var next = started;
         var reading = new AzureDevOpsReading(catalog, _client.Collection);
         var projects = scope.Projects.Count == 0
             ? catalog.Projects
@@ -140,6 +142,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                         "_apis/wit/workitemsbatch", new AdoBatchRequest { Ids = chunk },
                         AzureDevOpsJson.Default.AdoBatchRequest, AzureDevOpsJson.Default.AdoListAdoWorkItem, ct);
                     var items = new List<(AdoWorkItem Raw, SourceItem Item)>(chunk.Length);
+                    var unread = new List<(AdoWorkItem Raw, Exception Error)>();
                     foreach (var raw in batch.Value)
                     {
                         if (raw is null)
@@ -147,45 +150,83 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                             continue;
                         }
 
-                        var item = reading.Item(project, raw);
+                        if (project.Process.Hidden.Contains(Ado.Text(raw.Fields, "System.WorkItemType") ?? ""))
+                        {
+                            continue;
+                        }
+
+                        SourceItem item;
+                        try
+                        {
+                            item = reading.Item(project, raw);
+                        }
+                        catch (Exception e) when (BrokeOnItem(e))
+                        {
+                            unread.Add((raw, e));
+                            continue;
+                        }
+
                         if (scope.ResolvedAfter is null || item.Resolved is null || item.Resolved >= scope.ResolvedAfter)
                         {
                             items.Add((raw, item));
                         }
                     }
 
-                    var histories = new History[items.Count];
+                    var histories = new History?[items.Count];
+                    var failures = new Exception?[items.Count];
                     await Parallel.ForEachAsync(
                         Enumerable.Range(0, items.Count),
                         new ParallelOptions { MaxDegreeOfParallelism = HistoryConcurrency, CancellationToken = ct },
-                        async (i, token) => histories[i] = await HistoryAsync(project, items[i].Raw, token));
+                        async (i, token) =>
+                        {
+                            try
+                            {
+                                histories[i] = await HistoryAsync(project, items[i].Raw, token);
+                            }
+                            catch (Exception e) when (BrokeOnItem(e))
+                            {
+                                failures[i] = e;
+                            }
+                        });
 
                     for (var i = 0; i < items.Count; i++)
                     {
                         var (raw, item) = items[i];
-                        var related = reading.Related(raw, item).ToList();
-                        var comments = histories[i].Comments.Select(c => reading.Comment(item, c)).ToList();
-                        var changes = reading.Changes(project, item, histories[i].Updates).ToList();
+                        if (histories[i] is not { } history)
+                        {
+                            unread.Add((raw, failures[i]!));
+                            continue;
+                        }
+
+                        List<ISnapshotRecord> records;
+                        try
+                        {
+                            records = [item, .. reading.Related(raw, item), .. history.Comments.Select(c => reading.Comment(item, c)), .. reading.Changes(project, item, history.Updates)];
+                        }
+                        catch (Exception e) when (BrokeOnItem(e))
+                        {
+                            unread.Add((raw, e));
+                            continue;
+                        }
+
                         foreach (var person in reading.TakePeople())
                         {
                             yield return person;
                         }
 
-                        yield return item;
-                        foreach (var record in related)
+                        foreach (var record in records)
                         {
                             yield return record;
                         }
+                    }
 
-                        foreach (var comment in comments)
-                        {
-                            yield return comment;
-                        }
-
-                        foreach (var change in changes)
-                        {
-                            yield return change;
-                        }
+                    foreach (var (raw, error) in unread)
+                    {
+                        // The next delta starts no later than the item's last change, so it is read again then; with
+                        // no date, from where this one started (MinValue: a full read).
+                        var changed = Ado.Time(raw.Fields, "System.ChangedDate") ?? since ?? DateTimeOffset.MinValue;
+                        next = changed < next ? changed : next;
+                        yield return Unread(raw, error);
                     }
                 }
 
@@ -198,7 +239,22 @@ public sealed class AzureDevOpsConnector : ISourceConnector
             }
         }
 
-        yield return new ReadCursor(DeltaCursor.At(started));
+        yield return new ReadCursor(next == DateTimeOffset.MinValue ? null : DeltaCursor.At(next));
+    }
+
+    /// <summary>
+    /// An error in one item's own data, or in a request about only that item: the item is left out and the read goes on
+    /// (task 061 B1). A refused token, an outage or a cancel stops the read, since every other item would fail too.
+    /// </summary>
+    private static bool BrokeOnItem(Exception e) =>
+        e is not (OperationCanceledException or HttpRequestException)
+        && e is not SourceAccessException { Status: not System.Net.HttpStatusCode.NotFound };
+
+    private static SourceUnread Unread(AdoWorkItem raw, Exception error)
+    {
+        var id = raw.Id.ToString(CultureInfo.InvariantCulture);
+        var reason = $"{error.GetType().Name}: {error.Message}";
+        return new SourceUnread { Id = id, Key = id, Title = Ado.Text(raw.Fields, "System.Title"), Reason = reason.Length > 500 ? reason[..500] : reason };
     }
 
     public Task<Stream> FetchAttachmentAsync(SourceAttachment attachment, CancellationToken ct) =>
@@ -294,7 +350,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
         }
 
         var fields = await _client.GetAsync("_apis/wit/fields", AzureDevOpsJson.Default.AdoListAdoField, ct);
-        return new Catalog(_client.Collection, projects, fields.Value.Where(Exported).ToList());
+        return new Catalog(_client.Collection, projects, fields.Value.Where(Exported).ToList(), await InUseAsync(projects, ct));
     }
 
     private async Task<ProcessInfo> LoadProcessAsync(AdoProject project, string processId, string? templateName, CancellationToken ct)
@@ -310,8 +366,45 @@ public sealed class AzureDevOpsConnector : ISourceConnector
 
         var types = await _client.GetAsync($"{project.Id}/_apis/wit/workitemtypes", AzureDevOpsJson.Default.AdoListAdoWorkItemType, ct);
         var backlogs = await _client.TryGetAsync($"{project.Id}/_apis/work/backlogconfiguration", AzureDevOpsJson.Default.AdoBacklogConfiguration, ct);
-        return new ProcessInfo(processId, name ?? templateName ?? "Unknown", types.Value, Levels(backlogs));
+
+        // Code reviews, feedback, shared steps, test plans and suites: types Azure DevOps keeps off every backlog (task 061 B2).
+        var categories = await _client.TryGetAsync($"{project.Id}/_apis/wit/workitemtypecategories", AzureDevOpsJson.Default.AdoListAdoWorkItemTypeCategory, ct);
+        var hidden = (categories?.Value ?? []).Where(c => string.Equals(c.ReferenceName, HiddenCategory, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(c => c.WorkItemTypes).Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return new ProcessInfo(processId, name ?? templateName ?? "Unknown", [.. types.Value.Where(t => !hidden.Contains(t.Name))], Levels(backlogs)) { Hidden = hidden };
     }
+
+    /// <summary>
+    /// Whether any item of each type exists in the projects that use its process, so the wizard can skip and collapse
+    /// the unused ones (task 061 B2). One small query per type and process; null where the server refuses it.
+    /// </summary>
+    private async Task<Dictionary<string, bool?>> InUseAsync(List<ProjectInfo> projects, CancellationToken ct)
+    {
+        var inUse = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in projects.GroupBy(p => p.Process.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            var process = group.First().Process;
+            var names = string.Join(", ", group.Select(p => Wiql(p.Project.Name)));
+            foreach (var type in process.Types)
+            {
+                var query = $"SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] IN ({names}) AND [System.WorkItemType] = {Wiql(type.Name)}";
+                try
+                {
+                    var result = await _client.PostAsync(
+                        "_apis/wit/wiql?$top=1", new AdoWiqlRequest(query), AzureDevOpsJson.Default.AdoWiqlRequest, AzureDevOpsJson.Default.AdoWiqlResult, ct);
+                    inUse[process.TypeId(type.Name)] = result.WorkItems.Count > 0;
+                }
+                catch (SourceAccessException e) when (!e.TokenRejected)
+                {
+                    inUse[process.TypeId(type.Name)] = null;
+                }
+            }
+        }
+
+        return inUse;
+    }
+
+    private static string Wiql(string value) => $"'{value.Replace("'", "''", StringComparison.Ordinal)}'";
 
     /// <summary>Backlog levels: tasks 0, requirements 1, portfolio backlogs upwards by rank (Features 2, Epics 3).</summary>
     private static Dictionary<string, int> Levels(AdoBacklogConfiguration? backlogs)
@@ -374,6 +467,9 @@ public sealed class AzureDevOpsConnector : ISourceConnector
     {
         public string TypeId(string type) => $"{Id}/{type}";
 
+        /// <summary>Types in <see cref="HiddenCategory"/>: not listed, and their items are not read.</summary>
+        public IReadOnlySet<string> Hidden { get; init; } = new HashSet<string>();
+
         public string StatusId(string type, string state) => $"{Id}/{type}/{state}";
     }
 
@@ -413,7 +509,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
     /// <summary>What Describe found, kept for the read: projects, state categories, the fields that are exported.</summary>
     internal sealed class Catalog
     {
-        public Catalog(Uri collection, List<ProjectInfo> projects, List<AdoField> fields)
+        public Catalog(Uri collection, List<ProjectInfo> projects, List<AdoField> fields, Dictionary<string, bool?> inUse)
         {
             Projects = projects;
             Fields = fields.ToDictionary(f => f.ReferenceName, StringComparer.OrdinalIgnoreCase);
@@ -433,6 +529,7 @@ public sealed class AzureDevOpsConnector : ISourceConnector
                         Name = type.Name,
                         Project = only,
                         Level = process.Levels.TryGetValue(type.Name, out var level) ? level : null,
+                        InUse = inUse.GetValueOrDefault(typeId),
                     });
                     foreach (var state in type.States)
                     {

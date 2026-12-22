@@ -191,6 +191,22 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task An_item_the_source_could_not_read_is_reported_and_not_taken_for_deleted()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1"), Item("bad", key: "WEB-2", title: "Unreadable")));
+        var next = Source(Item("a", key: "WEB-1"));
+        next.Records.Add(new SourceUnread { Id = "bad", Key = "WEB-2", Title = "Unreadable", Reason = "JsonException: bad update" });
+
+        var run = await RerunAsync(import, next);
+
+        Counts(run).DeletedInSource.ShouldBe(0, "it is still there, only unread");
+        var report = JsonSerializer.Deserialize<ImportRunReport>(run.Report!, JsonSerializerOptions.Web)!;
+        report.Unread.Count.ShouldBe(1);
+        report.Unread.Samples.Single().ShouldBe(new PlanSample("bad", "WEB-2", "Unreadable"));
+        (await IssueAsync("WEB-2")).Title.ShouldBe("Unreadable");
+    }
+
+    [Fact]
     public async Task A_changed_fold_leaves_imported_items_in_their_shape()
     {
         var source = Source(

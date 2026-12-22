@@ -260,6 +260,57 @@ public sealed class AzureDevOpsConnectorTests
     }
 
     [Fact]
+    public async Task An_item_that_cannot_be_read_is_left_out_with_its_reason_and_the_cursor_stays_before_it()
+    {
+        // Task 061 B1: one bad item stopped the whole import; now it is listed and the next delta tries it again.
+        var ado = new FakeAzureDevOps();
+        ado.Fields.AddRange(FakeAzureDevOps.StandardFields());
+        var ops = ado.AddProject("Ops", FakeProcess.Basic, 3);
+        ado.AddItem(ops, 1, "Task", "To Do", "Fine", T0).Update(T0.AddDays(3), Sofie(), [("System.Title", "Task", "Fine")]);
+        var broken = ado.AddItem(ops, 2, "Task", "To Do", "Broken", T0).Update(T0.AddDays(1), Sofie(), [("System.Title", "Task", "Broken")]);
+        broken.Updates.Add(new JsonObject { ["id"] = "not-a-number" });
+
+        var records = await Connect(ado).ReadAsync(new ReadScope(), null, Ct).ToListAsync(Ct);
+
+        records.OfType<SourceItem>().Select(i => i.Id).ShouldBe(["1"]);
+        records.OfType<SourceChange>().ShouldAllBe(c => c.Item == "1");
+        var unread = records.OfType<SourceUnread>().Single();
+        (unread.Id, unread.Key, unread.Title).ShouldBe(("2", "2", "Broken"));
+        unread.Reason.ShouldStartWith("JsonException: ");
+        records[^1].ShouldBe(new ReadCursor(DeltaCursor.At(T0.AddDays(1))), "not past the unread item's last change");
+
+        var stream = new MemoryStream();
+        await Connect(ado).WriteSnapshotAsync(stream, new ReadScope(), null, includeFiles: false, TimeProvider.System, Ct);
+        stream.Position = 0;
+        await using var snapshot = await SnapshotReader.OpenAsync(stream, Ct);
+        snapshot.Header.Unread.Select(u => u.Id).ShouldBe(["2"]);
+    }
+
+    [Fact]
+    public async Task Hidden_types_are_left_out_and_types_without_items_are_marked_and_skipped_by_default()
+    {
+        // Task 061 B2: Code Review Request and friends showed up as types to map, and so did every unused type.
+        var ado = Sample();
+        ado.HiddenTypes.Add("Code Review Request");
+        ado.AddItem(ado.Projects[0], 900, "Code Review Request", "Active", "Review me", T0);
+        var connector = Connect(ado);
+
+        var stream = new MemoryStream();
+        await connector.WriteSnapshotAsync(stream, new ReadScope(), null, includeFiles: false, TimeProvider.System, Ct);
+        stream.Position = 0;
+        await using var snapshot = await SnapshotReader.OpenAsync(stream, Ct);
+
+        snapshot.Header.ItemTypes.ShouldNotContain(t => t.Name == "Code Review Request");
+        var agile = snapshot.Header.ItemTypes.Where(t => t.Id.StartsWith(Agile, StringComparison.Ordinal)).ToDictionary(t => t.Name, t => t.InUse);
+        (agile["Epic"], agile["Bug"], agile["Issue"]).ShouldBe((true, true, false));
+        (await snapshot.ReadItemsAsync(Ct).ToListAsync(Ct)).ShouldNotContain(i => i.Id == "900");
+
+        var mapping = ImportMappingDefaults.Propose(snapshot.Header, []);
+        mapping.Scope.SkipTypes.ShouldContain($"{Agile}/Issue");
+        mapping.Scope.SkipTypes.ShouldNotContain($"{Agile}/Bug");
+    }
+
+    [Fact]
     public async Task A_project_over_the_wiql_cap_is_read_completely_in_id_ranges()
     {
         var ado = new FakeAzureDevOps();
@@ -274,7 +325,7 @@ public sealed class AzureDevOpsConnectorTests
 
         items.Count.ShouldBe(25_000);
         items.Select(i => i.Id).ShouldBeUnique();
-        ado.Requests.Count(r => r.Contains("/wiql", StringComparison.Ordinal)).ShouldBe(2);
+        ado.Requests.Count(r => r.Contains("/wiql?$top=20000", StringComparison.Ordinal)).ShouldBe(2, "type checks aside");
         ado.Requests.Count(r => r.Contains("workitemsbatch", StringComparison.Ordinal)).ShouldBe(125);
     }
 

@@ -101,6 +101,9 @@ public sealed record ImportPlan
     /// <summary>Imported items a whole snapshot no longer has. They are left alone.</summary>
     public PlanCount DeletedInSource { get; init; } = PlanCount.None;
 
+    /// <summary>Items the read found but couldn't read (task 061 B1). They are left out; the next run reads them again.</summary>
+    public PlanCount Unread { get; init; } = PlanCount.None;
+
     /// <summary>Project keys another project uses. The run would fail until the mapping picks another key or that project.</summary>
     public IReadOnlyList<string> ProjectKeysTaken { get; init; } = [];
 
@@ -200,8 +203,12 @@ public static class ImportPlanner
             FoldTop = top is null ? null : Fold(top),
             Sample = bottom is null || top is null ? null : Sample(snapshot.Header, read, branch, samples, keysTaken, bottom, top),
             ShapesDiffer = Differing(read.Kept, read.Fold, fit),
+            Unread = Unread(snapshot.Header),
         };
     }
+
+    internal static PlanCount Unread(SnapshotHeader header) =>
+        new(header.Unread.Count, [.. header.Unread.Take(MaxSamples).Select(u => new PlanSample(u.Id, u.Key, u.Title ?? ""))]);
 
     private static List<PlanEpic> Epics(SourceRead read)
     {

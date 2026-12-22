@@ -220,6 +220,7 @@ public sealed class SnapshotTests
     [InlineData(typeof(SnapshotCounts), "counts")]
     [InlineData(typeof(SourceProject), "project")]
     [InlineData(typeof(SourcePerson), "person")]
+    [InlineData(typeof(SourceUnread), "unread")]
     [InlineData(typeof(SourceItemType), "itemType")]
     [InlineData(typeof(SourceStatus), "status")]
     [InlineData(typeof(SourceField), "field")]

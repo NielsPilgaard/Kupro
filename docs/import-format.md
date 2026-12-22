@@ -74,6 +74,9 @@ files/000001
 - `counts` and `cursor` are written by Kupro. A script can leave them out.
 - `partial`: `true` when the snapshot holds only what changed since an earlier one. Leave it out for a whole snapshot:
   an item an earlier run imported and this snapshot lacks is then reported as deleted in the source, and left alone.
+- `unread`: items the source has but the read couldn't take in (`id`, `key`, `title`, `reason`). The dry run and the
+  run report list them, and a whole snapshot doesn't count them as deleted in the source.
+- `itemTypes[].inUse`: `false` when the source has no items of the type. The default mapping skips it.
 
 ## Records
 

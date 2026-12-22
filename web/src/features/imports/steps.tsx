@@ -630,61 +630,78 @@ export function TypesStep({ mapping, update, description }: StepProps) {
       for (const id of ids) types[id] = { type: types[id]?.type ?? 'task', ...types[id], label: label.trim() || null };
       return { ...m, types };
     });
-  const rows = groupTypesByName((description.itemTypes ?? []).filter((type) => projectInScope(mapping, type.project)));
+  const scoped = (description.itemTypes ?? []).filter((type) => projectInScope(mapping, type.project));
+  // Task 061 B2: types with no items in the source fold away below; they are skipped by default.
+  const unused = new Set(scoped.filter((type) => type.inUse === false).map((type) => type.id));
+  const rows = groupTypesByName(scoped);
+  const quiet = rows.filter((type) => type.ids.every((id) => unused.has(id)));
+  const row = (type: (typeof rows)[number]) => {
+    const [first] = type.ids as [string];
+    const target = mapping.types?.[first];
+    const value = skipped.includes(first) ? 'skip' : (target?.type ?? 'task');
+    return (
+      <tr key={first}>
+        <td>{type.name}</td>
+        <td className="text-mute">{type.projects.map((p) => projectName(description, p)).join(', ')}</td>
+        <td>
+          <span className="flex items-center gap-2">
+            <select
+              className={control}
+              value={value}
+              aria-label={t('importWizard.typeFor', { name: type.name })}
+              onChange={(e) => set(type.ids, e.target.value as IssueType | 'skip')}
+            >
+              {kuproTypes.map((k) => (
+                <option key={k} value={k}>
+                  {t(`type.${k}`)}
+                </option>
+              ))}
+              <option value="skip">{t('importWizard.skip')}</option>
+            </select>
+            {value !== 'skip' && <TypeTag type={value} />}
+          </span>
+        </td>
+        <td>
+          <input
+            className={`${control} w-32`}
+            defaultValue={target?.label ?? ''}
+            disabled={value === 'skip'}
+            aria-label={t('importWizard.labelFor', { name: type.name })}
+            onBlur={(e) => e.target.value.trim() !== (target?.label ?? '') && setLabel(type.ids, e.target.value)}
+          />
+        </td>
+      </tr>
+    );
+  };
+  const head = (
+    <thead>
+      <tr>
+        <th>{t('importWizard.col.type')}</th>
+        <th>{t('importWizard.col.project')}</th>
+        <th>{t('importWizard.col.kuproType')}</th>
+        <th>{t('importWizard.col.label')}</th>
+      </tr>
+    </thead>
+  );
 
   return (
     <>
       <StepHead title={t('importWizard.typesTitle')} lede={t('importWizard.typesLede')} />
       <TableCard>
-        <thead>
-          <tr>
-            <th>{t('importWizard.col.type')}</th>
-            <th>{t('importWizard.col.project')}</th>
-            <th>{t('importWizard.col.kuproType')}</th>
-            <th>{t('importWizard.col.label')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((type) => {
-            const [first] = type.ids as [string];
-            const target = mapping.types?.[first];
-            const value = skipped.includes(first) ? 'skip' : (target?.type ?? 'task');
-            return (
-              <tr key={first}>
-                <td>{type.name}</td>
-                <td className="text-mute">{type.projects.map((p) => projectName(description, p)).join(', ')}</td>
-                <td>
-                  <span className="flex items-center gap-2">
-                    <select
-                      className={control}
-                      value={value}
-                      aria-label={t('importWizard.typeFor', { name: type.name })}
-                      onChange={(e) => set(type.ids, e.target.value as IssueType | 'skip')}
-                    >
-                      {kuproTypes.map((k) => (
-                        <option key={k} value={k}>
-                          {t(`type.${k}`)}
-                        </option>
-                      ))}
-                      <option value="skip">{t('importWizard.skip')}</option>
-                    </select>
-                    {value !== 'skip' && <TypeTag type={value} />}
-                  </span>
-                </td>
-                <td>
-                  <input
-                    className={`${control} w-32`}
-                    defaultValue={target?.label ?? ''}
-                    disabled={value === 'skip'}
-                    aria-label={t('importWizard.labelFor', { name: type.name })}
-                    onBlur={(e) => e.target.value.trim() !== (target?.label ?? '') && setLabel(type.ids, e.target.value)}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
+        {head}
+        <tbody>{rows.filter((type) => !quiet.includes(type)).map(row)}</tbody>
       </TableCard>
+      {quiet.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-mute">{t('importWizard.unusedTypes', { count: quiet.length })}</summary>
+          <div className="mt-2">
+            <TableCard>
+              {head}
+              <tbody>{quiet.map(row)}</tbody>
+            </TableCard>
+          </div>
+        </details>
+      )}
     </>
   );
 }
@@ -944,6 +961,7 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
         ['movedProject', plan.movedProject],
         ['conflicts', plan.conflicts],
         ['deletedInSource', plan.deletedInSource],
+        ['unread', plan.unread],
         ['parentLoops', plan.parentLoops],
         ['skippedByScope', plan.skippedByScope],
         ['longDays', plan.longDays],

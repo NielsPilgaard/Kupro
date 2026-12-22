@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Import;
@@ -28,9 +29,11 @@ public sealed partial class ImportCommitTests
         await connector.WriteSnapshotAsync(stream, new ReadScope { Projects = ["100"], Board = "PVT_1" }, null, includeFiles: false, TimeProvider.System, Ct);
         stream.Position = 0;
         ImportMapping mapping;
+        int items;
         await using (var reader = await SnapshotReader.OpenAsync(stream, Ct))
         {
             mapping = ImportMappingDefaults.Propose(reader.Header, []);
+            items = await reader.ReadItemsAsync(Ct).CountAsync(Ct);
         }
 
         mapping = mapping with { Scope = mapping.Scope with { Projects = ["100"], Board = "PVT_1" }, HoursPerPoint = 2 };
@@ -38,6 +41,13 @@ public sealed partial class ImportCommitTests
             await db.WorkspaceImports.Where(i => i.Id == import).ExecuteUpdateAsync(s => s.SetProperty(i => i.Mapping, mapping.ToJson()), Ct));
 
         await DryRunAsync(import);
+        await WithDbAsync(async db =>
+        {
+            // Task 061 B5: the dry run that read the source says how far it got, for the wizard's progress.
+            var dry = await db.ImportRuns.SingleAsync(r => r.ImportId == import && r.Kind == ImportRunKind.DryRun, Ct);
+            var counts = JsonSerializer.Deserialize<ImportRunCounts>(dry.Counts!, JsonSerializerOptions.Web)!;
+            (counts.Read, counts.ReadFinished).ShouldBe((items, true));
+        });
         var commit = await RunAsync(import, ImportRunKind.Commit);
         commit.State.ShouldBe(ImportRunState.Succeeded, commit.Error);
 

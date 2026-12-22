@@ -24,7 +24,7 @@ import {
   setImportAutoSyncMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
 import { createImport, getImportMapping, runImport, uploadImportSource } from '../../api/gen/sdk.gen';
-import type { CsvColumns, ImportMapping, ImportPlan, ImportUpload } from '../../api/gen/types.gen';
+import type { CsvColumns, ImportMapping, ImportPlan, ImportRunResponse, ImportUpload } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
 import { CopyText } from '../../components/CopyText';
 import { useToast } from '../../components/Toasts';
@@ -497,18 +497,21 @@ function Footer(props: {
   let label: string;
   let message: ReactNode;
   let disabled = props.busy;
-  let warning: boolean;
+  // Task 061 B6: a decision still to make is the next step (accent); only a real blocker or a failed plan warns.
+  let tone: 'todo' | 'warn' | null;
   if (step === 'source' && blocker) {
     label = t(props.fileSource ? 'importWizard.uploadContinue' : 'importWizard.connectContinue');
     disabled ||= !props.connected;
-    warning = !props.connected;
-    message = props.connected ? <NextLine step={nextStep} /> : <WarnLine>{t('importWizard.blocked.source')}</WarnLine>;
+    tone = props.connected ? null : 'todo';
+    message = props.connected ? <NextLine step={nextStep} /> : <TodoLine>{t('importWizard.blocked.source')}</TodoLine>;
   } else if (last) {
     label = props.hadCommit ? t('importWizard.runAgain') : t('importWizard.importN', { count: plan?.create.count ?? 0, n: number.format(plan?.create.count ?? 0) });
     disabled ||= open.length > 0 || !props.planCurrent;
-    warning = open.length > 0 || !!props.planError;
-    message = open.length ? (
-      <WarnLine>
+    tone = props.planError ? 'warn' : open.length > 0 ? 'todo' : null;
+    message = props.planError ? (
+      <WarnLine>{t('importRail.failed', { error: props.planError })}</WarnLine>
+    ) : open.length ? (
+      <TodoLine>
         {t('importWizard.decisionsLeft', { count: open.length })}{' '}
         {open.map((s, i) => (
           <span key={s}>
@@ -518,9 +521,7 @@ function Footer(props: {
             </button>
           </span>
         ))}
-      </WarnLine>
-    ) : props.planError ? (
-      <WarnLine>{t('importRail.failed', { error: props.planError })}</WarnLine>
+      </TodoLine>
     ) : !props.planCurrent ? (
       <span className="text-sm text-mute">{t('importRail.planning')}</span>
     ) : (
@@ -529,14 +530,15 @@ function Footer(props: {
   } else {
     label = t('importWizard.continueTo', { label: t(`importWizard.steps.${nextStep ?? step}`) });
     disabled ||= !!blocker;
-    warning = !!blocker;
-    message = blocker ? <WarnLine>{blockerText(t, blocker, plan)}</WarnLine> : <NextLine step={nextStep} />;
+    tone = !blocker ? null : blocker === 'projectKeys' || blocker === 'projectsMissing' ? 'warn' : 'todo';
+    const text = blocker && blockerText(t, blocker, plan);
+    message = tone === 'warn' ? <WarnLine>{text}</WarnLine> : tone === 'todo' ? <TodoLine>{text}</TodoLine> : <NextLine step={nextStep} />;
   }
 
   return (
     <div
       data-bottom-bar=""
-      className={`relative flex shrink-0 items-center gap-3 border-t px-5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[2] ${warning ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : 'border-line bg-panel py-3'}`}
+      className={`relative flex shrink-0 items-center gap-3 border-t px-5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[2] ${tone === 'warn' ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : tone === 'todo' ? 'border-acc bg-panel bg-linear-to-r from-acc/10 to-acc/10 py-4' : 'border-line bg-panel py-3'}`}
     >
       <div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5">
         <i className="block h-full bg-acc transition-[width] duration-[var(--dur-2)]" style={{ width: `${(index / steps.length) * 100}%` }} />
@@ -546,7 +548,7 @@ function Footer(props: {
       </Button>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-xs text-mute">{t('importWizard.stepOf', { n: index + 1, total: steps.length, label: t(`importWizard.steps.${step}`) })}</span>
-        <span data-sensitive={warning || undefined} className={`min-w-0 ${warning ? 'text-md font-semibold' : 'text-sm'}`}>{message}</span>
+        <span data-sensitive={!!tone || undefined} className={`min-w-0 ${tone ? 'text-md font-semibold' : 'text-sm'}`}>{message}</span>
       </div>
       <span className="text-xs text-mute max-[900px]:hidden">
         <Kbd>Ctrl</Kbd> <Kbd>Enter</Kbd>
@@ -556,6 +558,38 @@ function Footer(props: {
         {!last && <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />}
       </Button>
     </div>
+  );
+}
+
+/** The first dry run reads the whole source, which takes a while: its phase and how many items are in (task 061 B5). */
+function DryRunProgress({ run }: { run?: ImportRunResponse }) {
+  const { t, i18n } = useTranslation();
+  const phases = (['read', 'plan'] as const).map((p) => ({ id: p, label: t(`importRail.phases.${p}`) }));
+  const current = run?.counts?.readFinished ? 1 : 0;
+  const read = run?.counts?.read ?? 0;
+  return (
+    <div className="flex flex-col gap-2 rounded-r2 border border-line p-3 text-sm">
+      <div className="flex items-center gap-2">
+        <b className="flex-1">{run?.state === 'queued' ? t('importRun.queued') : phases[current]!.label}</b>
+        {read > 0 && (
+          <span className="shrink-0 text-mute tabular-nums">
+            {t('importRail.itemsRead', { count: read, n: new Intl.NumberFormat(i18n.language).format(read) })}
+          </span>
+        )}
+      </div>
+      <ProgressBar value={current / phases.length} />
+      <Phases phases={phases} current={current} />
+    </div>
+  );
+}
+
+/** A decision the step still needs: what to do next, not a problem (task 061 B6). */
+function TodoLine({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-start gap-1.5 text-ink">
+      <ArrowRight size={14} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0 text-acc" />
+      <span className="min-w-0">{children}</span>
+    </span>
   );
 }
 
@@ -661,7 +695,7 @@ function Rail(props: {
           </Button>
         </div>
       )}
-      {!plan && !error && <p className="text-sm text-mute">{t('importRail.first')}</p>}
+      {!plan && !error && <DryRunProgress run={props.planner.run} />}
       {plan && (
         <div className={`grid grid-cols-[1fr_auto_auto] items-center gap-x-2.5 gap-y-1.5 ${planning ? 'opacity-60' : ''}`}>
           {rows.map(([key, value, before, shown]) => {

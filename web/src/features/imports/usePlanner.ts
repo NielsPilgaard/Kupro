@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ImportMapping, ImportPlan } from '../../api/gen/types.gen';
+import type { ImportMapping, ImportPlan, ImportRunResponse } from '../../api/gen/types.gen';
 import { getImportRun, planImport, setImportMapping } from '../../api/gen/sdk.gen';
 
 export interface PlannerState {
@@ -7,6 +7,8 @@ export interface PlannerState {
   /** The plan before the last edit, for the rail's change column. */
   previous?: ImportPlan;
   planning: boolean;
+  /** The dry run in progress, as last polled: its state and how far its source read got (task 061 B5). */
+  run?: ImportRunResponse;
   error?: string;
   savedAt?: number;
   /** Which request the plan answers, and the newest one asked for: equal means the plan shows the current mapping. */
@@ -101,6 +103,8 @@ export function usePlanner(workspace: string, importId: string | undefined, onSa
 
         let detail = (await getImportRun({ path: { ...path, runId: queued.data.id }, throwOnError: true })).data;
         while ((detail.run.state === 'queued' || detail.run.state === 'running') && alive.current) {
+          const running = detail.run;
+          setState((s) => ({ ...s, run: running }));
           await sleep(POLL_MS);
           detail = (await getImportRun({ path: { ...path, runId: queued.data.id }, throwOnError: true })).data;
         }
@@ -113,11 +117,12 @@ export function usePlanner(workspace: string, importId: string | undefined, onSa
           previous: plan ? s.plan : s.previous,
           planRev: plan && !failed ? asked : s.planRev,
           planning: !!pending.current?.plan,
+          run: undefined,
           error: failed ? (detail.run.error ?? 'failed') : undefined,
         }));
       }
     } catch (e) {
-      setState((s) => ({ ...s, planning: false, error: e instanceof Error ? e.message : String((e as { detail?: string })?.detail ?? e) }));
+      setState((s) => ({ ...s, planning: false, run: undefined, error: e instanceof Error ? e.message : String((e as { detail?: string })?.detail ?? e) }));
     } finally {
       busy.current = false;
       // An edit that arrived while the last request failed still deserves a plan.

@@ -191,7 +191,8 @@ internal sealed class SourceRead
         }
 
         read.NoteNewEpics();
-        read.AddImportedTree(listed.Keys.ToHashSet(StringComparer.Ordinal), snapshot.Header.Partial);
+        // An item the read couldn't read is still in the source (task 061 B1).
+        read.AddImportedTree([.. listed.Keys.Concat(snapshot.Header.Unread.Select(u => u.Id))], snapshot.Header.Partial);
         read.Fit = HierarchyFit.Run(read.Kept, source.Fold);
         foreach (var (id, projectKey, hours) in checklistHours.Where(c => read.Fit.Items.ContainsKey(c.Id)))
         {

@@ -1270,6 +1270,8 @@
     "typesLede": "Each source type becomes a Kupro type, or is left out. A label keeps where it came from.",
     "skip": "Skip",
     "typeFor": "Kupro type for {{name}}",
+    "unusedTypes_one": "{{count}} type with no items in the source",
+    "unusedTypes_other": "{{count}} types with no items in the source",
     "labelFor": "Label for {{name}}",
     "statesTitle": "States",
     "statesLede": "Mapped by each state's category where the source has one. Change any row; the plan on the right updates.",
@@ -1332,6 +1334,8 @@
       "conflicts_other": "{{count}} fields changed on both sides. Kupro keeps its values.",
       "deletedInSource_one": "{{count}} imported item is gone from the source. It is left alone.",
       "deletedInSource_other": "{{count}} imported items are gone from the source. They are left alone.",
+      "unread_one": "{{count}} item couldn't be read from the source and is left out. The next run tries it again.",
+      "unread_other": "{{count}} items couldn't be read from the source and are left out. The next run tries them again.",
       "parentLoops_one": "{{count}} item is in a parent loop and becomes a top-level issue.",
       "parentLoops_other": "{{count}} items are in a parent loop and become top-level issues.",
       "skippedByScope_one": "{{count}} item is left out by the scope.",
@@ -1355,7 +1359,12 @@
     "lede": "Dry run, updates as you map. The last column is the change since your last edit.",
     "empty": "Connect a source to see a live dry run of what Kupro will create.",
     "then": "Then, in {{count}} short steps:",
-    "first": "Reading the source for the first dry run…",
+    "phases": {
+      "read": "Reading the source",
+      "plan": "Working out the plan"
+    },
+    "itemsRead_one": "{{n}} item read",
+    "itemsRead_other": "{{n}} items read",
     "planning": "Updating",
     "needsYou": "Needs you before import",
     "noOpen": "No open decisions",
@@ -1397,6 +1406,7 @@
       "history": "Replaying history"
     },
     "counts": {
+      "read": "Read from the source",
       "issues": "Issues",
       "projects": "Projects",
       "members": "Placeholders",
@@ -1493,6 +1503,8 @@
     "planLine": "Would create {{create}} and update {{update}} issues.",
     "deleted_one": "{{count}} item is gone from the source and was left alone:",
     "deleted_other": "{{count}} items are gone from the source and were left alone:",
+    "unread_one": "{{count}} item couldn't be read from the source and was left out:",
+    "unread_other": "{{count}} items couldn't be read from the source and were left out:",
     "movedProject_one": "{{count}} item moved to another project in the source and kept its Kupro project and key:",
     "movedProject_other": "{{count}} items moved to another project in the source and kept their Kupro project and key:",
     "newEpics_one": "{{count}} new top-level item went to its source project. To make it a project, change the mapping:",

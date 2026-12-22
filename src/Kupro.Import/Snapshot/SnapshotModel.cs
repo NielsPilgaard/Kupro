@@ -163,6 +163,10 @@ public sealed record SnapshotHeader
     public IReadOnlyList<SourceField> Fields { get; set; } = [];
     public IReadOnlyList<SourceSprint> Sprints { get; set; } = [];
     public IReadOnlyList<SourceVersion> Versions { get; set; } = [];
+
+    /// <summary>Items the read found and left out because their data broke it. Empty in snapshots made before.</summary>
+    public IReadOnlyList<SourceUnread> Unread { get; set; } = [];
+
     public SnapshotCounts Counts { get; set; } = new();
 }
 
@@ -230,6 +234,9 @@ public sealed record SourceItemType
 
     /// <summary>Hierarchy level as the source ranks it, higher is bigger (Jira hierarchy level, ADO backlog level).</summary>
     public int? Level { get; init; }
+
+    /// <summary>False when the source has no item of this type: skipped by default, collapsed in the wizard. Null when unknown.</summary>
+    public bool? InUse { get; init; }
 }
 
 public sealed record SourceStatus
@@ -464,6 +471,20 @@ public sealed record SourceChange : ISnapshotRecord
     public string? To { get; init; }
     public string? FromText { get; init; }
     public string? ToText { get; init; }
+}
+
+/// <summary>
+/// An item the connector found but couldn't read (task 061 B1): its data broke the read, so it is left out and the run
+/// goes on. The plan lists it; a whole snapshot doesn't count it as deleted in the source.
+/// </summary>
+public sealed record SourceUnread : ISnapshotRecord
+{
+    public required string Id { get; init; }
+    public string? Key { get; init; }
+    public string? Title { get; init; }
+
+    /// <summary>What went wrong, for support: the error's type and message, never the token.</summary>
+    public required string Reason { get; init; }
 }
 
 /// <summary>The last record of a read: the cursor the next delta run starts from.</summary>

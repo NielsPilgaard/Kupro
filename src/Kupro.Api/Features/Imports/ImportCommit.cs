@@ -58,6 +58,12 @@ public sealed class ImportRunCounts
     /// <summary>How far into the snapshot's changes the run got: a resumed run starts after them.</summary>
     public int ChangesRead { get; set; }
 
+    /// <summary>Items read from the source so far, saved every few seconds while the run reads it (task 061 B5).</summary>
+    public int Read { get; set; }
+
+    /// <summary>The source read is done: a dry run is planning now.</summary>
+    public bool ReadFinished { get; set; }
+
     /// <summary>Issues an earlier run imported that this one changed.</summary>
     public int Updated { get; set; }
 
@@ -103,6 +109,8 @@ public sealed class ImportRunCounts
         AliasesSkipped += other.AliasesSkipped;
         Truncated += other.Truncated;
         AlreadyImported += other.AlreadyImported;
+        Read += other.Read;
+        ReadFinished |= other.ReadFinished;
     }
 }
 
@@ -237,7 +245,7 @@ public sealed partial class ImportCommit(
         await InviteAsync(ct);
 
         _counts.AlreadyImported = read.Refs.Count(r => _items.ContainsKey(r.Id)) - _counts.Issues;
-        Report = await ReportAsync(read, ct);
+        Report = await ReportAsync(read, ct) with { Unread = ImportPlanner.Unread(snapshot.Header) };
         return _counts;
     }
 
