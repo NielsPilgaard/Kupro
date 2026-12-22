@@ -2,7 +2,12 @@ import { da } from './da';
 import { en, type Copy } from './en';
 
 export type Locale = 'en' | 'da';
-export type Page = 'home' | 'features' | 'pricing' | 'beta' | 'news' | 'privacy' | 'terms' | 'dpa' | 'subprocessors' | 'cookies' | 'switchJira' | 'switchAzureDevOps' | 'switchLinear' | 'switchTrello' | 'switchGithub' | 'switchMonday' | 'switchYoutrack';
+export type Page = 'home' | 'features' | 'pricing' | 'beta' | 'news' | 'privacy' | 'terms' | 'dpa' | 'subprocessors' | 'cookies' | 'switchJira' | 'switchAzureDevOps' | 'switchLinear' | 'switchTrello' | 'switchGithub' | 'switchMonday' | 'switchYoutrack' | 'forAi' | 'forStandups' | 'forNoTyping' | 'forCapacity' | 'forEu';
+
+/** The persona pages (task 080): one landing page per kind of customer. */
+export const personas = ['ai', 'standups', 'noTyping', 'capacity', 'eu'] as const;
+export type Persona = (typeof personas)[number];
+export const personaPage: Record<Persona, Page> = { ai: 'forAi', standups: 'forStandups', noTyping: 'forNoTyping', capacity: 'forCapacity', eu: 'forEu' };
 
 const copy: Record<Locale, Copy> = { en, da };
 
@@ -26,6 +31,11 @@ const paths: Record<Locale, Record<Page, string>> = {
     switchGithub: '/switch/github',
     switchMonday: '/switch/monday',
     switchYoutrack: '/switch/youtrack',
+    forAi: '/for/ai-developers',
+    forStandups: '/for/standups',
+    forNoTyping: '/for/no-typing',
+    forCapacity: '/for/capacity',
+    forEu: '/for/eu',
   },
   da: {
     home: '/da',
@@ -45,6 +55,11 @@ const paths: Record<Locale, Record<Page, string>> = {
     switchGithub: '/da/skift/github',
     switchMonday: '/da/skift/monday',
     switchYoutrack: '/da/skift/youtrack',
+    forAi: '/da/til/ai-udviklere',
+    forStandups: '/da/til/standups',
+    forNoTyping: '/da/til/uden-at-skrive',
+    forCapacity: '/da/til/kapacitet',
+    forEu: '/da/til/eu',
   },
 };
 

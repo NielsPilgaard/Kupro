@@ -583,6 +583,203 @@ kbd {
   color: var(--mute);
 }
 
+/* ---------- persona pages (task 080): the hero mocks and the default page's "Who is it for?" ---------- */
+.who {
+  font-size: 13.5px;
+  color: var(--mute);
+}
+
+.feed ol,
+.budgets {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.feed li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding-block: 9px;
+  font-size: 14.5px;
+}
+
+.feed li + li,
+.budgets li + li {
+  border-top: 1px solid var(--line);
+}
+
+.feed li > span:first-of-type {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.feed .via {
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.phone {
+  width: min(320px, 100%);
+  justify-self: center;
+  background: var(--side);
+  border-radius: 34px;
+  padding: 12px;
+  box-shadow: var(--shadow-float);
+}
+
+.phone .screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 420px;
+  padding: 18px 14px 14px;
+  background: var(--bg);
+  border-radius: 24px;
+}
+
+.phone .said {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.said-card {
+  display: grid;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--acc);
+  border-radius: var(--r2);
+  padding: 12px;
+  font-size: 14px;
+}
+
+.said-card .who {
+  display: block;
+}
+
+.said-card .btn {
+  justify-self: start;
+}
+
+.pill {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--sunk);
+  font-size: 13px;
+}
+
+.phone .talk {
+  margin: auto auto 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--acc);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 10px var(--sel);
+  color: var(--on-acc);
+}
+
+.phone .talk .wave i {
+  height: 14px;
+  background: var(--on-acc);
+}
+
+.phone .talk .wave i:nth-child(2n) {
+  height: 8px;
+}
+
+.said-change {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.budget-h {
+  margin-top: 8px;
+}
+
+.budgets li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  padding-block: 8px;
+  font-size: 14.5px;
+}
+
+.budgets .track {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+
+.budgets .track i {
+  display: block;
+  height: 100%;
+  width: calc(var(--fill) * 100%);
+  background: var(--acc);
+}
+
+.budgets .over .who {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.budgets .over .track i {
+  background: var(--bad);
+}
+
+.flag {
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--sel);
+  border-radius: 0 0 var(--r2) var(--r2);
+  font-size: 14px;
+}
+
+.who-for {
+  padding-block: 0 clamp(36px, 6vw, 64px);
+}
+
+.who-for ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.who-for a {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  height: 100%;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.who-for a:hover,
+.who-for a:focus-visible {
+  border-color: var(--acc);
+}
+
+.who-for span {
+  font-size: 14px;
+  color: var(--mute);
+}
+
 /* ---------- who builds Kupro ---------- */
 .founder {
   display: grid;

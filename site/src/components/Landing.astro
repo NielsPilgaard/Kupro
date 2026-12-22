@@ -1,15 +1,17 @@
 ---
 // Landing page, same structure in both languages (ADR-017, prototype C3): the chores that do themselves, then one claim
-// per section, each linking to its chapter on the Features page.
-import { appUrl, path, pricesPublic, privateBeta, t, type Locale } from '../i18n';
+// per section, each linking to its chapter on the Features page. A persona page (task 080, prototypes/persona-pages)
+// swaps the hero and puts the same sections in the order that suits that persona.
+import { appUrl, path, personaPage, personas, pricesPublic, privateBeta, t, type Locale, type Page, type Persona } from '../i18n';
 import Founder from './Founder.astro';
 import SwitchStrip from './SwitchStrip.astro';
 
 interface Props {
   locale: Locale;
+  persona?: Persona;
 }
 
-const { locale } = Astro.props;
+const { locale, persona } = Astro.props;
 const c = t(locale);
 const chapter = (id: string) => `${path(locale, 'features')}#${id}`;
 const start = privateBeta
@@ -19,74 +21,195 @@ const start = privateBeta
 const need = [2.4, 2.8, 3, 2.7, 4.5, 2];
 const have = 3;
 const strip = privateBeta ? c.strip.beta : pricesPublic ? { title: c.strip.title, body: c.strip.body } : c.strip.launch;
+
+type Section = 'meeting' | 'agents' | 'plan' | 'eu' | 'voice' | 'switch';
+const order: Record<Persona | 'home', Section[]> = {
+  home: ['meeting', 'agents', 'plan', 'eu', 'switch'],
+  ai: ['agents', 'eu', 'meeting', 'plan', 'switch'],
+  standups: ['meeting', 'plan', 'agents', 'eu', 'switch'],
+  noTyping: ['voice', 'meeting', 'eu', 'plan', 'switch'],
+  capacity: ['plan', 'eu', 'agents', 'meeting', 'switch'],
+  eu: ['eu', 'switch', 'meeting', 'agents', 'plan'],
+};
+const sections = order[persona ?? 'home'];
+// Claims alternate sides; the switch strip doesn't count.
+const claims: Section[] = sections.filter((x) => x !== 'switch');
+const flip = (s: Section) => claims.indexOf(s) % 2 === 1;
+const ctaTarget: Record<Persona, string> = {
+  ai: chapter('agents'),
+  standups: chapter('talk'),
+  noTyping: chapter('talk'),
+  capacity: chapter('plan'),
+  eu: path(locale, 'subprocessors'),
+};
+const p = persona && c.personas[persona];
+const hero = p
+  ? { eyebrow: p.eyebrow, title: p.title, sub: p.sub, cta: { href: ctaTarget[persona!], label: p.cta }, fine: p.fine }
+  : {
+      ...c.hero,
+      cta: privateBeta
+        ? { href: path(locale, 'switchJira'), label: c.hero.ctaSwitch }
+        : { href: path(locale, 'pricing'), label: c.hero.ctaSecondary },
+      fine: privateBeta ? c.hero.fineBeta : c.hero.fine,
+    };
+const a = c.personas.ai;
+const v = c.personas.noTyping;
+const cap = c.personas.capacity;
+const eu = c.personas.eu;
+const doors: [Persona, Page][] = personas.map((x) => [x, personaPage[x]]);
 ---
 
 <div class="wrap">
   <section class="hero" aria-labelledby="hero-h">
     <div>
-      <span class="eyebrow">{c.hero.eyebrow}</span>
+      <span class="eyebrow">{hero.eyebrow}</span>
       {/* One sentence a line: the second is the point. */}
-      <h1 id="hero-h">{c.hero.title.split(/(?<=\.) /).map((line) => <span>{line} </span>)}</h1>
-      <p class="sub">{c.hero.sub}</p>
+      <h1 id="hero-h">{hero.title.split(/(?<=[.?]) /).map((line) => <span>{line} </span>)}</h1>
+      <p class="sub">{hero.sub}</p>
       <div class="ctas">
         <a class="btn pri" href={start.href}>{start.label}</a>
-        {privateBeta
-          ? <a class="btn sec" href={path(locale, 'switchJira')}>{c.hero.ctaSwitch}</a>
-          : <a class="btn sec" href={path(locale, 'pricing')}>{c.hero.ctaSecondary}</a>}
+        <a class="btn sec" href={hero.cta.href}>{hero.cta.label}</a>
       </div>
-      <p class="fine">{privateBeta ? c.hero.fineBeta : c.hero.fine}</p>
+      <p class="fine">{hero.fine}</p>
     </div>
-    {/* Finished as rendered, so it reads right without JavaScript; public/hero.js plays it once. */}
-    <div class="chores" role="img" aria-label={c.chores.label} data-chores>
-      <b class="chores-h">{c.chores.title}</b>
-      <span class="chores-on"><span class="wave"><i /><i /><i /><i /><i /></span>{c.chores.listening}</span>
-      <ol>
-        {c.chores.items.map((item) => (
-          <li class="done" data-said={item.said}>
-            <span class="box" />
-            <span class="t">{item.before}{item.key && <span class="key">{item.key}</span>}{item.after}</span>
-            <span class="by">{item.by}</span>
-          </li>
+    {(!persona || persona === 'standups') && (
+      /* Finished as rendered, so it reads right without JavaScript; public/hero.js plays it once. */
+      <div class="chores" role="img" aria-label={c.chores.label} data-chores>
+        <b class="chores-h">{c.chores.title}</b>
+        <span class="chores-on"><span class="wave"><i /><i /><i /><i /><i /></span>{c.chores.listening}</span>
+        <ol>
+          {c.chores.items.map((item) => (
+            <li class="done" data-said={item.said}>
+              <span class="box" />
+              <span class="t">{item.before}{item.key && <span class="key">{item.key}</span>}{item.after}</span>
+              <span class="by">{item.by}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="heard" data-heard>{c.chores.done}</p>
+      </div>
+    )}
+    {persona === 'ai' && (
+      <div class="side pad feed" role="img" aria-label={a.mockLabel}>
+        <b class="chores-h">{a.mockTitle}</b>
+        <ol>
+          {a.feed.map((row) => (
+            <li><b>{row.who}</b><span>{row.before}<span class="key">{row.key}</span>{row.after}</span><span class="via">{row.via}</span></li>
+          ))}
+        </ol>
+      </div>
+    )}
+    {persona === 'noTyping' && (
+      <div class="phone" role="img" aria-label={v.mockLabel}>
+        <div class="screen">
+          <b>{v.mockTitle}</b>
+          <p class="said">{v.said}</p>
+          <div class="said-card">
+            <div><span class="pill">{v.created}</span> {v.newTitle} <span class="who">{v.newWho}</span></div>
+            <div><span class="key">{v.quote.key}</span> {v.quote.title} <span class="who">{v.quote.from} → <b>{v.quote.to}</b></span></div>
+            <span class="btn pri sm">{v.save}</span>
+          </div>
+          <span class="talk"><span class="wave"><i /><i /><i /><i /><i /></span></span>
+        </div>
+      </div>
+    )}
+    {persona === 'capacity' && (
+      <div class="side pad" role="img" aria-label={cap.mockLabel}>
+        <b>{c.plan.mockTitle}</b>
+        <span class="who">{cap.team}</span>
+        <div class="needs" style={`--have:${have}`}>
+          {need.map((n, i) => <div class:list={[{ over: n > have }]}><i style={`--need:${n}`} /><span>{c.plan.months[i]}</span></div>)}
+        </div>
+        <span class="needs-short">{c.plan.short}</span>
+        <span class="who">{cap.room}</span>
+        <b class="budget-h">{cap.budgetTitle}</b>
+        <ul class="budgets">
+          {cap.budgets.map((b) => (
+            <li class:list={[{ over: b.used > b.of }]}>
+              <span>{b.name}</span>
+              <span class="who">{b.used} / {b.of} {cap.hours}{b.used > b.of && <> · {cap.over}</>}</span>
+              <span class="track"><i style={`--fill:${Math.min(b.used / b.of, 1)}`} /></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    {persona === 'eu' && (
+      <div class="side" role="img" aria-label={eu.mockLabel}>
+        <ul class="vendors">
+          {eu.vendors.map((x) => <li><b>{x.who}</b> <span>{x.what}</span></li>)}
+        </ul>
+        <p class="flag">{eu.self}</p>
+      </div>
+    )}
+  </section>
+  {(!persona || persona === 'standups') && <script is:inline src="/hero.js" defer></script>}
+
+  {!persona && (
+    <section class="who-for" aria-labelledby="who-h">
+      <h2 class="eyebrow" id="who-h">{c.who.title}</h2>
+      <ul>
+        {doors.map(([x, page]) => (
+          <li><a href={path(locale, page)}><b>{c.personas[x].name}</b><span>{c.personas[x].door}</span></a></li>
         ))}
-      </ol>
-      <p class="heard" data-heard>{c.chores.done}</p>
-    </div>
-  </section>
-  <script is:inline src="/hero.js" defer></script>
+      </ul>
+    </section>
+  )}
 
-  <section class="block claim" id="meeting" aria-labelledby="meeting-h">
-    <div class="sec-h"><span class="eyebrow">{c.meeting.eyebrow}</span><h2 id="meeting-h">{c.meeting.title}</h2><p>{c.meeting.sub}</p><a href={chapter('talk')}>{c.meeting.more}</a></div>
-    <div class="side pad" role="img" aria-label={c.meeting.mockLabel}>
-      {c.meeting.changes.map((x) => (
-        <div class="change"><span class="key">{x.key}</span><span>{x.from} → <b>{x.to}</b></span><span class="btn pri sm">{c.meeting.approve}</span></div>
-      ))}
-    </div>
-  </section>
-
-  <section class="block claim flip" id="agents" aria-labelledby="agents-h">
-    <div class="sec-h"><span class="eyebrow">{c.agents.eyebrow}</span><h2 id="agents-h">{c.agents.title}</h2><p>{c.agents.sub}</p><a href={chapter('agents')}>{c.agents.more}</a></div>
-    <pre class="term"><code>{'$ kupro install mcp\n$ kupro issue update KUP-139 --state inReview'}</code></pre>
-  </section>
-
-  <section class="block claim" id="plan" aria-labelledby="plan-h">
-    <div class="sec-h"><span class="eyebrow">{c.plan.eyebrow}</span><h2 id="plan-h">{c.plan.title}</h2><p>{c.plan.sub}</p><a href={chapter('plan')}>{c.plan.more}</a></div>
-    <div class="side pad" role="img" aria-label={c.plan.mockLabel}>
-      <b>{c.plan.mockTitle}</b>
-      <div class="needs" style={`--have:${have}`}>
-        {need.map((n, i) => <div class:list={[{ over: n > have }]}><i style={`--need:${n}`} /><span>{c.plan.months[i]}</span></div>)}
-      </div>
-      <span class="needs-short">{c.plan.short}</span>
-    </div>
-  </section>
-
-  <section class="block claim flip" id="eu" aria-labelledby="eu-h">
-    <div class="sec-h"><span class="eyebrow">{c.calm.eyebrow}</span><h2 id="eu-h">{c.calm.title}</h2><p>{c.calm.sub}</p><a href={chapter('trust')}>{c.calm.more}</a></div>
-    <ul class="side vendors">
-      {c.calm.vendors.map((v) => <li><b>{v.who}</b> <span>{v.what}</span></li>)}
-    </ul>
-  </section>
-
-  <section class="block" aria-labelledby="from-h"><SwitchStrip locale={locale} /></section>
+  {sections.map((s) => {
+    if (s === 'meeting')
+      return (
+        <section class:list={['block claim', { flip: flip(s) }]} id="meeting" aria-labelledby="meeting-h">
+          <div class="sec-h"><span class="eyebrow">{c.meeting.eyebrow}</span><h2 id="meeting-h">{c.meeting.title}</h2><p>{c.meeting.sub}</p><a href={chapter('talk')}>{c.meeting.more}</a></div>
+          <div class="side pad" role="img" aria-label={c.meeting.mockLabel}>
+            {c.meeting.changes.map((x) => (
+              <div class="change"><span class="key">{x.key}</span><span>{x.from} → <b>{x.to}</b></span><span class="btn pri sm">{c.meeting.approve}</span></div>
+            ))}
+          </div>
+        </section>
+      );
+    if (s === 'agents')
+      return (
+        <section class:list={['block claim', { flip: flip(s) }]} id="agents" aria-labelledby="agents-h">
+          <div class="sec-h"><span class="eyebrow">{c.agents.eyebrow}</span><h2 id="agents-h">{c.agents.title}</h2><p>{c.agents.sub}</p><a href={chapter('agents')}>{c.agents.more}</a></div>
+          <pre class="term"><code>{'$ kupro install mcp\n$ kupro issue update KUP-139 --state inReview'}</code></pre>
+        </section>
+      );
+    if (s === 'plan')
+      return (
+        <section class:list={['block claim', { flip: flip(s) }]} id="plan" aria-labelledby="plan-h">
+          <div class="sec-h"><span class="eyebrow">{c.plan.eyebrow}</span><h2 id="plan-h">{c.plan.title}</h2><p>{c.plan.sub}</p><a href={chapter('plan')}>{c.plan.more}</a></div>
+          <div class="side pad" role="img" aria-label={c.plan.mockLabel}>
+            <b>{c.plan.mockTitle}</b>
+            <div class="needs" style={`--have:${have}`}>
+              {need.map((n, i) => <div class:list={[{ over: n > have }]}><i style={`--need:${n}`} /><span>{c.plan.months[i]}</span></div>)}
+            </div>
+            <span class="needs-short">{c.plan.short}</span>
+          </div>
+        </section>
+      );
+    if (s === 'eu')
+      return (
+        <section class:list={['block claim', { flip: flip(s) }]} id="eu" aria-labelledby="eu-h">
+          <div class="sec-h"><span class="eyebrow">{c.calm.eyebrow}</span><h2 id="eu-h">{c.calm.title}</h2><p>{c.calm.sub}</p><a href={chapter('trust')}>{c.calm.more}</a></div>
+          <ul class="side vendors">
+            {c.calm.vendors.map((x) => <li><b>{x.who}</b> <span>{x.what}</span></li>)}
+          </ul>
+        </section>
+      );
+    if (s === 'voice')
+      return (
+        <section class:list={['block claim', { flip: flip(s) }]} id="voice" aria-labelledby="voice-h">
+          <div class="sec-h"><span class="eyebrow">{c.voice.eyebrow}</span><h2 id="voice-h">{c.voice.title}</h2><p>{c.voice.sub}</p><a href={chapter('talk')}>{c.voice.more}</a></div>
+          <div class="side pad" role="img" aria-label={c.voice.mockLabel}>
+            {c.voice.changes.map((x) => (
+              <div class="change said-change"><span class="who">{x.quote}</span><span><span class="key">{x.key}</span> {x.from} → <b>{x.to}</b></span></div>
+            ))}
+          </div>
+        </section>
+      );
+    return <section class="block" aria-labelledby="from-h"><SwitchStrip locale={locale} /></section>;
+  })}
 
   <section class="block" aria-label={c.nav.pricing}>
     <div class="strip">
