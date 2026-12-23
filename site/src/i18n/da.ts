@@ -121,6 +121,7 @@ export const da: Copy = {
     eyebrow: 'Hvem bygger Kupro',
     text: 'Jeg bygger Kupro i Danmark, og Kupro-teamet planlægger selv sit arbejde i det hver dag. Jeg ville have en tracker, der følger med mødet, ikke en, vi skal opdatere bagefter. Kupro er bygget uden investorer, koden er offentlig, og det hele kører på europæiske servere. Mangler der noget, eller er noget langsomt, så send mig en mail.',
     name: 'Niels Pilgaard',
+    email: 'niels@kupro.dk',
     role: 'Stifter',
   },
   voice: {
@@ -758,7 +759,7 @@ export const da: Copy = {
     removeButton: 'Fjern mig',
     removedTitle: 'Du er fjernet fra listen',
     removedBody: 'Vi har slettet din mail og alt, du har fortalt os. Du kan skrive dig op igen når som helst.',
-    removeFailed: 'Det er ikke et link fra en af vores mails, eller vi kunne ikke få fat i Kupro. Prøv igen, eller skriv til contact@kupro.dk.',
+    removeFailed: 'Det er ikke et link fra en af vores mails, eller vi kunne ikke få fat i Kupro. Prøv igen, eller skriv til support@kupro.dk.',
   },
   footer: {
     company: 'Pilgaard Development',

@@ -11,7 +11,7 @@ interface Props {
 
 const { locale, letter = false } = Astro.props;
 const c = t(locale);
-const email = c.pricing.contact;
+const email = c.founder.email;
 ---
 
 <div class:list={['founder', { letter }]}>

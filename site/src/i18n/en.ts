@@ -126,6 +126,7 @@ export const en = {
     eyebrow: 'Who builds Kupro',
     text: 'I build Kupro in Denmark, and the Kupro team plans its own work in it every day. I wanted a tracker that keeps up with the meeting, not one we update after it. Kupro is bootstrapped, its code is public, and it runs on European servers. If something is missing or slow, send me an email.',
     name: 'Niels Pilgaard',
+    email: 'niels@kupro.dk',
     role: 'Founder',
   },
   /** The voice section: on the no-typing persona page only (task 080). */
@@ -778,7 +779,7 @@ export const en = {
     removeButton: 'Remove me',
     removedTitle: 'You’re off the list',
     removedBody: 'We deleted your email and anything you told us. You can join again any time.',
-    removeFailed: 'This isn’t a link from one of our emails, or we couldn’t reach Kupro. Try again, or write to contact@kupro.dk.',
+    removeFailed: 'This isn’t a link from one of our emails, or we couldn’t reach Kupro. Try again, or write to support@kupro.dk.',
   },
   footer: {
     company: 'Pilgaard Development',
