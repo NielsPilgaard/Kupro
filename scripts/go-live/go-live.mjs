@@ -53,8 +53,8 @@ DOKPLOY_API_KEY=TODO
 DOKPLOY_PANEL_HOST=deploy.kupro.dk
 LETSENCRYPT_EMAIL=TODO
 
-# The mailbox for contact@<DOMAIN>, which the app's emails reply to: 'ovh' (OVHcloud Zimbra Starter; create the
-# account in its control panel) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
+# The mailbox for contact@<DOMAIN> and its alias support@, which the app's emails reply to: 'ovh' (OVHcloud Zimbra
+# Starter; create the account and alias in its control panel) adds its MX records and SPF include to 'dns'. Empty: no mailbox records.
 MAILBOX=ovh
 
 # Your permanent Keycloak admin (master realm).

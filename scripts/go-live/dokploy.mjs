@@ -18,7 +18,7 @@ const HOSTED = domain => ({
     SITE_PUBLIC_URL: `https://${domain}`,
     // The app's own emails; the domain is verified in Scaleway TEM by 'email'. Replies go to a mailbox people read.
     EMAIL_FROM: `Kupro <no-reply@${domain}>`,
-    EMAIL_REPLY_TO: `contact@${domain}`,
+    EMAIL_REPLY_TO: `support@${domain}`,
 });
 
 // Variables that may stay empty: CD sets the images; the rest switch optional features off.

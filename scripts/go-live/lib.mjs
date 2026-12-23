@@ -90,7 +90,7 @@ function createProdEnv(kit) {
         `KEYCLOAK_SMTP_FROM=no-reply@${domain}`,
         `GRAFANA_SMTP_FROM=alerts@${domain}`,
         `EMAIL_FROM=Kupro <no-reply@${domain}>`,
-        `EMAIL_REPLY_TO=contact@${domain}`,
+        `EMAIL_REPLY_TO=support@${domain}`,
         `ALERT_EMAIL=${kit.isSet("KC_ADMIN_EMAIL") ? kit.get("KC_ADMIN_EMAIL") : "TODO"}`,
         "MEMBERS_GUESTS_PER_SEAT=5",
         "MEMBERS_AGENTS_PER_SEAT=1",
