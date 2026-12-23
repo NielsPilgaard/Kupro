@@ -10,6 +10,7 @@ import i18n from '../../i18n';
 import { FeedbackSettingsPage } from './FeedbackSettingsPage';
 import { darkTextOn, embedLine, errorText, guideLink, npmSnippet, siteOf } from './feedbackKeys';
 import { InstallGuidePage } from './InstallGuidePage';
+import { utcToLocalTime } from './utcTime';
 
 const route = vi.hoisted(() => ({ key: 'kfb_pub_guideguideguideguideguid' }));
 
@@ -47,6 +48,7 @@ const feedbackKey = (over: Partial<FeedbackKeyResponse> = {}): FeedbackKeyRespon
   lastSeenAt: null,
   statusEmails: true,
   notify: 'each',
+  notifyAtUtc: '07:00:00',
   notified: 1,
   notifyWaiting: 0,
   ...over,
@@ -419,6 +421,20 @@ describe('FeedbackSettingsPage', () => {
     expect(screen.queryByTestId('notify-mail')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Once a day' }));
     await waitFor(() => expect(writes).toEqual([{ method: 'PATCH', path: '/feedback/keys/k1', body: { notify: 'daily' } }]));
+  });
+
+  it('takes the daily time in local time and saves it in UTC, once, on leaving the field', async () => {
+    const { writes } = fakeApi(workspace('owner'), [feedbackKey({ notify: 'daily' })]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Notifications');
+    const time = screen.getByLabelText(/^Send at/);
+    expect(time).toHaveValue(utcToLocalTime('07:00:00'));
+    const picked = utcToLocalTime('14:30:00');
+    fireEvent.change(time, { target: { value: picked } });
+    expect(writes).toEqual([]);
+    fireEvent.blur(time);
+    await waitFor(() => expect(writes).toEqual([{ method: 'PATCH', path: '/feedback/keys/k1', body: { notifyAtUtc: '14:30:00' } }]));
+    await waitFor(() => expect(screen.getByLabelText(/^Send at/)).toHaveValue(picked));
   });
 
   it('shows what a report email and the confirm email look like', async () => {

@@ -387,9 +387,11 @@
       },
       "hints": {
         "each": "One email per report, as it arrives. After 20 in an hour, the rest wait for one summary.",
-        "daily": "One email at 08:00 (Copenhagen time) with the last day's reports. Nothing on a day without reports.",
+        "daily": "One email a day with the reports since the last one. Nothing on a day without reports.",
         "off": "Reports still land as issues. Nobody is emailed."
       },
+      "dailyAt": "Send at",
+      "yourTime": "your local time",
       "sendTo": "Send to",
       "loadFailed": "The list couldn't be loaded. Reload the page to try again.",
       "empty": "No one is on the list, so no one is emailed. Reports still land as issues.",

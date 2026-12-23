@@ -18,6 +18,7 @@ import { useToast } from '../../components/Toasts';
 import { Button } from '../../components/ui';
 import { useDate } from '../../lib/format';
 import { errorText } from './feedbackKeys';
+import { localToUtcTime, utcToLocalTime } from './utcTime';
 
 const box = 'rounded-r2 border border-line bg-panel p-4';
 const segment = 'inline-flex w-fit flex-wrap rounded-r1 bg-sunk p-0.5';
@@ -65,12 +66,46 @@ export function NotificationsTab({ workspace, item, site }: { workspace: string;
               </button>
             ))}
           </div>
+          {notify === 'daily' && (
+            <DailyTime
+              key={item.notifyAtUtc}
+              utc={item.notifyAtUtc}
+              disabled={how.isPending}
+              onSave={(notifyAtUtc) => how.mutate({ path, body: { notifyAtUtc } })}
+            />
+          )}
           <span className="text-sm text-mute">{t(`feedback.notify.hints.${notify}`)}</span>
         </div>
         {notify !== 'off' && <Recipients workspace={workspace} item={item} />}
       </section>
       {notify !== 'off' && <MailPreview workspace={workspace} item={item} site={site} daily={notify === 'daily'} />}
     </div>
+  );
+}
+
+/** The daily email's time, on the browser's clock; kept in UTC. Saved on leaving the field or Enter, not per digit. */
+function DailyTime({ utc, disabled, onSave }: { utc: string; disabled: boolean; onSave: (utc: string) => void }) {
+  const { t } = useTranslation();
+  const saved = utcToLocalTime(utc);
+  const [time, setTime] = useState(saved);
+  const save = () => {
+    if (!time) setTime(saved);
+    else if (time !== saved) onSave(localToUtcTime(time));
+  };
+  return (
+    <label className="inline-flex w-fit items-center gap-2 text-sm">
+      {t('feedback.notify.dailyAt')}
+      <input
+        type="time"
+        value={time}
+        disabled={disabled}
+        onChange={(e) => setTime(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        className="h-[var(--control)] rounded-r1 border border-line bg-panel px-2.5"
+      />
+      <span className="text-mute">{t('feedback.notify.yourTime')}</span>
+    </label>
   );
 }
 

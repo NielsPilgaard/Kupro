@@ -387,9 +387,11 @@
       },
       "hints": {
         "each": "Én mail pr. melding, når den kommer. Efter 20 på en time venter resten på én samlet mail.",
-        "daily": "Én mail kl. 8.00 med det seneste døgns meldinger. Ingenting på en dag uden meldinger.",
+        "daily": "Én mail om dagen med meldingerne siden den sidste. Ingenting på en dag uden meldinger.",
         "off": "Meldinger bliver stadig til opgaver. Ingen får en mail."
       },
+      "dailyAt": "Send kl.",
+      "yourTime": "din lokale tid",
       "sendTo": "Send til",
       "loadFailed": "Listen kunne ikke hentes. Genindlæs siden for at prøve igen.",
       "empty": "Der er ingen på listen, så ingen får en mail. Meldinger bliver stadig til opgaver.",

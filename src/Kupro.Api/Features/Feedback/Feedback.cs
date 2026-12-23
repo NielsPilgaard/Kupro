@@ -78,6 +78,9 @@ public sealed class FeedbackKey : ITenantOwned
     /// <summary>How often the site's notification list hears about new reports (task 079).</summary>
     public FeedbackNotify Notify { get; set; }
 
+    /// <summary>When <see cref="FeedbackNotify.Daily"/> sends, in UTC.</summary>
+    public TimeOnly NotifyAtUtc { get; set; } = FeedbackNotifications.DefaultDailyAtUtc;
+
     public Guid CreatedById { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }

@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using Kupro.Cli.Api.Models;
+using Microsoft.Kiota.Abstractions;
 
 namespace Kupro.Cli.Commands;
 
@@ -49,8 +50,9 @@ internal static class FeedbackCommands
         var (trigger, position, text, accent) = Appearance();
         var emails = StatusEmails();
         var notify = NotifyOption();
+        var notifyAt = NotifyAtOption();
         return new ApiCommand("create", "Create a key for a site. It is publishable: it goes in the page's source. New reports are emailed to you.",
-            "createFeedbackKey") { name, project, origins, trigger, position, text, accent, emails, notify }.Handle(async (c, ct) =>
+            "createFeedbackKey") { name, project, origins, trigger, position, text, accent, emails, notify, notifyAt }.Handle(async (c, ct) =>
             {
                 var key = await (await c.InWorkspaceAsync(ct)).Feedback.Keys.PostAsync(new CreateFeedbackKeyRequest
                 {
@@ -63,6 +65,7 @@ internal static class FeedbackCommands
                     Accent = c.Get(accent),
                     StatusEmails = c.Get(emails),
                     Notify = c.Get(notify) ?? FeedbackNotify.Each,
+                    NotifyAtUtc = At(c.Get(notifyAt)),
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(key!, $"Created {key!.Key} for {string.Join(", ", key.Origins ?? [])}. Reports become {key.Project} issues labelled feedback.");
             });
@@ -76,8 +79,9 @@ internal static class FeedbackCommands
         var (trigger, position, text, accent) = Appearance();
         var emails = StatusEmails();
         var notify = NotifyOption();
+        var notifyAt = NotifyAtOption();
         return new ApiCommand("update", "Change a key's name, sites, button or emails. Empty --button-text or --accent goes back to the widget's own.",
-            "updateFeedbackKey") { id, name, origins, trigger, position, text, accent, emails, notify }.Handle(async (c, ct) =>
+            "updateFeedbackKey") { id, name, origins, trigger, position, text, accent, emails, notify, notifyAt }.Handle(async (c, ct) =>
             {
                 var key = await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(id)].PatchAsync(new UpdateFeedbackKeyRequest
                 {
@@ -89,6 +93,7 @@ internal static class FeedbackCommands
                     Accent = c.Get(accent),
                     StatusEmails = c.Get(emails),
                     Notify = c.Get(notify),
+                    NotifyAtUtc = At(c.Get(notifyAt)),
                 }, cancellationToken: ct);
                 await c.Out.DoneAsync(key!, $"Updated {key!.Name}.");
             });
@@ -166,11 +171,18 @@ internal static class FeedbackCommands
     private static Argument<Guid> TargetArgument() => new("id") { Description = "Address id, from `feedback notifications list`." };
 
     private static Option<FeedbackNotify?> NotifyOption() =>
-        Cli.EnumOption<FeedbackNotify>("--notify", "How often new reports are emailed: each, daily (08:00 Copenhagen) or off");
+        Cli.EnumOption<FeedbackNotify>("--notify", "How often new reports are emailed: each, daily (see --notify-at) or off");
+
+    private static Option<TimeOnly?> NotifyAtOption() => new("--notify-at")
+    {
+        Description = "When the daily email goes out, in UTC, e.g. 07:00 (new keys: 07:00).",
+    };
+
+    private static Time? At(TimeOnly? time) => time is { } at ? new Time(at.Hour, at.Minute, at.Second) : null;
 
     private static string Notify(FeedbackKeyResponse key) => key.Notify == FeedbackNotify.Off
         ? "off"
-        : $"{key.Notified ?? 0} address(es){(key.NotifyWaiting is > 0 ? $", {key.NotifyWaiting} waiting" : "")}{(key.Notify == FeedbackNotify.Daily ? ", daily" : "")}";
+        : $"{key.Notified ?? 0} address(es){(key.NotifyWaiting is > 0 ? $", {key.NotifyWaiting} waiting" : "")}{(key.Notify == FeedbackNotify.Daily ? $", daily {key.NotifyAtUtc?.ToString()?[..5]} UTC" : "")}";
 
     private static Option<string[]> Origins(bool required) => new("--origin")
     {

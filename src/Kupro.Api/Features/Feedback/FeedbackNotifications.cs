@@ -70,7 +70,8 @@ public sealed partial class FeedbackNotifications(
 
     public const int MaxTargets = 20;
 
-    private static readonly TimeZoneInfo Copenhagen = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
+    /// <summary>08:00 in Copenhagen in winter, until an Owner picks a time.</summary>
+    public static readonly TimeOnly DefaultDailyAtUtc = new(7, 0);
 
     public async Task<IssueResult<IReadOnlyList<FeedbackNotifyTargetResponse>>> ListAsync(Guid keyId, CancellationToken ct)
     {
@@ -318,7 +319,7 @@ public sealed partial class FeedbackNotifications(
 
     /// <summary>
     /// Sends one key's summary or daily email, if one is due: the reports waiting from before the hour began, or before
-    /// 08:00 Copenhagen time. A key turned off drops what waits. Safe to run twice at once: each report is claimed once.
+    /// the key's daily time. A key turned off drops what waits. Safe to run twice at once: each report is claimed once.
     /// </summary>
     public async Task SendDueAsync(Guid keyId, CancellationToken ct)
     {
@@ -330,7 +331,7 @@ public sealed partial class FeedbackNotifications(
         var cutoff = key.Notify switch
         {
             FeedbackNotify.Each => new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero),
-            FeedbackNotify.Daily => LastMorning(now),
+            FeedbackNotify.Daily => LastDaily(now, key.NotifyAtUtc),
             _ => now,
         };
         await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
@@ -365,13 +366,11 @@ public sealed partial class FeedbackNotifications(
         });
     }
 
-    /// <summary>The most recent 08:00 in Copenhagen, as of <paramref name="now"/>.</summary>
-    public static DateTimeOffset LastMorning(DateTimeOffset now)
+    /// <summary>The most recent time it was <paramref name="atUtc"/>, as of <paramref name="now"/>.</summary>
+    public static DateTimeOffset LastDaily(DateTimeOffset now, TimeOnly atUtc)
     {
-        var local = TimeZoneInfo.ConvertTime(now, Copenhagen);
-        var day = local.Hour >= 8 ? local.Date : local.Date.AddDays(-1);
-        var morning = day.AddHours(8);
-        return new DateTimeOffset(morning, Copenhagen.GetUtcOffset(morning)).ToUniversalTime();
+        var today = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero) + atUtc.ToTimeSpan();
+        return today <= now ? today : today.AddDays(-1);
     }
 
     /// <summary>The first line as a notification may quote it: plain text, and no link anyone could be led to.</summary>

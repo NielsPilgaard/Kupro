@@ -68,6 +68,7 @@ public sealed class FeedbackKeyService(
             Accent = Text(request.Accent)?.ToLowerInvariant(),
             StatusEmails = request.StatusEmails,
             Notify = request.Notify,
+            NotifyAtUtc = request.NotifyAtUtc ?? FeedbackNotifications.DefaultDailyAtUtc,
             CreatedById = workspace.MemberId,
             CreatedAt = clock.GetUtcNow(),
         };
@@ -115,6 +116,7 @@ public sealed class FeedbackKeyService(
         key.Accent = request.Accent is null ? key.Accent : Text(request.Accent)?.ToLowerInvariant();
         key.StatusEmails = request.StatusEmails ?? key.StatusEmails;
         key.Notify = request.Notify ?? key.Notify;
+        key.NotifyAtUtc = request.NotifyAtUtc ?? key.NotifyAtUtc;
         await db.SaveChangesAsync(ct);
         return await Responses(db, db.FeedbackKeys.Where(k => k.Id == id)).SingleAsync(ct);
     }
@@ -228,6 +230,7 @@ public sealed class FeedbackKeyService(
             k.LastSeenAt,
             k.StatusEmails,
             k.Notify,
+            k.NotifyAtUtc,
             db.FeedbackNotifyTargets.Count(t => t.KeyId == k.Id && t.RemovedAt == null && t.ConfirmedAt != null && t.StoppedAt == null),
             db.FeedbackNotifyTargets.Count(t => t.KeyId == k.Id && t.RemovedAt == null
                 && (t.StoppedAt == null ? t.ConfirmedAt == null : t.ConfirmSentAt > t.StoppedAt))));

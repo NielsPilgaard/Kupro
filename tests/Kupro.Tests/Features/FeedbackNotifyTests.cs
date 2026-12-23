@@ -221,7 +221,7 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
     }
 
     [Fact]
-    public async Task Daily_sends_one_email_after_eight_and_nothing_on_a_quiet_day()
+    public async Task Daily_sends_one_email_a_day_and_nothing_on_a_quiet_day()
     {
         var key = await KeyAsync(FeedbackNotify.Daily);
         await ReportAsync(key.Key);
@@ -241,15 +241,32 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
     }
 
     [Fact]
-    public void The_daily_email_waits_for_eight_in_Copenhagen()
+    public void The_daily_email_waits_for_the_sites_time()
     {
-        // Winter: 08:00 is 07:00 UTC; summer: 06:00 UTC.
-        FeedbackNotifications.LastMorning(new DateTimeOffset(2026, 1, 10, 7, 30, 0, TimeSpan.Zero))
-            .ShouldBe(new DateTimeOffset(2026, 1, 10, 7, 0, 0, TimeSpan.Zero));
-        FeedbackNotifications.LastMorning(new DateTimeOffset(2026, 1, 10, 6, 30, 0, TimeSpan.Zero))
-            .ShouldBe(new DateTimeOffset(2026, 1, 9, 7, 0, 0, TimeSpan.Zero));
-        FeedbackNotifications.LastMorning(new DateTimeOffset(2026, 7, 10, 6, 30, 0, TimeSpan.Zero))
-            .ShouldBe(new DateTimeOffset(2026, 7, 10, 6, 0, 0, TimeSpan.Zero));
+        var at = new TimeOnly(15, 30);
+        FeedbackNotifications.LastDaily(new DateTimeOffset(2026, 1, 10, 15, 30, 0, TimeSpan.Zero), at)
+            .ShouldBe(new DateTimeOffset(2026, 1, 10, 15, 30, 0, TimeSpan.Zero));
+        FeedbackNotifications.LastDaily(new DateTimeOffset(2026, 1, 10, 15, 29, 0, TimeSpan.Zero), at)
+            .ShouldBe(new DateTimeOffset(2026, 1, 9, 15, 30, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task The_daily_email_goes_out_at_the_time_an_Owner_picks()
+    {
+        var key = await KeyAsync(FeedbackNotify.Daily);
+        key.NotifyAtUtc.ShouldBe(FeedbackNotifications.DefaultDailyAtUtc);
+        var soon = _clock.GetUtcNow().UtcDateTime.AddHours(2);
+        var at = new TimeOnly(soon.Hour, soon.Minute);
+        var changed = await ReadAsync<FeedbackKeyResponse>(await _owner.PatchAsJsonAsync($"{Ws}/feedback/keys/{key.Id}",
+            new UpdateFeedbackKeyRequest(NotifyAtUtc: at), Json.Options, Ct));
+        changed.NotifyAtUtc.ShouldBe(at);
+        changed.Notify.ShouldBe(FeedbackNotify.Daily);
+        await ReportAsync(key.Key);
+
+        await SendDueAsync(key.Id, TimeSpan.FromHours(1));
+        (await MailAsync(_me.Email)).ShouldBeEmpty();
+        await SendDueAsync(key.Id, TimeSpan.FromMinutes(61));
+        (await MailAsync(_me.Email)).Count.ShouldBe(1);
     }
 
     [Fact]

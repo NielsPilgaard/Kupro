@@ -12,7 +12,7 @@ public enum FeedbackNotify
     /// <summary>One message a report; past <see cref="FeedbackNotifications.EachPerHour"/> in an hour, one summary for the rest.</summary>
     Each,
 
-    /// <summary>One message at 08:00 Copenhagen time with the reports since the last one; nothing on a quiet day.</summary>
+    /// <summary>One message a day, at <see cref="FeedbackKey.NotifyAtUtc"/>, with the reports since the last one; nothing on a quiet day.</summary>
     Daily,
 
     Off,

@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222215828_FeedbackNotifications";
+    public override string LastMigrationId => "20261223190233_FeedbackNotifyAtUtc";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -945,6 +945,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(8)
                     .HasColumnType("character varying(8)")
                     .HasColumnName("notify");
+
+                b.Property<TimeOnly>("NotifyAtUtc")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("notify_at_utc");
 
                 b.PrimitiveCollection<List<string>>("Origins")
                     .IsRequired()

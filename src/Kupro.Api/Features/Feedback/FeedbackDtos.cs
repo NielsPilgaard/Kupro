@@ -20,6 +20,7 @@ public sealed record FeedbackAppearance(FeedbackTrigger Trigger, FeedbackPositio
 /// their address. Default true.</param>
 /// <param name="Notify">How often the site's notification list hears about new reports: each, daily or off. Default
 /// each. The list starts with you.</param>
+/// <param name="NotifyAtUtc">When the daily email goes out, in UTC, e.g. <c>07:00:00</c>. Default 07:00.</param>
 public sealed record CreateFeedbackKeyRequest(
     [Required, StringLength(100, MinimumLength = 1)] string Name,
     [Required, StringLength(10)] string Project,
@@ -29,7 +30,8 @@ public sealed record CreateFeedbackKeyRequest(
     [StringLength(40)] string? ButtonText = null,
     [RegularExpression(FeedbackKeyService.AccentPattern)] string? Accent = null,
     bool StatusEmails = true,
-    FeedbackNotify Notify = FeedbackNotify.Each);
+    FeedbackNotify Notify = FeedbackNotify.Each,
+    TimeOnly? NotifyAtUtc = null);
 
 /// <summary>Only the fields you set change.</summary>
 /// <param name="Name">New name.</param>
@@ -40,6 +42,7 @@ public sealed record CreateFeedbackKeyRequest(
 /// <param name="Accent">New colour <c>#rrggbb</c>; empty goes back to the widget's own.</param>
 /// <param name="StatusEmails">Turn emails to reporters on or off.</param>
 /// <param name="Notify">each, daily or off.</param>
+/// <param name="NotifyAtUtc">When the daily email goes out, in UTC, e.g. <c>07:00:00</c>.</param>
 public sealed record UpdateFeedbackKeyRequest(
     [StringLength(100, MinimumLength = 1)] string? Name = null,
     [MinLength(1), MaxLength(FeedbackKeyService.MaxOrigins)] IReadOnlyList<string>? Origins = null,
@@ -48,7 +51,8 @@ public sealed record UpdateFeedbackKeyRequest(
     [StringLength(40)] string? ButtonText = null,
     [RegularExpression($"^$|{FeedbackKeyService.AccentPattern}")] string? Accent = null,
     bool? StatusEmails = null,
-    FeedbackNotify? Notify = null);
+    FeedbackNotify? Notify = null,
+    TimeOnly? NotifyAtUtc = null);
 
 /// <param name="Key">The publishable key, <c>kfb_pub_…</c>: it may sit in a page's source.</param>
 /// <param name="Project">Project key the reports are filed in.</param>
@@ -57,6 +61,7 @@ public sealed record UpdateFeedbackKeyRequest(
 /// <param name="RevokedAt">Set once revoked: the key takes no more reports.</param>
 /// <param name="StatusEmails">Whether reporters get an email when their issue moves.</param>
 /// <param name="Notify">How often the notification list hears about new reports.</param>
+/// <param name="NotifyAtUtc">When the daily email goes out, in UTC.</param>
 /// <param name="Notified">Addresses on the list that confirmed.</param>
 /// <param name="NotifyWaiting">Addresses on the list that haven't confirmed yet.</param>
 public sealed record FeedbackKeyResponse(
@@ -72,6 +77,7 @@ public sealed record FeedbackKeyResponse(
     DateTimeOffset? LastSeenAt,
     bool StatusEmails,
     FeedbackNotify Notify,
+    TimeOnly NotifyAtUtc,
     int Notified,
     int NotifyWaiting);
 
