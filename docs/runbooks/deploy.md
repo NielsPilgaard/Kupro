@@ -66,7 +66,7 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `SMTP_PASSWORD` | yes | Scaleway API secret key | `keycloak`, `grafana`, `api` | Key needs TEM permissions only. Keycloak: first start only; rotate it in the admin console too, see [Realm drift](#open-gaps). |
 | `KEYCLOAK_SMTP_FROM` | | `no-reply@<domain>` | `keycloak` | Sender of password reset and verification mails. Must not be empty, or the realm import fails. First start only, see [Realm drift](#open-gaps). |
 | `EMAIL_FROM` | | `Kupro <no-reply@<domain>>` | `api` | Sender of the app's own emails: waitlist confirmations, beta and member invites, exports, warnings. Through the same TEM relay; its domain must be the verified one. |
-| `EMAIL_REPLY_TO` | | `contact@<domain>` | `api` | Where replies to those emails go; invites tell people to reply. A mailbox someone reads. Empty: no Reply-To. |
+| `EMAIL_REPLY_TO` | | `support@<domain>` | `api` | Where replies to those emails go; invites tell people to reply. A mailbox someone reads. Empty: no Reply-To. |
 | `STORAGE_URL` | | `https://s3.gra.io.cloud.ovh.net` | `api` | OVHcloud Object Storage S3 endpoint for the bucket's region. Browsers upload to it directly. |
 | `STORAGE_REGION` | | `gra` | `api` | Must match the endpoint. |
 | `STORAGE_BUCKET` | | `kupro-attachments` | `api` | Created by hand, see [Object Storage](#first-deploy-once-per-environment). |
@@ -217,7 +217,7 @@ right after `vps`, because the first visitor gets the account. Create an API key
 `DOKPLOY_URL=http://localhost:3000` for the first `dokploy` run. The kit sends Dokploy credentials only over HTTPS or a
 loopback address. Once the panel domain loads, close port 3000: `sudo docker service update --publish-rm published=3000,target=3000,mode=host dokploy`.
 
-Still by hand: ordering the VPS and an OVHcloud Zimbra Starter account for `contact@<domain>` (create it in the control panel, after
+Still by hand: ordering the VPS and an OVHcloud Zimbra Starter account for `contact@<domain>` with the alias `support@<domain>` (create both in the control panel, after
 a free DNS zone for the domain there; `dns` prints its records), the DNS records, the Dokploy admin account and API key, making the GHCR packages
 public (or a Dokploy registry), Healthchecks.io, PingPuffin, the password manager and the smoke test. The kit routes `www.` to the site, and the site's nginx
 redirects it to the apex.

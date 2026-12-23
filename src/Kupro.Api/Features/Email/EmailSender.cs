@@ -37,7 +37,7 @@ public sealed class EmailOptions
     /// <summary>Sender, e.g. <c>Kupro &lt;no-reply@kupro.dk&gt;</c>. Its domain must be verified with the vendor.</summary>
     public string From { get; set; } = "Kupro <no-reply@kupro.local>";
 
-    /// <summary>Where replies go, e.g. <c>contact@kupro.dk</c>; the invite emails tell people to reply. Optional.</summary>
+    /// <summary>Where replies go, e.g. <c>support@kupro.dk</c>; the invite emails tell people to reply. Optional.</summary>
     public string? ReplyTo { get; set; }
 
     public bool Enabled => !string.IsNullOrWhiteSpace(Host);
