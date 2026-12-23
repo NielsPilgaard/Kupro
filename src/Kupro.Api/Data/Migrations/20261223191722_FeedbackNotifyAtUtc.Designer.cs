@@ -14,7 +14,7 @@ using NpgsqlTypes;
 namespace Kupro.Api.Data.Migrations;
 
 [DbContext(typeof(KuproDbContext))]
-[Migration("20261223190233_FeedbackNotifyAtUtc")]
+[Migration("20261223191722_FeedbackNotifyAtUtc")]
 partial class FeedbackNotifyAtUtc
 {
     /// <inheritdoc />
@@ -938,6 +938,10 @@ partial class FeedbackNotifyAtUtc
                     .HasColumnType("character varying(100)")
                     .HasColumnName("name");
 
+                b.Property<DateTimeOffset?>("NotifiedThrough")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_through");
+
                 b.Property<string>("Notify")
                     .IsRequired()
                     .HasMaxLength(8)
@@ -1127,6 +1131,11 @@ partial class FeedbackNotifyAtUtc
                 b.Property<bool>("NotifyPending")
                     .HasColumnType("boolean")
                     .HasColumnName("notify_pending");
+
+                b.Property<string>("NotifyQuote")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("notify_quote");
 
                 b.Property<string>("RawDescription")
                     .IsRequired()
@@ -2216,6 +2225,10 @@ partial class FeedbackNotifyAtUtc
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<Guid?>("AboutId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("about_id");
 
                 b.Property<int>("Attempts")
                     .HasColumnType("integer")

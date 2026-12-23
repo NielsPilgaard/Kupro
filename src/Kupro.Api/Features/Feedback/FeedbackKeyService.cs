@@ -118,6 +118,13 @@ public sealed class FeedbackKeyService(
         key.Notify = request.Notify ?? key.Notify;
         key.NotifyAtUtc = request.NotifyAtUtc ?? key.NotifyAtUtc;
         await db.SaveChangesAsync(ct);
+        if (request.Notify == FeedbackNotify.Off)
+        {
+            // Now, not on the job's next pass: turning it back on before then must not send what waited.
+            await db.FeedbackReports.Where(r => r.KeyId == id && r.NotifyPending)
+                .ExecuteUpdateAsync(u => u.SetProperty(r => r.NotifyPending, false), ct);
+        }
+
         return await Responses(db, db.FeedbackKeys.Where(k => k.Id == id)).SingleAsync(ct);
     }
 

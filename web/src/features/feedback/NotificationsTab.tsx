@@ -137,6 +137,7 @@ function Recipients({ workspace, item }: { workspace: string; item: FeedbackKeyR
   return (
     <div className="flex flex-col gap-2">
       <span className="font-semibold">{t('feedback.notify.sendTo')}</span>
+      {list.isPending && <p className="text-sm text-mute">{t('common.loading')}</p>}
       {list.isError && (
         <p role="alert" className="text-sm text-bad">
           {t('feedback.notify.loadFailed')}
@@ -312,7 +313,9 @@ function MailPreview({ workspace, item, site, daily }: { workspace: string; item
           </p>
         </div>
       </div>
-      <p className="text-sm text-mute">{t('feedback.notify.mail.account', { workspace: name })}</p>
+      <p className="text-sm text-mute" data-sensitive>
+        {t('feedback.notify.mail.account', { workspace: name })}
+      </p>
     </section>
   );
 }

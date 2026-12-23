@@ -45,6 +45,10 @@ public sealed class EmailOutbox(OutboxService outbox)
         db.OutboxMessages.Where(m => m.Type == EmailOutboxHandler.Type && m.Target == to && kinds.Contains(m.Kind))
             .ExecuteDeleteAsync(ct);
 
+    /// <summary>Deletes every email sent for this subscription (<see cref="OutboxMessage.AboutId"/>) that is waiting or given up.</summary>
+    public static Task DropAboutAsync(KuproDbContext db, Guid about, CancellationToken ct) =>
+        db.OutboxMessages.Where(m => m.AboutId == about).ExecuteDeleteAsync(ct);
+
     /// <inheritdoc cref="OutboxService.SendAsync"/>
     public Task SendAsync(IReadOnlyCollection<OutboxMessage> rows) => outbox.SendAsync(rows);
 }

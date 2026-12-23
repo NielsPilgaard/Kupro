@@ -108,16 +108,17 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
         await PressAsync("confirm", Token("confirm", (await MailAsync(_support)).Single()));
         await ReportAsync(key.Key);
 
+        // A stop also deletes what is still queued, which is everything here: nothing sends in tests.
         await PressAsync("stop", Token("stop", (await MailAsync(_support)).Last()));
         await ReportAsync(key.Key);
-        (await MailAsync(_support)).Count.ShouldBe(2);
+        (await MailAsync(_support)).ShouldBeEmpty();
 
         (await _owner.DeleteAsync($"{Ws}/feedback/keys/{key.Id}/notifications/{added.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await ListAsync(key.Id)).ShouldNotContain(t => t.Address == _support);
         var again = await AddAsync(key.Id, _support);
         again.Id.ShouldBe(added.Id);
         again.State.ShouldBe(FeedbackNotifyState.Stopped);
-        (await MailAsync(_support)).Count.ShouldBe(2);
+        (await MailAsync(_support)).ShouldBeEmpty();
 
         // "Ask again" is the only way back, and it is a confirmation like the first.
         _clock.Advance(TimeSpan.FromDays(1));
@@ -126,7 +127,7 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
         var confirm = (await MailAsync(_support)).Last();
         confirm.Kind.ShouldBe(EmailKinds.FeedbackNotifyConfirm);
         await ReportAsync(key.Key);
-        (await MailAsync(_support)).Count.ShouldBe(3);
+        (await MailAsync(_support)).Count.ShouldBe(1);
         await PressAsync("confirm", Token("confirm", confirm));
         (await ListAsync(key.Id)).Single(t => t.Address == _support).State.ShouldBe(FeedbackNotifyState.Confirmed);
     }
@@ -145,10 +146,11 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
         _clock.Advance(TimeSpan.FromDays(1));
         await ShouldBeProblemAsync(await ResendAsync(key.Id, added.Id), HttpStatusCode.TooManyRequests, "feedback_notify_limit");
 
-        // Removing and adding again doesn't reset the count.
+        // Removing and adding again doesn't reset the count: removing deletes the queued ones, adding sends none.
+        (await MailAsync(_support)).Count.ShouldBe(3);
         await _owner.DeleteAsync($"{Ws}/feedback/keys/{key.Id}/notifications/{added.Id}", Ct);
         await AddAsync(key.Id, _support);
-        (await MailAsync(_support)).Count.ShouldBe(3);
+        (await MailAsync(_support)).ShouldBeEmpty();
 
         var mine = (await ListAsync(key.Id)).Single(t => t.Address != _support);
         await ShouldBeProblemAsync(await ResendAsync(key.Id, mine.Id), HttpStatusCode.Conflict, "feedback_notify_confirmed");
@@ -166,9 +168,9 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
 
         var fresh = await ReadAsync<FeedbackNotifyTargetResponse>(await ResendAsync(key.Id, added.Id));
         fresh.State.ShouldBe(FeedbackNotifyState.Waiting);
+        token = Token("confirm", (await MailAsync(_support)).Last());
         await _owner.DeleteAsync($"{Ws}/feedback/keys/{key.Id}/notifications/{added.Id}", Ct);
-        await ShouldBeProblemAsync(await PostTokenAsync("confirm", Token("confirm", (await MailAsync(_support)).Last())), HttpStatusCode.NotFound,
-            "link_invalid");
+        await ShouldBeProblemAsync(await PostTokenAsync("confirm", token), HttpStatusCode.NotFound, "link_invalid");
     }
 
     [Fact]
@@ -267,6 +269,111 @@ public sealed partial class FeedbackNotifyTests : ApiTestBase
         (await MailAsync(_me.Email)).ShouldBeEmpty();
         await SendDueAsync(key.Id, TimeSpan.FromMinutes(61));
         (await MailAsync(_me.Email)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_report_filed_after_the_daily_email_waits_for_the_next()
+    {
+        var key = await KeyAsync(FeedbackNotify.Daily);
+        await ReportAsync(key.Key);
+        await SendDueAsync(key.Id, TimeSpan.FromDays(1));
+        await ReportAsync(key.Key);
+        // As one whose screenshot was still uploading when the email went out.
+        await InDbAsync(db => db.FeedbackReports.Where(r => r.KeyId == key.Id && r.NotifyPending)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.CreatedAt, r => r.CreatedAt.AddDays(-1)), Ct));
+
+        await SendDueAsync(key.Id, TimeSpan.Zero);
+        (await MailAsync(_me.Email)).Count.ShouldBe(1);
+        await SendDueAsync(key.Id, TimeSpan.FromDays(1));
+        (await MailAsync(_me.Email)).Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task The_daily_email_quotes_the_report_not_a_title_changed_since()
+    {
+        var key = await KeyAsync(FeedbackNotify.Daily);
+        await ReportAsync(key.Key, "The basket is empty");
+        await InDbAsync(db => db.Issues.Where(i => i.Key == "WEB-1").ExecuteUpdateAsync(u => u.SetProperty(i => i.Title, "Internal words"), Ct));
+
+        await SendDueAsync(key.Id, TimeSpan.FromDays(1));
+
+        var daily = (await MailAsync(_me.Email)).ShouldHaveSingleItem();
+        daily.Text.ShouldContain("“The basket is empty”");
+        daily.Text.ShouldNotContain("Internal words");
+    }
+
+    [Fact]
+    public async Task Turning_it_off_drops_what_waits_even_if_turned_on_again()
+    {
+        var key = await KeyAsync(FeedbackNotify.Daily);
+        await ReportAsync(key.Key);
+        foreach (var notify in new[] { FeedbackNotify.Off, FeedbackNotify.Daily })
+        {
+            await ReadAsync<FeedbackKeyResponse>(await _owner.PatchAsJsonAsync($"{Ws}/feedback/keys/{key.Id}",
+                new UpdateFeedbackKeyRequest(Notify: notify), Json.Options, Ct));
+        }
+
+        await SendDueAsync(key.Id, TimeSpan.FromDays(1));
+        (await MailAsync(_me.Email)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Stopping_or_removing_deletes_emails_still_queued_for_that_site_only()
+    {
+        var key = await KeyAsync();
+        var other = await KeyAsync();
+        await ReportAsync(key.Key);
+        await ReportAsync(other.Key);
+        await ReportAsync(other.Key);
+
+        await PressAsync("stop", Token("stop", (await MailAsync(_me.Email)).First()));
+        (await MailAsync(_me.Email)).Count.ShouldBe(2);
+
+        await _owner.DeleteAsync($"{Ws}/feedback/keys/{other.Id}/notifications/{(await ListAsync(other.Id)).Single().Id}", Ct);
+        (await MailAsync(_me.Email)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Saying_no_to_an_ask_again_stops_it_again()
+    {
+        var key = await KeyAsync();
+        var added = await AddAsync(key.Id, _support);
+        await PressAsync("stop", Token("stop", (await MailAsync(_support)).Single()));
+        _clock.Advance(TimeSpan.FromDays(1));
+        await ReadAsync<FeedbackNotifyTargetResponse>(await ResendAsync(key.Id, added.Id));
+        var asked = (await MailAsync(_support)).Single();
+
+        await PressAsync("stop", Token("stop", asked));
+
+        (await ListAsync(key.Id)).Single(t => t.Id == added.Id).State.ShouldBe(FeedbackNotifyState.Stopped);
+        await ShouldBeProblemAsync(await PostTokenAsync("confirm", Token("confirm", asked)), HttpStatusCode.NotFound, "link_invalid");
+    }
+
+    [Fact]
+    public async Task Adding_and_asking_at_once_keep_to_the_limits()
+    {
+        var key = await KeyAsync();
+        for (var i = 2; i < FeedbackNotifications.MaxTargets; i++)
+        {
+            await AddAsync(key.Id, $"{i}-{_support}");
+        }
+
+        var adds = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => PostAddAsync(key.Id, $"at-once-{i}-{_support}")));
+        adds.Count(r => r.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+
+        _clock.Advance(TimeSpan.FromDays(1));
+        var target = (await ListAsync(key.Id)).First(t => t.State == FeedbackNotifyState.Waiting);
+        var asks = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => ResendAsync(key.Id, target.Id)));
+        asks.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_unknown_channel_is_refused()
+    {
+        var key = await KeyAsync();
+
+        (await _owner.PostAsJsonAsync($"{Ws}/feedback/keys/{key.Id}/notifications", new { address = _support, channel = 1 }, Json.Options, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]

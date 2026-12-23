@@ -36,15 +36,20 @@ public sealed class FeedbackEmailSender(FeedbackMail mail, EmailOutbox outbox, T
     public FeedbackNotifyChannel Channel => FeedbackNotifyChannel.Email;
 
     public void Confirm(KuproDbContext db, FeedbackNotifyTarget target, FeedbackNotifySite site, string owner, string token) =>
-        Stage(db, mail.NotifyConfirm(target, site, owner, token), EmailKinds.FeedbackNotifyConfirm);
+        Stage(db, target, mail.NotifyConfirm(target, site, owner, token), EmailKinds.FeedbackNotifyConfirm);
 
     public void Report(KuproDbContext db, FeedbackNotifyTarget target, FeedbackNotifySite site, FeedbackNotifyItem report, string link) =>
-        Stage(db, mail.NotifyReport(target, site, report, link), EmailKinds.FeedbackNotify);
+        Stage(db, target, mail.NotifyReport(target, site, report, link), EmailKinds.FeedbackNotify);
 
     public void Batch(KuproDbContext db, FeedbackNotifyTarget target, FeedbackNotifySite site, bool daily, IReadOnlyList<FeedbackNotifyItem> reports, int total, string link) =>
-        Stage(db, mail.NotifyBatch(target, site, daily, reports, total, link), EmailKinds.FeedbackNotify);
+        Stage(db, target, mail.NotifyBatch(target, site, daily, reports, total, link), EmailKinds.FeedbackNotify);
 
-    private void Stage(KuproDbContext db, EmailMessage message, string kind) => outbox.Add(db, message, kind).NextAttemptAt = clock.GetUtcNow();
+    private void Stage(KuproDbContext db, FeedbackNotifyTarget target, EmailMessage message, string kind)
+    {
+        var row = outbox.Add(db, message, kind);
+        row.NextAttemptAt = clock.GetUtcNow();
+        row.AboutId = target.Id;
+    }
 }
 
 /// <summary>
@@ -98,7 +103,12 @@ public sealed partial class FeedbackNotifications(
             return new IssueError("address_invalid", $"\"{request.Address}\" isn't an email address.");
         }
 
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await LockedAsync(keyId, db => AddAsync(db, keyId, request.Channel, address, ct), ct);
+    }
+
+    private async Task<IssueResult<FeedbackNotifyTargetResponse>> AddAsync(
+        KuproDbContext db, Guid keyId, FeedbackNotifyChannel channel, string address, CancellationToken ct)
+    {
         var key = await db.FeedbackKeys.AsNoTracking().SingleOrDefaultAsync(k => k.Id == keyId, ct);
         if (key is null)
         {
@@ -111,7 +121,7 @@ public sealed partial class FeedbackNotifications(
         }
 
         var targets = db.FeedbackNotifyTargets.Where(t => t.KeyId == keyId);
-        var target = await targets.AsTracking().SingleOrDefaultAsync(t => t.Channel == request.Channel && t.Address == address, ct);
+        var target = await targets.AsTracking().SingleOrDefaultAsync(t => t.Channel == channel && t.Address == address, ct);
         if (target is { RemovedAt: null })
         {
             return new IssueError("feedback_notify_exists", $"{address} is on the list already.");
@@ -126,7 +136,7 @@ public sealed partial class FeedbackNotifications(
         var now = clock.GetUtcNow();
         if (target is null)
         {
-            target = Target(key, request.Channel, address, adder, now);
+            target = Target(key, channel, address, adder, now);
             db.FeedbackNotifyTargets.Add(target);
         }
         else
@@ -161,6 +171,7 @@ public sealed partial class FeedbackNotifications(
         target.RemovedAt = clock.GetUtcNow();
         target.ConfirmTokenHash = null;
         await db.SaveChangesAsync(ct);
+        await EmailOutbox.DropAboutAsync(db, targetId, ct);
         return null;
     }
 
@@ -168,9 +179,11 @@ public sealed partial class FeedbackNotifications(
     /// Sends a new confirmation: "Send again" to one that hasn't answered, "Ask again" to one that stopped. One a day and
     /// <see cref="FeedbackUpdates.MaxConfirms"/> ever per address and site.
     /// </summary>
-    public async Task<IssueResult<FeedbackNotifyTargetResponse>> ResendAsync(Guid keyId, Guid targetId, CancellationToken ct)
+    public Task<IssueResult<FeedbackNotifyTargetResponse>> ResendAsync(Guid keyId, Guid targetId, CancellationToken ct) =>
+        LockedAsync(keyId, db => ResendAsync(db, keyId, targetId, ct), ct);
+
+    private async Task<IssueResult<FeedbackNotifyTargetResponse>> ResendAsync(KuproDbContext db, Guid keyId, Guid targetId, CancellationToken ct)
     {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
         var target = await db.FeedbackNotifyTargets.AsTracking()
             .SingleOrDefaultAsync(t => t.Id == targetId && t.KeyId == keyId && t.RemovedAt == null, ct);
         if (target is null)
@@ -203,6 +216,21 @@ public sealed partial class FeedbackNotifications(
         await AskAsync(db, key, target, (await AdderAsync(db, ct)).Name, now, ct);
         await db.SaveChangesAsync(ct);
         return Response(target, now);
+    }
+
+    /// <summary>One change to a list at a time, so two at once can't pass its limits (addresses, confirmations) together.</summary>
+    private async Task<T> LockedAsync<T>(Guid keyId, Func<KuproDbContext, Task<T>> change, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"feedback-notify:" + keyId}, 0))", ct);
+            var result = await change(db);
+            await tx.CommitAsync(ct);
+            return result;
+        });
     }
 
     /// <summary>
@@ -257,6 +285,7 @@ public sealed partial class FeedbackNotifications(
             || await db.FeedbackReports.CountAsync(r => r.KeyId == key.Id && r.CreatedAt >= hour && r.Id != report.Id, ct) >= EachPerHour)
         {
             report.NotifyPending = true;
+            report.NotifyQuote = Quote(title);
             return;
         }
 
@@ -288,11 +317,13 @@ public sealed partial class FeedbackNotifications(
         }
 
         // A stop clears the token, so a token found was sent after any stop: confirming it is asking to hear again.
-        // Pressing the button twice confirms once.
-        await db.FeedbackNotifyTargets.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-            .Where(t => t.Id == target.Id && (t.ConfirmedAt == null || t.StoppedAt != null))
-            .ExecuteUpdateAsync(u => u.SetProperty(t => t.ConfirmedAt, now).SetProperty(t => t.StoppedAt, (DateTimeOffset?)null), ct);
-        return true;
+        // Checked again in the update, as a stop, a removal or a newer link may land in between. Pressing the button
+        // twice confirms once.
+        return await db.FeedbackNotifyTargets.IgnoreQueryFilters([KuproDbContext.TenantFilter])
+            .Where(t => t.Id == target.Id && t.ConfirmTokenHash == hash && t.RemovedAt == null)
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(t => t.ConfirmedAt, t => t.ConfirmedAt != null && t.StoppedAt == null ? t.ConfirmedAt : now)
+                .SetProperty(t => t.StoppedAt, (DateTimeOffset?)null), ct) == 1;
     }
 
     /// <summary>Stops every message to this address about this site, for good. Stopping twice is fine.</summary>
@@ -306,8 +337,11 @@ public sealed partial class FeedbackNotifications(
         var now = clock.GetUtcNow();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         // The link alone finds the target and its workspace, so there is no tenant to filter by.
-        await db.FeedbackNotifyTargets.IgnoreQueryFilters([KuproDbContext.TenantFilter]).Where(t => t.Id == id && t.StoppedAt == null)
+        await db.FeedbackNotifyTargets.IgnoreQueryFilters([KuproDbContext.TenantFilter])
+            // Asked again since the last stop: this says no to that too.
+            .Where(t => t.Id == id && (t.StoppedAt == null || t.ConfirmSentAt > t.StoppedAt))
             .ExecuteUpdateAsync(u => u.SetProperty(t => t.StoppedAt, now).SetProperty(t => t.ConfirmTokenHash, (byte[]?)null), ct);
+        await EmailOutbox.DropAboutAsync(db, id, ct);
         return true;
     }
 
@@ -338,25 +372,37 @@ public sealed partial class FeedbackNotifications(
         {
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
+            // One daily email per daily time, even if a report from before it was still being filed when it went out.
+            if (key.Notify == FeedbackNotify.Daily && await db.FeedbackKeys
+                    .Where(k => k.Id == keyId && (k.NotifiedThrough == null || k.NotifiedThrough < cutoff))
+                    .ExecuteUpdateAsync(u => u.SetProperty(k => k.NotifiedThrough, cutoff), ct) == 0)
+            {
+                return;
+            }
+
             var ids = await db.Database.SqlQuery<Guid>(
                 $"""
                  UPDATE feedback_reports SET notify_pending = false
                  WHERE key_id = {keyId} AND notify_pending AND created_at < {cutoff}
                  RETURNING id AS "Value"
                  """).ToListAsync(ct);
+            if (ids.Count == 0)
+            {
+                return;
+            }
+
             var targets = await Confirmed(db, keyId).ToListAsync(ct);
-            if (ids.Count > 0 && key.Notify != FeedbackNotify.Off && targets.Count > 0 && mail.CanLink)
+            if (key.Notify != FeedbackNotify.Off && targets.Count > 0 && mail.CanLink)
             {
                 var reports = await db.FeedbackReports.Where(r => ids.Contains(r.Id)).OrderBy(r => r.CreatedAt)
-                    .Join(db.Issues, r => r.IssueId, i => i.Id, (r, i) => new { i.Key, i.Title })
+                    .Join(db.Issues, r => r.IssueId, i => i.Id, (r, i) => new FeedbackNotifyItem(i.Key, r.NotifyQuote))
                     .Take(ListedInBatch).ToListAsync(ct);
                 var project = await db.Projects.Where(p => p.Id == key.ProjectId).Select(p => p.Key).SingleAsync(ct);
                 var slug = await db.Workspaces.Where(w => w.Id == key.WorkspaceId).Select(w => w.Slug).SingleAsync(ct);
                 var site = new FeedbackNotifySite(SiteOf(key), await WorkspaceNameAsync(db, ct));
-                var items = reports.Select(r => new FeedbackNotifyItem(r.Key, Quote(r.Title))).ToList();
                 foreach (var target in targets)
                 {
-                    Sender(target).Batch(db, target, site, key.Notify == FeedbackNotify.Daily, items, ids.Count, mail.AppLink($"/w/{slug}/p/{project}"));
+                    Sender(target).Batch(db, target, site, key.Notify == FeedbackNotify.Daily, reports, ids.Count, mail.AppLink($"/w/{slug}/p/{project}"));
                 }
 
                 await db.SaveChangesAsync(ct);

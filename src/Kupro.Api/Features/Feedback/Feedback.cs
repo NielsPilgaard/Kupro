@@ -81,6 +81,9 @@ public sealed class FeedbackKey : ITenantOwned
     /// <summary>When <see cref="FeedbackNotify.Daily"/> sends, in UTC.</summary>
     public TimeOnly NotifyAtUtc { get; set; } = FeedbackNotifications.DefaultDailyAtUtc;
 
+    /// <summary>The daily time the last daily email was for: a report filed late waits for the next one.</summary>
+    public DateTimeOffset? NotifiedThrough { get; set; }
+
     public Guid CreatedById { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
@@ -139,6 +142,11 @@ public sealed class FeedbackReport : ITenantOwned
     /// <summary>Waits for the site's next summary or daily notification (task 079), rather than one of its own.</summary>
     public bool NotifyPending { get; set; }
 
+    /// <summary>
+    /// What that summary quotes: the masked first line as filed, since members may change the issue's title before it goes.
+    /// </summary>
+    public string? NotifyQuote { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 
@@ -182,6 +190,8 @@ internal sealed class FeedbackReportConfiguration : IEntityTypeConfiguration<Fee
 
         // The per-key and per-reporter rate limits count the last hour's reports.
         builder.HasIndex(r => new { r.WorkspaceId, r.KeyId, r.CreatedAt });
+
+        builder.Property(r => r.NotifyQuote).HasMaxLength(200);
 
         // The notification job finds the reports waiting for a summary, over every workspace.
         builder.HasIndex(r => r.KeyId).HasFilter("notify_pending").HasDatabaseName("ix_feedback_reports_notify_pending");

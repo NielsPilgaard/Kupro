@@ -200,7 +200,7 @@ public sealed record FeedbackReportResponse(
 /// <param name="Channel">Default email, the only one so far.</param>
 public sealed record AddFeedbackNotifyTargetRequest(
     [Required, StringLength(320, MinimumLength = 3)] string Address,
-    FeedbackNotifyChannel Channel = FeedbackNotifyChannel.Email);
+    [EnumDataType(typeof(FeedbackNotifyChannel))] FeedbackNotifyChannel Channel = FeedbackNotifyChannel.Email);
 
 /// <summary>confirmed: gets the emails. waiting: has a confirmation and gets nothing else until they press it. stopped: said no more.</summary>
 public enum FeedbackNotifyState

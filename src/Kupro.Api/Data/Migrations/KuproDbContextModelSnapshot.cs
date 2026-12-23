@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223190233_FeedbackNotifyAtUtc";
+    public override string LastMigrationId => "20261223191722_FeedbackNotifyAtUtc";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -940,6 +940,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)")
                     .HasColumnName("name");
 
+                b.Property<DateTimeOffset?>("NotifiedThrough")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_through");
+
                 b.Property<string>("Notify")
                     .IsRequired()
                     .HasMaxLength(8)
@@ -1129,6 +1133,11 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("NotifyPending")
                     .HasColumnType("boolean")
                     .HasColumnName("notify_pending");
+
+                b.Property<string>("NotifyQuote")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("notify_quote");
 
                 b.Property<string>("RawDescription")
                     .IsRequired()
@@ -2218,6 +2227,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<Guid?>("AboutId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("about_id");
 
                 b.Property<int>("Attempts")
                     .HasColumnType("integer")

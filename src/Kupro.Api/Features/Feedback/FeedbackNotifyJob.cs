@@ -28,7 +28,14 @@ public sealed partial class FeedbackNotifyJob(
                 {
                     // A scope per key: each is set to its own workspace.
                     await using var scope = scopes.CreateAsyncScope();
-                    await scope.ServiceProvider.GetRequiredService<FeedbackNotifications>().SendDueAsync(key, stoppingToken);
+                    try
+                    {
+                        await scope.ServiceProvider.GetRequiredService<FeedbackNotifications>().SendDueAsync(key, stoppingToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        LogKeyFailed(logger, key, ex);
+                    }
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -41,4 +48,7 @@ public sealed partial class FeedbackNotifyJob(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Feedback notification run failed")]
     private static partial void LogFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Feedback notifications failed for key {KeyId}")]
+    private static partial void LogKeyFailed(ILogger logger, Guid keyId, Exception exception);
 }

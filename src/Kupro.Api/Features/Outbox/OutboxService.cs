@@ -31,6 +31,9 @@ public sealed class OutboxMessage
     /// <summary>Who or where it goes, in plain text for the operator: an email address.</summary>
     public string Target { get; set; } = "";
 
+    /// <summary>The subscription it was sent for, when that can end while this waits: ending it deletes this.</summary>
+    public Guid? AboutId { get; set; }
+
     /// <summary>A line for the operator, in plain text: an email's subject.</summary>
     public string Summary { get; set; } = "";
 

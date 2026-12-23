@@ -235,6 +235,10 @@ describe('FeedbackSettingsPage', () => {
         fireEvent.click(screen.getByRole('tab', { name: tab }));
         await waitFor(() => expect(unmaskedText()).not.toContain('skoleoverblikket'));
         expect(unmaskedText()).not.toContain('anna@acme.dk');
+        if (tab === 'Notifications') {
+          await screen.findByText(/Acme/, { selector: 'p.text-mute[data-sensitive]' });
+          expect(unmaskedText()).not.toContain('Acme');
+        }
       }
       cleanup();
     }

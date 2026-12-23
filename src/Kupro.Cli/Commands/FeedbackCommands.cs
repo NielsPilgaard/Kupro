@@ -131,9 +131,13 @@ internal static class FeedbackCommands
             {
                 var target = await (await c.InWorkspaceAsync(ct)).Feedback.Keys[c.Get(site)].Notifications
                     .PostAsync(new AddFeedbackNotifyTargetRequest { Address = c.Get(address) }, cancellationToken: ct);
-                await c.Out.DoneAsync(target!, target!.State == FeedbackNotifyState.Confirmed
-                    ? $"Added {target.Address}: confirmed, it gets the next report."
-                    : $"Added {target.Address}: it gets one email asking to confirm.");
+                await c.Out.DoneAsync(target!, target!.State switch
+                {
+                    FeedbackNotifyState.Confirmed => $"Added {target.Address}: confirmed, it gets the next report.",
+                    FeedbackNotifyState.Stopped => $"Added {target.Address}, which stopped these emails before: it gets none"
+                        + (target.CanResend == true ? $" unless you ask again with `feedback notifications resend {target.Id}` and it confirms." : "."),
+                    _ => $"Added {target.Address}: it gets no reports until it confirms by email.",
+                });
             });
     }
 
