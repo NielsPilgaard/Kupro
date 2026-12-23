@@ -1,0 +1,11 @@
+---
+import Landing from '../../components/Landing.astro';
+import Base from '../../layouts/Base.astro';
+import { t } from '../../i18n';
+
+const c = t('en').personas.ai;
+---
+
+<Base locale="en" page="forAi" title={c.metaTitle} description={c.metaDescription}>
+  <Landing locale="en" persona="ai" />
+</Base>
