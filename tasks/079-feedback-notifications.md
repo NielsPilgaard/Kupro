@@ -5,7 +5,7 @@ description: >-
   the site. Email is the only channel for now; the model and the screen are named Notifications so SMS or a chat such
   as Matrix can join later. Any address can be added and confirms by a link before it gets anything. How often is
   configurable: each report, once a day, or off. Per site, on a Notifications tab (prototype 09).
-status: 'Todo'
+status: 'In progress'
 phase: 1
 depends_on: ['047']
 purpose: 'Implementation spec for task 079.'
@@ -47,7 +47,7 @@ purpose: 'Implementation spec for task 079.'
   (lower-cased for email), language (the adding Owner's, EN or DA), confirm token hash, `ConfirmSentAt`,
   `ConfirmsSent`, `ConfirmedAt`, `StoppedAt`, `AddedById`, `CreatedAt`. Unique on (key, channel, address). At most
   20 per site.
-- On `FeedbackKey`: `Notify` = `Each | Daily | Off` (default `Each`). One setting for the site, not per channel, until
+- On `FeedbackKey`: `Notify` = `Each | Daily | Off` (default `Each`), and `NotifyAtUtc`. One setting for the site, not per channel, until
   a second channel shows that it needs one.
 - Reuse part 6's confirm and stop mechanics (`FeedbackContact`): 7-day link, one confirm message a day and three ever
   per address and site, pages with a button (mail scanners follow links). Extend the public pages rather than adding
@@ -64,7 +64,9 @@ purpose: 'Implementation spec for task 079.'
   the request path. Sending goes through a per-channel sender, so a new channel is a new sender, not a new pipeline.
 - **Each**: one message a report. Past 20 in an hour per site, the rest go into one summary at the end of the hour,
   so a flood (300 reports an hour per key is allowed) can't flood an inbox.
-- **Daily**: 08:00 Europe/Copenhagen, the last 24 hours, nothing on a quiet day.
+- **Daily**: at the time the site picks (`NotifyAtUtc`, default 07:00 UTC), the reports since the last one, nothing on
+  a quiet day. The tab takes the time on the browser's clock and stores UTC (owner, 2026-12-23), so where clocks
+  change, the email moves an hour with summer time until someone sets it again.
 - Imports send nothing. Without `Api:PublicUrl` nothing is sent (links would lead nowhere), as in part 6.
 - Email: subject `New report on {site}: {ref}`; body per D5; the footer says an Owner of {workspace} added the address,
   with the stop link. EN and DA ([ADR-011](../docs/adr/ADR-011-i18n.md)).
@@ -72,10 +74,10 @@ purpose: 'Implementation spec for task 079.'
 ### 3. API, CLI, MCP
 
 - `GET|POST /workspaces/{ws}/feedback/keys/{id}/notifications`, `DELETE …/notifications/{tid}`,
-  `POST …/notifications/{tid}/resend`; `PATCH …/keys/{id}` takes `notify`. Body: `{ channel: "email", address }`;
+  `POST …/notifications/{tid}/resend`; `PATCH …/keys/{id}` takes `notify` and `notifyAtUtc`. Body: `{ channel: "email", address }`;
   `channel` defaults to `email`.
 - `kupro feedback notifications list|add|remove|resend --site <key>` and `kupro feedback keys update --notify
-  each|daily|off`.
+  each|daily|off --notify-at 07:00` (UTC).
 - MCP: opt-out, as for keys (047 part 1: the list is at its cap and a person sets this up once). So an MCP-only agent
   can still point people the right way, add one clause to the MCP server instructions (`McpSetup.Instructions`):
   feedback sites and their notifications have no tool; they are in Settings → Feedback or `kupro feedback`. Keep it
@@ -93,6 +95,24 @@ notified. No placeholders for future channels.
 
 - Privacy page: notification emails to the team and what they contain.
 - 047's Progress links here.
+
+## Built (2026-12-22)
+
+Everything in Scope is built: model and migration, sending (Each, the hourly summary, Daily), REST, CLI
+(`kupro feedback notifications list|add|remove|resend`, `--notify` on `keys create|update`), the MCP opt-out and its
+Instructions clause, the Notifications tab, the card line and the "Add a site" note, and EN and DA. Tests as in
+[Testing](#testing).
+
+- **Left**: the privacy text, in 047's [manual step](manual-steps.md#by-task) for turning the button on, which now
+  also covers these emails.
+- **Choices** (owner to check):
+  - Removing an address keeps its row (`RemovedAt`), so adding it again can't reset a stop or the three confirms.
+  - The 20-a-site limit for Each counts per UTC clock hour; the summary goes out after the hour ends.
+  - `{site}` in subjects is the first allowed origin's host, else the site's name.
+  - A notification token starts with `n.`, so the public confirm and stop pages show the team wording, not the
+    reporter's.
+  - The add form shows the API's error (in the Owner's language), not the browser's own email check.
+  - The mail previews use sample report text; the workspace and the Owner's name are real.
 
 ## Later: other channels
 

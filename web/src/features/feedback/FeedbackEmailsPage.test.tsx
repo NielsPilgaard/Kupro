@@ -42,6 +42,17 @@ describe('FeedbackEmailsPage', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it.each([
+    ['confirm', 'Yes, email me about reports', "You'll get the reports"],
+    ['stop', 'Stop the emails', 'The emails have stopped'],
+  ] as const)("speaks of a site's reports when the %s link came from a notification email", async (step, button, done) => {
+    const sent = show(step, () => new Response(null, { status: 204 }), 'n.tok');
+    expect(screen.getByRole('heading', { name: step === 'confirm' ? 'Get emails about new reports?' : 'Stop emails about new reports?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    expect(await screen.findByRole('heading', { name: done })).toBeInTheDocument();
+    expect(sent).toEqual([{ path: `/api/v1/feedback/emails/${step}`, body: { token: 'n.tok' } }]);
+  });
+
   it('says when the link is too old', async () => {
     show('confirm', () => Response.json({ code: 'link_invalid' }, { status: 404 }));
     fireEvent.click(screen.getByRole('button', { name: 'Yes, email me' }));

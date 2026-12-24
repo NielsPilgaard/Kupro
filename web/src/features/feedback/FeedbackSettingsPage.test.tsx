@@ -3,13 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '../../api/client';
-import type { FeedbackKeyResponse, WorkspaceResponse } from '../../api/gen/types.gen';
+import type { FeedbackKeyResponse, FeedbackNotifyTargetResponse, WorkspaceResponse } from '../../api/gen/types.gen';
 import { UiProvider } from '../../app/UiContext';
 import { ToastProvider } from '../../components/Toasts';
 import i18n from '../../i18n';
 import { FeedbackSettingsPage } from './FeedbackSettingsPage';
 import { darkTextOn, embedLine, errorText, guideLink, npmSnippet, siteOf } from './feedbackKeys';
 import { InstallGuidePage } from './InstallGuidePage';
+import { utcToLocalTime } from './utcTime';
 
 const route = vi.hoisted(() => ({ key: 'kfb_pub_guideguideguideguideguid' }));
 
@@ -46,15 +47,34 @@ const feedbackKey = (over: Partial<FeedbackKeyResponse> = {}): FeedbackKeyRespon
   revokedAt: null,
   lastSeenAt: null,
   statusEmails: true,
+  notify: 'each',
+  notifyAtUtc: '07:00:00',
+  notified: 1,
+  notifyWaiting: 0,
   ...over,
 });
+
+const target = (over: Partial<FeedbackNotifyTargetResponse> = {}): FeedbackNotifyTargetResponse => ({
+  id: 't1',
+  channel: 'email',
+  address: 'anna@acme.dk',
+  state: 'confirmed',
+  createdAt: '2026-12-18T10:00:00Z',
+  confirmSentAt: null,
+  confirmedAt: '2026-12-18T10:00:00Z',
+  stoppedAt: null,
+  canResend: false,
+  ...over,
+});
+
+const me = { id: 'u1', email: 'Anna@acme.dk', displayName: 'Anna Holm', locale: 'en' };
 
 const live = (over: Partial<FeedbackKeyResponse> = {}) => feedbackKey({ lastSeenAt: '2026-12-19T09:00:00Z', ...over });
 
 type Write = { method: string; path: string; body: unknown };
 
 /** A fake API: the workspace, its projects and its feedback keys, which POST, PATCH and DELETE change. */
-function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
+function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[], targets: FeedbackNotifyTargetResponse[] = [target()]) {
   const writes: Write[] = [];
   const reads: string[] = [];
   client.setConfig({
@@ -71,6 +91,8 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
             { id: 'p2', key: 'SKOLE', name: 'Skole' },
           ]);
         if (path === '/feedback/keys') return Response.json(keys);
+        if (path === '/api/v1/me') return Response.json(me);
+        if (path.endsWith('/notifications')) return Response.json(targets);
         return Response.json([]);
       }
       const text = await request.clone().text();
@@ -88,6 +110,15 @@ function fakeApi(info: WorkspaceResponse, keys: FeedbackKeyResponse[]) {
         });
         keys.unshift(made);
         return Response.json(made, { status: 201 });
+      }
+      if (path.includes('/notifications')) {
+        if (request.method === 'DELETE') return new Response(null, { status: 204 });
+        if (path.endsWith('/resend')) return Response.json(target({ state: 'waiting' }));
+        const { address } = body as { address: string };
+        if (!address.includes('@')) return Response.json({ code: 'address_invalid' }, { status: 400 });
+        const added = target({ id: 't9', address, state: 'waiting', confirmedAt: null, confirmSentAt: '2026-12-19T09:00:00Z' });
+        targets.push(added);
+        return Response.json(added, { status: 201 });
       }
       if (request.method === 'POST' && path === '/projects') {
         const sent = body as { key: string; name: string };
@@ -200,9 +231,14 @@ describe('FeedbackSettingsPage', () => {
       await screen.findByTestId('feedback-site');
       expect(unmaskedText()).not.toContain('skoleoverblikket');
       await openSite('skoleoverblikket.dk');
-      for (const tab of ['Install', 'Button', 'Access']) {
+      for (const tab of ['Install', 'Button', 'Notifications', 'Access']) {
         fireEvent.click(screen.getByRole('tab', { name: tab }));
-        expect(unmaskedText()).not.toContain('skoleoverblikket');
+        await waitFor(() => expect(unmaskedText()).not.toContain('skoleoverblikket'));
+        expect(unmaskedText()).not.toContain('anna@acme.dk');
+        if (tab === 'Notifications') {
+          await screen.findByText(/Acme/, { selector: 'p.text-mute[data-sensitive]' });
+          expect(unmaskedText()).not.toContain('Acme');
+        }
       }
       cleanup();
     }
@@ -323,6 +359,97 @@ describe('FeedbackSettingsPage', () => {
     expect(within(form).getByText(/feedback\.open\(\)/)).toBeInTheDocument();
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(writes[0]?.body).toEqual({ trigger: 'none' }));
+  });
+
+  it('says on each card who is emailed about its reports', async () => {
+    fakeApi(workspace('owner'), [
+      feedbackKey({ notified: 2, notifyWaiting: 1 }),
+      feedbackKey({ id: 'k2', name: 'kupro.dk', notify: 'daily', notified: 1 }),
+      feedbackKey({ id: 'k3', name: 'b.dk', notified: 0 }),
+      feedbackKey({ id: 'k4', name: 'c.dk', notify: 'off' }),
+    ]);
+    show();
+    const pills = await screen.findAllByTestId('notify-pill');
+    expect(pills.map((p) => p.textContent)).toEqual(['Emails 2 addresses · 1 waiting', 'Emails 1 address, once a day', 'Emails no one', 'No emails']);
+  });
+
+  it('tells the Owner adding a site that its reports are emailed to them', async () => {
+    fakeApi(workspace('owner'), []);
+    show();
+    fireEvent.click(await screen.findByTestId('feedback-add'));
+    expect(await screen.findByText(/^New reports are emailed to you \(Anna@acme\.dk\)/)).toBeInTheDocument();
+  });
+
+  it('lists who is emailed, with their state and what each can do', async () => {
+    fakeApi(workspace('owner'), [feedbackKey()], [
+      target(),
+      target({ id: 't2', address: 'support@acme.dk', state: 'waiting', confirmedAt: null, confirmSentAt: '2026-12-19T09:00:00Z', canResend: false }),
+      target({ id: 't3', address: 'mads@acme.dk', state: 'stopped', confirmedAt: null, stoppedAt: '2026-12-19T09:00:00Z', canResend: true }),
+    ]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Notifications');
+    const rows = await screen.findAllByTestId('notify-target');
+    expect(within(rows[0]!).getByTestId('notify-state')).toHaveTextContent('You · your Kupro address');
+    expect(within(rows[0]!).queryByRole('button', { name: /again/ })).toBeNull();
+    expect(within(rows[1]!).getByTestId('notify-state')).toHaveTextContent(/^Waiting for them to confirm · sent/);
+    expect(within(rows[1]!).getByRole('button', { name: 'Send again' })).toBeDisabled();
+    expect(within(rows[2]!).getByTestId('notify-state')).toHaveTextContent('They stopped these emails');
+    expect(within(rows[2]!).getByRole('button', { name: 'Ask again' })).toBeEnabled();
+  });
+
+  it('adds, asks again and removes an address, and says why one was refused', async () => {
+    const { writes } = fakeApi(workspace('owner'), [feedbackKey()], [target({ id: 't3', state: 'stopped', canResend: true })]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Notifications');
+    const input = await screen.findByLabelText('Email address');
+    fireEvent.change(input, { target: { value: 'nope' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("That isn't an email address.");
+    fireEvent.change(input, { target: { value: ' support@acme.dk ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(writes[1]).toEqual({ method: 'POST', path: '/feedback/keys/k1/notifications', body: { address: 'support@acme.dk' } }));
+    expect(await screen.findByText('support@acme.dk')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ask again' }));
+    await waitFor(() => expect(writes[2]).toEqual({ method: 'POST', path: '/feedback/keys/k1/notifications/t3/resend', body: null }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove anna@acme.dk' }));
+    await waitFor(() => expect(writes[3]).toEqual({ method: 'DELETE', path: '/feedback/keys/k1/notifications/t3', body: null }));
+  });
+
+  it('sets how often, and Off hides the list and the emails', async () => {
+    const { writes } = fakeApi(workspace('owner'), [feedbackKey({ notify: 'off' })]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Notifications');
+    expect(screen.getByRole('button', { name: 'No emails', pressed: true })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email address')).toBeNull();
+    expect(screen.queryByTestId('notify-mail')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Once a day' }));
+    await waitFor(() => expect(writes).toEqual([{ method: 'PATCH', path: '/feedback/keys/k1', body: { notify: 'daily' } }]));
+  });
+
+  it('takes the daily time in local time and saves it in UTC, once, on leaving the field', async () => {
+    const { writes } = fakeApi(workspace('owner'), [feedbackKey({ notify: 'daily' })]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Notifications');
+    const time = screen.getByLabelText(/^Send at/);
+    expect(time).toHaveValue(utcToLocalTime('07:00:00'));
+    const picked = utcToLocalTime('14:30:00');
+    fireEvent.change(time, { target: { value: picked } });
+    expect(writes).toEqual([]);
+    fireEvent.blur(time);
+    await waitFor(() => expect(writes).toEqual([{ method: 'PATCH', path: '/feedback/keys/k1', body: { notifyAtUtc: '14:30:00' } }]));
+    await waitFor(() => expect(screen.getByLabelText(/^Send at/)).toHaveValue(picked));
+  });
+
+  it('shows what a report email and the confirm email look like', async () => {
+    fakeApi(workspace('owner'), [feedbackKey()]);
+    show();
+    await openSite('skoleoverblikket.dk', 'Notifications');
+    const mail = await screen.findByTestId('notify-mail');
+    expect(mail).toHaveTextContent('New report on skoleoverblikket.dk: SKOLE-142');
+    expect(mail).toHaveTextContent('Open SKOLE-142 in Kupro');
+    fireEvent.click(screen.getByRole('button', { name: 'The confirm email' }));
+    await waitFor(() => expect(mail).toHaveTextContent('Anna Holm, an Owner of Acme in Kupro'));
   });
 
   it('turns the status emails off and on', async () => {

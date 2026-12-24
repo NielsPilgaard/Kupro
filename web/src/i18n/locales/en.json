@@ -274,6 +274,7 @@
     "tabs": {
       "install": "Install",
       "button": "Button",
+      "notifications": "Notifications",
       "access": "Access"
     },
     "builtWith": "What is {{site}} built with?",
@@ -356,6 +357,90 @@
         "done": "You won't hear from us about your feedback again. You can close this page.",
         "invalidTitle": "This link doesn't work",
         "invalid": "Part of it may be missing. Open the link from the email again."
+      },
+      "notifyConfirm": {
+        "askTitle": "Get emails about new reports?",
+        "ask": "An Owner in Kupro would like this address to get an email when someone reports a problem on their site. You can stop any time.",
+        "button": "Yes, email me about reports",
+        "doneTitle": "You'll get the reports",
+        "done": "This address now gets an email about new reports. Every email has a link to stop them. You can close this page.",
+        "invalidTitle": "This link doesn't work any more",
+        "invalid": "It is more than 7 days old, or the address was taken off the list. Ask the Owner who added it to send a new one."
+      },
+      "notifyStop": {
+        "askTitle": "Stop emails about new reports?",
+        "ask": "This address won't get any more emails about reports on this site.",
+        "button": "Stop the emails",
+        "doneTitle": "The emails have stopped",
+        "done": "This address gets no more emails about this site's reports. You can close this page.",
+        "invalidTitle": "This link doesn't work",
+        "invalid": "Part of it may be missing. Open the link from the email again."
+      }
+    },
+    "notify": {
+      "lede": "How you hear about new reports from {{site}}. By email for now.",
+      "how": "Email when a report comes in",
+      "hows": {
+        "each": "Each report",
+        "daily": "Once a day",
+        "off": "No emails"
+      },
+      "hints": {
+        "each": "One email per report, as it arrives. After 20 in an hour, the rest wait for one summary.",
+        "daily": "One email a day with the reports since the last one. Nothing on a day without reports.",
+        "off": "Reports still land as issues. Nobody is emailed."
+      },
+      "dailyAt": "Send at",
+      "yourTime": "your local time",
+      "sendTo": "Send to",
+      "loadFailed": "The list couldn't be loaded. Reload the page to try again.",
+      "empty": "No one is on the list, so no one is emailed. Reports still land as issues.",
+      "address": "Email address",
+      "addHint": "Any address works, a person or a shared inbox. It first gets one email with a confirm button, and nothing else until someone there presses it. Every email has a link to stop them.",
+      "remove": "Remove {{address}}",
+      "sendAgain": "Send again",
+      "askAgain": "Ask again",
+      "resendLater": "Sent recently: try again tomorrow. An address gets three confirm emails at most.",
+      "states": {
+        "you": "You · your Kupro address",
+        "confirmed": "Confirmed {{date}}",
+        "waiting": "Waiting for them to confirm · sent {{date}}",
+        "stopped": "They stopped these emails"
+      },
+      "pill": {
+        "emails_one": "Emails {{count}} address",
+        "emails_other": "Emails {{count}} addresses",
+        "waiting_one": "{{count}} waiting",
+        "waiting_other": "{{count}} waiting",
+        "daily": ", once a day",
+        "noOne": "Emails no one",
+        "off": "No emails"
+      },
+      "addSiteNote": "New reports are emailed to you ({{me}}). Add others on its Notifications tab.",
+      "mail": {
+        "title": "What they get",
+        "reportTab": "A new report",
+        "dailyTab": "The daily email",
+        "confirmTab": "The confirm email",
+        "from": "From Kupro",
+        "reportSubject": "New report on {{site}}: {{reference}}",
+        "reportBody": "Someone reported a problem on {{site}}. It is in Kupro as {{reference}}.",
+        "quote": "The save button does nothing when I…",
+        "quote2": "The absence page shows the wrong date for [email]",
+        "quoteHint": "The report's first line, with personal data removed. Plain text, never links.",
+        "open": "Open {{reference}} in Kupro",
+        "dailySubject_one": "{{count}} new report on {{site}}",
+        "dailySubject_other": "{{count}} new reports on {{site}}",
+        "dailyBody_one": "In the last day, people reported {{count}} problem on {{site}}:",
+        "dailyBody_other": "In the last day, people reported {{count}} problems on {{site}}:",
+        "seeThem": "See them in Kupro",
+        "footer": "Sent by Kupro. An Owner of {{workspace}} added this address. Stop these emails",
+        "confirmSubject": "Confirm emails about feedback on {{site}}",
+        "confirmBody": "{{owner}}, an Owner of {{workspace}} in Kupro, would like this address to get an email when someone reports a problem on {{site}}.",
+        "confirmButton": "Confirm",
+        "confirmIgnore": "The link works for 7 days. Not expecting this? Ignore it, and nothing more is sent.",
+        "confirmFooter": "Sent by Kupro for {{workspace}}. You get this because an Owner typed this address. Say no to any more",
+        "account": "Open in Kupro needs an account in {{workspace}}. A shared inbox without one still gets the reference and the first line."
       }
     },
     "developers": "For developers: site key, CLI, stop the button",
@@ -377,6 +462,13 @@
       "feedback_key_revoked": "This button is stopped. Add the site again.",
       "feedback_key_not_found": "This site is gone. Reload the page.",
       "feedback_agent_unavailable": "The feedback widget's agent member couldn't be created. Try again.",
+      "address_invalid": "That isn't an email address.",
+      "feedback_notify_exists": "That address is already on the list.",
+      "feedback_notify_full": "A site can email at most 20 addresses. Remove one first.",
+      "feedback_notify_confirmed": "That address has already confirmed.",
+      "feedback_notify_limit": "It was sent recently: try again tomorrow. An address gets three confirm emails at most.",
+      "feedback_notify_unavailable": "Kupro can't send emails right now: it has no public address set up.",
+      "feedback_notify_target_not_found": "That address is no longer on the list. Reload the page.",
       "failed": "That didn't work. Try again."
     }
   },

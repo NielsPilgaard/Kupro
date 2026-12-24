@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useParams } from '@tanstack/react-router';
-import { Check, ChevronLeft, Link2, MessageSquareText, Plus, X } from 'lucide-react';
+import { Check, ChevronLeft, Link2, Mail, MailX, MessageSquareText, Plus, X } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createFeedbackKeyMutation,
   createProjectMutation,
+  getMeOptions,
   getWorkspaceOptions,
   listFeedbackKeysOptions,
   listFeedbackKeysQueryKey,
@@ -23,6 +24,7 @@ import { problemCode } from '../ai/ai';
 import { SettingsArea } from '../settings/SettingsArea';
 import { darkTextOn, errorText, guideLink, siteOf } from './feedbackKeys';
 import { InstallSteps } from './InstallSteps';
+import { NotificationsTab } from './NotificationsTab';
 
 const field = 'h-[var(--control)] rounded-r1 border border-line bg-panel px-2.5';
 const labelled = 'flex flex-col gap-1 text-sm';
@@ -35,8 +37,8 @@ const newProject = '+new';
 /**
  * `/w/:workspace/settings/feedback` (task 047 §4, prototype 07, the owner's pick): one card per site, each a small
  * picture of the site with its button. A site opens on Install (one line, steps per platform, a link for whoever edits
- * the site, a live check), Button and Access. A site is a publishable key. Owners only, as the endpoints are.
- * Parity: `kupro feedback keys`.
+ * the site, a live check), Button, Notifications (task 079) and Access. A site is a publishable key. Owners only, as the
+ * endpoints are. Parity: `kupro feedback keys` and `kupro feedback notifications`.
  */
 export function FeedbackSettingsPage() {
   const { t } = useTranslation();
@@ -125,6 +127,7 @@ function SiteCard({ item, onOpen }: { item: FeedbackKeyResponse; onOpen: () => v
           {item.lastUsedAt ? t('feedback.lastReport', { date: date(item.lastUsedAt) }) : t('feedback.noReports')} ·{' '}
           {t('feedback.toProject', { project: item.project })}
         </span>
+        {!item.revokedAt && <NotifyPill item={item} />}
       </span>
     </>
   );
@@ -137,6 +140,29 @@ function SiteCard({ item, onOpen }: { item: FeedbackKeyResponse; onOpen: () => v
     <button type="button" onClick={onOpen} className={`${card} hover:border-acc`} data-testid="feedback-site">
       {body}
     </button>
+  );
+}
+
+/** Who hears about the site's reports: "Emails 2 addresses · 1 waiting", "Emails no one" or "No emails". */
+function NotifyPill({ item }: { item: FeedbackKeyResponse }) {
+  const { t } = useTranslation();
+  const off = item.notify === 'off';
+  const text = off
+    ? t('feedback.notify.pill.off')
+    : item.notified || item.notifyWaiting
+      ? [
+          t('feedback.notify.pill.emails', { count: item.notified }),
+          item.notifyWaiting ? t('feedback.notify.pill.waiting', { count: item.notifyWaiting }) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') + (item.notify === 'daily' ? t('feedback.notify.pill.daily') : '')
+      : t('feedback.notify.pill.noOne');
+  const Icon = off ? MailX : Mail;
+  return (
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-xs text-mute" data-testid="notify-pill">
+      <Icon size={12} strokeWidth={1.5} aria-hidden="true" />
+      {text}
+    </span>
   );
 }
 
@@ -189,6 +215,7 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
   const qc = useQueryClient();
   const refresh = useRefreshKeys(workspace);
   const { data: projects } = useQuery(listProjectsOptions({ path: { workspace } }));
+  const { data: me } = useQuery(getMeOptions());
   const [adding, setAdding] = useState(false);
   const [address, setAddress] = useState('');
   const [project, setProject] = useState('');
@@ -295,6 +322,12 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
           </span>
         </div>
       )}
+      {me && (
+        <p className="flex items-start gap-1.5 text-xs text-mute">
+          <Mail size={14} strokeWidth={1.5} aria-hidden="true" className="mt-px shrink-0" />
+          <span data-sensitive>{t('feedback.notify.addSiteNote', { me: me.email })}</span>
+        </p>
+      )}
       {makeProject.isError && (
         <p role="alert" className="text-sm text-bad">
           {problemCode(makeProject.error) === 'project_key_taken' ? t('project.keyTaken', { key: newKey }) : errorText(t, makeProject.error)}
@@ -317,7 +350,7 @@ function AddSite({ workspace, onAdded }: { workspace: string; onAdded: (key: Fee
   );
 }
 
-type Tab = 'install' | 'button' | 'access';
+type Tab = 'install' | 'button' | 'notifications' | 'access';
 
 function SiteDetail({ workspace, item, onBack }: { workspace: string; item: FeedbackKeyResponse; onBack: () => void }) {
   const { t } = useTranslation();
@@ -325,7 +358,7 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
   // A site that is live is mostly opened to change its button; a new one to put it on.
   const [tab, setTab] = useState<Tab>(item.lastSeenAt ? 'button' : 'install');
   const site = siteOf(item.origins, item.name);
-  const tabs: Tab[] = ['install', 'button', 'access'];
+  const tabs: Tab[] = ['install', 'button', 'notifications', 'access'];
 
   return (
     <>
@@ -337,7 +370,7 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
         <h2 id={`site-${item.id}`} data-sensitive className="font-display text-xl font-semibold">{item.name}</h2>
         <Status item={item} />
       </section>
-      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex gap-1 border-b border-line">
+      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map((k) => (
           <button
             key={k}
@@ -347,7 +380,7 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
             aria-selected={tab === k}
             aria-controls={`${id}-panel`}
             onClick={() => setTab(k)}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 text-mute aria-selected:border-acc aria-selected:font-semibold aria-selected:text-ink"
+            className="-mb-px shrink-0 border-b-2 border-transparent px-3 py-2 text-mute aria-selected:border-acc aria-selected:font-semibold aria-selected:text-ink"
           >
             {t(`feedback.tabs.${k}`)}
           </button>
@@ -362,6 +395,7 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
           </div>
         )}
         {tab === 'button' && <ButtonTab key={item.id} workspace={workspace} item={item} site={site} />}
+        {tab === 'notifications' && <NotificationsTab workspace={workspace} item={item} site={site} />}
         {tab === 'access' && <AccessTab workspace={workspace} item={item} site={site} />}
       </div>
     </>

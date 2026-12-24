@@ -23,6 +23,8 @@ public static class EmailKinds
     public const string VoiceReportsWaiting = "voice-reports-waiting";
     public const string FeedbackConfirm = "feedback-confirm";
     public const string FeedbackStatus = "feedback-status";
+    public const string FeedbackNotify = "feedback-notify";
+    public const string FeedbackNotifyConfirm = "feedback-notify-confirm";
 }
 
 /// <summary>
@@ -42,6 +44,10 @@ public sealed class EmailOutbox(OutboxService outbox)
     public static Task DropAsync(KuproDbContext db, string to, string[] kinds, CancellationToken ct) =>
         db.OutboxMessages.Where(m => m.Type == EmailOutboxHandler.Type && m.Target == to && kinds.Contains(m.Kind))
             .ExecuteDeleteAsync(ct);
+
+    /// <summary>Deletes every email sent for this subscription (<see cref="OutboxMessage.AboutId"/>) that is waiting or given up.</summary>
+    public static Task DropAboutAsync(KuproDbContext db, Guid about, CancellationToken ct) =>
+        db.OutboxMessages.Where(m => m.AboutId == about).ExecuteDeleteAsync(ct);
 
     /// <inheritdoc cref="OutboxService.SendAsync"/>
     public Task SendAsync(IReadOnlyCollection<OutboxMessage> rows) => outbox.SendAsync(rows);

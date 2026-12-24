@@ -22,6 +22,7 @@ public sealed partial class FeedbackIntakeService(
     ObjectStorage storage,
     FeedbackAddressLimiter addresses,
     FeedbackUpdates updates,
+    FeedbackNotifications notifications,
     IOptions<FeedbackOptions> options,
     TimeProvider clock,
     ILogger<FeedbackIntakeService> logger)
@@ -191,10 +192,13 @@ public sealed partial class FeedbackIntakeService(
                     CreatedAt = now,
                 };
                 filing.FeedbackReports.Add(report);
+                var issue = filing.Issues.Local.Single(i => i.Id == ids[0]);
                 if (found.StatusEmails)
                 {
-                    await updates.ReceivedAsync(filing, report, filing.Issues.Local.Single(i => i.Id == ids[0]).Key, request.Context?.Locale, ct);
+                    await updates.ReceivedAsync(filing, report, issue.Key, request.Context?.Locale, ct);
                 }
+
+                await notifications.ReportedAsync(filing, found, report, issue.Key, issue.Title, $"/w/{slug}/p/{project}?issue={issue.Key}", ct);
 
                 await filing.FeedbackKeys.Where(k => k.Id == found.Id).ExecuteUpdateAsync(u => u.SetProperty(k => k.LastUsedAt, now), ct);
             }, ct);

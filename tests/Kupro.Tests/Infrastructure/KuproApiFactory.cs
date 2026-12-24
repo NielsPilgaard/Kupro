@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using Kupro.Api.Auth;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Feedback;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -54,6 +55,8 @@ public sealed class KuproApiFactory(
                 options.TokenValidationParameters.IssuerSigningKey = SigningKey;
             });
             services.ConfigureDbContext<KuproDbContext>(options => options.AddInterceptors(new SprintLedgerGuard()));
+            // Off for the same reason as the outbox job: it would claim other tests' reports, on this host's clock.
+            services.Remove(services.Single(s => s.ImplementationType == typeof(FeedbackNotifyJob)));
             if (clock is not null)
             {
                 services.AddSingleton(clock);

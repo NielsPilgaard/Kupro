@@ -17,8 +17,9 @@ namespace Kupro.Tests.Features;
 /// <summary>
 /// The outbox (ADR-025), through its email handler: written with the change, sent after the commit, retried by the job,
 /// sent once, given up after a day for an operator to retry or delete. Each test mails its own address, since other
-/// test classes' queued messages share the table.
+/// test classes' queued messages share the table. Runs alone: its job passes send every due row, other classes' too.
 /// </summary>
+[Collection(nameof(OutboxRunsAlone))]
 public sealed class OutboxTests : ApiTestBase
 {
     private readonly ScriptedSender _sender = new();
@@ -150,7 +151,7 @@ public sealed class OutboxTests : ApiTestBase
         await using var scope = _app.Services.CreateAsyncScope();
         var job = scope.ServiceProvider.GetRequiredService<OutboxService>();
         var id = (await QueueAsync(scope, to)).Id;
-        await SqlAsync(to, "UPDATE outbox SET created_at = now() - interval '25 hours', next_attempt_at = now(), attempts = 12 WHERE target = {0}");
+        await SqlAsync(to, "UPDATE outbox SET created_at = now() - interval '25 hours', next_attempt_at = now() - interval '2 days', attempts = 12 WHERE target = {0}");
 
         await job.SendDueAsync(100, Ct);
 
@@ -287,7 +288,8 @@ public sealed class OutboxTests : ApiTestBase
         return await db.OutboxMessages.CountAsync(e => e.Target == to, Ct);
     }
 
-    private Task DueNowAsync(string to) => SqlAsync(to, "UPDATE outbox SET next_attempt_at = now() WHERE target = {0}");
+    // Long overdue: a pass takes the oldest 100, and other classes leave due rows behind.
+    private Task DueNowAsync(string to) => SqlAsync(to, "UPDATE outbox SET next_attempt_at = now() - interval '2 days' WHERE target = {0}");
 
     private async Task SqlAsync(string to, string sql)
     {
@@ -378,3 +380,6 @@ public sealed class OutboxEncryptionTests(PostgresFixture postgres, StorageFixtu
         }
     }
 }
+
+[CollectionDefinition(nameof(OutboxRunsAlone), DisableParallelization = true)]
+public sealed class OutboxRunsAlone;

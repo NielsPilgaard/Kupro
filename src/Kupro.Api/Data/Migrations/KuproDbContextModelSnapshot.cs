@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220120655_FeedbackStatusEmails";
+    public override string LastMigrationId => "20261223191722_FeedbackNotifyAtUtc";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -940,6 +940,20 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)")
                     .HasColumnName("name");
 
+                b.Property<DateTimeOffset?>("NotifiedThrough")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("notified_through");
+
+                b.Property<string>("Notify")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("notify");
+
+                b.Property<TimeOnly>("NotifyAtUtc")
+                    .HasColumnType("time without time zone")
+                    .HasColumnName("notify_at_utc");
+
                 b.PrimitiveCollection<List<string>>("Origins")
                     .IsRequired()
                     .HasColumnType("text[]")
@@ -998,6 +1012,88 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("feedback_keys");
             });
 
+        modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackNotifyTarget", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AddedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("added_by_id");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(320)
+                    .HasColumnType("character varying(320)")
+                    .HasColumnName("address");
+
+                b.Property<string>("Channel")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("channel");
+
+                b.Property<DateTimeOffset?>("ConfirmSentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirm_sent_at");
+
+                b.Property<byte[]>("ConfirmTokenHash")
+                    .HasColumnType("bytea")
+                    .HasColumnName("confirm_token_hash");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirmed_at");
+
+                b.Property<int>("ConfirmsSent")
+                    .HasColumnType("integer")
+                    .HasColumnName("confirms_sent");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("KeyId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("key_id");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("language");
+
+                b.Property<DateTimeOffset?>("RemovedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("removed_at");
+
+                b.Property<DateTimeOffset?>("StoppedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("stopped_at");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_feedback_notify_targets");
+
+                b.HasIndex("ConfirmTokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_feedback_notify_targets_confirm_token_hash");
+
+                b.HasIndex("WorkspaceId", "AddedById")
+                    .HasDatabaseName("ix_feedback_notify_targets_workspace_id_added_by_id");
+
+                b.HasIndex("WorkspaceId", "KeyId", "Channel", "Address")
+                    .IsUnique()
+                    .HasDatabaseName("ix_feedback_notify_targets_workspace_id_key_id_channel_address");
+
+                b.ToTable("feedback_notify_targets");
+            });
+
         modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackReport", b =>
             {
                 b.Property<Guid>("Id")
@@ -1033,6 +1129,15 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.Property<double?>("MarkY")
                     .HasColumnType("double precision")
                     .HasColumnName("mark_y");
+
+                b.Property<bool>("NotifyPending")
+                    .HasColumnType("boolean")
+                    .HasColumnName("notify_pending");
+
+                b.Property<string>("NotifyQuote")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("notify_quote");
 
                 b.Property<string>("RawDescription")
                     .IsRequired()
@@ -1078,6 +1183,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_feedback_reports");
+
+                b.HasIndex("KeyId")
+                    .HasDatabaseName("ix_feedback_reports_notify_pending")
+                    .HasFilter("notify_pending");
 
                 b.HasIndex("WorkspaceId", "FollowsIssueId")
                     .HasDatabaseName("ix_feedback_reports_workspace_id_follows_issue_id");
@@ -2118,6 +2227,10 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<Guid?>("AboutId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("about_id");
 
                 b.Property<int>("Attempts")
                     .HasColumnType("integer")
@@ -3302,6 +3415,32 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_feedback_keys_projects_workspace_id_project_id");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackNotifyTarget", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_feedback_notify_targets_workspaces_workspace_id");
+
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "AddedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_feedback_notify_targets_members_workspace_id_added_by_id");
+
+                b.HasOne("Kupro.Api.Features.Feedback.FeedbackKey", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "KeyId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_feedback_notify_targets_feedback_keys_workspace_id_key_id");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Feedback.FeedbackReport", b =>

@@ -27,7 +27,20 @@ export const guideLink = (kupro: string, key: string, site: string) => `${kupro}
 /** A site's address as people write it: the first allowed origin without `https://`. */
 export const siteOf = (origins: readonly string[], fallback: string) => origins[0]?.replace(/^https:\/\//, '') ?? fallback;
 
-const known = ['origin_invalid', 'project_not_found', 'feedback_key_revoked', 'feedback_key_not_found', 'feedback_agent_unavailable'] as const;
+const known = [
+  'origin_invalid',
+  'project_not_found',
+  'feedback_key_revoked',
+  'feedback_key_not_found',
+  'feedback_agent_unavailable',
+  'address_invalid',
+  'feedback_notify_exists',
+  'feedback_notify_full',
+  'feedback_notify_confirmed',
+  'feedback_notify_limit',
+  'feedback_notify_unavailable',
+  'feedback_notify_target_not_found',
+] as const;
 type Known = (typeof known)[number];
 
 /** What went wrong, for an error the feedback key endpoints answer with. */

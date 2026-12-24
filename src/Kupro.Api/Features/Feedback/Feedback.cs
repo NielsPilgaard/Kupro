@@ -75,6 +75,15 @@ public sealed class FeedbackKey : ITenantOwned
     /// <summary>Email reporters when their issue moves (§3). Keys from before it was built have it off until an Owner turns it on.</summary>
     public bool StatusEmails { get; set; }
 
+    /// <summary>How often the site's notification list hears about new reports (task 079).</summary>
+    public FeedbackNotify Notify { get; set; }
+
+    /// <summary>When <see cref="FeedbackNotify.Daily"/> sends, in UTC.</summary>
+    public TimeOnly NotifyAtUtc { get; set; } = FeedbackNotifications.DefaultDailyAtUtc;
+
+    /// <summary>The daily time the last daily email was for: a report filed late waits for the next one.</summary>
+    public DateTimeOffset? NotifiedThrough { get; set; }
+
     public Guid CreatedById { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
@@ -130,6 +139,14 @@ public sealed class FeedbackReport : ITenantOwned
     /// <summary>The issue that carries the rest of the work after a sprint close split the report's own.</summary>
     public Guid? FollowsIssueId { get; set; }
 
+    /// <summary>Waits for the site's next summary or daily notification (task 079), rather than one of its own.</summary>
+    public bool NotifyPending { get; set; }
+
+    /// <summary>
+    /// What that summary quotes: the masked first line as filed, since members may change the issue's title before it goes.
+    /// </summary>
+    public string? NotifyQuote { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 
@@ -147,6 +164,7 @@ internal sealed class FeedbackKeyConfiguration : IEntityTypeConfiguration<Feedba
         builder.Property(k => k.Position).HasConversion<string>().HasMaxLength(16);
         builder.Property(k => k.ButtonText).HasMaxLength(40);
         builder.Property(k => k.Accent).HasMaxLength(7);
+        builder.Property(k => k.Notify).HasConversion<string>().HasMaxLength(8);
         builder.HasIndex(k => k.Key).IsUnique();
         builder.HasIndex(k => new { k.WorkspaceId, k.CreatedAt });
     }
@@ -172,5 +190,10 @@ internal sealed class FeedbackReportConfiguration : IEntityTypeConfiguration<Fee
 
         // The per-key and per-reporter rate limits count the last hour's reports.
         builder.HasIndex(r => new { r.WorkspaceId, r.KeyId, r.CreatedAt });
+
+        builder.Property(r => r.NotifyQuote).HasMaxLength(200);
+
+        // The notification job finds the reports waiting for a summary, over every workspace.
+        builder.HasIndex(r => r.KeyId).HasFilter("notify_pending").HasDatabaseName("ix_feedback_reports_notify_pending");
     }
 }

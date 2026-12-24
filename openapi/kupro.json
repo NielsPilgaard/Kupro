@@ -7978,6 +7978,315 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/feedback/keys/{id}/notifications": {
+      "get": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Who hears about the site's new reports (task 079), with whether each has confirmed. Never a link's token.",
+        "operationId": "listFeedbackNotifications",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackNotifyTargetResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Add an address to the site's list. Your own verified Kupro address is on at once; any other first gets one email\nwith a confirm button, and nothing else until someone there presses it. At most 20 addresses.",
+        "operationId": "addFeedbackNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFeedbackNotifyTargetRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFeedbackNotifyTargetRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFeedbackNotifyTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackNotifyTargetResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/feedback/keys/{id}/notifications/{target}": {
+      "delete": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Take an address off the site's list. Added again, it keeps whether it confirmed or stopped.",
+        "operationId": "removeFeedbackNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "target",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/feedback/keys/{id}/notifications/{target}/resend": {
+      "post": {
+        "tags": [
+          "FeedbackKeys"
+        ],
+        "summary": "Send the confirmation again, to an address that hasn't answered or that stopped the emails. One a day, three ever\nper address and site: 429 past that.",
+        "operationId": "resendFeedbackNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "target",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackNotifyTargetResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/feedback/reports/{issue}": {
       "get": {
         "tags": [
@@ -8175,7 +8484,7 @@
         "tags": [
           "FeedbackEmails"
         ],
-        "summary": "Confirm your address, to get emails about the feedback you sent. The link works for 7 days.",
+        "summary": "Confirm your address, to get emails about the feedback you sent or, from a site's notification list, about its new\nreports. The link works for 7 days.",
         "operationId": "confirmFeedbackEmails",
         "parameters": [
           {
@@ -8240,7 +8549,7 @@
         "tags": [
           "FeedbackEmails"
         ],
-        "summary": "Stop every email about feedback you sent to this workspace's sites. Stopping twice is fine.",
+        "summary": "Stop every email about feedback you sent to this workspace's sites or, from a site's notification list, every\nemail about its reports. Stopping twice is fine.",
         "operationId": "stopFeedbackEmails",
         "parameters": [
           {
@@ -10037,6 +10346,22 @@
         },
         "description": "Connect a provider. The key is checked with the vendor before anything is routed to it."
       },
+      "AddFeedbackNotifyTargetRequest": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "An email address: a person or a shared inbox."
+          },
+          "channel": {
+            "description": "Default email, the only one so far.",
+            "$ref": "#/components/schemas/FeedbackNotifyChannel"
+          }
+        }
+      },
       "AddRelationRequest": {
         "required": [
           "type",
@@ -11086,6 +11411,18 @@
             "type": "boolean",
             "description": "Email reporters when their issue is received, in progress, fixed or closed, once they confirmed\n    their address. Default true.",
             "default": true
+          },
+          "notify": {
+            "description": "How often the site's notification list hears about new reports: each, daily or off. Default\n    each. The list starts with you.",
+            "$ref": "#/components/schemas/FeedbackNotify"
+          },
+          "notifyAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the daily email goes out, in UTC, e.g. `07:00:00`. Default 07:00.",
+            "format": "time"
           }
         }
       },
@@ -11872,7 +12209,11 @@
           "lastUsedAt",
           "revokedAt",
           "lastSeenAt",
-          "statusEmails"
+          "statusEmails",
+          "notify",
+          "notifyAtUtc",
+          "notified",
+          "notifyWaiting"
         ],
         "type": "object",
         "properties": {
@@ -11931,6 +12272,25 @@
           "statusEmails": {
             "type": "boolean",
             "description": "Whether reporters get an email when their issue moves."
+          },
+          "notify": {
+            "description": "How often the notification list hears about new reports.",
+            "$ref": "#/components/schemas/FeedbackNotify"
+          },
+          "notifyAtUtc": {
+            "type": "string",
+            "description": "When the daily email goes out, in UTC.",
+            "format": "time"
+          },
+          "notified": {
+            "type": "integer",
+            "description": "Addresses on the list that confirmed.",
+            "format": "int32"
+          },
+          "notifyWaiting": {
+            "type": "integer",
+            "description": "Addresses on the list that haven't confirmed yet.",
+            "format": "int32"
           }
         }
       },
@@ -11972,6 +12332,87 @@
           "on"
         ],
         "description": "Whether the reporter hears more by email."
+      },
+      "FeedbackNotify": {
+        "enum": [
+          "each",
+          "daily",
+          "off"
+        ],
+        "description": "How often a site's notification list hears about new reports (task 079)."
+      },
+      "FeedbackNotifyChannel": {
+        "enum": [
+          "email"
+        ],
+        "description": "Where a notification goes. Email only for now; SMS or Matrix would each be a new channel and sender."
+      },
+      "FeedbackNotifyState": {
+        "enum": [
+          "confirmed",
+          "waiting",
+          "stopped"
+        ],
+        "description": "confirmed: gets the emails. waiting: has a confirmation and gets nothing else until they press it. stopped: said no more."
+      },
+      "FeedbackNotifyTargetResponse": {
+        "required": [
+          "id",
+          "channel",
+          "address",
+          "state",
+          "createdAt",
+          "confirmSentAt",
+          "confirmedAt",
+          "stoppedAt",
+          "canResend"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/FeedbackNotifyChannel"
+          },
+          "address": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FeedbackNotifyState"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the newest confirmation went out.",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "stoppedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canResend": {
+            "type": "boolean",
+            "description": "A new confirmation may go out now: one a day, three ever."
+          }
+        }
       },
       "FeedbackPosition": {
         "enum": [
@@ -18792,6 +19233,25 @@
               "boolean"
             ],
             "description": "Turn emails to reporters on or off."
+          },
+          "notify": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "each, daily or off.",
+                "$ref": "#/components/schemas/FeedbackNotify"
+              }
+            ]
+          },
+          "notifyAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the daily email goes out, in UTC, e.g. `07:00:00`.",
+            "format": "time"
           }
         },
         "description": "Only the fields you set change."
