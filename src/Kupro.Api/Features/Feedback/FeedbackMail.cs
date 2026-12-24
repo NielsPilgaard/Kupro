@@ -165,7 +165,7 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
 
                 Linket virker i {FeedbackUpdates.ConfirmWindow.Days} dage. Bekræfter du ikke, skriver vi ikke mere om den.
 
-                Var det ikke dig? Så har en anden skrevet din adresse. Du kan se bort fra mailen eller sige nej tak til flere: {StopLink(to)}
+                Var det ikke dig? Så har en anden skrevet din adresse. Du kan se bort fra mailen. Sig nej tak til flere: {StopLink(to)}
 
                 Sendt af Kupro for {news.Site}
                 """)
@@ -179,7 +179,7 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
 
                 The link works for {FeedbackUpdates.ConfirmWindow.Days} days. If you don't confirm, we won't write about it again.
 
-                Wasn't it you? Then someone else entered your address. You can ignore this email, or say no to any more: {StopLink(to)}
+                Wasn't it you? Then someone else entered your address. You can ignore this email. Say no to any more: {StopLink(to)}
 
                 Sent by Kupro for {news.Site}
                 """);
