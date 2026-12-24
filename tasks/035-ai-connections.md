@@ -23,7 +23,7 @@ The rules are in [ADR-022](../docs/adr/ADR-022-ai-providers-byok.md). This task 
 - the connect flow in workspace settings;
 - REST and CLI, with MCP able to read status only.
 
-The meeting agent is the first feature on it. Voice control ([task 036](036-voice-control.md)) is the second.
+The meeting agent is the first feature on it. Voice control ([task 036](completed/036-voice-control.md)) is the second.
 
 **Before code**: ADR-022 accepted (2026-11-27), and prototype 03 picked for the settings screen (see [UI](#ui)).
 
@@ -202,6 +202,6 @@ Web screen, different from prototype 03:
 
 ## Out of scope
 
-- Voice control itself ([task 036](036-voice-control.md)).
+- Voice control itself ([task 036](completed/036-voice-control.md)).
 - An Owner's spend cap on their own key (ADR-022 OQ-1).
 - Named provider types beyond Scaleway (Mistral, syv.ai): each is a registry entry and an ADR-006 row when wanted.

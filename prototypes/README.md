@@ -27,7 +27,7 @@ purpose: 'Explains what the prototypes folder is, how it is organised, and where
 | [time/](time/index.html) | Time registration: three directions | [Task 034](../tasks/completed/034-time-registration.md) |
 | [monday-columns/](monday-columns/index.html) | Import wizard: which Monday column holds what, per board: three directions | [Task 027](../tasks/027-import-github-monday-youtrack.md) |
 | [ai-connections/](ai-connections/index.html) | Workspace settings → AI: own Scaleway key, own EU endpoint, what runs where: three directions | [Task 035](../tasks/035-ai-connections.md) |
-| [voice-control/](voice-control/index.html) | Push to talk for changes, navigation and dictation: three directions | [Task 036](../tasks/036-voice-control.md) |
+| [voice-control/](voice-control/index.html) | Push to talk for changes, navigation and dictation: three directions | [Task 036](../tasks/completed/036-voice-control.md) |
 | [site-pillars/](site-pillars/index.html) | Public-site landing page: how voice, AI-native, speed and EU hosting stand out: three directions | [Task 050](../tasks/completed/050-site-polish.md) |
 | [beta/](beta/index.html) | Public-site `/beta` page: join the private beta waitlist: two directions | [Task 040](../tasks/completed/040-launch-access.md) |
 | [operator/](operator/index.html) | Operator backoffice: waitlist, invites, beta workspaces: three directions | [Task 040](../tasks/completed/040-launch-access.md) |

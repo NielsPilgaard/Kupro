@@ -35,7 +35,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 26 | [026 Import from Linear and Trello](026-import-linear-trello.md) | P2 | 1 | 023 | In progress |
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
-| 36 | [036 Voice control](036-voice-control.md) | P1 | 2 | 035 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
@@ -69,7 +68,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-20. The build order above is not the same as what is buildable. **Pick up next**: 036's 3 s measurement with the eval key, then 023's production run and CSV check; 048 (voice
+Checked 2026-12-24. The build order above is not the same as what is buildable. 036 is done (release to card p50 0.35 s). **Pick up next**: 023's production run and CSV check; then 060 and 063, which are ready to build; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 060 (delete an issue) is recommended before 047's button is turned on, since widget reports are kept until their issue is deleted; 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -89,7 +88,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 058 | API, CLI, MCP, web (prototype 01, in the plan), tests and docs built. Left: the import of a Kupro export keeps the budget (`KuproExportConnector`, `SnapshotModel`, `ImportCommit`) | Nothing |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included; legal review done (2026-12-20) | A second Scaleway account (manual step) for the end-to-end try |
-| 036 | API, voice-button preference, `kupro say`, the web (both button styles, card, dictation) and what was said on activity entries built; the 360 px and keyboard Playwright runs pass. Left: the 3 s p50 measurement | Nothing: the owner allows the eval key in `notes/voice-eval.env` for it (2026-12-20) |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 048 | Corpus (755 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout, `scripts/voice-eval.ps1`, D7–D10 and §5 (near-miss suggestions) built; OfflineFirst 100 % on the 132-case sample (2026-12-15); model comparison done 2026-12-18, the default stays | The transcription hint waits on the recordings. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
 | 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`). Parts 3 and 4 (2026-12-19): Settings → Feedback as prototype 07, the one-line install (`/feedback/embed.js`), live check and hand-off page. Part 5 (2026-12-20): Kupro's own button, off until `FEEDBACK_KEY` is set. Part 6 (2026-12-20): status emails to the reporter, and a retry files a report once | Any agent: dictation (the widget's mic button), then a closing comment marked for the reporter (prototype first). Reports have no deadline (D6), so [060](060-delete-issue.md) is recommended before the button is on. Owner: turn it on ([manual step](manual-steps.md#by-task)) |
@@ -151,6 +149,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [050 Public site polish: language auto-pick, English meeting mock, standout features](completed/050-site-polish.md) | 1 | Done |
 | [053 Public site story: one promise, a features page, a founder note](completed/053-site-story.md) | 1 | Done |
 | [068 QA fixes: close the issue panel from outside, full label names](completed/068-qa-small-fixes.md) | 1 | Done |
+| [036 Voice control](completed/036-voice-control.md) | 2 | Done |
 
 ## Rationale
 

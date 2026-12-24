@@ -176,13 +176,39 @@ svg {
 }
 
 @media (max-width: 520px) {
-  .top .signin,
+  .top-in {
+    gap: 8px;
+  }
+
+  .top .actions {
+    gap: 4px;
+  }
+
+  .top .btn.sm {
+    padding-inline: 8px;
+  }
+
   .top .long {
     display: none;
   }
 
   .top .short {
     display: inline;
+  }
+}
+
+@media (max-width: 400px) {
+  .top .btn.sm {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+
+/* Only the mark: the wordmark doesn't fit next to the language, sign-in and beta buttons. */
+@media (max-width: 359px) {
+  .top .lockup {
+    gap: 0;
+    font-size: 0;
   }
 }
 

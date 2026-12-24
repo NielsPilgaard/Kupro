@@ -18,7 +18,7 @@ purpose: 'Implementation spec for task 069.'
   clunky (up to 80 % of the height, full width, large text), worst when the recording went wrong and has to be sent
   in ([task 059](completed/059-voice-reports.md)).
 - **Decision (owner, 2026-12-18)**: a dialog in the middle of the screen, like a modal, replaces the bottom sheet.
-  This changes [task 036](036-voice-control.md)'s pick of prototype 03 for the results only. The thumb button
+  This changes [task 036](completed/036-voice-control.md)'s pick of prototype 03 for the results only. The thumb button
   stays.
 - **What**: the same content as the sheet (diff, held reasons, candidates, apply, the report offer and consent) in a
   compact, centred dialog, on desktop and phone.

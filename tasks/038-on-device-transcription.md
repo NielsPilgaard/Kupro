@@ -16,7 +16,7 @@ purpose: 'Proposal for task 038; becomes an implementation spec when a customer 
 
 - **Status**: proposed 2026-11-27. Start only when a customer asks (privacy, cost, or offline-ish field use). Until
   then, operating-system dictation already covers text fields (see [Today](#today)).
-- **Idea**: voice control ([task 036](036-voice-control.md)) can interpret text as well as audio. If the browser
+- **Idea**: voice control ([task 036](completed/036-voice-control.md)) can interpret text as well as audio. If the browser
   transcribes on the device, the web sends text, so the audio never leaves the machine and no transcription is
   metered. Interpreting the command still uses the `voice-commands` route ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)),
   with its budget or the workspace's own key.

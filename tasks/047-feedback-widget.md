@@ -34,7 +34,7 @@ purpose: 'Implementation spec for task 047.'
 - **D2 — Two copies**: the raw screenshot and raw description are visible to workspace Owners only. Everyone else,
   and every agent surface, sees the masked screenshot and the redacted description.
 - **D3 — Dictation in v1**: a mic button, transcribed by the same path as voice dictation
-  ([task 036](036-voice-control.md), vendor in [ADR-015](../docs/adr/ADR-015-meeting-agent-vendors.md)). The audio
+  ([task 036](completed/036-voice-control.md), vendor in [ADR-015](../docs/adr/ADR-015-meeting-agent-vendors.md)). The audio
   is never stored.
 - **D4 — Prototype first** (AGENTS.md rule 11): `prototypes/feedback/`, before any `web/` or widget UI code.
 - **D5 — No screen-share prompt, no rrweb**: DOM-to-image (`modern-screenshot`, lazy-loaded) and a small action ring
