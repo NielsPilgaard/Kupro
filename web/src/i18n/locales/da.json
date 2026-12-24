@@ -277,6 +277,8 @@
       "notifications": "Notifikationer",
       "access": "Adgang"
     },
+    "agentHint": "Bruger du Claude Code, Codex, Cursor eller en anden kodeagent? Indsæt denne prompt, så tilføjer den knappen for dig.",
+    "copyPrompt": "Kopiér prompt",
     "builtWith": "Hvad er {{site}} bygget med?",
     "platforms": {
       "html": "Ethvert website",

@@ -21,6 +21,34 @@ export const npmSnippet = (kupro: string, key: string) =>
     `createFeedback({ endpoint: '${kupro}/api/v1/feedback', key: '${key}' });`,
   ].join('\n');
 
+/** A site's address and nothing else: on the guide page it comes from the URL, and an agent acts on what it is given. */
+const siteAddress = /^(https?:\/\/)?[\p{L}\p{N}.-]{1,253}(:\d{1,5})?$/u;
+
+/** The install as a prompt for a coding agent (Claude Code, Codex, Cursor…). English in every language, like the code. */
+export const agentPrompt = (kupro: string, key: string, site: string) =>
+  `Add the Kupro feedback button to ${siteAddress.test(site) ? site : 'this site'}. Visitors use it to report a bug with a screenshot.
+
+1. Find the layout or HTML template that every page shares, and add this line once, just before </body>:
+
+${embedLine(kupro, key)}
+
+   In a single-page app that is usually index.html. In a framework that renders the document itself, put the same script tag in the root layout.
+   The key is publishable, so it can be in the source. Don't move it to a secret.
+
+2. Only if the app has signed-in users and I want reports to say who sent them, use the npm package instead of the line, never both:
+
+${npmSnippet(kupro, key)}
+
+   Pass reporter: () => ({ name, email }) with the signed-in user. Ask me before you choose this.
+
+3. If the site sets a Content-Security-Policy, it must allow ${kupro} in script-src and connect-src, inline styles in style-src, and data: in img-src. Ask me before you loosen it.
+
+4. Add the attribute data-sensitive to elements that show personal data. The button blurs them in screenshots and leaves them out of its log.
+
+Leave the button's text, colour and position alone: they are set in Kupro.
+When you are done, build the site and tell me which files you changed. The button may show on localhost, but Kupro refuses reports from addresses that aren't allowed for this key, so the real test is on the live site after a deploy.
+`;
+
 /** The page with the steps, for whoever edits the site. Public: the key is publishable and the page changes nothing. */
 export const guideLink = (kupro: string, key: string, site: string) => `${kupro}/install/${encodeURIComponent(key)}?site=${encodeURIComponent(site)}`;
 

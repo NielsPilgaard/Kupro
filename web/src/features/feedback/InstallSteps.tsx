@@ -1,7 +1,9 @@
+import { Bot } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyText } from '../../components/CopyText';
-import { embedLine, npmSnippet, platforms, type Platform } from './feedbackKeys';
+import { CopyRow } from './CopyRow';
+import { agentPrompt, embedLine, npmSnippet, platforms, type Platform } from './feedbackKeys';
 
 /** Each platform's steps for the one line; npm shows its code instead. */
 const steps = {
@@ -13,8 +15,8 @@ const steps = {
 } as const satisfies Record<Platform, readonly string[]>;
 
 /**
- * What the site is built with, its steps and the one line (or the npm code). Shared with the public guide page that
- * the hand-off link opens.
+ * A prompt for a coding agent, or what the site is built with, its steps and the one line (or the npm code). Shared with
+ * the public guide page that the hand-off link opens.
  */
 export function InstallSteps({ keyValue, site }: { keyValue: string; site: string }) {
   const { t } = useTranslation();
@@ -22,6 +24,13 @@ export function InstallSteps({ keyValue, site }: { keyValue: string; site: strin
   const kupro = window.location.origin;
   return (
     <div className="flex flex-col gap-3">
+      <CopyRow
+        hint={t('feedback.agentHint')}
+        label={t('feedback.copyPrompt')}
+        text={agentPrompt(kupro, keyValue, site)}
+        icon={Bot}
+        testId="feedback-agent-prompt"
+      />
       <div className="flex flex-col gap-2">
         <span data-sensitive className="font-semibold">{t('feedback.builtWith', { site })}</span>
         <div role="group" aria-label={t('feedback.builtWith', { site })} className="flex flex-wrap gap-1.5">
