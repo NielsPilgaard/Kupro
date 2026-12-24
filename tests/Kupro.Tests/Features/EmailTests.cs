@@ -95,6 +95,10 @@ public sealed class EmailTests(PostgresFixture postgres, MailpitFixture mailpit)
         message.GetProperty("Subject").GetString().ShouldBe("Bekræft din plads i Kupros lukkede beta");
         var text = message.GetProperty("Text").GetString()!;
         text.ShouldContain("https://site.test/da/beta?confirm=");
+        var html = WebUtility.HtmlDecode(message.GetProperty("HTML").GetString()!);
+        html.ShouldContain(">Bekræft, at det var dig</a>");
+        html.ShouldContain(">Fjern mig fra listen</a>");
+        html.ShouldNotContain(">https://");
         var token = Uri.UnescapeDataString(System.Text.RegularExpressions.Regex.Match(text, @"[?&]confirm=([^\s&]+)").Groups[1].Value);
         await ReadAsync<WaitlistConfirmed>(await client.PostAsJsonAsync("/api/v1/waitlist/confirm", new WaitlistLinkRequest(token), Json.Options, Ct));
     }

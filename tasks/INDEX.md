@@ -47,6 +47,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
+| 81 | [081 Deploys without downtime](081-no-downtime-deploys.md) | P2 | 1 | 039 | Todo: shallow draft, settle its open questions first |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Parked until model flakiness becomes a larger problem. TensorX checked; its eval needs a key in `notes/tensorx.env` |
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
@@ -93,6 +94,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`). Parts 3 and 4 (2026-12-19): Settings → Feedback as prototype 07, the one-line install (`/feedback/embed.js`), live check and hand-off page. Part 5 (2026-12-20): Kupro's own button, off until `FEEDBACK_KEY` is set. Part 6 (2026-12-20): status emails to the reporter, and a retry files a report once | Any agent: dictation (the widget's mic button), then a closing comment marked for the reporter (prototype first). Reports have no deadline (D6), so [060](060-delete-issue.md) is recommended before the button is on. Owner: turn it on ([manual step](manual-steps.md#by-task)) |
 | 079 | Built 2026-12-22 (API, CLI, web, tests). Left: the privacy text, in 047's manual step for turning the button on | Nothing: the owner's manual step |
 | 080 | Five persona pages and the default page's "Who is it for?" row built in `site/` from the accepted prototype (2026-12-22). Left: OG image per persona, link check, Lighthouse | Nothing |
+| 049 | A plain HTML part with links behind buttons and link text ships with every email (2026-12-24). Left: the designed layout and the operator preview | Prototypes, then the owner's pick |
+| 081 | Shallow draft (2026-12-24) | Nothing for the measurement (question 1); the owner's decisions for the rest |
 | 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 067, 070, 071 | Drafts from QA on 2026-12-18, each with proposals for its open questions | The owner's decisions |
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |

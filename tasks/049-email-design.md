@@ -25,6 +25,8 @@ purpose: 'Implementation spec for task 049.'
 - **Where**: `Features/Email/` (layout, `EmailMessage`, `EmailSender`), each feature's mail builder (`BetaMail` and the
   others that call `outbox.Add`), the operator backoffice (`Features/Operators/`, its web page), `prototypes/email/`.
 - **Not**: Keycloak's own emails (already themed), marketing emails, tracking pixels or click tracking.
+- **Already in place**: `Features/Email/EmailHtml.cs` makes a plain HTML part from each text body, with links behind a
+  button or link text. This task replaces it with the designed layout.
 
 ## Scope
 
