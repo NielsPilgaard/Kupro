@@ -1,0 +1,17 @@
+# On top of compose.yaml for scripts/voice-latency.ps1 (task 036): production's AI defaults with the eval key. Storage and
+# mail publish no ports, so the stack runs beside another one.
+services:
+  storage:
+    ports: !reset []
+    networks:
+      - aspire
+  mailpit:
+    ports: !reset []
+  api:
+    environment:
+      MeetingAgent__Transcription__Endpoint: "${KUPRO_VOICE_EVAL_ENDPOINT}"
+      MeetingAgent__Transcription__ApiKey: "${KUPRO_VOICE_EVAL_KEY}"
+      MeetingAgent__Extraction__Endpoint: "${KUPRO_VOICE_EVAL_ENDPOINT}"
+      MeetingAgent__Extraction__ApiKey: "${KUPRO_VOICE_EVAL_KEY}"
+      Storage__ServiceUrl: "http://storage:9000"
+      KeyStorage__ServiceUrl: "http://storage:9000"

@@ -16,7 +16,7 @@ purpose: 'Implementation spec for task 042.'
 ## TL;DR
 
 - **Why**: below `sm` (640 px) the sidebar is `max-sm:hidden` with nothing in its place. Task 036's Playwright run on
-  a 360 px phone found it ([036 OQ-3](../036-voice-control.md)): search, My issues, the plan, sprints, the projects,
+  a 360 px phone found it ([036 OQ-3](036-voice-control.md)): search, My issues, the plan, sprints, the projects,
   members, settings and sign out cannot be reached by tapping.
 - **Prototypes**: [prototypes/phone-nav/](../../prototypes/phone-nav/index.html), three directions (AGENTS.md rule 11):
   01 drawer, 02 bottom tab bar, 03 a "Go to" button that opens one sheet with everything and search. After the owner

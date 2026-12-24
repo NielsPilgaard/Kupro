@@ -14,7 +14,7 @@ purpose: 'Implementation spec for task 037.'
 
 ## TL;DR
 
-- **Why**: the owner's pick for voice control (2026-11-27, [task 036](../036-voice-control.md)) makes the voice button a
+- **Why**: the owner's pick for voice control (2026-11-27, [task 036](036-voice-control.md)) makes the voice button a
   per-person setting. The default (top bar mic) suits most people, but the people voice helps most (dyslexia, field
   work, little time) should get the thumb button without hunting for a setting. So Kupro asks once.
 - **What**: a first run shown once to each person after their first sign-in in a workspace. It starts with one

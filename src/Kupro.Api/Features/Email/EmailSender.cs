@@ -57,12 +57,19 @@ public sealed partial class LoggingEmailSender(ILogger<LoggingEmailSender> logge
 }
 
 /// <summary>
-/// Sends plain-text mail over SMTP, one connection per message: Kupro sends a handful at a time (invites, exports,
+/// Sends mail over SMTP as plain text and HTML (<see cref="EmailHtml"/>), one connection per message: Kupro sends a handful at a time (invites, exports,
 /// warnings). Failures throw; callers decide whether the action still stands. Bodies hold single-use links, so they
 /// are never logged here.
 /// </summary>
-public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<SmtpEmailSender> logger) : IEmailSender
+public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, IConfiguration configuration, ILogger<SmtpEmailSender> logger) : IEmailSender
 {
+    /// <summary>The app and the site: the only addresses our own links go to.</summary>
+    private readonly Uri[] _ownSites =
+    [
+        .. new[] { configuration["Api:PublicUrl"], configuration["Beta:SiteUrl"] }
+            .Select(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri : null).OfType<Uri>(),
+    ];
+
     public async Task SendAsync(EmailMessage message, CancellationToken ct)
     {
         var o = options.Value;
@@ -75,7 +82,7 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ILog
 
         mime.To.Add(MailboxAddress.Parse(message.To));
         mime.Subject = message.Subject;
-        mime.Body = new TextPart("plain") { Text = message.Body };
+        mime.Body = new BodyBuilder { TextBody = message.Body, HtmlBody = EmailHtml.Render(message.Body, _ownSites) }.ToMessageBody();
 
         using var smtp = new SmtpClient();
         await smtp.ConnectAsync(o.Host!, o.Port, o.StartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.None, ct);

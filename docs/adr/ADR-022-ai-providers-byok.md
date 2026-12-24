@@ -20,7 +20,7 @@ description: >-
 ## TL;DR
 
 - **Why**: unlimited voice in Kupro with minimal friction. A workspace pastes its own Scaleway key and the meeting
-  agent and voice control ([task 036](../../tasks/036-voice-control.md)) stop counting hours.
+  agent and voice control ([task 036](../../tasks/completed/036-voice-control.md)) stop counting hours.
 - **No lock-in**: the AI work in Kupro is split into **capabilities** (transcription, meeting proposals, voice
   commands), served by **connections** that are instances of a **provider type** from a registry. Scaleway is the only
   named provider type now. An OpenAI-compatible custom endpoint is the second, so a self-hosted Whisper or vLLM works
@@ -48,7 +48,7 @@ description: >-
   budget of 2 hours per seat ([ADR-013](ADR-013-seats-billing.md), [task 017](../../tasks/completed/017-meeting-agent-budget.md)).
   That cap is right for Kupro's margin, but wrong for a team that wants to talk to Kupro all day, and it stops
   non-profits (0 hours) entirely.
-- Voice control outside meetings ([task 036](../../tasks/036-voice-control.md)) helps people who find spelling hard,
+- Voice control outside meetings ([task 036](../../tasks/completed/036-voice-control.md)) helps people who find spelling hard,
   have little time, or work in the field. It only lowers friction if people can use it without counting hours.
 - ADR-013 ruled out customer keys on hosted Kupro for two reasons:
   - **Secret storage**: since solved. Import source tokens are encrypted at rest with Data Protection, with the key
@@ -88,7 +88,7 @@ A capability is a feature's need, named once, with the provider feature it requi
 
 | Capability | Needs | Used by |
 |---|---|---|
-| `transcription` | audio transcription | meeting audio ([task 015](../../tasks/015-meeting-agent.md)); voice commands and dictation ([task 036](../../tasks/036-voice-control.md)) |
+| `transcription` | audio transcription | meeting audio ([task 015](../../tasks/015-meeting-agent.md)); voice commands and dictation ([task 036](../../tasks/completed/036-voice-control.md)) |
 | `meeting-proposals` | chat with JSON schema | the meeting extractor |
 | `voice-commands` | chat with JSON schema | voice control (task 036) |
 
@@ -137,7 +137,7 @@ A new AI feature declares a capability and asks the router for it. It never read
   (minutes, tokens, and an estimate in euro at the provider type's list price; for a custom endpoint, minutes and
   tokens only). It takes nothing from the AI budget and nothing from the server's daily ceiling.
 - The ledger records who paid (`MeetingUsage.PaidBy`) and, since voice control
-  ([task 036](../../tasks/036-voice-control.md)), which feature (`Feature`: meetings or voice), so the usage view can
+  ([task 036](../../tasks/completed/036-voice-control.md)), which feature (`Feature`: meetings or voice), so the usage view can
   show the meeting agent and voice control apart. A feature, not a capability: transcription serves both.
 - **Allowed in every plan**: trial, paid and non-profit. A non-profit with its own key gets the meeting agent and
   voice control, at no cost to Kupro.
@@ -251,7 +251,7 @@ Saving a new key, or a check that passes, sets the connection back to `healthy`.
 
 ## Implementation notes
 
-- **IMP-001**: [Task 035](../../tasks/035-ai-connections.md) builds this. [Task 036](../../tasks/036-voice-control.md)
+- **IMP-001**: [Task 035](../../tasks/035-ai-connections.md) builds this. [Task 036](../../tasks/completed/036-voice-control.md)
   is the first feature to use it for a new capability.
 - **IMP-002**: Scaleway key: an IAM API key with Generative APIs model access, from the customer's own Scaleway
   project. Check the permission set's exact name and the project-scoped URL against Scaleway's documentation when
