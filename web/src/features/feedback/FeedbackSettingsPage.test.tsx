@@ -327,7 +327,7 @@ describe('FeedbackSettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'React, Vue… (npm)' }));
     expect(screen.getByTestId('feedback-snippet')).toHaveTextContent("key: 'kfb_pub_abcdefghijklmnopqrst3fa1'");
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy instructions for AI agent' }));
     expect(writeText).toHaveBeenCalledWith(agentPrompt(window.location.origin, 'kfb_pub_abcdefghijklmnopqrst3fa1', 'skoleoverblikket.dk'));
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
