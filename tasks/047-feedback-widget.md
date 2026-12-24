@@ -149,6 +149,8 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
 - **Live**: `FeedbackKey.LastSeenAt`, set by `GET /feedback/config` when its Origin is one of the key's sites, at most
   every 10 minutes (one conditional write); in the key responses (REST, CLI JSON).
 - **Hand-off page**: `/install/:key?site=…`, public (outside the signed-in layout): the same steps and line.
+- **Coding agents** (2026-12-24): "Copy instructions for AI agent" above the steps, here and on the hand-off page,
+  copies the install as a prompt for Claude Code, Codex, Cursor and the like.
 - Tests: `FeedbackTests.A_key_is_seen_only_when_its_button_loads_on_one_of_its_sites`, the widget's `embed.test.ts`,
   Vitest for the page and the guide (cards and statuses, add and refused address, platforms and hand-off link, live,
   only changed fields, floating off, allowed sites, stop after confirm), E2E flow `feedback-keys` rewritten (add, go

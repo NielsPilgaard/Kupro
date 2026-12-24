@@ -277,6 +277,8 @@
       "notifications": "Notifikationer",
       "access": "Adgang"
     },
+    "agentHint": "Lad Claude Code, Codex, Cursor eller en anden kodeagent tilføje knappen: kopiér instruktionerne, og indsæt dem i agenten.",
+    "copyPrompt": "Kopiér instruktioner til AI-agent",
     "builtWith": "Hvad er {{site}} bygget med?",
     "platforms": {
       "html": "Ethvert website",

@@ -23,7 +23,8 @@ page, just before `</body>`:
 Kupro serves the widget at `/feedback/` (the web image builds this package), and `embed.js` loads it from beside
 itself and sends reports to the same Kupro. The button's look and project come from the key's settings, the language
 from the page's `lang`, so the line never changes. Settings → Feedback shows the site as live once the button has loaded
-there, and has the steps for WordPress, Shopify and Webflow, and a page to send to whoever edits the site.
+there, and has the steps for WordPress, Shopify and Webflow, a prompt to paste into a coding agent, and a page to send
+to whoever edits the site.
 
 In an app with a bundler, use the package instead, which also lets you say who is reporting:
 

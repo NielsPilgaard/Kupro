@@ -277,6 +277,8 @@
       "notifications": "Notifications",
       "access": "Access"
     },
+    "agentHint": "Let Claude Code, Codex, Cursor or another coding agent add the button: copy the instructions and paste them into the agent.",
+    "copyPrompt": "Copy instructions for AI agent",
     "builtWith": "What is {{site}} built with?",
     "platforms": {
       "html": "Any website",

@@ -22,6 +22,7 @@ import { Button, LabelPill } from '../../components/ui';
 import { freeKeyOf, useDate, useDateTime } from '../../lib/format';
 import { problemCode } from '../ai/ai';
 import { SettingsArea } from '../settings/SettingsArea';
+import { CopyRow } from './CopyRow';
 import { darkTextOn, errorText, guideLink, siteOf } from './feedbackKeys';
 import { InstallSteps } from './InstallSteps';
 import { NotificationsTab } from './NotificationsTab';
@@ -370,7 +371,7 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
         <h2 id={`site-${item.id}`} data-sensitive className="font-display text-xl font-semibold">{item.name}</h2>
         <Status item={item} />
       </section>
-      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex shrink-0 gap-1 overflow-x-auto border-b border-line">
         {tabs.map((k) => (
           <button
             key={k}
@@ -390,7 +391,13 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
         {tab === 'install' && (
           <div className={`${box} flex flex-col gap-4`}>
             <InstallSteps keyValue={item.key} site={site} />
-            <HandOff link={guideLink(window.location.origin, item.key, site)} />
+            <CopyRow
+              hint={t('feedback.handoff')}
+              label={t('feedback.copyLink')}
+              text={guideLink(window.location.origin, item.key, site)}
+              icon={Link2}
+              testId="feedback-handoff"
+            />
             <LiveCheck item={item} site={site} />
           </div>
         )}
@@ -399,28 +406,6 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
         {tab === 'access' && <AccessTab workspace={workspace} item={item} site={site} />}
       </div>
     </>
-  );
-}
-
-function HandOff({ link }: { link: string }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="flex flex-wrap items-center gap-3 rounded-r2 bg-sunk px-3 py-2.5 text-sm">
-      <span className="min-w-48 flex-1">{t('feedback.handoff')}</span>
-      <Button
-        onClick={() =>
-          void navigator.clipboard.writeText(link).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          })
-        }
-        data-testid="feedback-handoff"
-      >
-        {copied ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : <Link2 size={16} strokeWidth={1.5} aria-hidden="true" />}
-        {copied ? t('settings.copied') : t('feedback.copyLink')}
-      </Button>
-    </div>
   );
 }
 

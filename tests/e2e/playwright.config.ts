@@ -20,6 +20,9 @@ export default defineConfig({
     baseURL: process.env.KUPRO_WEB_URL ?? 'http://localhost:5180',
     // Keycloak serves the ASP.NET dev certificate locally.
     ignoreHTTPSErrors: true,
+    // A click on something covered fails here, not after the whole test timeout (3 min in a slow test, twice with the
+    // retry, and a 1 GB trace). The slowest action in a green CI run takes about 2 s.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
