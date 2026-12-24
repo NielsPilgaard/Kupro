@@ -4,7 +4,7 @@ import { legalDateText } from '../date';
 ---
 <aside class="toc"><b>Contents</b><ol>
     <li><a href="#who">Who we are</a></li><li><a href="#roles">Your data or your company's</a></li><li><a href="#what">What we collect</a></li>
-    <li><a href="#meetings">Meeting agent</a></li><li><a href="#voice">Talking to Kupro</a></li><li><a href="#why">Why we may use it</a></li><li><a href="#keep">How long we keep it</a></li>
+    <li><a href="#meetings">Meeting agent</a></li><li><a href="#voice">Talking to Kupro</a></li><li><a href="#feedback">Sending us feedback</a></li><li><a href="#why">Why we may use it</a></li><li><a href="#keep">How long we keep it</a></li>
     <li><a href="#share">Who else sees it</a></li><li><a href="#not">What we don't do</a></li><li><a href="#security">Security</a></li>
     <li><a href="#rights">Your rights</a></li><li><a href="#changes">Changes</a></li></ol></aside>
 
@@ -31,7 +31,7 @@ import { legalDateText } from '../date';
     <h2 id="roles">Your data or your company's</h2>
     <p>Kupro holds two kinds of personal data, and the rules differ.</p>
     <ul>
-      <li><b>Data about you as a user</b>: your account, how you sign in, invoices, support emails and security logs. We decide how
+      <li><b>Data about you as a user</b>: your account, how you sign in, invoices, support emails, feedback about Kupro and security logs. We decide how
         this is used, so we are the <i>data controller</i>. This policy covers it.</li>
       <li><b>Data inside a workspace</b>: issues, comments, attachments, meeting transcripts and everything else your team puts in. The
         company that owns the workspace decides what goes in and who sees it. They are the controller and we are their
@@ -49,6 +49,7 @@ import { legalDateText } from '../date';
         <tr><td>Workspace content</td><td>You and your team</td><td>Issues, comments, attachments, activity history. We process this for your company (see above)</td></tr>
         <tr><td>Security and operations logs</td><td>Your browser, the CLI or an MCP client</td><td>IP address, time, which request, errors, sign-in attempts</td></tr>
         <tr><td>Support</td><td>You, when you write to us</td><td>Your email and what you tell us</td></tr>
+        <tr><td>Feedback about Kupro</td><td>You, when you use the feedback button in the app</td><td>Your description, a screenshot of the page you were on, your latest actions in the app, your browser and screen, and your name and email (see <a href="#feedback">Sending us feedback</a>)</td></tr>
         <tr><td>Beta waitlist</td><td>You, on the beta page or in the app</td><td>Your email, the page's language, the answers you choose to give (team size, the tool you use, whether you use AI agents, what would make you switch), and the consent you ticked with its time</td></tr>
         <tr><td>AI hours requests</td><td>You, when you ask Kupro for more AI hours in the private beta</td><td>Who asked and when, whether it came through an agent, the note you choose to add, and the workspace's AI hours used that month</td></tr>
       </tbody>
@@ -89,6 +90,32 @@ import { legalDateText } from '../date';
       name and title replaced, so that nobody can be recognised. We keep a record that you said yes and when the report was
       deleted, without its content, for 12 months after the deletion.</p>
 
+    <h2 id="feedback">Sending us feedback</h2>
+    <p>When Kupro shows a feedback button, you can use it to tell us about a problem or an idea. Your browser takes a
+      screenshot of the page when you press the button, but nothing is sent to us until you press Send. Before that, you can
+      read exactly what will be sent, and leave the screenshot out. For this feedback Kupro is the controller.</p>
+    <ul>
+      <li><b>What we receive</b>: your description, the screenshot and the spot you marked on it, up to 100 of your latest
+        actions in the app (clicks, page changes, requests and errors, never what you typed), an outline of the page (such as
+        its headings, buttons and fields), your browser, operating system, screen size, language and time zone, and the app
+        version. We add your name, email and user ID from your account.</li>
+      <li><b>The screenshot can show content from your workspace</b>, also about other people. We get two copies. In one, the text in
+        fields and what people have written, such as titles, comments and names, is blurred. The other is not blurred.</li>
+      <li><b>Who sees it</b>: Kupro's own team sees your name, the blurred copy and your description, in which we automatically hide the email
+        addresses and phone, CPR and card numbers we recognise. That may not catch all of them. Only the Owners of Kupro's own workspace can open the copy without blurring, your full
+        description and your email. When we work on feedback, we may use an AI model at Scaleway in
+        France. It can read what the team sees and the technical details above, but never what only the Owners can open.</li>
+      <li><b>Emails about it</b>: we may email you when your feedback is received, in progress, fixed or closed. If your email
+        address isn't confirmed yet, we ask you to confirm it first. Every email has a link that stops them.</li>
+    </ul>
+    <p>We use feedback to find and fix problems and to make Kupro better. We store it with OVHcloud in the EU.</p>
+    <p>Companies can also put Kupro's feedback button on their own site. The company is then the controller for what is sent
+      there, and we are its data processor. If the company has turned on emails about the status, we send them only once the
+      person has confirmed their address.</p>
+    <p>A workspace owner can also add email addresses that hear about new feedback. Each address must be confirmed before
+      it gets any. Those emails hold the site's address, the feedback's reference, a short quote from its first line and a link to
+      it in Kupro, never the screenshot, and every one has a link that stops them.</p>
+
     <h2 id="waitlist">Beta waitlist</h2>
     <p>While Kupro is in private beta, you can ask for a place on the beta page or in the app. We store your email in Kupro's own
       database, with the page's language, the answers you choose to give and the consent you ticked. No newsletter service gets it;
@@ -106,6 +133,7 @@ import { legalDateText } from '../date';
         <tr><td>Create your account, sign you in, run the service you or your company signed up for</td><td>Contract, Art. 6(1)(b)</td></tr>
         <tr><td>Send emails the service needs: invites, password resets, notifications you turned on</td><td>Contract, Art. 6(1)(b)</td></tr>
         <tr><td>Keep the service secure, stop abuse, find and fix errors</td><td>Legitimate interest, Art. 6(1)(f): a service that works and isn't misused</td></tr>
+        <tr><td>Handle the feedback you send us about Kupro, and email you what happens to it</td><td>Legitimate interest, Art. 6(1)(f): fixing the problems people tell us about, and letting them know. You can object, and stop the emails from any of them</td></tr>
         <tr><td>Invoices and bookkeeping</td><td>Legal obligation, Art. 6(1)(c): the Danish Bookkeeping Act</td></tr>
         <tr><td>Answer support questions</td><td>Contract or legitimate interest, depending on the question</td></tr>
         <tr><td>Product emails about new features (only if you opt in)</td><td>Consent, Art. 6(1)(a). Unsubscribe from any email</td></tr>
@@ -133,6 +161,8 @@ import { legalDateText } from '../date';
         <tr><td>AI hours requests and the AI usage behind them</td><td>While the workspace exists. A request names the members who asked; their name is replaced like any other change in the workspace's history</td></tr>
         <tr><td>Voice commands you send us</td><td>30 days at most, or until you delete them</td></tr>
         <tr><td>Proof of your consent to send them, without the content</td><td>12 months after the report was deleted</td></tr>
+        <tr><td>Feedback you send us about Kupro, with its screenshots</td><td>Until we delete the issue it was filed as. Write to us if you want yours deleted</td></tr>
+        <tr><td>Email addresses that get emails about feedback</td><td>While the workspace that receives the feedback exists. We also keep an address that has stopped the emails, so that we don't write to it again</td></tr>
         <tr><td>An email or other message waiting to be sent (the address, the subject and the message itself, encrypted)</td><td>Until it is sent, usually within seconds. If it still can't be sent after a day, we keep it so we can look into it and send it again. It is deleted once it is sent, once we decide not to send it, or after 30 days at the latest</td></tr>
       </tbody>
     </table></div>
@@ -142,7 +172,7 @@ import { legalDateText } from '../date';
       processing agreement. The full list, with what each one does, is on the <a href="/subprocessors">sub-processors page</a>.</p>
     <ul>
       <li><b>OVHcloud</b> (France): servers, database, file storage, backups and our email inbox, in EU data centres.</li>
-      <li><b>Scaleway</b> (France): sending email, and transcription and suggestions for the meeting agent and voice.</li>
+      <li><b>Scaleway</b> (France): sending email, and transcription and suggestions for the meeting agent and voice, and AI help with the feedback you send us.</li>
       <li><b>An AI provider your workspace chose</b>: a workspace owner can connect the workspace's own AI provider. For the
         tasks it handles, meeting and voice audio and text go to that provider instead of Scaleway, under the workspace's own
         agreement with it. The owner confirms that it is in the EU/EEA.</li>

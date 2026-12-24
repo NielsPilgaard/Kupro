@@ -20,6 +20,8 @@ description: >-
 - OSS libraries/frameworks: any origin (React, .NET, Keycloak, …).
 - Exception: GitHub for source code + Actions (no customer data), and CI tooling that only sees the public source, such as Claude drafting the changelog.
 - Exception: Microsoft for signing the Windows CLI, a public binary (no customer data).
+- Our own coding agents count too: one hosted outside the EU, such as Claude Code, must not be able to read feedback
+  reports or other customer data. Agents that work on feedback run on Scaleway.
 - Vendor register below is the source of truth; add a row before adopting a vendor.
 - Trackers a customer imports from are not vendors: Kupro only reads from the customer's own account ([ADR-019](ADR-019-import.md)).
 - An AI provider a workspace connects with its own key is the customer's processor, not Kupro's vendor. Named
@@ -43,6 +45,7 @@ Sovereignty is a core selling point. Customers will ask for a sub-processor list
 | Transactional email | Scaleway Transactional Email | FR | Chosen; Keycloak, Grafana and the API send through its SMTP relay |
 | Mailbox (`contact@`; aliases `niels@` and `support@`, which gets replies to the app's emails) | OVHcloud Zimbra Starter | FR | Chosen 2026-12-02, Zimbra instead of MX Plan 2026-12-03: already our hosting vendor, so the sub-processor list stays as it is. Zoho is out (IN) |
 | Speech-to-text, LLM (meeting agent) | Scaleway Generative APIs | FR | Chosen, see [ADR-015](ADR-015-meeting-agent-vendors.md) |
+| LLM for our own agents that work on feedback reports ([task 047](../../tasks/047-feedback-widget.md)) | Scaleway Generative APIs | FR | Chosen 2026-12-24, through the open-source agent pi. Not Claude Code: a report holds a person's name and a screenshot of their workspace |
 | Speech-to-text, Danish (alternative) | syv.ai (Hviske) | DK | Candidate — no public streaming API; per-language routing in [ADR-015](ADR-015-meeting-agent-vendors.md) |
 | Code signing (Windows CLI) | Microsoft Azure Artifact Signing | US | Exception (no customer data), not bought yet: gets a hash of the public CLI binary and the company's registration details, see [ADR-018](ADR-018-cli-distribution.md) |
 | Source + CI | GitHub | US | Exception (no customer data) |
