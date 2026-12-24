@@ -4,7 +4,7 @@ description: >-
   Talk to Kupro anywhere, not only in meetings: push to talk to change issues (the meeting agent's operations),
   navigate ("open KUP-12", "show next sprint"), and dictate into any text field. For people who find spelling hard,
   have little time, or work in the field. Uses the AI budget, or the workspace's own key for unlimited use (ADR-022).
-status: 'In progress'
+status: 'Done'
 phase: 2
 depends_on: ['035']
 purpose: 'Implementation spec for task 036.'
@@ -22,13 +22,13 @@ purpose: 'Implementation spec for task 036.'
 - **Who for**: anyone, but chiefly people who find spelling hard (dyslexia), people short on time, and people in
   the field with a phone in one hand. Minimal friction is the requirement: no setup, and nothing to learn first.
 - **On what**: the `transcription` and `voice-commands` capabilities from
-  [task 035](035-ai-connections.md) ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)).
+  [task 035](../035-ai-connections.md) ([ADR-022](../../docs/adr/ADR-022-ai-providers-byok.md)).
   - Without a workspace key: Kupro's key, drawing on the same monthly AI budget as meetings
-    ([ADR-013](../docs/adr/ADR-013-seats-billing.md)).
+    ([ADR-013](../../docs/adr/ADR-013-seats-billing.md)).
   - With one: unlimited.
 - **Order**: product scope change, prototypes and the owner's pick are done (01 and 03, see
   [Prototypes](#prototypes-before-any-web-code)). The API, the preference, the CLI and the web are built (see
-  [Progress](#progress)), and the Playwright run on a 360 px phone passes; left is the 3 s measurement.
+  [Progress](#progress)), the Playwright run on a 360 px phone passes, and release to card is p50 0.35 s.
 
 ## Progress
 
@@ -64,7 +64,13 @@ purpose: 'Implementation spec for task 036.'
 - [x] The .NET integration tests run and pass (2026-11-27, with the full suite in Release). The first run found two
       budget bugs from the per-feature ledger rows, fixed on merge: the budget check now sums Kupro's rows, and the
       80/100 % warnings claim only the meetings row (regression test in `VoiceTests`).
-- [ ] Measure the 3 s p50 from release to card on Scaleway defaults (OQ-1). The owner allows the eval key in `notes/voice-eval.env` for it (2026-12-20).
+- [x] Release to card on Scaleway defaults, measured 2026-12-24 with `scripts/voice-latency.ps1`: **p50 0.35 s, p95
+      1.1 s**, 52 of 53 cards within 3 s ([report](../../artifacts/voice-eval/2026-12-24-latency.md)). 20 commands in
+      English and Danish, three times each, spoken by Windows' voices into the real app on a laptop stack. Commands the
+      model read: p50 0.8 s. The one card over 3 s (3.3 s) waited for the model's 3 s timeout and then showed the offline
+      reading. The 7 utterances without a card were all Danish: 6 where the synthetic voice's "kup" was misheard
+      ("Kutni", "Dropkudbudde"), and one ("kod 4") that took 3.3 s and read nothing. How well real Danish speech is
+      heard is [task 048](../048-voice-understanding.md)'s recordings. Production's network path is not in these numbers.
 - [x] Playwright on a 360 px phone and with the keyboard (2026-12-02): the `mobile` project (Galaxy S8, touch,
       `*.mobile.spec.ts`) runs `voice.mobile.spec.ts` (`@flow:voice-phone`): thumb button chosen in settings, tap to
       latch, the bottom sheet, typing instead, apply, undo, dismiss, "open KUP-12", and dictation with "Tidy up?" (the
@@ -115,11 +121,11 @@ Different from the spec, on purpose:
 - The style is a per-person preference beside language and time zone (`voiceButton: topBar | thumb`), set over the
   API (`PATCH /me`), the CLI and in profile settings.
 - Onboarding asks once: "Do you want to talk to Kupro?" Yes sets the thumb button; no keeps the top bar mic. Kupro
-  has no onboarding yet, so the first run itself is [task 037](completed/037-onboarding.md); this task builds the preference
+  has no onboarding yet, so the first run itself is [task 037](037-onboarding.md); this task builds the preference
   it sets, and profile settings to change it.
 - A hotkey (hold to talk, release to send) on desktop, with either style. No always-on listening.
 - Audio is one utterance cut by the browser (`web/src/lib/microphone`), sent as 16 kHz WAV, kept in memory, and dropped
-  after transcription, as in meetings ([ADR-015](../docs/adr/ADR-015-meeting-agent-vendors.md) IMP-004).
+  after transcription, as in meetings ([ADR-015](../../docs/adr/ADR-015-meeting-agent-vendors.md) IMP-004).
 - Language: the user's UI language by default. The workspace's meeting languages decide which are offered.
 
 ### Operations
@@ -158,7 +164,7 @@ Different from the spec, on purpose:
   `409 ai_budget_spent`. A rejected own key gives `409 ai_connection_rejected` (task 035).
 - CLI: `kupro say "move KUP-12 to next sprint"` runs `interpret` with text and applies after confirmation, the same
   flow as the web.
-- MCP and the rest of the CLI ([ADR-001](../docs/adr/ADR-001-agent-parity.md)):
+- MCP and the rest of the CLI ([ADR-001](../../docs/adr/ADR-001-agent-parity.md)):
   - MCP: an explicit opt-out for `interpret` and `transcribe`. Agents already call the operations directly, and
     natural language to an agent's own tools adds nothing.
   - Navigation and audio are web-only: an explicit opt-out for the CLI and MCP.
@@ -168,12 +174,12 @@ Different from the spec, on purpose:
 - Reachable by keyboard and screen reader. The button's state (idle, listening, thinking) is announced, not only
   coloured.
 - Works one-handed on a 360 px wide phone. A mistaken utterance costs one tap to dismiss.
-- Errors say what to do next in the brand voice ([branding](../docs/branding.md)), in EN and DA.
+- Errors say what to do next in the brand voice ([branding](../../docs/branding.md)), in EN and DA.
 - Opening the app on a phone and talking needs no setup beyond microphone permission.
 
 ### Prototypes (before any `web/` code)
 
-- [prototypes/voice-control/](../prototypes/voice-control/index.html) has three directions (01 top bar mic, 02 voice in
+- [prototypes/voice-control/](../../prototypes/voice-control/index.html) has three directions (01 top bar mic, 02 voice in
   the command palette, 03 thumb button). **Pick (2026-11-27): 01 and 03, as a per-person setting** (see
   [Push to talk](#push-to-talk)): both are valuable, so neither replaces the other. 02 is not built. Each covers:
   - the button on desktop and on a phone;
@@ -184,8 +190,8 @@ Different from the spec, on purpose:
 
 ## Acceptance criteria
 
-- [ ] Saying "move KUP-12 to next sprint" shows a card with the diff within 3 s of release (p50, Scaleway defaults),
-      and one tap applies it with undo. (Card, apply and undo built and tested; the 3 s is not measured yet.)
+- [x] Saying "move KUP-12 to next sprint" shows a card with the diff within 3 s of release (p50, Scaleway defaults),
+      and one tap applies it with undo. (Card, apply and undo tested; p50 0.35 s, see Progress.)
 - [x] Saying "open KUP-12" opens the issue. A navigation target the user can't see (another workspace, no access) is
       never produced.
 - [x] Dictating into a comment inserts the text at the cursor. "Tidy up" changes only spelling and punctuation, as a
@@ -202,16 +208,17 @@ Different from the spec, on purpose:
 
 - **OQ-1**: A model for voice commands. They are short, single utterances, so a faster model than the meeting
   extractor may hold the 3 s target. Run the ADR-015 IMP-006 style spike on command samples; a different default
-  model is a change to the provider registry entry, not code.
+  model is a change to the provider registry entry, not code. Answered 2026-12-24: the default holds the target, no
+  other model needed.
 - **OQ-2**: The PWA or home-screen install for field use (offline is out of scope; the vendors are online).
 - **OQ-3**: The app has no phone navigation: the sidebar is hidden below `sm` and nothing replaces it, so on a phone
   voice ("open", "show"), links and the issue panel are the only ways around. Found by the 360 px run. A phone shell
   is a major UI change, so it starts as prototypes and the owner's pick (AGENTS.md rule 11), as its own task:
-  [task 042](completed/042-phone-navigation.md), done: a bottom tab bar with a "Go to" sheet as More (prototype 04).
+  [task 042](042-phone-navigation.md), done: a bottom tab bar with a "Go to" sheet as More (prototype 04).
 
 ## Out of scope
 
 - Always-on wake words ("Hey Kupro").
 - Chat or questions answered from data ("what's blocking the sprint?"); still out of v1
-  ([product.md](../docs/product.md)).
+  ([product.md](../../docs/product.md)).
 - Voice in the CLI beyond text (`kupro say` takes text).

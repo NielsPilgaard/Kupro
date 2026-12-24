@@ -50,7 +50,7 @@ and delivery dates over the year and shows whether the team you have can deliver
 | Web, REST API, CLI, MCP; one-line CLI install, `kupro install mcp` ([ADR-018](adr/ADR-018-cli-distribution.md)) | AI beyond the meeting agent and voice control (chat, summaries) |
 | Meeting agent: suggest mode by default, full auto opt-in, within a monthly AI budget ([task 015](../tasks/015-meeting-agent.md), [ADR-013](adr/ADR-013-seats-billing.md)) | Self-hosting package |
 | Members page: roles, free guests, billing access ([ADR-013](adr/ADR-013-seats-billing.md)) | Billing (subscriptions, invoices) |
-| Voice control: push to talk for changes, navigation and dictation ([task 036](../tasks/036-voice-control.md)) | |
+| Voice control: push to talk for changes, navigation and dictation ([task 036](../tasks/completed/036-voice-control.md)) | |
 | A workspace's own AI key or EU endpoint, unlimited voice ([ADR-022](adr/ADR-022-ai-providers-byok.md)) | |
 | Workspace export: everything, at any time ([task 016](../tasks/completed/016-workspace-export.md)) | |
 | Import from Jira, Azure DevOps and CSV, re-runnable until cutover ([ADR-019](adr/ADR-019-import.md)) | Two-way sync with other trackers |
