@@ -371,7 +371,7 @@ function SiteDetail({ workspace, item, onBack }: { workspace: string; item: Feed
         <h2 id={`site-${item.id}`} data-sensitive className="font-display text-xl font-semibold">{item.name}</h2>
         <Status item={item} />
       </section>
-      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-labelledby={`site-${item.id}`} className="flex shrink-0 gap-1 overflow-x-auto border-b border-line">
         {tabs.map((k) => (
           <button
             key={k}
