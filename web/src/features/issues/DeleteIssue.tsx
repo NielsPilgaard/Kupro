@@ -107,7 +107,7 @@ function DeleteIssueDialog({ workspace, issueKey, onClose }: { workspace: string
   const confirm = () => {
     if (!check) return;
     remove.mutate(
-      { path: { workspace, key: check.key }, query: { withSubIssues: check.subIssues > 0 } },
+      { path: { workspace, key: check.key }, query: { withSubIssues: check.subIssues > 0, version: check.version } },
       { onError: () => void refetch() },
     );
   };

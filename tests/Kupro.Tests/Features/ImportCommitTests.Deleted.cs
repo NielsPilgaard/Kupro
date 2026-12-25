@@ -124,6 +124,45 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task A_plan_says_a_deleted_number_is_taken_also_when_its_project_is_gone()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1"), Item("b", key: "WEB-2")));
+        await DeleteIssueAsync("WEB-2");
+        (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+        await WithDbAsync(async db => (await db.Projects.CountAsync(Ct)).ShouldBe(0));
+        var again = Source(Item("a", key: "WEB-1"), Item("b", key: "WEB-2"));
+
+        var plan = await DryRunAsync(await AddImportAsync(again, await MappingAsync(again)));
+
+        plan.KeysTaken.Samples.Single().SourceId.ShouldBe("b");
+    }
+
+    [Fact]
+    public async Task Leaving_out_an_epic_that_was_deleted_here_does_not_store_its_title()
+    {
+        var source = OneBigProject();
+        var import = await ImportedAsync(source);
+        await WithDbAsync(async db =>
+        {
+            // The Epic alone: everything under it goes its own way.
+            var old = await db.Issues.Where(i => i.Title == "Legacy").Select(i => i.Id).SingleAsync(Ct);
+            await db.Issues.Where(i => i.ParentId == old).ExecuteUpdateAsync(s => s.SetProperty(i => i.ParentId, (Guid?)null), Ct);
+        });
+        await DeleteIssueAsync((await KeysAsync()).Single(k => k.EndsWith("-31", StringComparison.Ordinal)));
+        var mapping = await EpicMappingAsync(source, ["old"]);
+        await WithDbAsync(async db => await db.WorkspaceImports.Where(i => i.Id == import).ExecuteUpdateAsync(s => s.SetProperty(i => i.Mapping, mapping.ToJson()), Ct));
+
+        await RerunAsync(import, source);
+
+        await WithDbAsync(async db =>
+        {
+            var rows = await db.ImportedItems.Where(i => i.SourceId == "old").Select(i => new { i.SourceKind, i.LastValues }).ToListAsync(Ct);
+            rows.ShouldContain(r => r.SourceKind == ImportedKinds.LeftOut);
+            rows.ShouldAllBe(r => r.LastValues == null);
+        });
+    }
+
+    [Fact]
     public async Task Undo_works_after_some_of_its_issues_were_deleted()
     {
         var source = History();

@@ -151,7 +151,9 @@ internal sealed class SourceRead
 
                 if (source.ByEpic)
                 {
-                    read.LeftOut[id] = new LeftOutItem(item.Input.Parent, item.Reads ? item.Input.Level : null, source.SkipEpics.Contains(id) ? read.EpicInfos.GetValueOrDefault(id) : null);
+                    // Not the title of one deleted here; the tree knows it as deleted (task 060).
+                    var info = source.SkipEpics.Contains(id) && !tree.Deleted.ContainsKey(id) ? read.EpicInfos.GetValueOrDefault(id) : null;
+                    read.LeftOut[id] = new LeftOutItem(item.Input.Parent, item.Reads ? item.Input.Level : null, info);
                 }
 
                 continue;

@@ -385,6 +385,25 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Deleting_the_continuation_tells_the_reporter_what_became_of_their_own_issue()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        await MoveAsync("WEB-1", IssueState.InProgress);
+        var rest = await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("WEB", "The rest"), Json.Options, Ct), HttpStatusCode.Created);
+        // As a sprint split leaves it: the original done, its reports following the rest. Without a sprint, which would block the delete.
+        await InDbAsync(async db =>
+        {
+            await db.FeedbackReports.ExecuteUpdateAsync(s => s.SetProperty(r => r.FollowsIssueId, rest.Id), Ct);
+            await db.Issues.Where(i => i.Key == "WEB-1").ExecuteUpdateAsync(s => s.SetProperty(i => i.State, IssueState.Done), Ct);
+        });
+
+        await DeleteAsync(rest.Key);
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
+    }
+
+    [Fact]
     public async Task Closing_a_sprint_tells_the_reporters_of_the_work_it_finishes()
     {
         await ReportAsync((await KeyAsync()).Key);

@@ -48,7 +48,7 @@ describe('Deleting an issue', () => {
     await i18n.changeLanguage('en');
     navigate.mockClear();
     handlers.clear();
-    check = { key: 'KUP-12', subIssues: 3, comments: 2, files: 1, blockerCount: 0, blockers: [] };
+    check = { key: 'KUP-12', subIssues: 3, comments: 2, files: 1, blockerCount: 0, blockers: [], version: 'v1' };
     role = 'member';
     deleted = [];
     patched = [];
@@ -80,8 +80,8 @@ describe('Deleting an issue', () => {
 
   afterEach(cleanup);
 
-  function Live() {
-    useRealtime('acme', 'KUP-12');
+  function Live({ issueKey }: { issueKey: string }) {
+    useRealtime('acme', issueKey);
     return null;
   }
 
@@ -92,7 +92,7 @@ describe('Deleting an issue', () => {
       <QueryClientProvider client={qc}>
         <ToastProvider>
           <UiProvider>
-            <Live />
+            <Live issueKey={issueKey} />
             <IssuePanel workspace="acme" issueKey={issueKey} />
           </UiProvider>
         </ToastProvider>
@@ -122,7 +122,7 @@ describe('Deleting an issue', () => {
 
     expect(await screen.findByText('KUP-12 deleted')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
-    expect(deleted).toEqual(['KUP-12?withSubIssues=true']);
+    expect(deleted).toEqual(['KUP-12?withSubIssues=true&version=v1']);
     expect(closed({ view: 'list', issue: 'KUP-12' })).toEqual({ view: 'list', issue: undefined });
     expect(closed({ issue: 'KUP-13' })).toEqual({ issue: 'KUP-13' });
     expect(qc.getQueryData<{ items: IssueSummary[] }>(listKey)!.items.map((i) => i.key)).toEqual(['KUP-13']);
@@ -134,7 +134,7 @@ describe('Deleting an issue', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete 4 issues' }));
 
     expect(await screen.findByText('KUP-12 deleted')).toBeInTheDocument();
-    expect(deleted).toEqual(['KUP-12?withSubIssues=true']);
+    expect(deleted).toEqual(['KUP-12?withSubIssues=true&version=v1']);
     expect(closed({ issue: key })).toEqual({ issue: undefined });
   });
 
@@ -198,6 +198,16 @@ describe('Deleting an issue', () => {
     expect(qc.getQueryData<{ items: IssueSummary[] }>(listKey)!.items.map((i) => i.key)).toEqual(['KUP-13']);
     // Not fetched again while it closes: that would be a 404.
     expect(qc.getQueryState(getIssueQueryKey({ path: { workspace: 'acme', key: 'KUP-12' } }))!.fetchStatus).toBe('idle');
+  });
+
+  it('closes a panel open on the old key of an issue someone deleted', async () => {
+    const qc = open('OLD-5');
+    await waitFor(() => expect(qc.isFetching()).toBe(0));
+
+    handlers.get('issuesDeleted')!({ keys: ['KUP-12'], actorId: 'anna', via: 'web' });
+
+    expect(await screen.findByText('KUP-12 was deleted by Anna')).toBeInTheDocument();
+    expect(closed({ issue: 'OLD-5' })).toEqual({ issue: undefined });
   });
 
   it('closes without a word when I deleted it in another tab', async () => {

@@ -73,7 +73,9 @@ For typos, duplicates and test issues. Work that was real is set to Canceled, wh
 - **Permanent, no trash.** A trash needs a filter on every query, a restore flow and a retention job, and Canceled
   already covers "we may want this back".
 - **What goes**: the issue, everything under it, and their comments, files, relations, activity and sprint ledger rows,
-  all or nothing. The caller has to ask for the sub-issues explicitly. A feedback report's raw copy goes with its issue
+  all or nothing. The caller has to ask for the sub-issues explicitly, and can name the set they were shown, so one added
+  since isn't lost unseen. An image pasted before the issue was saved belongs to no issue: it goes too when the text's
+  author uploaded it and nothing else shows it. A feedback report's raw copy goes with its issue
   ([task 047](../../tasks/047-feedback-widget.md)).
 - **What blocks it**, on the issue or anything under it: time that is or was logged
   ([ADR-021](ADR-021-time-registration.md)), and a place in a closed sprint's report
@@ -82,7 +84,9 @@ For typos, duplicates and test issues. Work that was real is set to Canceled, wh
   acting for the member. An issue the meeting agent made is created by whoever started the meeting. An agent deletes only
   what it created itself, also when it acts for an Owner. The rule holds for every sub-issue.
 - **What stays**: the key, who deleted it, when and from where; never the title or text, which may be why it was
-  deleted. The key then answers "deleted by Anna", and its number is never used again.
+  deleted. The key then answers "deleted by Anna", and its number is never used again. After a feedback reporter's last
+  report, a hash of their address, whether they confirmed it and whether they stopped the emails: without it they would be
+  asked again, or emailed after a stop. The hash is still personal data, since a guessed address can be checked against it.
 - Undoing a meeting's new issue deletes it if nobody has worked on it since, and cancels it otherwise.
 
 ### Sprints

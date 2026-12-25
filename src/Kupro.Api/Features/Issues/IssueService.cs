@@ -295,8 +295,14 @@ public sealed partial class IssueService(
     internal async Task<IssueResult<IssueDetail>> CreateForAsync(Guid? creator, CreateIssueRequest request, CancellationToken ct)
     {
         var created = await CreateManyAsync([request], null, ct, creator);
-        return created.Error ?? (IssueResult<IssueDetail>)(await GetAsync(created.Value![0].Key, ct))!;
+        return created.Error ?? await DetailAsync(created.Value!, ct);
     }
+
+    /// <summary>The issue just written, unless someone has deleted it since.</summary>
+    private async Task<IssueResult<IssueDetail>> DetailAsync(IReadOnlyList<IssueSummary> written, CancellationToken ct) =>
+        written is [var issue, ..] && await GetAsync(issue.Key, ct) is { } detail ? detail : DeletedSince;
+
+    private static IssueError DeletedSince => new("issue_not_found", "Saved, but the issue has been deleted since.");
 
     /// <summary>Creates issues all-or-nothing. Errors name the failing item as <c>issues[i]</c>.</summary>
     public Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
@@ -669,7 +675,7 @@ public sealed partial class IssueService(
     public async Task<IssueResult<IssueDetail>> UpdateAsync(string key, UpdateIssueRequest request, CancellationToken ct)
     {
         var updated = await UpdateManyAsync([new IssueUpdate(key, request)], ct);
-        return updated.Error ?? (IssueResult<IssueDetail>)(await GetAsync(updated.Value![0].Key, ct))!;
+        return updated.Error ?? await DetailAsync(updated.Value!, ct);
     }
 
     /// <summary>Applies updates all-or-nothing. Errors name the failing item as <c>items[i]</c>.</summary>
@@ -956,7 +962,12 @@ public sealed partial class IssueService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var moved = await db.Issues.AsNoTracking().Where(i => i.Id == applied.Value).Select(SummaryOf(db)).SingleAsync(ct);
+        var moved = await db.Issues.AsNoTracking().Where(i => i.Id == applied.Value).Select(SummaryOf(db)).SingleOrDefaultAsync(ct);
+        if (moved is null)
+        {
+            return DeletedSince;
+        }
+
         await realtime.IssuesAsync([moved]);
         return moved;
     }

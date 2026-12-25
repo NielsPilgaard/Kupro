@@ -5860,6 +5860,7 @@
           {
             "name": "key",
             "in": "path",
+            "description": "Issue key.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5868,9 +5869,18 @@
           {
             "name": "withSubIssues",
             "in": "query",
+            "description": "Also delete everything under it. Required when it has any.",
             "schema": {
               "type": "boolean",
               "default": false
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The check's version: refused with 409 if the sub-issues are no longer the same.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -14326,7 +14336,8 @@
           "comments",
           "files",
           "blockerCount",
-          "blockers"
+          "blockers",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -14360,6 +14371,10 @@
               "$ref": "#/components/schemas/DeletionBlocker"
             },
             "description": "Empty when the caller can delete it."
+          },
+          "version": {
+            "type": "string",
+            "description": "Send it with the delete, and other sub-issues than counted here stop it."
           }
         },
         "description": "What deleting an issue takes with it, and what stops it."

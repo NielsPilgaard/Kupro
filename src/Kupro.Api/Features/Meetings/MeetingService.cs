@@ -746,7 +746,7 @@ public sealed partial class MeetingService(
     /// </summary>
     private async Task<IssueError?> RevertCreateAsync(KuproDbContext db, MeetingSession meeting, Guid issueId, string key, CancellationToken ct)
     {
-        if (await issues.DeleteWithAsync(key, withSubIssues: false, (tx, id) => ReleaseUntouchedAsync(tx, meeting.Id, id, ct), ct) is not null)
+        if (await issues.DeleteWithAsync(key, withSubIssues: false, version: null, (tx, id) => ReleaseUntouchedAsync(tx, meeting.Id, id, ct), ct) is not null)
         {
             return (await issues.UpdateAsync(key, new UpdateIssueRequest(State: IssueState.Canceled), ct)).Error;
         }

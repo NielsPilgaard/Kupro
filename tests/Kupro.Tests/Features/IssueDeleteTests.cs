@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -15,7 +16,9 @@ using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kupro.Tests.Features;
@@ -260,6 +263,79 @@ public sealed class IssueDeleteTests(PostgresFixture postgres, StorageFixture st
         (await CreateAsync(_owner, new("KUP", "Three"))).Key.ShouldBe("KUP-3");
     }
 
+    [Fact]
+    public async Task Sub_issues_that_are_not_the_ones_the_caller_was_shown_stop_the_delete()
+    {
+        await TreeAsync(_owner);
+        var shown = await CheckAsync(_owner, "KUP-1");
+        // One out and one in: the count is the same.
+        await DeleteAsync(_owner, "KUP-3");
+        await CreateAsync(_owner, new("KUP", "New", Parent: "KUP-2"));
+        string Url(string version) => $"{Ws}/issues/KUP-1?withSubIssues=true&version={version}";
+
+        await ShouldBeProblemAsync(await _owner.DeleteAsync(Url(shown.Version), Ct), HttpStatusCode.Conflict, "issue_conflict");
+        (await KeysAsync()).Count.ShouldBe(3);
+
+        (await _owner.DeleteAsync(Url((await CheckAsync(_owner, "KUP-1")).Version), Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await KeysAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Into_and_out_of_a_sprint_during_the_delete_stops_it()
+    {
+        await CreateAsync(_owner, new("KUP", "Passed through", Effort: 3));
+        var sprint = await StartedSprintAsync();
+
+        var response = await DuringAsync(async db =>
+        {
+            var issue = await db.Issues.SingleAsync(Ct);
+            issue.UpdatedAt = DateTimeOffset.UtcNow;
+            foreach (var kind in new[] { LedgerKind.Added, LedgerKind.Removed })
+            {
+                db.SprintLedger.Add(new SprintLedgerEntry
+                {
+                    Id = Guid.CreateVersion7(),
+                    WorkspaceId = _workspace.Id,
+                    SprintId = sprint.Id,
+                    IssueId = issue.Id,
+                    Kind = kind,
+                    At = DateTimeOffset.UtcNow,
+                });
+            }
+
+            await db.SaveChangesAsync(Ct);
+        }, () => _owner.DeleteAsync($"{Ws}/issues/KUP-1", Ct));
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict, "issue_conflict");
+    }
+
+    [Fact]
+    public async Task A_connection_lost_after_the_commit_still_deletes_the_files_and_answers_yes()
+    {
+        await CreateAsync(_owner, new("KUP", "With a file"));
+        var file = await UploadAsync("KUP-1");
+        await using var app = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.ConfigureDbContext<KuproDbContext>(o => o.AddInterceptors(new LoseTheFirstAnswer()))));
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", KuproApiFactory.CreateJwt(_ownerUser));
+
+        (await client.DeleteAsync($"{Ws}/issues/KUP-1", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await StoredAsync(file)).ShouldBeFalse();
+        await InDbAsync(async db => (await db.IssueDeletions.CountAsync(Ct)).ShouldBe(1));
+    }
+
+    /// <summary>Commits the first delete, and then fails as if the answer never came.</summary>
+    private sealed class LoseTheFirstAnswer : DbTransactionInterceptor
+    {
+        private int _lost;
+
+        public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default) =>
+            eventData.Context!.ChangeTracker.Entries<IssueDeletion>().Any() && Interlocked.Exchange(ref _lost, 1) == 0
+                ? throw new TimeoutException("The connection was lost.")
+                : Task.CompletedTask;
+    }
+
     /// <summary>Sends the request while <paramref name="write"/> is done but not committed; it has to wait for the commit.</summary>
     private async Task<HttpResponseMessage> DuringAsync(Func<KuproDbContext, Task> write, Func<Task<HttpResponseMessage>> send)
     {
@@ -361,7 +437,7 @@ public sealed class IssueDeleteTests(PostgresFixture postgres, StorageFixture st
         var pasted = await UploadAsync(null);
         var shared = await UploadAsync(null);
         await UpdateAsync("KUP-1", new UpdateIssueRequest(Description: $"![a](attachment:{pasted}) ![b](attachment:{shared})"));
-        await CreateAsync(_owner, new("KUP", "Shows one of them", Description: $"![b](attachment:{shared})"));
+        await CreateAsync(_owner, new("KUP", "Shows one of them", Description: $"![b](attachment:{shared.ToString().ToUpperInvariant()})"));
 
         (await CheckAsync(_owner, "KUP-1")).Files.ShouldBe(2, "the attached and the pasted one, not the shared one");
         await DeleteAsync(_owner, "KUP-1");
@@ -441,6 +517,8 @@ public sealed class IssueDeleteTests(PostgresFixture postgres, StorageFixture st
     [InlineData(WorkspaceRole.Owner, true, "other", null, false)]
     [InlineData(WorkspaceRole.Member, true, "agent", "me", false)]
     [InlineData(WorkspaceRole.Member, true, "me", "me", true)]
+    [InlineData(WorkspaceRole.Guest, false, "me", null, false)] // Created it as a Member, and is a Guest now.
+    [InlineData(WorkspaceRole.Guest, false, "agent", "me", false)]
     public void Who_may_delete(WorkspaceRole role, bool isAgent, string creator, string? agentOwner, bool may)
     {
         var ids = new[] { "me", "other", "agent" }.ToDictionary(n => n, _ => Guid.NewGuid());

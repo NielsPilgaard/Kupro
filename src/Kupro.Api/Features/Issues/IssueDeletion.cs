@@ -58,8 +58,9 @@ public sealed record DeletionBlocker(DeletionBlockerKind Kind, string IssueKey);
 /// <param name="Files">Files on it and its sub-issues.</param>
 /// <param name="BlockerCount">All blockers; the list stops at 50.</param>
 /// <param name="Blockers">Empty when the caller can delete it.</param>
+/// <param name="Version">Send it with the delete, and other sub-issues than counted here stop it.</param>
 public sealed record IssueDeletionCheck(
-    string Key, int SubIssues, int Comments, int Files, int BlockerCount, IReadOnlyList<DeletionBlocker> Blockers);
+    string Key, int SubIssues, int Comments, int Files, int BlockerCount, IReadOnlyList<DeletionBlocker> Blockers, string Version);
 
 /// <summary>Who deleted an issue, sent as <c>deletion</c> with <c>issue_not_found</c>.</summary>
 public sealed record IssueDeletionTrace(string Key, MemberRef By, Surface Via, DateTimeOffset At);
@@ -75,14 +76,13 @@ public readonly record struct IssueOrigin(Guid CreatedById, Guid? AgentOwnerId);
 public static class IssueDeletionRules
 {
     /// <summary>
-    /// Members delete what they created, Owners anything (task 060 D5). Created counts what an agent made for them. The
-    /// meeting agent acts for the whole meeting, so there it is whoever approved the proposal, and never the agent's owner.
+    /// Members delete what they created, Owners anything, Guests nothing (task 060 D5). Created counts what an agent made
+    /// for them.
     /// </summary>
     public static bool MayDelete(Deleter who, IssueOrigin origin) =>
-        origin.CreatedById == who.MemberId
-        || (!who.IsAgent
-            && (who.Role == WorkspaceRole.Owner
-                || origin.AgentOwnerId == who.UserId));
+        who.Role != WorkspaceRole.Guest
+        && (origin.CreatedById == who.MemberId
+            || (!who.IsAgent && (who.Role == WorkspaceRole.Owner || origin.AgentOwnerId == who.UserId)));
 }
 
 internal static class IssueDeletions

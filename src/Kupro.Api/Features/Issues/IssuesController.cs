@@ -61,14 +61,18 @@ public sealed class IssuesController(IssueService issues) : ControllerBase
     /// is set. Members delete what they created, Owners anything. Refused when time was logged on it or it is part of a
     /// closed sprint; set the state to canceled instead.
     /// </summary>
+    /// <param name="key">Issue key.</param>
+    /// <param name="withSubIssues">Also delete everything under it. Required when it has any.</param>
+    /// <param name="version">The check's version: refused with 409 if the sub-issues are no longer the same.</param>
+    /// <param name="ct">Cancellation token.</param>
     [HttpDelete("{key}", Name = "deleteIssue")]
     [WorkspaceRole(WorkspaceRole.Member)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(string key, [FromQuery] bool withSubIssues = false, CancellationToken ct = default) =>
-        await issues.DeleteAsync(key, withSubIssues, ct) is { } error ? this.ToProblem(error) : NoContent();
+    public async Task<IActionResult> Delete(string key, [FromQuery] bool withSubIssues = false, [FromQuery] string? version = null, CancellationToken ct = default) =>
+        await issues.DeleteAsync(key, withSubIssues, version, ct) is { } error ? this.ToProblem(error) : NoContent();
 
     /// <summary>Update up to 100 issues at once, all-or-nothing.</summary>
     [HttpPatch("bulk", Name = "updateIssues")]

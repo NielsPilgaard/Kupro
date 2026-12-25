@@ -50,7 +50,7 @@ with `relations` (CLI: `kupro issue relate`, `kupro issue unrelate`). Comment wi
 Delete an issue only when it should never have existed: a typo, a duplicate, a test. It can't be undone. Work that was
 real but won't be done is canceled instead (`state: canceled`, CLI: `kupro issue close <key> --canceled`). Run
 `delete_issue` with `dryRun` first (CLI: `kupro issue delete <key> --dry-run`), tell the user what goes with it, and
-delete when they agree. You can delete only issues you created yourself; an issue with logged time or in a closed sprint
+delete when they agree, with the dry run's `version` so nothing added since goes along. You can delete only issues you created yourself; an issue with logged time or in a closed sprint
 can't be deleted at all.
 
 ## Time

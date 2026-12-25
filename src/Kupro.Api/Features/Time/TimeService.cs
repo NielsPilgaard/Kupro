@@ -64,7 +64,11 @@ public sealed class TimeService(
             return IssueError.NotFound(request.Issue);
         }
 
-        var issueId = await read.Issues.Where(i => i.Key == key).Select(i => i.Id).SingleAsync(ct);
+        if (await read.Issues.Where(i => i.Key == key).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct) is not { } issueId)
+        {
+            return IssueError.NotFound(key);
+        }
+
         var id = Guid.CreateVersion7();
         var closing = request.State is not null;
 

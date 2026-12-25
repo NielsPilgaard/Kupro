@@ -186,28 +186,30 @@ A small change to an existing screen, so no prototypes (AGENTS.md rule 11).
 
 ## Result
 
-Built 2026-12-25. Choices the spec left open:
+Built 2026-12-25. The rules, with pasted images, meeting-made issues and what stays of a feedback reporter, are in
+[ADR-008](../../docs/adr/ADR-008-work-item-model.md#deleting-an-issue). Beyond the spec:
 
-- **Pasted files**: an image pasted before the issue was saved belongs to no issue. It goes too when the author of the
-  text uploaded it and no other issue or comment shows it. The confirmation counts it.
+- **What the caller was shown**: the check returns a `version` of the sub-issues it counted. Sent with the delete, it
+  answers 409 `issue_conflict` when they are no longer the same. The web and the CLI always send it.
 - **Import record**: the title and text the import last saw are cleared from it. The deleted issue's number stays taken,
   so a later run doesn't give it to another item, nor does a new project that reuses the key of one an import undo
   removed. The report names a deleted item by its source key only.
-- **Meeting-made issues** (changes D5, decided by the owner 2026-12-25): created by whoever started the meeting, not
-  whoever approved the proposal. The issue's `createdBy` says so, also for issues made before; the activity still names
-  the meeting agent and the approver. Undo works whoever presses it.
+- **Meeting-made issues** (changes D5, decided by the owner 2026-12-25): `createdBy` names who started the meeting, also
+  on issues made before; the activity still names the meeting agent and the approver. Undo works whoever presses it.
 - **Old keys**: a deleted key answers "deleted by", also when an imported issue has the same key as its old one.
 - **Meeting undo**: another meeting's proposal on the issue counts as work on it, so the issue is canceled. Undoing the
   created issue also marks what the same meeting changed on it as undone, and rejects what it still proposed for it.
 - **Writing to an issue while it is being deleted** (a comment, file, relation or sub-issue) answers that the issue, or
   the parent, doesn't exist.
-- **Feedback contact**: with the last report gone, the address is replaced by its hash and an open confirmation link is
-  cleared. The confirmation, the limit and the stop still count, so someone who confirmed doesn't have to do it again. The
-  hash is still personal data: a guessed address can be checked against it.
+- **Feedback**: an open confirmation link is cleared with the last report. A reporter whose report followed the deleted
+  issue hears where their own issue stands.
 - **The unmasked screenshot** is counted only for Owners on the web, who are the only ones who can see it.
 - **MCP list**: the 19 KB limit is gone ([ADR-001](../../docs/adr/ADR-001-agent-parity.md) IMP-003).
 - **Export**: the trace of deleted issues is in the workspace export.
 - **Web**: Guests don't see the More menu, since Delete is all it holds. A missing issue now shows at once instead of
   after three retries.
+
+A file whose upload is still under way when its issue is deleted can arrive afterwards and stay in storage, where no
+one can reach it: an upload link works for 10 minutes. Nothing sweeps storage for such files yet.
 
 An issue deleted while an import run is copying onto it can fail that run; the next one goes through.

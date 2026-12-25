@@ -210,19 +210,20 @@ public sealed partial class KuproTools(
         "There is no undo, so work that was real gets state=canceled (update_issues) instead. Run with dryRun first: it " +
         "returns what goes (sub-issues, comments, files) and the blockers, each with the issue it is on: time (logged on " +
         "it now or before), closedSprint (part of a closed sprint's report) or notCreator (you didn't create it). Tell the " +
-        "user what goes before deleting. Members delete what they created, Owners anything, an agent only what it created " +
+        "user what goes before deleting, and pass the dry run's version. Members delete what they created, Owners anything, an agent only what it created " +
         "itself. A deleted key answers who deleted it and is never used again.")]
     [CoversOperations("deleteIssue", "getIssueDeletion")]
     public async Task<object> DeleteIssue(
         [Description("Issue key.")] string key,
         [Description("Also delete the issues under it; required when it has any.")] bool withSubIssues = false,
         [Description("Only report; delete nothing.")] bool dryRun = false,
+        [Description("The dry run's version: refuses if the sub-issues are no longer the ones it counted.")] string? version = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
         await scope.EnterAsync(workspace, WorkspaceRole.Member, ct);
         return dryRun ? Unwrap(await issueService.CheckDeletionAsync(key, ct))
-            : await issueService.DeleteAsync(key, withSubIssues, ct) is { } error ? throw new McpException(Message(error))
+            : await issueService.DeleteAsync(key, withSubIssues, version, ct) is { } error ? throw new McpException(Message(error))
             : "deleted";
     }
 

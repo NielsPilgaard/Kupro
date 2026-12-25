@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Feedback;
@@ -41,24 +43,41 @@ public sealed partial class IssueService
             await db.Comments.CountAsync(c => ids.Contains(c.IssueId), ct),
             await db.Attachments.CountAsync(a => a.IssueId != null && ids.Contains(a.IssueId.Value) && (seesOwnerOnly || !a.OwnerOnly), ct) + pasted.Count,
             blockers.Count,
-            [.. blockers.Take(MaxDeletionBlockers)]);
+            [.. blockers.Take(MaxDeletionBlockers)],
+            VersionOf(tree));
     }
 
     /// <summary>Deletes the issue, and its sub-issues when <paramref name="withSubIssues"/> says so. Null when it is gone.</summary>
-    public Task<IssueError?> DeleteAsync(string key, bool withSubIssues, CancellationToken ct) =>
-        DeleteWithAsync(key, withSubIssues, alongside: null, ct);
+    /// <param name="key">The issue.</param>
+    /// <param name="withSubIssues">Also delete everything under it.</param>
+    /// <param name="version">From the check the caller agreed to: other sub-issues than then stop the delete. Null skips that.</param>
+    /// <param name="ct">Cancellation token.</param>
+    public Task<IssueError?> DeleteAsync(string key, bool withSubIssues, string? version, CancellationToken ct) =>
+        DeleteWithAsync(key, withSubIssues, version, alongside: null, ct);
 
     /// <summary>
     /// A delete that commits together with another feature's write, which gets the locked issue's id and stops the delete
     /// by returning an error: undoing a meeting's new issue. That is allowed whoever counts as the issue's creator.
     /// </summary>
     internal async Task<IssueError?> DeleteWithAsync(
-        string key, bool withSubIssues, Func<KuproDbContext, Guid, Task<IssueError?>>? alongside, CancellationToken ct)
+        string key, bool withSubIssues, string? version, Func<KuproDbContext, Guid, Task<IssueError?>>? alongside, CancellationToken ct)
     {
         IssueResult<Deleted> result;
+        Deleted? tried = null;
         try
         {
-            result = await InWriteAsync(db => ApplyDeleteAsync(db, key, withSubIssues, alongside, ct), ct);
+            result = await InWriteAsync(async db =>
+            {
+                var applied = await ApplyDeleteAsync(db, key, withSubIssues, version, alongside, ct);
+                // The connection was lost after an earlier try committed: gone because of us, so the files still have to go.
+                if (applied.Error?.Code == "issue_not_found" && tried is { } done && await db.IssueDeletions.AnyAsync(d => d.Id == done.TraceId, ct))
+                {
+                    return done;
+                }
+
+                tried = applied.Value ?? tried;
+                return applied;
+            }, ct);
         }
         catch (PostgresException ex) when (ex.SqlState is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation)
         {
@@ -98,7 +117,7 @@ public sealed partial class IssueService
     }
 
     private async Task<IssueResult<Deleted>> ApplyDeleteAsync(
-        KuproDbContext db, string key, bool withSubIssues, Func<KuproDbContext, Guid, Task<IssueError?>>? alongside, CancellationToken ct)
+        KuproDbContext db, string key, bool withSubIssues, string? version, Func<KuproDbContext, Guid, Task<IssueError?>>? alongside, CancellationToken ct)
     {
         if (await FindAsync(db, key, ct) is not { } root)
         {
@@ -107,8 +126,9 @@ public sealed partial class IssueService
 
         // Sprints before issues, like every write. An issue that left a sprint still has ledger rows in it.
         var expected = (await TreeAsync(db, root, ct)).ConvertAll(i => i.Id);
-        var sprintIds = await db.Issues.Where(i => expected.Contains(i.Id) && i.SprintId != null).Select(i => i.SprintId!.Value)
-            .Union(db.SprintLedger.Where(l => expected.Contains(l.IssueId)).Select(l => l.SprintId)).ToListAsync(ct);
+        var sprints = db.Issues.Where(i => expected.Contains(i.Id) && i.SprintId != null).Select(i => i.SprintId!.Value)
+            .Union(db.SprintLedger.Where(l => expected.Contains(l.IssueId)).Select(l => l.SprintId));
+        var sprintIds = await sprints.ToListAsync(ct);
         await SprintLedger.LockSprintsAsync(db, sprintIds, ct);
         await db.Database.ExecuteSqlAsync(
             $"SELECT id FROM issues WHERE id = ANY({expected}) AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR UPDATE", ct);
@@ -120,7 +140,9 @@ public sealed partial class IssueService
             return IssueError.NotFound(key);
         }
 
-        if (!tree.Select(i => i.Id).ToHashSet().SetEquals(expected) || tree.Any(i => i.SprintId is { } s && !sprintIds.Contains(s)))
+        // Into and out of another sprint since leaves ledger rows in one that isn't locked, and could close meanwhile.
+        if (!tree.Select(i => i.Id).ToHashSet().SetEquals(expected) || (version is not null && version != VersionOf(tree))
+            || (await sprints.ToListAsync(ct)).Exists(s => !sprintIds.Contains(s)))
         {
             return ChangedMeanwhile(tree[0].Key);
         }
@@ -148,7 +170,7 @@ public sealed partial class IssueService
     {
         var ids = tree.ConvertAll(i => i.Id);
         var now = clock.GetUtcNow();
-        db.IssueDeletions.AddRange(tree.Select(i => new IssueDeletion
+        var traces = tree.ConvertAll(i => new IssueDeletion
         {
             Id = Guid.CreateVersion7(),
             WorkspaceId = workspace.RequireWorkspaceId(),
@@ -156,7 +178,8 @@ public sealed partial class IssueService
             DeletedById = workspace.MemberId,
             Via = workspace.Surface,
             DeletedAt = now,
-        }));
+        });
+        db.IssueDeletions.AddRange(traces);
         await db.SaveChangesAsync(ct);
 
         // Attachments don't cascade: their rows would outlive the issue as orphans.
@@ -169,12 +192,13 @@ public sealed partial class IssueService
             .Where(i => (i.EntityKind == ImportedEntityKind.Issue && ids.Contains(i.EntityId)) || (i.EntityKind == ImportedEntityKind.Attachment && files.Contains(i.EntityId)))
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.LastValues, (string?)null), ct);
 
-        await FeedbackUpdates.ForgetAsync(db, workspace.RequireWorkspaceId(), ids, ct);
+        var ownAgain = await FeedbackUpdates.ForgetAsync(db, workspace.RequireWorkspaceId(), ids, ct);
 
         // The parent link restricts, so within the set it goes first. The rest cascades (see the entity configurations).
         await db.Issues.Where(i => ids.Contains(i.Id)).ExecuteUpdateAsync(s => s.SetProperty(i => i.ParentId, (Guid?)null), ct);
         await db.Issues.Where(i => ids.Contains(i.Id)).ExecuteDeleteAsync(ct);
-        return new Deleted(tree.ConvertAll(i => i.Key), files);
+        await feedback.ChangedAsync(db, ownAgain, ct);
+        return new Deleted(traces[0].Id, tree.ConvertAll(i => i.Key), files);
     }
 
     /// <summary>
@@ -201,12 +225,17 @@ public sealed partial class IssueService
             return [];
         }
 
-        var references = loose.ConvertAll(id => Reference + id);
-        var elsewhere = await db.Issues.Where(i => !ids.Contains(i.Id) && references.Any(r => i.Description!.Contains(r))).Select(i => i.Description!)
-            .Concat(db.Comments.Where(c => !ids.Contains(c.IssueId) && references.Any(r => c.Body.Contains(r))).Select(c => c.Body))
+        // The ID can be written in either case.
+        var references = loose.ConvertAll(id => $"%{Reference}{id}%");
+        var elsewhere = await db.Issues.Where(i => !ids.Contains(i.Id) && references.Any(r => EF.Functions.ILike(i.Description!, r))).Select(i => i.Description!)
+            .Concat(db.Comments.Where(c => !ids.Contains(c.IssueId) && references.Any(r => EF.Functions.ILike(c.Body, r))).Select(c => c.Body))
             .ToListAsync(ct);
-        return loose.FindAll(id => !elsewhere.Exists(t => t.Contains(Reference + id, StringComparison.Ordinal)));
+        return loose.FindAll(id => !elsewhere.Exists(t => t.Contains(Reference + id, StringComparison.OrdinalIgnoreCase)));
     }
+
+    /// <summary>Which issues these are, whatever their order.</summary>
+    private static string VersionOf(List<DoomedIssue> tree) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(',', tree.Select(i => i.Id).Order()))))[..32];
 
     /// <summary>The issue first, then everything under it.</summary>
     private static async Task<List<DoomedIssue>> TreeAsync(KuproDbContext db, Guid root, CancellationToken ct)
@@ -293,5 +322,5 @@ public sealed partial class IssueService
 
     private sealed record DoomedIssue(Guid Id, string Key, Guid? SprintId, Guid CreatedById);
 
-    private sealed record Deleted(IReadOnlyList<string> Keys, IReadOnlyList<Guid> Files);
+    private sealed record Deleted(Guid TraceId, IReadOnlyList<string> Keys, IReadOnlyList<Guid> Files);
 }

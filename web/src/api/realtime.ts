@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getAccessToken } from '../auth/auth';
 import { useToast } from '../components/Toasts';
 import { getIssueQueryKey, getMeOptions, listIssueActivityQueryKey } from './gen/@tanstack/react-query.gen';
-import type { IssueSummary, Surface } from './gen/types.gen';
+import type { IssueDetail, IssueSummary, Surface } from './gen/types.gen';
 import { dropIssues, isIssueList, mapList, useCloseDeleted, useMembers, type IssueList } from './issues';
 import { isMeetingQuery } from './meetings';
 
@@ -88,9 +88,11 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
 
     connection.on('issuesDeleted', (e: IssuesDeletedEvent) => {
       const { members, openIssue, t, toast, closeDeleted } = latest.current;
-      const key = e.keys.find((k) => k === openIssue?.toUpperCase());
-      if (key) {
-        closeDeleted(e.keys);
+      // The panel can be open on an import's old key; what it shows has the real one.
+      const shown = openIssue && (qc.getQueryData<IssueDetail>(getIssueQueryKey({ path: { workspace, key: openIssue } }))?.key ?? openIssue.toUpperCase());
+      const key = e.keys.find((k) => k === shown);
+      if (key && openIssue) {
+        closeDeleted([...e.keys, openIssue]);
         const actor = members?.find((m) => m.id === e.actorId);
         if (actor && !isMe(e.actorId)) toast.info(t('realtime.deleted', { key, name: actor.name }));
       }

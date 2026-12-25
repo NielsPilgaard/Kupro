@@ -354,7 +354,11 @@ internal static class IssueCommands
                 }
             }
 
-            await issue.DeleteAsync(r => r.QueryParameters.WithSubIssues = c.Get(withSubIssues), ct);
+            await issue.DeleteAsync(r =>
+            {
+                r.QueryParameters.WithSubIssues = c.Get(withSubIssues);
+                r.QueryParameters.Version = check.Version;
+            }, ct);
             await c.Out.DoneAsync(check, $"Deleted {check.Key}.");
         });
     }

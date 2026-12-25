@@ -139,10 +139,13 @@ public sealed class FeedbackUpdates(
     /// Before these issues are deleted (task 060 §2), in the caller's transaction. Reports that follow one of them go back
     /// to their own issue. An address whose last report goes with them is replaced by its hash: the row has to stay, or
     /// the next report would start the emails again after a stop, or ask for a confirmation it already has.
+    /// Returns the issues whose reporters follow their own again: once these are gone, pass them to <see cref="ChangedAsync"/>.
     /// </summary>
-    public static async Task ForgetAsync(KuproDbContext db, Guid workspaceId, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
+    public static async Task<List<Guid>> ForgetAsync(KuproDbContext db, Guid workspaceId, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
     {
-        await db.FeedbackReports.Where(r => r.FollowsIssueId != null && issueIds.Contains(r.FollowsIssueId.Value))
+        var followers = db.FeedbackReports.Where(r => r.FollowsIssueId != null && issueIds.Contains(r.FollowsIssueId.Value));
+        var ownAgain = await followers.Where(r => !issueIds.Contains(r.IssueId)).Select(r => r.IssueId).Distinct().ToListAsync(ct);
+        await followers
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.FollowsIssueId, (Guid?)null), ct);
         var addresses = await db.FeedbackReports.Where(r => issueIds.Contains(r.IssueId) && r.ReporterEmail != null)
             .Select(r => r.ReporterEmail!).Distinct().OrderBy(e => e).ToListAsync(ct);
@@ -161,6 +164,8 @@ public sealed class FeedbackUpdates(
                 .SetProperty(c => c.Language, "en")
                 .SetProperty(c => c.ConfirmTokenHash, (byte[]?)null), ct);
         }
+
+        return ownAgain;
     }
 
     /// <summary>Until commit: a new report from the address and the delete of its last one take turns.</summary>
