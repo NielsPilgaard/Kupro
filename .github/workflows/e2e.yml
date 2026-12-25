@@ -419,8 +419,11 @@ jobs:
         with:
           bun-version-file: tests/e2e/package.json
 
+      # The report is optional: the Result step reads the jobs' own results. A report GitHub couldn't serve once blocked a green run.
       - uses: actions/download-artifact@v8
+        id: reports
         if: needs.shard.result != 'skipped'
+        continue-on-error: true
         with:
           pattern: blob-report-*
           path: tests/e2e/all-blob-reports
@@ -428,7 +431,9 @@ jobs:
 
       # One HTML report, and a job summary with the totals and the tests that passed only on retry.
       - name: Merge reports
+        id: merge
         if: needs.shard.result != 'skipped'
+        continue-on-error: true
         working-directory: tests/e2e
         run: |
           bun install --frozen-lockfile
@@ -436,10 +441,18 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         if: needs.shard.result != 'skipped'
+        continue-on-error: true
         with:
           name: playwright-report
           path: tests/e2e/playwright-report/
           retention-days: 7
+
+      - name: Warn about an incomplete report
+        if: steps.reports.outcome == 'failure' || steps.merge.outcome == 'failure'
+        run: |
+          message="The merged Playwright report is missing or incomplete, so it may not list every flaky test. The shard results still count."
+          echo "::warning title=E2E report::$message"
+          printf '> [!WARNING]\n> %s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Result
         run: |
