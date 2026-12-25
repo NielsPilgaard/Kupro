@@ -516,7 +516,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         )}
       </div>
     ) : (
-      <button type="button" data-key={row.card.key} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
+      <button type="button" data-key={row.card.key} title={flags || undefined} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
         <StatusRing state={row.card.state} />
         <span className="font-mono text-sm text-mute">{row.card.key}</span>
         <span data-sensitive className="truncate">{row.card.title}</span>
@@ -602,7 +602,8 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         {dated && flags && (
           <span
             className="pointer-events-none absolute inset-y-0 flex items-center"
-            style={flagPlace(tl.x(card.startDate!), tl.xEnd(card.dueDate!), tl.width, flags)}
+            // A horizon of a month or two can be narrower than the flag; the row's label has the full text.
+            style={{ ...flagPlace(tl.x(card.startDate!), tl.xEnd(card.dueDate!), tl.width, flags), maxWidth: tl.width - 12 }}
           >
             <Flag text={flags} />
           </span>
@@ -616,11 +617,11 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
 /** Plan health on a feature's row: open work due by a milestone, tasks without dates. */
 function Flag({ text }: { text: string }) {
   return (
-    <span data-sensitive data-flag className="flex items-center gap-1.5 rounded-r1 bg-panel px-1 text-sm whitespace-nowrap text-warn italic">
+    <span data-sensitive data-flag className="flex min-w-0 items-center gap-1.5 rounded-r1 bg-panel px-1 text-sm whitespace-nowrap text-warn italic">
       <span aria-hidden="true" className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-warn text-[9px] font-bold text-on-acc not-italic">
         !
       </span>
-      {text}
+      <span className="truncate">{text}</span>
     </span>
   );
 }

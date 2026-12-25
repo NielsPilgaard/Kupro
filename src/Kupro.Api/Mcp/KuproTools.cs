@@ -337,7 +337,9 @@ public sealed partial class KuproTools(
         "The delivery plan: per month, demand (dated epic/feature hours, spread over each card's days) vs supply " +
         "(people x hours per week); gapPeople > 0: short of people. Also capacity, hour budgets (planned; logged for " +
         "Owners), health counts and violated dependencies. Each milestone has openDue: the count and hours of issues due " +
-        "on or before it that are still open, overdue ones included; list them with search_issues `due:<=` its date. " +
+        "on or before it that are still open, overdue ones included; list them with search_issues `due:<=` its date, " +
+        "`state:backlog,todo,inProgress,inReview` and `project:` its projectKey (for a workspace milestone: the `project` " +
+        "given here, if any). " +
         "Answers 'do we need to hire for Q2?' and 'do we make the workshop?'. " +
         "`project` adds months per project. view=full adds every card: large, so narrow by `project`.")]
     [CoversOperations("getPlan", "listMilestones", "getProjectCapacity")]

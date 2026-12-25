@@ -6,7 +6,7 @@ namespace Kupro.Api.Features.Issues;
 /// <summary>
 /// Search syntax shared by web, CLI and MCP (task 009): free text plus <c>key:value</c> filters, e.g.
 /// <c>drag epics type:feature state:todo,inProgress assignee:me sprint:current</c>. Values with spaces are quoted
-/// (<c>label:"needs review"</c>); list filters take commas or repeat. <c>due:</c> takes an operator and a date or a
+/// (<c>label:"needs review"</c>), with a quote inside them doubled (<c>"Workshop ""A"""</c>); list filters take commas or repeat. <c>due:</c> takes an operator and a date or a
 /// milestone (<c>due:&lt;=milestone:"Workshop"</c>). Unknown keys stay free text.
 /// </summary>
 public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Due = null)
@@ -133,7 +133,30 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Du
         }
     }
 
-    private static string Unquote(string value) => value.Replace("\"", "", StringComparison.Ordinal).Trim();
+    /// <summary>Drops the grouping quotes; a doubled quote inside them is a literal one.</summary>
+    private static string Unquote(string value)
+    {
+        var result = new StringBuilder(value.Length);
+        var quoted = false;
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (value[i] != '"')
+            {
+                result.Append(value[i]);
+            }
+            else if (quoted && i + 1 < value.Length && value[i + 1] == '"')
+            {
+                result.Append('"');
+                i++;
+            }
+            else
+            {
+                quoted = !quoted;
+            }
+        }
+
+        return result.ToString().Trim();
+    }
 }
 
 public enum DueOperator

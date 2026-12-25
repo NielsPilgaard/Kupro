@@ -43,8 +43,9 @@ internal static class PlanCommands
                         m.GapPeople > 0 ? $"short {Format(m.GapPeople)}" : m.GapPeople < 0 ? $"spare {Format(-m.GapPeople)}" : ""]);
                 foreach (var m in plan.Milestones ?? [])
                 {
-                    var open = m.OpenDue?.Count > 0 ? $"{m.OpenDue.Count} open, {Format(m.OpenDue.Hours)} h" : "nothing open";
-                    await c.Out.MessageAsync($"{m.Name}, {m.Date}{(m.ProjectKey is { } k ? $" ({k})" : "")}: {open}");
+                    // A server older than this CLI doesn't count: say nothing rather than "nothing open".
+                    var open = m.OpenDue is not { } due ? "" : due.Count > 0 ? $": {due.Count} open, {Format(due.Hours)} h" : ": nothing open";
+                    await c.Out.MessageAsync($"{m.Name}, {m.Date}{(m.ProjectKey is { } k ? $" ({k})" : "")}{open}");
                 }
 
                 foreach (var p in plan.Projects ?? [])

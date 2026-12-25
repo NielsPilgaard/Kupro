@@ -94,6 +94,7 @@ public sealed class SearchTests(PostgresFixture postgres) : ApiTestBase(postgres
     [InlineData("type:story")]
     [InlineData("assignee:me assignee:none")]
     [InlineData("label:")]
+    [InlineData("label:\"\"")]
     [InlineData("due:soon")]
     [InlineData("due:<=31-01-2027")]
     [InlineData("due:<=")]
@@ -130,6 +131,17 @@ public sealed class SearchTests(PostgresFixture postgres) : ApiTestBase(postgres
         Keys(await SearchAsync("due:<=milestone:\"spring WORKSHOP\"")).ShouldBe(["KUP-1", "KUP-2", "WEB-1"], ignoreOrder: true);
         Keys(await SearchAsync("due:>milestone:\"Spring workshop\"")).ShouldBe(["KUP-3"]);
         Keys(await SearchAsync("due:<milestone:\"Spring workshop\" project:kup")).ShouldBe(["KUP-1"]);
+    }
+
+    [Fact]
+    public async Task A_doubled_quote_is_a_literal_one_in_a_quoted_value()
+    {
+        await SetDueDatesAsync();
+        await AddMilestoneAsync("Workshop \"A\"", Workshop);
+        await AddMilestoneAsync("Workshop A", Workshop.AddDays(-1));
+
+        Keys(await SearchAsync("due:<=milestone:\"Workshop \"\"A\"\"\" project:KUP")).ShouldBe(["KUP-1", "KUP-2"], ignoreOrder: true);
+        Keys(await SearchAsync("due:<=milestone:\"Workshop A\"")).ShouldBe(["KUP-1"]);
     }
 
     [Fact]

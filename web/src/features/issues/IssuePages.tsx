@@ -95,7 +95,7 @@ export function SearchIssuesPage() {
       )}
       <main className="min-h-0 flex-1 overflow-auto">
         {isLoadingError ? (
-          <p role="alert" className="p-8 text-center text-bad">
+          <p role="alert" data-sensitive className="p-8 text-center text-bad">
             {(error as { detail?: string }).detail ?? t('errors.loadFailed')}
           </p>
         ) : (
