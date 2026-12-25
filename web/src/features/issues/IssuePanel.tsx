@@ -13,18 +13,19 @@ import {
   listSprintsOptions,
   removeIssueRelationMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
-import type { IssueDetail, IssueType, RelationKind, UpdateIssueRequest } from '../../api/gen/types.gen';
+import type { IssueDetail, IssueType, MemberRef, RelationKind, UpdateIssueRequest } from '../../api/gen/types.gen';
 import { useMarkdownUpload } from '../../api/attachments';
 import { isAssignable, useIssue, useMembers, useUpdateIssue } from '../../api/issues';
 import { useUi, type PalettePage } from '../../app/UiContext';
 import { Highlight, Picker, type PickerOption } from '../../components/Picker';
 import { Avatar, Button, Kbd, LabelPill, PriorityIcon, StatusRing, TypeIcon, TypeTag } from '../../components/ui';
-import { useHours } from '../../lib/format';
+import { useDate, useHours } from '../../lib/format';
 import { priorities, states, types } from '../../lib/issues';
 import { useShortcuts } from '../../lib/shortcuts';
 import { useCloseWithTime, useTimeRegistration } from '../../api/time';
 import { IssueTimeBox } from '../time/IssueTimeBox';
 import { ActivityFeed } from './ActivityFeed';
+import { IssueMenu } from './DeleteIssue';
 import { closesPanel } from './outsidePress';
 import { joinImportBlock, splitImportBlock } from './importBlock';
 import { ImportBlockView, RichMarkdown } from './RichMarkdown';
@@ -51,7 +52,10 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   const { t } = useTranslation();
   const ui = useUi();
   const navigate = useNavigate();
-  const { data: issue, isError, isPlaceholderData } = useIssue(workspace, issueKey);
+  const { data, error, isError, isPlaceholderData } = useIssue(workspace, issueKey);
+  // Someone deleted it: what is still cached must not look like an issue that can be edited.
+  const missing = (error as { code?: string } | null)?.code === 'issue_not_found';
+  const issue = missing ? undefined : data;
   const [editing, setEditing] = useState(false);
   const largeScreenMatch = useMediaQuery(largeScreen);
   // A manual choice wins over the breakpoint, so Narrow works on large screens too.
@@ -113,15 +117,31 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
         >
           {wide ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
         </button>
-        <button type="button" onClick={close} className="rounded-r1 p-1 text-mute hover:bg-sel hover:text-ink max-md:ml-auto" aria-label={t('common.close')}>
+        <span className="max-md:ml-auto">{!missing && <IssueMenu key={issueKey} workspace={workspace} issueKey={issueKey} />}</span>
+        <button type="button" onClick={close} className="rounded-r1 p-1 text-mute hover:bg-sel hover:text-ink" aria-label={t('common.close')}>
           <X size={16} strokeWidth={1.5} />
         </button>
       </header>
-      {isError && <p className="p-4 text-bad">{t('errors.issueNotFound', { key: issueKey })}</p>}
+      {isError && <LoadError issueKey={issueKey} error={error} />}
       {issue && (
         <IssueBody key={issue.key} workspace={workspace} issue={issue} loading={isPlaceholderData} wide={wide} editing={editing} setEditing={setEditing} meName={meName} />
       )}
     </aside>
+  );
+}
+
+/** A deleted issue says who deleted it and when; its title is gone with it (task 060 D6). */
+function LoadError({ issueKey, error }: { issueKey: string; error: unknown }) {
+  const { t } = useTranslation();
+  const date = useDate();
+  // The API adds this to the 404 (IssueDeletionTrace); problem details have no generated type for it.
+  const deletion = (error as { deletion?: { key: string; by: MemberRef; at: string } } | null)?.deletion;
+  return deletion ? (
+    <p data-sensitive className="p-4 text-mute">
+      {t('errors.issueDeleted', { key: deletion.key, name: deletion.by.name, date: date(deletion.at) })}
+    </p>
+  ) : (
+    <p className="p-4 text-bad">{t('errors.issueNotFound', { key: issueKey })}</p>
   );
 }
 

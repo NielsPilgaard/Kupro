@@ -8,11 +8,13 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../components/Toasts';
 import { projectKeyOf } from '../lib/issues';
 import {
   createIssueMutation,
+  deleteIssueMutation,
   getIssueOptions,
   getIssueQueryKey,
   listIssueActivityQueryKey,
@@ -89,6 +91,8 @@ export function useIssue(workspace: string, key: string | null) {
     ...getIssueOptions({ path: { workspace, key: key ?? '' } }),
     enabled: !!key,
     placeholderData: () => detailFromLists(qc, workspace, key ?? ''),
+    // Not found is an answer (perhaps "deleted by Anna"): retrying would only show it seconds later.
+    retry: (failures, error) => (error as { code?: string }).code !== 'issue_not_found' && failures < 3,
   });
 }
 
@@ -268,6 +272,58 @@ export function useMoveIssue(workspace: string) {
     },
     onSettled: () => void qc.invalidateQueries({ predicate: isIssueList }),
     meta: { refetchesIssueLists: true },
+  });
+}
+
+const deletedFrom = ['getPlan', 'listSprints', 'getSprint', 'getSprintReview', 'getSprintBurndown', 'listMeetingProposals'];
+const issueDetails = ['getIssue', 'listIssueActivity'];
+
+/**
+ * Deleted issues leave every cached list at once; what else showed them refetches. Their own details only go stale:
+ * fetching them again is a 404, which is for whoever opens the key next.
+ */
+export function dropIssues(qc: QueryClient, workspace: string, keys: string[]) {
+  const gone = new Set(keys);
+  qc.setQueriesData<IssueList>({ predicate: inWorkspace(workspace) }, (list) => (list ? mapList(list, (items) => items.filter((i) => !gone.has(i.key))) : list));
+  const partsOf = (q: Query) => (q.queryKey[0] ?? {}) as { _id?: string; path?: { key?: string } };
+  const isGone = (q: Query) => issueDetails.includes(partsOf(q)._id ?? '') && gone.has(partsOf(q).path?.key ?? '');
+  void qc.invalidateQueries({ predicate: isGone, refetchType: 'none' });
+  // Any other open issue can have had them as a sub-issue or relation.
+  void qc.invalidateQueries({ predicate: (q) => !isGone(q) && (isIssueList(q) || [...deletedFrom, ...issueDetails].includes(partsOf(q)._id ?? '')) });
+}
+
+/** Closes the issue panel if it still shows one of these. */
+export function useCloseDeleted() {
+  const navigate = useNavigate();
+  return (keys: string[]) =>
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => (keys.some((k) => k.toUpperCase() === String(prev.issue).toUpperCase()) ? { ...prev, issue: undefined } : prev),
+    });
+}
+
+/**
+ * Deletes for good (task 060): no optimistic change and no Undo. Not found means someone else was first.
+ * `openKey` is what the panel was opened with: typed in lower case, or an import's old key.
+ */
+export function useDeleteIssue(workspace: string, openKey: string) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { t } = useTranslation();
+  const close = useCloseDeleted();
+  const done = (key: string) => {
+    close([key, openKey]);
+    dropIssues(qc, workspace, [key, openKey]);
+  };
+  return useMutation({
+    ...deleteIssueMutation(),
+    onSuccess: (_data, vars) => {
+      done(vars.path.key);
+      toast.info(t('issue.delete.done', { key: vars.path.key }));
+    },
+    onError: (error, vars) => {
+      if ((error as { code?: string } | null)?.code === 'issue_not_found') done(vars.path.key);
+    },
   });
 }
 

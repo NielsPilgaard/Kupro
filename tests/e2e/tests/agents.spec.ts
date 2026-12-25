@@ -31,6 +31,8 @@ test('an API token drives the CLI and MCP until it is revoked', { tag: ['@flow:a
     const listed = JSON.parse(kupro('issue', 'list', '-w', workspace, '-p', project, '--json')) as { items?: { key: string; state: string }[] } | { key: string; state: string }[];
     const items = Array.isArray(listed) ? listed : (listed.items ?? []);
     expect(items.find((i) => i.key === created.key)?.state).toBe('inProgress');
+    kupro('issue', 'delete', created.key, '-w', workspace, '--yes');
+    expect(() => kupro('issue', 'get', created.key, '-w', workspace)).toThrow(`${created.key} was deleted by`);
   }
 
   const mcp = mcpClient(page.request, secret);

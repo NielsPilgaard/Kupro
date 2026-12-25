@@ -93,7 +93,7 @@ public sealed partial class KuproTools
     [CoversOperations("reviewMeetingProposals", "undoMeetingProposal", "undoMeeting")]
     public async Task<IReadOnlyList<ProposalReviewResult>> ReviewProposals(
         [Description("Decisions: { id, decision: approve|reject|edit|undo, value?, issue? }.")] IReadOnlyList<ProposalDecision>? items = null,
-        [Description("Revert everything the meeting applied (ignores items).")] bool undoAll = false,
+        bool undoAll = false,
         [Description(MeetingHelp)] Guid? meeting = null,
         string? workspace = null,
         CancellationToken ct = default)

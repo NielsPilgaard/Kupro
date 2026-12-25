@@ -44,7 +44,7 @@ purpose: 'Implementation spec for task 039.'
 - [x] `tests/e2e/flows.ts` lists the flows; `bun run flows:check` fails when a flow has no `@flow:<id>` test. Runs in CI
       (the images job).
 - [x] Specs for at least these flows (existing ones tagged, the rest new). Not in the product, so not listed: project
-      rename and archive, and issue delete (Canceled stands in for it); each joins `flows.ts` with its feature. The
+      rename and archive; each joins `flows.ts` with its feature. The
       stack has S3 storage (ADR-023 IMP-006) for attachments, exports and imports, and e2e.yml builds the CLI:
 
 | Area | Flows |

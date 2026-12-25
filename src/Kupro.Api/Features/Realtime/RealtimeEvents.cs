@@ -24,6 +24,12 @@ public sealed partial class RealtimeEvents(
         return SendAsync(client => client.Issues(new IssuesEvent(items, created, workspace.MemberId, workspace.Surface)));
     }
 
+    public Task IssuesDeletedAsync(IReadOnlyList<string> keys)
+    {
+        cache.Invalidate();
+        return SendAsync(client => client.IssuesDeleted(new IssuesDeletedEvent(keys, workspace.MemberId, workspace.Surface)));
+    }
+
     public Task ChangedAsync(ChangeTopic topic, string? issueKey = null)
     {
         // Issue is here because relations feed the plan's dependencies. Meetings change issues through IssueService.

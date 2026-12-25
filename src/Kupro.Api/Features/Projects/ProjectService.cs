@@ -100,6 +100,7 @@ public sealed class ProjectService(
             Name = request.Name.Trim(),
             Description = request.Description,
             Color = request.Color ?? (ProjectColor)(count % Enum.GetValues<ProjectColor>().Length),
+            IssueCounter = await LastDeletedNumberAsync(db, request.Key, ct),
             CreatedAt = clock.GetUtcNow(),
         };
         db.Projects.Add(project);
@@ -129,6 +130,7 @@ public sealed class ProjectService(
             }
 
             project.Key = newKey;
+            project.IssueCounter = await LastDeletedNumberAsync(db, newKey, ct);
         }
 
         project.Name = request.Name?.Trim() ?? project.Name;
@@ -199,8 +201,15 @@ public sealed class ProjectService(
         return last.Single();
     }
 
+    /// <summary>
+    /// Where a project's numbers start: undoing an import removes the project but not the keys of issues deleted in it,
+    /// and those never lead to another issue (task 060).
+    /// </summary>
+    private static async Task<int> LastDeletedNumberAsync(KuproDbContext db, string key, CancellationToken ct) =>
+        (await IssueDeletions.DeletedNumbersAsync(db, key, ct)).DefaultIfEmpty(0).Max();
+
     /// <summary>A project an import creates, in the caller's context so it commits with what the import recorded about it.</summary>
-    internal Project AddImported(KuproDbContext db, string key, string name, int existingProjects)
+    internal async Task<Project> AddImportedAsync(KuproDbContext db, string key, string name, int existingProjects, CancellationToken ct)
     {
         var project = new Project
         {
@@ -209,6 +218,7 @@ public sealed class ProjectService(
             Key = key,
             Name = name,
             Color = (ProjectColor)(existingProjects % Enum.GetValues<ProjectColor>().Length),
+            IssueCounter = await LastDeletedNumberAsync(db, key, ct),
             CreatedAt = clock.GetUtcNow(),
         };
         db.Projects.Add(project);

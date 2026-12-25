@@ -47,6 +47,12 @@ same call with `parent: "#0"`, where the number is that item's position. CLI: `k
 Change issues with `update_issues` (CLI: `kupro issue update`, `kupro issue update-many`, `kupro issue close`). Link them
 with `relations` (CLI: `kupro issue relate`, `kupro issue unrelate`). Comment with `comment` (CLI: `kupro issue comment`).
 
+Delete an issue only when it should never have existed: a typo, a duplicate, a test. It can't be undone. Work that was
+real but won't be done is canceled instead (`state: canceled`, CLI: `kupro issue close <key> --canceled`). Run
+`delete_issue` with `dryRun` first (CLI: `kupro issue delete <key> --dry-run`), tell the user what goes with it, and
+delete when they agree. You can delete only issues you created yourself; an issue with logged time or in a closed sprint
+can't be deleted at all.
+
 ## Time
 
 When the workspace has time registration on, the `time` tool logs time on an issue for the person you act for (CLI:

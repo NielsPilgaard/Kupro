@@ -169,6 +169,68 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Deleting_an_addresss_last_report_leaves_only_a_hash_that_still_counts_and_stops()
+    {
+        var key = (await KeyAsync()).Key;
+        await ReportAsync(key);
+        await ReportAsync(key);
+        var first = (await MailAsync(_jane))[0];
+        await DeleteAsync("WEB-1");
+        await InDbAsync(async db => (await db.FeedbackContacts.SingleAsync(Ct)).Email.ShouldBe(_jane, "another report still names it"));
+
+        await DeleteAsync("WEB-2");
+
+        await InDbAsync(async db =>
+        {
+            (await db.FeedbackReports.CountAsync(Ct)).ShouldBe(0);
+            var contact = await db.FeedbackContacts.SingleAsync(Ct);
+            (contact.Email, contact.ConfirmTokenHash, contact.ConfirmsSent).ShouldBe((null, null, 1));
+            contact.EmailHash.ShouldNotBeNull();
+        });
+
+        // The limit goes on from where it was, and doesn't start over.
+        for (var day = 0; day < 4; day++)
+        {
+            _clock.Advance(FeedbackUpdates.ConfirmAgainAfter);
+            var issue = (await ReportAsync(key)).Reference;
+            await DeleteAsync(issue);
+        }
+
+        (await MailAsync(_jane)).Count.ShouldBe(FeedbackUpdates.MaxConfirms);
+
+        // The link in the oldest email still stops them, also when the next report brings the address back.
+        (await PostTokenAsync("stop", Token("stop", first))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ReportAsync(key);
+        await InDbAsync(async db =>
+        {
+            var contact = await db.FeedbackContacts.SingleAsync(Ct);
+            (contact.Email, contact.EmailHash).ShouldBe((_jane, null));
+            contact.StoppedAt.ShouldNotBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task A_report_that_followed_a_deleted_issue_goes_back_to_its_own()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        await CreateAsync(new CreateIssueRequest("WEB", "The rest of it"));
+        await InDbAsync(async db =>
+        {
+            var rest = await db.Issues.Where(i => i.Key == "WEB-2").Select(i => i.Id).SingleAsync(Ct);
+            await db.FeedbackReports.ExecuteUpdateAsync(s => s.SetProperty(r => r.FollowsIssueId, rest), Ct);
+        });
+
+        await DeleteAsync("WEB-2");
+        await MoveAsync("WEB-1", IssueState.Done);
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
+    }
+
+    private async Task DeleteAsync(string issue) =>
+        (await _owner.DeleteAsync($"{Ws}/issues/{issue}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+    [Fact]
     public async Task A_site_with_emails_off_sends_none_and_an_owner_turns_them_on_and_off()
     {
         var key = await KeyAsync(statusEmails: false);

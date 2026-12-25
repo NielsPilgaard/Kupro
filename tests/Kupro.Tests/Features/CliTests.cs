@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Tokens;
+using Kupro.Api.Features.Workspaces;
 using Kupro.Cli;
 using Kupro.Tests.Infrastructure;
 using CliApp = Kupro.Cli.Cli;
@@ -338,6 +339,45 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [InlineData("soon")]
     public void Durations_out_of_range_or_unreadable_are_refused(string text) =>
         Should.Throw<CliException>(() => Kupro.Cli.Commands.TimeCommands.ParseDuration(text));
+
+    [Fact]
+    public async Task Issue_delete_shows_what_goes_and_needs_yes_without_a_terminal()
+    {
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Epic", "--type", "epic");
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Under it", "--parent", "CLI-1");
+
+        var dry = await RunAsync(false, "issue", "delete", "CLI-1", "--dry-run");
+        dry.Exit.ShouldBe(0, dry.Error);
+        dry.Out.ShouldContain("Sub-issues");
+        var parent = await RunAsync(false, "issue", "delete", "CLI-1", "--yes");
+        parent.Exit.ShouldNotBe(0);
+        parent.Error.ShouldContain("--with-sub-issues");
+        var unasked = await RunAsync(false, "issue", "delete", "CLI-2");
+        unasked.Exit.ShouldNotBe(0);
+        unasked.Error.ShouldContain("--yes");
+        (await RunJsonAsync("issue", "get", "CLI-2")).GetProperty("key").GetString().ShouldBe("CLI-2");
+
+        var deleted = await RunAsync(false, "issue", "delete", "CLI-1", "--with-sub-issues", "--yes");
+
+        (deleted.Exit, deleted.Out.Trim()).ShouldBe((0, "Deleted CLI-1."), deleted.Error);
+        var gone = await RunAsync(false, "issue", "get", "CLI-2");
+        gone.Exit.ShouldNotBe(0);
+        gone.Error.ShouldContain("CLI-2 was deleted by");
+    }
+
+    [Fact]
+    public async Task A_refused_issue_delete_names_the_issues_and_suggests_canceling()
+    {
+        await _owner.PatchAsJsonAsync($"/api/v1/workspaces/{_workspace}", new UpdateWorkspaceRequest(TimeRegistration: true), Json.Options, Ct);
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Worked on");
+        await _owner.PostAsJsonAsync($"/api/v1/workspaces/{_workspace}/time", new Api.Features.Time.LogTimeRequest("CLI-1", 30), Json.Options, Ct);
+
+        var refused = await RunAsync(false, "issue", "delete", "CLI-1", "--yes");
+
+        refused.Exit.ShouldNotBe(0);
+        refused.Error.ShouldContain("time is or was logged on CLI-1");
+        refused.Error.ShouldContain("kupro issue close CLI-1 --canceled");
+    }
 
     private async Task<(int Exit, string Out, string Error)> RunAsync(bool json, TextReader? stdin, params string[] args)
     {

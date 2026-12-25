@@ -1,12 +1,15 @@
 using System.Net;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
+using Kupro.Api.Features.Time;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
+using Kupro.Api.Tenancy;
 using Kupro.Tests.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -160,6 +163,121 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         all.Single(r => r.Proposal.Operation == ProposalOperation.State).Error!.Code.ShouldBe("changed_since_applied");
         (await IssueAsync("KUP-2")).Assignee.ShouldBeNull();
         (await IssueAsync("KUP-1")).State.ShouldBe(IssueState.InReview);
+    }
+
+    [Fact]
+    public async Task Undoing_a_new_issue_nobody_touched_deletes_it_and_the_meeting_still_lists_it()
+    {
+        var (meeting, created) = await CreatedAsync();
+
+        var undone = await ReadAsync<ProposalResponse>(await UndoAsync(meeting, created, HttpStatusCode.OK));
+
+        undone.Status.ShouldBe(ProposalStatus.Undone);
+        undone.Issue.ShouldBeNull();
+        (await _client.GetAsync($"{Ws}/issues/KUP-4", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var listed = (await GetAsync<List<ProposalResponse>>(_client, $"{Ws}/meetings/{meeting.Id}/proposals")).ShouldHaveSingleItem();
+        (listed.Id, listed.Status, listed.Issue).ShouldBe((created.Id, ProposalStatus.Undone, null));
+    }
+
+    [Theory]
+    [InlineData("edit")]
+    [InlineData("comment")]
+    [InlineData("subIssue")]
+    [InlineData("relation")]
+    [InlineData("time")]
+    public async Task Undoing_a_new_issue_someone_worked_on_cancels_it(string work)
+    {
+        var (meeting, created) = await CreatedAsync();
+        var key = created.Issue!.Key;
+        (await _client.PatchAsJsonAsync(Ws, new UpdateWorkspaceRequest(TimeRegistration: true), Json.Options, Ct)).EnsureSuccessStatusCode();
+        using var worked = work switch
+        {
+            "edit" => await _client.PatchAsJsonAsync($"{Ws}/issues/{key}", new UpdateIssueRequest(Priority: IssuePriority.High), Json.Options, Ct),
+            "comment" => await _client.PostAsJsonAsync($"{Ws}/issues/{key}/comments", new CommentRequest("On it"), Json.Options, Ct),
+            "subIssue" => await AddUnderAsync(key),
+            "relation" => await _client.PostAsJsonAsync($"{Ws}/issues/KUP-1/relations", new AddRelationRequest(RelationKind.Blocks, key), Json.Options, Ct),
+            _ => await _client.PostAsJsonAsync($"{Ws}/time", new LogTimeRequest(key, 30), Json.Options, Ct),
+        };
+        worked.IsSuccessStatusCode.ShouldBeTrue(await worked.Content.ReadAsStringAsync(Ct));
+
+        var undone = await ReadAsync<ProposalResponse>(await UndoAsync(meeting, created, HttpStatusCode.OK));
+
+        undone.Status.ShouldBe(ProposalStatus.Undone);
+        undone.Issue!.Key.ShouldBe(key);
+        (await IssueAsync(key)).State.ShouldBe(IssueState.Canceled);
+    }
+
+    [Fact]
+    public async Task Undoing_a_whole_meeting_deletes_the_issue_it_created_and_then_changed()
+    {
+        var (meeting, created) = await CreatedAsync();
+        var later = (await SayAsync(meeting, "KUP-4 is done. KUP-1 is done.")).Proposals.Where(p => p.Operation == ProposalOperation.State).ToList();
+        later.Count.ShouldBe(2);
+        (await ReviewAsync(meeting, [.. later.Select(p => new ProposalReview(p.Id, ReviewDecision.Approve))])).ShouldAllBe(r => r.Error == null);
+
+        var all = await ReadAsync<List<ProposalReviewResult>>(await _client.PostAsync($"{Ws}/meetings/{meeting.Id}/undo", null, Ct));
+
+        all.ShouldAllBe(r => r.Error == null && r.Proposal.Status == ProposalStatus.Undone);
+        all.Select(r => r.Proposal.Id).ShouldContain(created.Id);
+        (await _client.GetAsync($"{Ws}/issues/KUP-4", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await IssueAsync("KUP-1")).State.ShouldBe(IssueState.Todo);
+        (await GetAsync<List<ProposalResponse>>(_client, $"{Ws}/meetings/{meeting.Id}/proposals")).ShouldAllBe(p => p.Status == ProposalStatus.Undone);
+    }
+
+    [Fact]
+    public async Task Undoing_a_new_issue_closes_what_the_meeting_still_proposed_for_it()
+    {
+        var (meeting, created) = await CreatedAsync();
+        var waiting = (await SayAsync(meeting, "KUP-4 is done.")).Proposals.ShouldHaveSingleItem();
+
+        await UndoAsync(meeting, created, HttpStatusCode.OK);
+
+        var left = (await GetAsync<List<ProposalResponse>>(_client, $"{Ws}/meetings/{meeting.Id}/proposals")).Single(p => p.Id == waiting.Id);
+        (left.Status, left.Issue).ShouldBe((ProposalStatus.Rejected, null));
+    }
+
+    [Fact]
+    public async Task Whoever_approved_a_new_issue_may_delete_it_and_no_other_member()
+    {
+        var approver = await JoinAsync();
+        var bystander = await JoinAsync();
+        await CreatedAsync(approver);
+
+        await ShouldBeProblemAsync(await bystander.DeleteAsync($"{Ws}/issues/KUP-4", Ct), HttpStatusCode.Forbidden, "not_issue_creator");
+        (await approver.DeleteAsync($"{Ws}/issues/KUP-4", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>A sub-issue alone: the edit that lets the task hold one is an edit of its own, so it goes around the API.</summary>
+    private async Task<HttpResponseMessage> AddUnderAsync(string key)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<WorkspaceContext>().SetForSystem(_workspace.Id);
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(Ct);
+        var parent = await db.Issues.Where(i => i.Key == key).Select(i => i.Id).SingleAsync(Ct);
+        await db.Issues.Where(i => i.Key == "KUP-1").ExecuteUpdateAsync(s => s.SetProperty(i => i.ParentId, parent), Ct);
+        return new HttpResponseMessage(HttpStatusCode.OK);
+    }
+
+    /// <summary>A meeting that created KUP-4, approved by <paramref name="approver"/> or the Owner.</summary>
+    private async Task<(MeetingResponse Meeting, ProposalResponse Created)> CreatedAsync(HttpClient? approver = null)
+    {
+        var meeting = await StartAsync();
+        var proposal = (await SayAsync(meeting, "Create a task for flaky search test.")).Proposals.ShouldHaveSingleItem();
+        var reviewed = await ReadAsync<List<ProposalReviewResult>>(await (approver ?? _client).PostAsJsonAsync($"{Ws}/meetings/{meeting.Id}/proposals/review",
+            new ReviewProposalsRequest([new ProposalReview(proposal.Id, ReviewDecision.Approve)]), Json.Options, Ct));
+        var created = reviewed.ShouldHaveSingleItem().Proposal;
+        created.Issue!.Key.ShouldBe("KUP-4");
+        return (meeting, created);
+    }
+
+    private async Task<HttpClient> JoinAsync()
+    {
+        var user = TestUser.New("Joiner");
+        var client = Factory.CreateUserClient(user);
+        var invited = await ReadAsync<MemberResponse>(await _client.PostAsJsonAsync($"{Ws}/members",
+            new InviteMemberRequest(user.Email, WorkspaceRole.Member), Json.Options, Ct), HttpStatusCode.Created);
+        await ReadAsync<WorkspaceSummary>(await client.PostAsync($"/api/v1/invites/{invited.Id}/accept", null, Ct));
+        return client;
     }
 
     [Fact]

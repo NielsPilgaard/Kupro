@@ -962,6 +962,8 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
         ['movedProject', plan.movedProject],
         ['conflicts', plan.conflicts],
         ['deletedInSource', plan.deletedInSource],
+        ['deletedInKupro', plan.deletedInKupro],
+        ['underDeleted', plan.underDeleted],
         ['unread', plan.unread],
         ['parentLoops', plan.parentLoops],
         ['skippedByScope', plan.skippedByScope],

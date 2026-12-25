@@ -93,8 +93,8 @@ public sealed partial class KuproTools(
     [McpServerTool(Name = "create_project"), Description("Create a project. key: 2-10 uppercase letters/digits, starting with a letter.")]
     [CoversOperations("createProject")]
     public async Task<ProjectResponse> CreateProject(
-        [Description("Project key, e.g. KUP.")] string key,
-        [Description("Project name.")] string name,
+        string key,
+        string name,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -109,11 +109,11 @@ public sealed partial class KuproTools(
         "list values combine with OR. Returns up to `limit` compact rows (best match first when searching) and a nextCursor.")]
     [CoversOperations("listIssues")]
     public async Task<IssueRowPage> SearchIssues(
-        [Description("Search text with optional key:value filters.")] string? query = null,
+        string? query = null,
         string? workspace = null,
-        [Description("Project keys.")] string[]? project = null,
-        [Description("States: backlog, todo, inProgress, inReview, done, canceled.")] IssueState[]? state = null,
-        [Description("Types: epic, feature, task.")] IssueType[]? type = null,
+        string[]? project = null,
+        IssueState[]? state = null,
+        IssueType[]? type = null,
         [Description("Member id, `me`, or `none`.")] string? assignee = null,
         [Description("Label name, e.g. bug.")] string? label = null,
         [Description("Parent key: list its children.")] string? parent = null,
@@ -151,7 +151,7 @@ public sealed partial class KuproTools(
     [CoversOperations("getIssue", "listIssueActivity", "getIssueTime")]
     public async Task<IssueLookup> GetIssue(
         [Description("Issue keys, 1-20.")] string[] keys,
-        [Description("activity: also history and comments.")] IssueInclude[]? include = null,
+        IssueInclude[]? include = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -169,11 +169,13 @@ public sealed partial class KuproTools(
 
         // A source reference an import kept (#4567, PROJ-1 from Jira) finds its issue too.
         var found = await issueService.ResolveKeysAsync(keys, ct);
-        var errors = keys.Where(k => !found.ContainsKey(k.Trim())).Distinct(StringComparer.OrdinalIgnoreCase).Select(k =>
+        var errors = new List<IssueLookupError>();
+        foreach (var key in keys.Where(k => !found.ContainsKey(k.Trim())).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            var error = IssueError.NotFound(k);
-            return new IssueLookupError(k, error.Code, error.Detail);
-        }).ToList();
+            var error = await issueService.MissingAsync(key, ct);
+            errors.Add(new IssueLookupError(key, error.Code, error.Detail));
+        }
+
         return new IssueLookup(issues, activity, errors.Count > 0 ? errors : null, logged);
     }
 
@@ -182,7 +184,7 @@ public sealed partial class KuproTools(
         "their key as `parent`. New labels are made.")]
     [CoversOperations("createIssues", "createIssue")]
     public async Task<IReadOnlyList<IssueRow>> CreateIssues(
-        [Description("Issues to create.")] CreateIssueRequest[] issues,
+        CreateIssueRequest[] issues,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -203,6 +205,23 @@ public sealed partial class KuproTools(
         return McpViews.Rows(Unwrap(await issueService.UpdateManyAsync(items, ct)));
     }
 
+    [McpServerTool(Name = "delete_issue", Destructive = true), Description(
+        "Delete an issue for good: typos, duplicates, test issues. Work that was real gets state=canceled instead. Run " +
+        "with dryRun first: it returns what goes (sub-issues, comments, files) and the blockers.")]
+    [CoversOperations("deleteIssue", "getIssueDeletion")]
+    public async Task<object> DeleteIssue(
+        [Description("Issue key.")] string key,
+        [Description("Also delete the issues under it; required when it has any.")] bool withSubIssues = false,
+        [Description("Only report; delete nothing.")] bool dryRun = false,
+        string? workspace = null,
+        CancellationToken ct = default)
+    {
+        await scope.EnterAsync(workspace, WorkspaceRole.Member, ct);
+        return dryRun ? Unwrap(await issueService.CheckDeletionAsync(key, ct))
+            : await issueService.DeleteAsync(key, withSubIssues, ct) is { } error ? throw new McpException(Message(error))
+            : "deleted";
+    }
+
     [McpServerTool(Name = "relations"), Description(
         "Relate two issues (relate: type, target) or remove a relation (unrelate: relationId, from get_issue).")]
     [CoversOperations("addIssueRelation", "removeIssueRelation")]
@@ -210,7 +229,7 @@ public sealed partial class KuproTools(
         RelationAction action,
         [Description("Issue key.")] string key,
         [Description("How key relates to target.")] RelationKind? type = null,
-        [Description("Other issue key.")] string? target = null,
+        string? target = null,
         Guid? relationId = null,
         string? workspace = null,
         CancellationToken ct = default)
@@ -232,7 +251,7 @@ public sealed partial class KuproTools(
     [CoversOperations("listSprints", "getSprint")]
     public async Task<IReadOnlyList<SprintResponse>> ListSprints(
         [Description("Project key; all projects when omitted.")] string? project = null,
-        [Description("States: planned, active, closed.")] SprintState[]? state = null,
+        SprintState[]? state = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -243,7 +262,7 @@ public sealed partial class KuproTools(
     [McpServerTool(Name = "get_sprint_review", ReadOnly = true), Description(
         "Before closing a sprint, or as its report afterwards: summary in hours (at start, added, completed, carried, " +
         "split, to backlog, canceled, completion %), unfinished issues with state, assignee, effort and hasChildren, " +
-        "completed issues, and the open sprints unfinished work can go to. Use it to build the `items` of a close.")]
+        "completed issues, and the open sprints unfinished work can go to.")]
     [CoversOperations("getSprintReview")]
     public async Task<SprintReview> GetSprintReview(
         [Description("Sprint id, from list_sprints.")] Guid id,
@@ -261,7 +280,7 @@ public sealed partial class KuproTools(
     [CoversOperations("getSprintBurndown")]
     public async Task<SprintBurndown> GetSprintBurndown(
         [Description("Sprint id, from list_sprints.")] Guid id,
-        [Description("assignee: also per assignee.")] BurndownGrouping? by = null,
+        BurndownGrouping? by = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -443,7 +462,7 @@ public sealed partial class KuproTools(
         "valid for 5 minutes.")]
     [CoversOperations("getAttachment")]
     public async Task<AttachmentResponse> GetAttachment(
-        [Description("Attachment id.")] Guid id, string? workspace = null, CancellationToken ct = default)
+        Guid id, string? workspace = null, CancellationToken ct = default)
     {
         await scope.EnterAsync(workspace, WorkspaceRole.Guest, ct);
         return Unwrap(await attachments.GetAsync(id, ct));

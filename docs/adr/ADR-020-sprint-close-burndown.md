@@ -67,7 +67,8 @@ One row per change to an issue while its sprint is active: sprint, issue, assign
 delta and remaining delta (hours; unestimated issues count 0). Kinds: `baseline` (on start), `added`, `removed`,
 `estimated`, `completed`, `reopened`, `reassigned` (a minus row for the old assignee, a plus row for the new),
 `canceled`, and the close kinds `carried`, `split`, `backlogged`. Written by the feature services next to the activity
-entry, never updated or deleted. Canceled issues leave scope; In Review is still remaining.
+entry, never updated, and deleted only with their issue ([ADR-008](ADR-008-work-item-model.md)), never in a closed
+sprint. Canceled issues leave scope; In Review is still remaining.
 
 - Burndown: running sums bucketed by Europe/Copenhagen day, from sprint start to the later of end date and close.
   Close kinds are left out of the lines (they would drop remaining to zero) and feed the outcome summary instead;

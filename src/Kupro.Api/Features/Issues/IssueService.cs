@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Projects;
@@ -22,7 +23,7 @@ namespace Kupro.Api.Features.Issues;
 /// Issues in the current workspace (task 004, ADR-008): create, read, list, update, move and relations. Owns Issue,
 /// IssueLabel and IssueRelation, and records an activity entry for every change.
 /// </summary>
-public sealed class IssueService(
+public sealed partial class IssueService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     LabelService labels,
@@ -30,6 +31,7 @@ public sealed class IssueService(
     SprintLedger ledger,
     RealtimeEvents realtime,
     FeedbackUpdates feedback,
+    AttachmentService attachments,
     TimeProvider clock)
 {
     public const string Me = "me";
@@ -362,7 +364,7 @@ public sealed class IssueService(
             }
         }
 
-        IssueError? sprintClosed = null;
+        IssueError? refused = null;
         // Ids are fixed before the strategy runs, so a commit whose acknowledgement was lost is recognised by
         // verifySucceeded instead of retried into duplicate issues with fresh numbers.
         var ids = requests.Select(_ => Guid.CreateVersion7()).ToList();
@@ -372,7 +374,7 @@ public sealed class IssueService(
         await db.Database.CreateExecutionStrategy().ExecuteAsync<object?, bool>(null, async (_, _, _) =>
         {
             db.ChangeTracker.Clear();
-            sprintClosed = null;
+            refused = null;
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
             var rows = new List<NewIssue>(requests.Count);
@@ -394,7 +396,7 @@ public sealed class IssueService(
             var inserted = await InsertAsync(db, rows, ct);
             if (inserted.Error is not null)
             {
-                sprintClosed = inserted.Error;
+                refused = inserted.Error;
                 return false;
             }
 
@@ -403,14 +405,23 @@ public sealed class IssueService(
                 await alongside(db, ids);
             }
 
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
+            {
+                refused = Validate.Parent(IssueType.Task, parent: null);
+                return false;
+            }
+
             await tx.CommitAsync(ct);
             return true;
         }, async (_, _, _) => new ExecutionResult<bool>(await db.Issues.AnyAsync(i => i.Id == ids[0], ct), true), ct);
 
-        if (sprintClosed is not null)
+        if (refused is not null)
         {
-            return sprintClosed;
+            return refused;
         }
 
         var summaries = await db.Issues.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(SummaryOf(db)).ToListAsync(ct);
@@ -480,8 +491,8 @@ public sealed class IssueService(
             created.Add(issue);
         }
 
-        return await ledger.RecordAsync(db, created.Select(i => (i.Id, LedgerState.None, LedgerState.Of(i))), ct) is { } sprintClosed
-            ? sprintClosed
+        return await ledger.RecordAsync(db, created.Select(i => (i.Id, LedgerState.None, LedgerState.Of(i))), ct) is { } refused
+            ? refused
             : created;
     }
 
@@ -690,6 +701,7 @@ public sealed class IssueService(
     /// <summary>
     /// Runs a write in one transaction, committing unless it returns an error. A save that lost a race with another write
     /// to the same issue starts over on fresh data, so both changes land and the ledger follows what was actually stored.
+    /// So does one that points at an issue deleted meanwhile: the second time it isn't found.
     /// </summary>
     private async Task<IssueResult<T>> InWriteAsync<T>(Func<KuproDbContext, Task<IssueResult<T>>> write, CancellationToken ct)
     {
@@ -711,7 +723,7 @@ public sealed class IssueService(
                 });
                 return result;
             }
-            catch (DbUpdateConcurrencyException)
+            catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } })
             {
                 if (attempt == MaxWriteAttempts)
                 {
@@ -916,9 +928,9 @@ public sealed class IssueService(
             }
         }
 
-        if (await ledger.RecordAsync(db, before.Select(b => (b.Issue.Id, b.State, LedgerState.Of(b.Issue))), ct) is { } sprintClosed)
+        if (await ledger.RecordAsync(db, before.Select(b => (b.Issue.Id, b.State, LedgerState.Of(b.Issue))), ct) is { } refused)
         {
-            return sprintClosed;
+            return refused;
         }
 
         await db.SaveChangesAsync(ct);

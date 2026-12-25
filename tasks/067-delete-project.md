@@ -31,7 +31,7 @@ is finished, Undo is gone.
 
 ## Open questions (proposals, for the owner)
 
-- **D1: Does logged time block it?** [Task 060](060-delete-issue.md) D3 refuses an issue with time entries,
+- **D1: Does logged time block it?** [Task 060](completed/060-delete-issue.md) D3 refuses an issue with time entries,
   because they are a record ([ADR-021](../docs/adr/ADR-021-time-registration.md)). Proposal: same here. A project
   with time can't be deleted and the dialog says how many hours block it. For testing, test projects rarely have
   time. ADR-021 keeps entries and their history for six years while the workspace exists, so deleting them to

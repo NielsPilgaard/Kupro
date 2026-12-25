@@ -101,6 +101,12 @@ public sealed record ImportPlan
     /// <summary>Imported items a whole snapshot no longer has. They are left alone.</summary>
     public PlanCount DeletedInSource { get; init; } = PlanCount.None;
 
+    /// <summary>Items whose issues were deleted in Kupro. They stay away, with their comments, files and time.</summary>
+    public PlanCount DeletedInKupro { get; init; } = PlanCount.None;
+
+    /// <summary>Items whose source parent was deleted in Kupro. They have no parent.</summary>
+    public PlanCount UnderDeleted { get; init; } = PlanCount.None;
+
     /// <summary>Items the read found but couldn't read (task 061 B1). They are left out; the next run reads them again.</summary>
     public PlanCount Unread { get; init; } = PlanCount.None;
 
@@ -171,13 +177,13 @@ public static class ImportPlanner
         var branch = bottom is null ? [] : HierarchySampler.Pick([.. read.Kept.Where(i => i.Epic is null)], bottom, read.KeptIds);
 
         var samples = await SampleAsync(
-            snapshot, [created, read.Skipped, reparented, fit.Promoted, [.. fit.Checklists.Select(c => c.Item)], read.ToReview, fit.Cycles, keysTaken, read.NewEpics, read.MovedProject], branch, ct);
+            snapshot, [created, read.Skipped, reparented, fit.Promoted, [.. fit.Checklists.Select(c => c.Item)], read.ToReview, fit.Cycles, keysTaken, read.NewEpics, read.MovedProject, read.UnderDeleted], branch, ct);
         PlanCount Count(IReadOnlyList<string> ids) =>
             new(ids.Count, [.. ids.Take(MaxSamples).Where(samples.ContainsKey).Select(id => new PlanSample(id, samples[id].Key, samples[id].Title))]);
 
         return new ImportPlan
         {
-            Items = read.KeptIds.Count + read.Skipped.Count,
+            Items = read.KeptIds.Count + read.Skipped.Count + read.DeletedInKupro.Count,
             Create = Count(created),
 
             // Which imported items change takes a re-run's comparison against the workspace; ImportCommit adds it.
@@ -192,6 +198,7 @@ public static class ImportPlanner
             Epics = Epics(read),
             NewEpics = Count(read.NewEpics),
             MovedProject = Count(read.MovedProject),
+            UnderDeleted = Count(read.UnderDeleted),
             Comments = comments,
             Attachments = attachments,
             AttachmentBytes = bytes,

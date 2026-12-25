@@ -9,7 +9,10 @@ namespace Kupro.Api.Features.Issues;
 /// </summary>
 public static class IssueKeys
 {
-    /// <summary>Each asked-for value that leads to an issue, with that issue's key. A real key wins over an alias.</summary>
+    /// <summary>
+    /// Each asked-for value that leads to an issue, with that issue's key. A real key wins over an alias, also after its
+    /// issue was deleted: it must never lead to another issue (task 060).
+    /// </summary>
     public static async Task<IReadOnlyDictionary<string, string>> ResolveAsync(KuproDbContext db, IEnumerable<string> asked, CancellationToken ct)
     {
         var wanted = asked.Select(k => k.Trim()).Where(k => k.Length > 0).Distinct().ToList();
@@ -33,7 +36,13 @@ public static class IssueKeys
         var aliases = await db.IssueAliases.AsNoTracking().Where(a => candidates.Contains(a.Alias))
             .Join(db.Issues, a => a.IssueId, i => i.Id, (a, i) => new { a.Alias, i.Key })
             .ToDictionaryAsync(a => a.Alias, a => a.Key, StringComparer.Ordinal, ct);
-        foreach (var value in rest)
+        if (aliases.Count == 0)
+        {
+            return resolved;
+        }
+
+        var deleted = (await db.IssueDeletions.AsNoTracking().Where(d => candidates.Contains(d.Key)).Select(d => d.Key).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        foreach (var value in rest.Where(v => !deleted.Contains(v.ToUpperInvariant())))
         {
             if (aliases.TryGetValue(value, out var key) || aliases.TryGetValue(value.ToUpperInvariant(), out key))
             {

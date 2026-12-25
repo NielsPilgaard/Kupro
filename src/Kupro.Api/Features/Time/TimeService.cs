@@ -277,7 +277,12 @@ public sealed class TimeService(
         var state = forUpdate
             ? await db.Database.SqlQuery<short>($"SELECT state AS \"Value\" FROM issues WHERE workspace_id = {workspaceId} AND id = {issueId} FOR NO KEY UPDATE").ToListAsync(ct)
             : await db.Database.SqlQuery<short>($"SELECT state AS \"Value\" FROM issues WHERE workspace_id = {workspaceId} AND id = {issueId} FOR SHARE").ToListAsync(ct);
-        return (IssueState)state.Single() is IssueState.Done or IssueState.Canceled
+        if (state.Count == 0)
+        {
+            return new IssueError("issue_not_found", "The issue was deleted while this was being saved.");
+        }
+
+        return (IssueState)state[0] is IssueState.Done or IssueState.Canceled
             ? new IssueError("time_locked", "The issue is done or canceled, so its time is locked. Reopen it to change time on it.")
             : null;
     }

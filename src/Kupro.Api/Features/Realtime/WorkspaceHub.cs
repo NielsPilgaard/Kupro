@@ -11,6 +11,9 @@ namespace Kupro.Api.Features.Realtime;
 /// <param name="ActorId">Member who made the change.</param>
 public sealed record IssuesEvent(IReadOnlyList<IssueSummary> Items, bool Created, Guid ActorId, Surface Via);
 
+/// <summary>Issues deleted for good (task 060): fetching them again answers 404.</summary>
+public sealed record IssuesDeletedEvent(IReadOnlyList<string> Keys, Guid ActorId, Surface Via);
+
 public enum ChangeTopic
 {
     /// <summary>One issue's detail and activity (comments, relations).</summary>
@@ -29,6 +32,8 @@ public sealed record ChangedEvent(ChangeTopic Topic, string? IssueKey, Guid Acto
 public interface IWorkspaceClient
 {
     Task Issues(IssuesEvent change);
+
+    Task IssuesDeleted(IssuesDeletedEvent change);
 
     Task Changed(ChangedEvent change);
 }

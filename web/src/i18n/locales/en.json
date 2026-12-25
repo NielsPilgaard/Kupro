@@ -159,13 +159,43 @@
     "relationHint": "Type a key or words from the title. ↑↓ to move, Enter to add.",
     "relationNone": "No issue matches “{{text}}”. Enter tries it as a key.",
     "noDueDate": "No due date",
-    "noStart": "not set"
+    "noStart": "not set",
+    "more": "More",
+    "delete": {
+      "menu": "Delete issue…",
+      "title": "Delete {{key}}? This can't be undone.",
+      "titleWith_one": "Delete {{key}} and its {{count}} sub-issue? This can't be undone.",
+      "titleWith_other": "Delete {{key}} and its {{count}} sub-issues? This can't be undone.",
+      "goes": "Also deleted: {{what}}.",
+      "comments_one": "{{count}} comment",
+      "comments_other": "{{count}} comments",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "confirm": "Delete issue",
+      "confirmMany_one": "Delete {{count}} issue",
+      "confirmMany_other": "Delete {{count}} issues",
+      "blockedTitle": "{{key}} can't be deleted",
+      "blocked": {
+        "notCreator": "Created by someone else, so only an Owner can delete:",
+        "time": "Time is or was logged on:",
+        "closedSprint": "Part of a closed sprint's report:"
+      },
+      "moreBlockers_one": "And {{count}} more.",
+      "moreBlockers_other": "And {{count}} more.",
+      "cancelHint": "Mark it as Canceled to drop the work and keep its history.",
+      "markCanceled": "Mark as Canceled",
+      "checkFailed": "Couldn't check what the delete takes with it. Close and try again.",
+      "changed": "{{key}} changed in the meantime and wasn't deleted. Check what goes, then try again.",
+      "failed": "Couldn't delete {{key}}. Try again.",
+      "done": "{{key}} deleted"
+    }
   },
   "errors": {
     "updateFailed": "Couldn't save {{key}}. Your change was undone.",
     "moveFailed": "Couldn't move {{key}}. It's back where it was.",
     "createFailed": "Couldn't create the issue.",
     "issueNotFound": "{{key}} doesn't exist or you can't see it.",
+    "issueDeleted": "{{key}} was deleted by {{name}} on {{date}}.",
     "loadFailed": "Couldn't load issues.",
     "relationFailed": "Couldn't add the relation. Check the issue key.",
     "relation": {
@@ -836,7 +866,8 @@
     "failed": "Couldn’t upload {{name}}."
   },
   "realtime": {
-    "changed": "{{key}} was just changed by {{name}} via {{via}}."
+    "changed": "{{key}} was just changed by {{name}} via {{via}}.",
+    "deleted": "{{key}} was deleted by {{name}}"
   },
   "meeting": {
     "panel": "Meeting",
@@ -912,6 +943,7 @@
     "reject": "Reject",
     "newValue": "New value",
     "applied": "Applied",
+    "canceledInstead": "{{key}} was changed since, so it was canceled instead of deleted.",
     "undoAll": "Undo meeting",
     "confirmUndoAll": "Undo every change this meeting made?",
     "undoOne": "Undo change to {{key}}",
@@ -1429,6 +1461,10 @@
       "conflicts_other": "{{count}} fields changed on both sides. Kupro keeps its values.",
       "deletedInSource_one": "{{count}} imported item is gone from the source. It is left alone.",
       "deletedInSource_other": "{{count}} imported items are gone from the source. They are left alone.",
+      "deletedInKupro_one": "{{count}} item was deleted in Kupro and stays deleted.",
+      "deletedInKupro_other": "{{count}} items were deleted in Kupro and stay deleted.",
+      "underDeleted_one": "{{count}} item has a parent that was deleted in Kupro. It comes in without a parent.",
+      "underDeleted_other": "{{count}} items have a parent that was deleted in Kupro. They come in without a parent.",
       "unread_one": "{{count}} item couldn't be read from the source and is left out. The next run tries it again.",
       "unread_other": "{{count}} items couldn't be read from the source and are left out. The next run tries them again.",
       "parentLoops_one": "{{count}} item is in a parent loop and becomes a top-level issue.",
@@ -1598,6 +1634,10 @@
     "planLine": "Would create {{create}} and update {{update}} issues.",
     "deleted_one": "{{count}} item is gone from the source and was left alone:",
     "deleted_other": "{{count}} items are gone from the source and were left alone:",
+    "deletedInKupro_one": "{{count}} item was deleted in Kupro and stayed deleted:",
+    "deletedInKupro_other": "{{count}} items were deleted in Kupro and stayed deleted:",
+    "underDeleted_one": "{{count}} item has no parent, because the parent was deleted in Kupro:",
+    "underDeleted_other": "{{count}} items have no parent, because the parent was deleted in Kupro:",
     "unread_one": "{{count}} item couldn't be read from the source and was left out:",
     "unread_other": "{{count}} items couldn't be read from the source and were left out:",
     "movedProject_one": "{{count}} item moved to another project in the source and kept its Kupro project and key:",

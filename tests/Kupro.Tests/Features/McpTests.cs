@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
@@ -595,6 +596,36 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
         (await CallAsync(staff, "operator", new() { ["action"] = "waitlist", ["limit"] = 1 })).TryGetProperty("counts", out _).ShouldBeTrue();
         var workspaces = await CallAsync(staff, "operator", new() { ["action"] = "workspaces", ["search"] = _workspace });
         workspaces.GetProperty("items")[0].GetProperty("slug").GetString().ShouldBe(_workspace);
+    }
+
+    [Fact]
+    public async Task Delete_issue_reports_first_and_deletes_only_what_the_agent_created()
+    {
+        await using var mcp = await ConnectAsync();
+        await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"/api/v1/workspaces/{_workspace}/issues",
+            new CreateIssueRequest("MCP", "A person's"), Json.Options, Ct), HttpStatusCode.Created);
+        await CallAsync(mcp, "create_issues", new()
+        {
+            ["issues"] = new object[] { new { project = "MCP", title = "Test epic", type = "epic" }, new { project = "MCP", title = "Test task", parent = "#0" } },
+        });
+
+        var check = await CallAsync(mcp, "delete_issue", new() { ["key"] = "MCP-2", ["dryRun"] = true });
+        check.GetProperty("subIssues").GetInt32().ShouldBe(1);
+        (await RefusedAsync(mcp, new() { ["key"] = "MCP-2" })).ShouldContain("withSubIssues");
+        (await RefusedAsync(mcp, new() { ["key"] = "MCP-1" })).ShouldContain("not_issue_creator");
+        (await GetAsync<IssuePage>(_owner, $"/api/v1/workspaces/{_workspace}/issues")).Items.Count.ShouldBe(3, "nothing is deleted yet");
+
+        await TextAsync(mcp, "delete_issue", new() { ["key"] = "MCP-2", ["withSubIssues"] = true });
+
+        (await GetAsync<IssuePage>(_owner, $"/api/v1/workspaces/{_workspace}/issues")).Items.ShouldHaveSingleItem().Key.ShouldBe("MCP-1");
+        (await TextAsync(mcp, "get_issue", new() { ["keys"] = new[] { "MCP-2" } })).ShouldContain("MCP-2 was deleted by");
+    }
+
+    private static async Task<string> RefusedAsync(McpClient mcp, Dictionary<string, object?> args)
+    {
+        var result = await mcp.CallToolAsync("delete_issue", args, cancellationToken: Ct);
+        result.IsError.ShouldBe(true);
+        return result.Content.OfType<TextContentBlock>().Single().Text;
     }
 
     private async Task<McpClient> ConnectAsync(string? protocolVersion = null, string? token = null)

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Email;
@@ -31,11 +33,23 @@ public sealed class FeedbackUpdates(
     /// What the widget tells the reporter about emails. The same for every address a site claims, so a report never shows
     /// who is known here.
     /// </summary>
-    public async Task<FeedbackNotice> NoticeAsync(KuproDbContext db, bool on, string? email, bool verified, CancellationToken ct) =>
-        !on || !mail.CanLink || email is null ? FeedbackNotice.None
-        : !verified ? FeedbackNotice.Confirm
-        : await db.FeedbackContacts.AnyAsync(c => c.Email == email && c.StoppedAt != null, ct) ? FeedbackNotice.None
-        : FeedbackNotice.On;
+    public async Task<FeedbackNotice> NoticeAsync(KuproDbContext db, bool on, string? email, bool verified, CancellationToken ct)
+    {
+        if (!on || !mail.CanLink || email is null)
+        {
+            return FeedbackNotice.None;
+        }
+
+        if (!verified)
+        {
+            return FeedbackNotice.Confirm;
+        }
+
+        var hash = HashOf(workspace.RequireWorkspaceId(), email);
+        return await db.FeedbackContacts.AnyAsync(c => (c.Email == email || c.EmailHash == hash) && c.StoppedAt != null, ct)
+            ? FeedbackNotice.None
+            : FeedbackNotice.On;
+    }
 
     /// <summary>
     /// Stages the first email about a new report: that it was received or, to an address no one has confirmed, the
@@ -50,6 +64,11 @@ public sealed class FeedbackUpdates(
 
         var now = clock.GetUtcNow();
         var language = locale?.StartsWith("da", StringComparison.OrdinalIgnoreCase) == true ? "da" : "en";
+        // An address whose reports were all deleted is known by its hash only: it gets its row back, stop and all.
+        await LockAddressAsync(db, report.WorkspaceId, address, ct);
+        var hash = HashOf(report.WorkspaceId, address);
+        await db.FeedbackContacts.Where(c => c.EmailHash == hash && !db.FeedbackContacts.Any(o => o.Email == address))
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.Email, address).SetProperty(c => c.EmailHash, (byte[]?)null), ct);
         // Two first reports from one address at once: the second finds the first's row rather than failing on it.
         await db.Database.ExecuteSqlAsync(
             $"""
@@ -115,6 +134,42 @@ public sealed class FeedbackUpdates(
         await db.FeedbackReports.Where(r => ids.Contains(r.FollowsIssueId ?? r.IssueId))
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.FollowsIssueId, continuation), ct);
     }
+
+    /// <summary>
+    /// Before these issues are deleted (task 060 §2), in the caller's transaction. Reports that follow one of them go back
+    /// to their own issue. An address whose last report goes with them is replaced by its hash: the row has to stay, or
+    /// the next report would start the emails again.
+    /// </summary>
+    public static async Task ForgetAsync(KuproDbContext db, Guid workspaceId, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
+    {
+        await db.FeedbackReports.Where(r => r.FollowsIssueId != null && issueIds.Contains(r.FollowsIssueId.Value))
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.FollowsIssueId, (Guid?)null), ct);
+        var addresses = await db.FeedbackReports.Where(r => issueIds.Contains(r.IssueId) && r.ReporterEmail != null)
+            .Select(r => r.ReporterEmail!).Distinct().OrderBy(e => e).ToListAsync(ct);
+        foreach (var address in addresses)
+        {
+            await LockAddressAsync(db, workspaceId, address, ct);
+            if (await db.FeedbackReports.AnyAsync(r => r.ReporterEmail == address && !issueIds.Contains(r.IssueId), ct))
+            {
+                continue;
+            }
+
+            var hash = HashOf(workspaceId, address);
+            await db.FeedbackContacts.Where(c => c.Email == address).ExecuteUpdateAsync(u => u
+                .SetProperty(c => c.Email, (string?)null)
+                .SetProperty(c => c.EmailHash, hash)
+                .SetProperty(c => c.Language, "en")
+                .SetProperty(c => c.ConfirmTokenHash, (byte[]?)null)
+                .SetProperty(c => c.ConfirmedAt, (DateTimeOffset?)null), ct);
+        }
+    }
+
+    /// <summary>Until commit: a new report from the address and the delete of its last one take turns.</summary>
+    private static Task<int> LockAddressAsync(KuproDbContext db, Guid workspaceId, string address, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"feedback-contact:{workspaceId}:{address}"}, 0))", ct);
+
+    /// <summary>With the workspace in it, so the same address can't be matched across workspaces.</summary>
+    private static byte[] HashOf(Guid workspaceId, string address) => SHA256.HashData(Encoding.UTF8.GetBytes($"{workspaceId}:{address}"));
 
     /// <summary>
     /// Confirms the address behind a confirmation link, and sends what its reports have come to since. False when the
@@ -200,8 +255,8 @@ public sealed class FeedbackUpdates(
         }
 
         var contacts = await db.FeedbackContacts.AsNoTracking()
-            .Where(c => addresses.Contains(c.Email) && c.ConfirmedAt != null && c.StoppedAt == null)
-            .ToDictionaryAsync(c => c.Email, ct);
+            .Where(c => c.Email != null && addresses.Contains(c.Email) && c.ConfirmedAt != null && c.StoppedAt == null)
+            .ToDictionaryAsync(c => c.Email!, ct);
         var keyIds = reports.Select(r => r.KeyId).OfType<Guid>().Distinct().ToList();
         var on = await db.FeedbackKeys.Where(k => keyIds.Contains(k.Id) && k.StatusEmails).Select(k => k.Id).ToListAsync(ct);
         var due = reports.Where(r => r.ReporterEmail is { } e && contacts.ContainsKey(e) && r.KeyId is { } k && on.Contains(k)).ToList();
@@ -223,7 +278,13 @@ public sealed class FeedbackUpdates(
             .Select(i => new { i.Id, i.Key, i.State }).ToDictionaryAsync(i => i.Id, ct);
         foreach (var report in due)
         {
-            var stage = StageOf(issues[roots[report.FollowsIssueId ?? report.IssueId]].State);
+            // Either can have been deleted since the reports were read.
+            if (!issues.TryGetValue(roots[report.FollowsIssueId ?? report.IssueId], out var followed) || !issues.TryGetValue(report.IssueId, out var own))
+            {
+                continue;
+            }
+
+            var stage = StageOf(followed.State);
             if (stage == FeedbackStage.Received || stage == report.LastTold)
             {
                 continue;
@@ -233,7 +294,7 @@ public sealed class FeedbackUpdates(
             if (await db.FeedbackReports.Where(r => r.Id == report.Id && r.LastTold != stage)
                     .ExecuteUpdateAsync(u => u.SetProperty(r => r.LastTold, stage), ct) == 1)
             {
-                Stage(db, mail.Status(contacts[report.ReporterEmail!], News(report, issues[report.IssueId].Key), stage), EmailKinds.FeedbackStatus);
+                Stage(db, mail.Status(contacts[report.ReporterEmail!], News(report, own.Key), stage), EmailKinds.FeedbackStatus);
             }
         }
 

@@ -34,7 +34,15 @@ public sealed class CommentService(
             CreatedAt = clock.GetUtcNow(),
         };
         db.Comments.Add(comment);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
+        {
+            return IssueError.NotFound(normalized);
+        }
+
         await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
         return (await GetAsync(db, comment.Id, ct))!;
     }

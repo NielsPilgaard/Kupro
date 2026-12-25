@@ -53,7 +53,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
 | 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
-| 60 | [060 Delete an issue](060-delete-issue.md) | P2 | 1 | 004, 010, 034 | Todo |
 | 67 | [067 Delete a project](067-delete-project.md) | P2 | 1 | 003, 060 | Todo: decide D1 to D4 first |
 | 70 | [070 One sprint across projects, with a project filter](070-sprints-across-projects.md) | P2 | 1 | 010, 028 | Todo: decide D1, then prototypes |
 | 71 | [071 Acceptance criteria on an issue](071-acceptance-criteria.md) | P2 | 1 | 004, 025 | Todo: decide D1 to D3 first |
@@ -69,10 +68,10 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-24. The build order above is not the same as what is buildable. 036 is done (release to card p50 0.35 s). **Pick up next**: 023's production run and CSV check; then 060 and 063, which are ready to build; 048 (voice
+Checked 2026-12-25. The build order above is not the same as what is buildable. 036 and 060 (delete an issue) are done. **Pick up next**: 023's production run and CSV check; then 063, which is ready to build; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
-(parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 060 (delete an issue) is recommended before 047's button is turned on, since widget reports are kept until their issue is deleted; 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
+(parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
 056 (voice parity) comes now that 048's D7 and D9 are built; its open questions need grilling first. Every other open
 row waits on a person. On 2026-12-20 the owner closed 013, 022, 039, 043, 055 and 059, whose only open items were manual.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
@@ -91,12 +90,11 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included; legal review done (2026-12-20) | A second Scaleway account (manual step) for the end-to-end try |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
 | 048 | Corpus (755 cases), offline eval in CI, semantic reader, OfflineFirst (model only when unsure), the gap panel, the 3 s voice timeout, `scripts/voice-eval.ps1`, D7–D10 and §5 (near-miss suggestions) built; OfflineFirst 100 % on the 132-case sample (2026-12-15); model comparison done 2026-12-18, the default stays | The transcription hint waits on the recordings. Capturing real commands waits on the owner (privacy). The eval key is in `notes/voice-eval.env`; the recordings are a manual step |
-| 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`). Parts 3 and 4 (2026-12-19): Settings → Feedback as prototype 07, the one-line install (`/feedback/embed.js`), live check and hand-off page. Part 5 (2026-12-20): Kupro's own button, off until `FEEDBACK_KEY` is set. Part 6 (2026-12-20): status emails to the reporter, and a retry files a report once | Any agent: dictation (the widget's mic button), then a closing comment marked for the reporter (prototype first). Reports have no deadline (D6), so [060](060-delete-issue.md) is recommended before the button is on. Owner: turn it on ([manual step](manual-steps.md#by-task)) |
+| 047 | Parts 1 and 2 built 2026-12-18: feedback keys (REST, CLI), the anonymous intake that files a report as an issue, the Owners' raw copy, and the widget package (`packages/feedback/`). Parts 3 and 4 (2026-12-19): Settings → Feedback as prototype 07, the one-line install (`/feedback/embed.js`), live check and hand-off page. Part 5 (2026-12-20): Kupro's own button, off until `FEEDBACK_KEY` is set. Part 6 (2026-12-20): status emails to the reporter, and a retry files a report once | Any agent: dictation (the widget's mic button), then a closing comment marked for the reporter (prototype first). Reports have no deadline (D6); one goes when its issue is deleted ([060](completed/060-delete-issue.md)). Owner: turn it on ([manual step](manual-steps.md#by-task)) |
 | 079 | Built 2026-12-22 (API, CLI, web, tests). Left: the privacy text, in 047's manual step for turning the button on | Nothing: the owner's manual step |
 | 080 | Five persona pages and the default page's "Who is it for?" row built in `site/` from the accepted prototype (2026-12-22). Left: OG image per persona, link check, Lighthouse | Nothing |
 | 049 | A plain HTML part with links behind buttons and link text ships with every email (2026-12-24). Left: the designed layout and the operator preview | Prototypes, then the owner's pick |
 | 081 | Shallow draft (2026-12-24) | Nothing for the measurement (question 1); the owner's decisions for the rest |
-| 060 | Spec written, D1 to D9 decided (owner, 2026-12-14). No prototypes needed | Nothing |
 | 067, 070, 071 | Drafts from QA on 2026-12-18, each with proposals for its open questions | The owner's decisions |
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
@@ -153,6 +151,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [053 Public site story: one promise, a features page, a founder note](completed/053-site-story.md) | 1 | Done |
 | [068 QA fixes: close the issue panel from outside, full label names](completed/068-qa-small-fixes.md) | 1 | Done |
 | [036 Voice control](completed/036-voice-control.md) | 2 | Done |
+| [060 Delete an issue](completed/060-delete-issue.md) | 1 | Done |
 
 ## Rationale
 

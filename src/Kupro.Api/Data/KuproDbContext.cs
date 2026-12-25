@@ -42,6 +42,7 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<Member> Members => Set<Member>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Issue> Issues => Set<Issue>();
+    public DbSet<IssueDeletion> IssueDeletions => Set<IssueDeletion>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<SprintLedgerEntry> SprintLedger => Set<SprintLedgerEntry>();
     public DbSet<Milestone> Milestones => Set<Milestone>();

@@ -126,8 +126,8 @@ Owner sees this history per member, and a member sees the history of their own e
   reference period ends. Kupro doesn't know a workspace's reference periods, so the rest of the 6 years is Kupro's own
   rule, one length that covers every period; inside it an erasure request doesn't delete entries. The privacy policy
   and the DPA say which part is the law (a manual step).
-- Deleting an issue is not possible in Kupro, so an entry never loses its issue. If issue deletion is added, an issue
-  with time entries can't be deleted.
+- An entry never loses its issue: an issue with time entries, or with the history of deleted ones, can't be deleted
+  ([ADR-008](ADR-008-work-item-model.md)).
 - The 6 years bind Kupro only while the workspace exists. The retention duty is the employer's, and the export is
   their copy: when a workspace is deleted, its entries and their history go with it, as the DPA says for the end of
   processing. This covers the unpaid trial deletion in [ADR-013](ADR-013-seats-billing.md): the read-only and

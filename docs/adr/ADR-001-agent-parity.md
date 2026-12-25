@@ -78,13 +78,14 @@ without a check. Agents also need things humans don't: machine-readable output, 
   or code mode now load a definition only when it's needed, so the count matters less. Clients that load everything
   still pay for the whole list, and its size is what they pay. A tool of its own is now preferred over one more action
   on an existing tool when it is clearer or safer to approve (e.g. a destructive action,
-  [task 060](../../tasks/060-delete-issue.md) D7). Consolidation still applies when tools overlap. History: task 031
+  [task 060](../../tasks/completed/060-delete-issue.md) D7). Consolidation still applies when tools overlap. History: task 031
   cut the count to 19; `get_context` replaced `get_me`, `list_workspaces`, `list_projects`, `list_members` and
   `list_labels`; `get_issue` takes up to 20 `keys` and replaced `get_issue_activity`. Import
   adds a read-only `imports` tool (20, [ADR-019](ADR-019-import.md)). Time registration merges `relate_issues` and
   `unrelate_issues` into `relations` and adds `time` (still 20, [ADR-021](ADR-021-time-registration.md)); the optional
   `workspace` parameter lost its per-tool description to fit the byte limit, since the server instructions explain it
-  (IMP-004). The MCP test holds these byte limits, on a
+  (IMP-004). Deleting an issue is a tool of its own, `delete_issue` (2026-12-25); parameter descriptions that repeated
+  the schema or the tool's own description made room for it. The MCP test holds these byte limits, on a
   dataset of 1,000 dated epics and 300 tasks: `tools/list` 19 KB, default `get_plan` 10 KB, default `search_issues` 4 KB,
   `update_issues` with 100 rows 15 KB, `get_context` 6 KB. MCP list responses are compact rows
   (`McpViews`), with `fields` for the rest; `get_plan` defaults to a summary, and REST to the full view.
