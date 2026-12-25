@@ -70,9 +70,7 @@ public readonly record struct Deleter(Guid MemberId, Guid UserId, WorkspaceRole 
 
 /// <summary>Who made an issue.</summary>
 /// <param name="AgentOwnerId">The user the creator acts for, when it is an agent.</param>
-/// <param name="FromMeeting">The meeting agent made it.</param>
-/// <param name="ApprovedById">The member who approved the meeting proposal it came from, if that is known.</param>
-public readonly record struct IssueOrigin(Guid CreatedById, Guid? AgentOwnerId, bool FromMeeting, Guid? ApprovedById);
+public readonly record struct IssueOrigin(Guid CreatedById, Guid? AgentOwnerId);
 
 public static class IssueDeletionRules
 {
@@ -84,7 +82,7 @@ public static class IssueDeletionRules
         origin.CreatedById == who.MemberId
         || (!who.IsAgent
             && (who.Role == WorkspaceRole.Owner
-                || (origin.FromMeeting ? origin.ApprovedById == who.MemberId : origin.AgentOwnerId == who.UserId)));
+                || origin.AgentOwnerId == who.UserId));
 }
 
 internal static class IssueDeletions

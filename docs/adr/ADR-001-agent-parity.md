@@ -73,20 +73,19 @@ without a check. Agents also need things humans don't: machine-readable output, 
 
 - **IMP-001**: Parity test reads OpenAPI doc + MCP tool registry + CLI command tree; an `[NoAgentSurface("reason")]` attribute opts out.
 - **IMP-002**: CLI output: table for TTY, JSON when `--json` or stdout is not a TTY.
-- **IMP-003**: Tool budget. Since 2026-12-18 it is a byte limit on `tools/list`, not a tool count. The count limit
-  (20) came from task 031, when every MCP client loaded every tool definition on every turn. Clients with tool search
-  or code mode now load a definition only when it's needed, so the count matters less. Clients that load everything
-  still pay for the whole list, and its size is what they pay. A tool of its own is now preferred over one more action
+- **IMP-003**: No size limit on `tools/list` since 2026-12-25: a tool that agents use right the first time is worth more
+  than the tokens its description costs. Before that it was a count (20, task 031), then 19 KB (2026-12-18). Clients
+  with tool search or code mode load a definition only when it's needed. Write what helps an agent choose and use the
+  tool, and leave out filler. A tool of its own is now preferred over one more action
   on an existing tool when it is clearer or safer to approve (e.g. a destructive action,
   [task 060](../../tasks/completed/060-delete-issue.md) D7). Consolidation still applies when tools overlap. History: task 031
   cut the count to 19; `get_context` replaced `get_me`, `list_workspaces`, `list_projects`, `list_members` and
   `list_labels`; `get_issue` takes up to 20 `keys` and replaced `get_issue_activity`. Import
   adds a read-only `imports` tool (20, [ADR-019](ADR-019-import.md)). Time registration merges `relate_issues` and
   `unrelate_issues` into `relations` and adds `time` (still 20, [ADR-021](ADR-021-time-registration.md)); the optional
-  `workspace` parameter lost its per-tool description to fit the byte limit, since the server instructions explain it
-  (IMP-004). Deleting an issue is a tool of its own, `delete_issue` (2026-12-25); parameter descriptions that repeated
-  the schema or the tool's own description made room for it. The MCP test holds these byte limits, on a
-  dataset of 1,000 dated epics and 300 tasks: `tools/list` 19 KB, default `get_plan` 10 KB, default `search_issues` 4 KB,
+  `workspace` parameter has no per-tool description, since the server instructions explain it (IMP-004). Deleting an
+  issue is a tool of its own, `delete_issue`. Responses do have byte limits, which the MCP test holds on a
+  dataset of 1,000 dated epics and 300 tasks: default `get_plan` 10 KB, default `search_issues` 4 KB,
   `update_issues` with 100 rows 15 KB, `get_context` 6 KB. MCP list responses are compact rows
   (`McpViews`), with `fields` for the rest; `get_plan` defaults to a summary, and REST to the full view.
 - **IMP-004**: `tools/list` sends `ttlMs: 3600000`, `cacheScope: private`, and sorts tools by name, so the list is

@@ -93,8 +93,8 @@ public sealed partial class KuproTools(
     [McpServerTool(Name = "create_project"), Description("Create a project. key: 2-10 uppercase letters/digits, starting with a letter.")]
     [CoversOperations("createProject")]
     public async Task<ProjectResponse> CreateProject(
-        string key,
-        string name,
+        [Description("Project key, e.g. KUP.")] string key,
+        [Description("Project name.")] string name,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -109,11 +109,11 @@ public sealed partial class KuproTools(
         "list values combine with OR. Returns up to `limit` compact rows (best match first when searching) and a nextCursor.")]
     [CoversOperations("listIssues")]
     public async Task<IssueRowPage> SearchIssues(
-        string? query = null,
+        [Description("Search text with optional key:value filters.")] string? query = null,
         string? workspace = null,
-        string[]? project = null,
-        IssueState[]? state = null,
-        IssueType[]? type = null,
+        [Description("Project keys.")] string[]? project = null,
+        [Description("States: backlog, todo, inProgress, inReview, done, canceled.")] IssueState[]? state = null,
+        [Description("Types: epic, feature, task.")] IssueType[]? type = null,
         [Description("Member id, `me`, or `none`.")] string? assignee = null,
         [Description("Label name, e.g. bug.")] string? label = null,
         [Description("Parent key: list its children.")] string? parent = null,
@@ -151,7 +151,7 @@ public sealed partial class KuproTools(
     [CoversOperations("getIssue", "listIssueActivity", "getIssueTime")]
     public async Task<IssueLookup> GetIssue(
         [Description("Issue keys, 1-20.")] string[] keys,
-        IssueInclude[]? include = null,
+        [Description("activity: also history and comments.")] IssueInclude[]? include = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -184,7 +184,7 @@ public sealed partial class KuproTools(
         "their key as `parent`. New labels are made.")]
     [CoversOperations("createIssues", "createIssue")]
     public async Task<IReadOnlyList<IssueRow>> CreateIssues(
-        CreateIssueRequest[] issues,
+        [Description("Issues to create.")] CreateIssueRequest[] issues,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -206,8 +206,12 @@ public sealed partial class KuproTools(
     }
 
     [McpServerTool(Name = "delete_issue", Destructive = true), Description(
-        "Delete an issue for good: typos, duplicates, test issues. Work that was real gets state=canceled instead. Run " +
-        "with dryRun first: it returns what goes (sub-issues, comments, files) and the blockers.")]
+        "Delete an issue for good, with its comments, files, relations and history: for typos, duplicates and test issues. " +
+        "There is no undo, so work that was real gets state=canceled (update_issues) instead. Run with dryRun first: it " +
+        "returns what goes (sub-issues, comments, files) and the blockers, each with the issue it is on: time (logged on " +
+        "it now or before), closedSprint (part of a closed sprint's report) or notCreator (you didn't create it). Tell the " +
+        "user what goes before deleting. Members delete what they created, Owners anything, an agent only what it created " +
+        "itself. A deleted key answers who deleted it and is never used again.")]
     [CoversOperations("deleteIssue", "getIssueDeletion")]
     public async Task<object> DeleteIssue(
         [Description("Issue key.")] string key,
@@ -229,7 +233,7 @@ public sealed partial class KuproTools(
         RelationAction action,
         [Description("Issue key.")] string key,
         [Description("How key relates to target.")] RelationKind? type = null,
-        string? target = null,
+        [Description("Other issue key.")] string? target = null,
         Guid? relationId = null,
         string? workspace = null,
         CancellationToken ct = default)
@@ -251,7 +255,7 @@ public sealed partial class KuproTools(
     [CoversOperations("listSprints", "getSprint")]
     public async Task<IReadOnlyList<SprintResponse>> ListSprints(
         [Description("Project key; all projects when omitted.")] string? project = null,
-        SprintState[]? state = null,
+        [Description("States: planned, active, closed.")] SprintState[]? state = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -262,7 +266,7 @@ public sealed partial class KuproTools(
     [McpServerTool(Name = "get_sprint_review", ReadOnly = true), Description(
         "Before closing a sprint, or as its report afterwards: summary in hours (at start, added, completed, carried, " +
         "split, to backlog, canceled, completion %), unfinished issues with state, assignee, effort and hasChildren, " +
-        "completed issues, and the open sprints unfinished work can go to.")]
+        "completed issues, and the open sprints unfinished work can go to. Use it to build the `items` of a close.")]
     [CoversOperations("getSprintReview")]
     public async Task<SprintReview> GetSprintReview(
         [Description("Sprint id, from list_sprints.")] Guid id,
@@ -280,7 +284,7 @@ public sealed partial class KuproTools(
     [CoversOperations("getSprintBurndown")]
     public async Task<SprintBurndown> GetSprintBurndown(
         [Description("Sprint id, from list_sprints.")] Guid id,
-        BurndownGrouping? by = null,
+        [Description("assignee: also per assignee.")] BurndownGrouping? by = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -462,7 +466,7 @@ public sealed partial class KuproTools(
         "valid for 5 minutes.")]
     [CoversOperations("getAttachment")]
     public async Task<AttachmentResponse> GetAttachment(
-        Guid id, string? workspace = null, CancellationToken ct = default)
+        [Description("Attachment id.")] Guid id, string? workspace = null, CancellationToken ct = default)
     {
         await scope.EnterAsync(workspace, WorkspaceRole.Guest, ct);
         return Unwrap(await attachments.GetAsync(id, ct));

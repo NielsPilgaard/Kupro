@@ -433,24 +433,20 @@ public sealed class IssueDeleteTests(PostgresFixture postgres, StorageFixture st
     }
 
     [Theory]
-    [InlineData(WorkspaceRole.Member, false, "me", null, false, null, true)]
-    [InlineData(WorkspaceRole.Member, false, "other", null, false, null, false)]
-    [InlineData(WorkspaceRole.Owner, false, "other", null, false, null, true)]
-    [InlineData(WorkspaceRole.Member, false, "agent", "me", false, null, true)]
-    [InlineData(WorkspaceRole.Member, false, "agent", "other", false, null, false)]
-    [InlineData(WorkspaceRole.Member, false, "agent", "other", true, "me", true)]
-    [InlineData(WorkspaceRole.Member, false, "agent", "me", true, "other", false)] // Started the meeting, but someone else approved.
-    [InlineData(WorkspaceRole.Member, false, "agent", "me", true, null, false)] // Nobody known to have approved: only an Owner.
-    [InlineData(WorkspaceRole.Owner, false, "agent", "other", true, null, true)]
-    [InlineData(WorkspaceRole.Owner, true, "other", null, false, null, false)]
-    [InlineData(WorkspaceRole.Member, true, "agent", "me", false, null, false)]
-    [InlineData(WorkspaceRole.Member, true, "me", "me", false, null, true)]
-    public void Who_may_delete(WorkspaceRole role, bool isAgent, string creator, string? agentOwner, bool fromMeeting, string? approver, bool may)
+    [InlineData(WorkspaceRole.Member, false, "me", null, true)]
+    [InlineData(WorkspaceRole.Member, false, "other", null, false)]
+    [InlineData(WorkspaceRole.Owner, false, "other", null, true)]
+    [InlineData(WorkspaceRole.Member, false, "agent", "me", true)]
+    [InlineData(WorkspaceRole.Member, false, "agent", "other", false)]
+    [InlineData(WorkspaceRole.Owner, true, "other", null, false)]
+    [InlineData(WorkspaceRole.Member, true, "agent", "me", false)]
+    [InlineData(WorkspaceRole.Member, true, "me", "me", true)]
+    public void Who_may_delete(WorkspaceRole role, bool isAgent, string creator, string? agentOwner, bool may)
     {
         var ids = new[] { "me", "other", "agent" }.ToDictionary(n => n, _ => Guid.NewGuid());
         Guid? IdOf(string? name) => name is null ? null : ids[name];
 
-        IssueDeletionRules.MayDelete(new Deleter(ids["me"], ids["me"], role, isAgent), new IssueOrigin(ids[creator], IdOf(agentOwner), fromMeeting, IdOf(approver))).ShouldBe(may);
+        IssueDeletionRules.MayDelete(new Deleter(ids["me"], ids["me"], role, isAgent), new IssueOrigin(ids[creator], IdOf(agentOwner))).ShouldBe(may);
     }
 
     /// <summary>KUP-1 epic, KUP-2 feature, KUP-3 task.</summary>

@@ -286,9 +286,15 @@ public sealed partial class IssueService(
 
     // ---------------------------------------------------------------- create
 
-    public async Task<IssueResult<IssueDetail>> CreateAsync(CreateIssueRequest request, CancellationToken ct)
+    public Task<IssueResult<IssueDetail>> CreateAsync(CreateIssueRequest request, CancellationToken ct) => CreateForAsync(null, request, ct);
+
+    /// <summary>
+    /// Creates an issue that counts as <paramref name="creator"/>'s, whoever writes it: the meeting agent files issues for
+    /// the member who started the meeting. The activity still names the agent.
+    /// </summary>
+    internal async Task<IssueResult<IssueDetail>> CreateForAsync(Guid? creator, CreateIssueRequest request, CancellationToken ct)
     {
-        var created = await CreateManyAsync([request], ct);
+        var created = await CreateManyAsync([request], null, ct, creator);
         return created.Error ?? (IssueResult<IssueDetail>)(await GetAsync(created.Value![0].Key, ct))!;
     }
 
@@ -302,8 +308,9 @@ public sealed partial class IssueService(
     /// are committed with the issues or not at all. Runs again if the transaction is retried.
     /// </param>
     /// <param name="ct">Cancellation token.</param>
+    /// <param name="creator">Whose issues they are; the caller's when null.</param>
     internal async Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
-        IReadOnlyList<CreateIssueRequest> requests, Func<KuproDbContext, IReadOnlyList<Guid>, Task>? alongside, CancellationToken ct)
+        IReadOnlyList<CreateIssueRequest> requests, Func<KuproDbContext, IReadOnlyList<Guid>, Task>? alongside, CancellationToken ct, Guid? creator = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -388,7 +395,8 @@ public sealed partial class IssueService(
                         : IsBatchRef(r.Parent) ? ids[int.Parse(r.Parent.AsSpan(1), CultureInfo.InvariantCulture)]
                         : parents[NormalizeKey(r.Parent)].Id,
                     r.Effort, r.StartDate, r.DueDate, sprintIds[index],
-                    await labels.ResolveAsync(db, r.Labels ?? [], ct)));
+                    await labels.ResolveAsync(db, r.Labels ?? [], ct),
+                    creator));
             }
 
             // Before the project counters in InsertAsync: closing a sprint takes the sprint first too.
@@ -476,7 +484,7 @@ public sealed partial class IssueService(
                 DueDate = r.DueDate,
                 Rank = ++ranks[(r.ProjectId, r.State)],
                 SprintId = r.SprintId,
-                CreatedById = workspace.MemberId,
+                CreatedById = r.CreatorId ?? workspace.MemberId,
                 CreatedAt = now,
                 UpdatedAt = now,
                 CompletedAt = IsClosed(r.State) ? now : null,
@@ -1556,7 +1564,8 @@ public sealed partial class IssueService(
         DateOnly? StartDate,
         DateOnly? DueDate,
         Guid? SprintId,
-        IReadOnlyList<Guid> LabelIds);
+        IReadOnlyList<Guid> LabelIds,
+        Guid? CreatorId = null);
 
     private static class Validate
     {

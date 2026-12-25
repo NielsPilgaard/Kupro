@@ -29,8 +29,9 @@ public sealed class FeedbackContact : ITenantOwned
     public string? Email { get; set; }
 
     /// <summary>
-    /// Only when <see cref="Email"/> is gone: enough to know the address again if it reports again, so a stop still holds
-    /// and the limit on confirmations still counts. Never exported.
+    /// Only when <see cref="Email"/> is gone: enough to know the address again if it reports again, so a stop and a
+    /// confirmation still hold and the limit on confirmations still counts. Still personal data: whoever has the database
+    /// can check a guessed address against it. Never exported.
     /// </summary>
     [JsonIgnore]
     public byte[]? EmailHash { get; set; }

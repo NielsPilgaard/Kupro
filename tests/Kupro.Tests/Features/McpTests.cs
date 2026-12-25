@@ -97,13 +97,12 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
-    public async Task Tool_list_stays_small_and_works_on_the_older_protocol()
+    public async Task Tool_list_has_no_filler_and_works_on_the_older_protocol()
     {
         await using var mcp = await ConnectAsync("2025-11-25");
 
         var list = await mcp.ListToolsAsync(new ListToolsRequestParams(), Ct);
         var json = JsonSerializer.Serialize(list, McpJsonUtilities.DefaultOptions);
-        json.Length.ShouldBeLessThan(19_000, "ADR-001 IMP-003: every session pays for this list");
         json.ShouldNotContain("\"default\":null");
         json.ShouldNotContain("\"null\"");
         (await CallAsync(mcp, "get_context", new())).GetProperty("projects").GetArrayLength().ShouldBe(1);

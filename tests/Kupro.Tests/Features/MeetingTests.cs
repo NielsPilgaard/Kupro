@@ -237,14 +237,15 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
     }
 
     [Fact]
-    public async Task Whoever_approved_a_new_issue_may_delete_it_and_no_other_member()
+    public async Task A_new_issue_is_created_by_whoever_started_the_meeting_and_no_other_member_may_delete_it()
     {
-        var approver = await JoinAsync();
-        var bystander = await JoinAsync();
-        await CreatedAsync(approver);
+        var starter = await JoinAsync("Starter");
+        var approver = await JoinAsync("Approver");
+        await CreatedAsync(starter, approver);
 
-        await ShouldBeProblemAsync(await bystander.DeleteAsync($"{Ws}/issues/KUP-4", Ct), HttpStatusCode.Forbidden, "not_issue_creator");
-        (await approver.DeleteAsync($"{Ws}/issues/KUP-4", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await IssueAsync("KUP-4")).CreatedBy.Name.ShouldBe("Starter");
+        await ShouldBeProblemAsync(await approver.DeleteAsync($"{Ws}/issues/KUP-4", Ct), HttpStatusCode.Forbidden, "not_issue_creator");
+        (await starter.DeleteAsync($"{Ws}/issues/KUP-4", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     /// <summary>A sub-issue alone: the edit that lets the task hold one is an edit of its own, so it goes around the API.</summary>
@@ -258,10 +259,10 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         return new HttpResponseMessage(HttpStatusCode.OK);
     }
 
-    /// <summary>A meeting that created KUP-4, approved by <paramref name="approver"/> or the Owner.</summary>
-    private async Task<(MeetingResponse Meeting, ProposalResponse Created)> CreatedAsync(HttpClient? approver = null)
+    /// <summary>A meeting that created KUP-4; the Owner started it and approved that unless said otherwise.</summary>
+    private async Task<(MeetingResponse Meeting, ProposalResponse Created)> CreatedAsync(HttpClient? starter = null, HttpClient? approver = null)
     {
-        var meeting = await StartAsync();
+        var meeting = await StartAsync(client: starter);
         var proposal = (await SayAsync(meeting, "Create a task for flaky search test.")).Proposals.ShouldHaveSingleItem();
         var reviewed = await ReadAsync<List<ProposalReviewResult>>(await (approver ?? _client).PostAsJsonAsync($"{Ws}/meetings/{meeting.Id}/proposals/review",
             new ReviewProposalsRequest([new ProposalReview(proposal.Id, ReviewDecision.Approve)]), Json.Options, Ct));
@@ -270,9 +271,9 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         return (meeting, created);
     }
 
-    private async Task<HttpClient> JoinAsync()
+    private async Task<HttpClient> JoinAsync(string name)
     {
-        var user = TestUser.New("Joiner");
+        var user = TestUser.New(name);
         var client = Factory.CreateUserClient(user);
         var invited = await ReadAsync<MemberResponse>(await _client.PostAsJsonAsync($"{Ws}/members",
             new InviteMemberRequest(user.Email, WorkspaceRole.Member), Json.Options, Ct), HttpStatusCode.Created);
@@ -501,8 +502,8 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         await MeetingService.PurgeExpiredTranscriptsAsync(db, now, Ct);
     }
 
-    private async Task<MeetingResponse> StartAsync(MeetingMode? mode = null, string language = "en") =>
-        await ReadAsync<MeetingResponse>(await _client.PostAsJsonAsync($"{Ws}/meetings",
+    private async Task<MeetingResponse> StartAsync(MeetingMode? mode = null, string language = "en", HttpClient? client = null) =>
+        await ReadAsync<MeetingResponse>(await (client ?? _client).PostAsJsonAsync($"{Ws}/meetings",
             new StartMeetingRequest("KUP", MeetingType.Standup, mode, language), Json.Options, Ct), HttpStatusCode.Created);
 
     private async Task<TranscriptResult> SayAsync(MeetingResponse meeting, string text) =>

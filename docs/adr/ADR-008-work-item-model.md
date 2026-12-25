@@ -79,7 +79,7 @@ For typos, duplicates and test issues. Work that was real is set to Canceled, wh
   ([ADR-021](ADR-021-time-registration.md)), and a place in a closed sprint's report
   ([ADR-020](ADR-020-sprint-close-burndown.md)).
 - **Who may**: Members what they created, Owners anything, Guests nothing. "Created" includes issues made by an agent
-  acting for the member, and issues the meeting agent made from a proposal the member approved. An agent deletes only
+  acting for the member. An issue the meeting agent made is created by whoever started the meeting. An agent deletes only
   what it created itself, also when it acts for an Owner. The rule holds for every sub-issue.
 - **What stays**: the key, who deleted it, when and from where; never the title or text, which may be why it was
   deleted. The key then answers "deleted by Anna", and its number is never used again.

@@ -169,6 +169,20 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
     }
 
     [Fact]
+    public async Task A_confirmed_address_need_not_confirm_again_after_its_last_report_was_deleted()
+    {
+        var key = (await KeyAsync()).Key;
+        await ReportAsync(key);
+        await ConfirmAsync(_jane);
+        await DeleteAsync("WEB-1");
+        await InDbAsync(async db => (await db.FeedbackContacts.SingleAsync(Ct)).Email.ShouldBeNull());
+
+        (await ReportAsync(key)).Updates.ShouldBe(FeedbackNotice.Confirm, "the answer must not show that the address is known");
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("We got your feedback (WEB-2)");
+    }
+
+    [Fact]
     public async Task Deleting_an_addresss_last_report_leaves_only_a_hash_that_still_counts_and_stops()
     {
         var key = (await KeyAsync()).Key;

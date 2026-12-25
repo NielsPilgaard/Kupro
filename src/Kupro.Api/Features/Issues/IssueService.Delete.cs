@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
-using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Meetings;
@@ -51,7 +50,7 @@ public sealed partial class IssueService
 
     /// <summary>
     /// A delete that commits together with another feature's write, which gets the locked issue's id and stops the delete
-    /// by returning an error: undoing a meeting's new issue.
+    /// by returning an error: undoing a meeting's new issue. That is allowed whoever counts as the issue's creator.
     /// </summary>
     internal async Task<IssueError?> DeleteWithAsync(
         string key, bool withSubIssues, Func<KuproDbContext, Guid, Task<IssueError?>>? alongside, CancellationToken ct)
@@ -126,7 +125,13 @@ public sealed partial class IssueService
             return ChangedMeanwhile(tree[0].Key);
         }
 
-        if (Refusal(tree, await BlockersAsync(db, tree, ct), withSubIssues) is { } refusal)
+        var blockers = await BlockersAsync(db, tree, ct);
+        if (alongside is not null)
+        {
+            blockers.RemoveAll(b => b.Kind == DeletionBlockerKind.NotCreator);
+        }
+
+        if (Refusal(tree, blockers, withSubIssues) is { } refusal)
         {
             return refusal;
         }
@@ -232,18 +237,12 @@ public sealed partial class IssueService
 
         var creators = tree.Select(i => i.CreatedById).Distinct().ToList();
         var agents = await db.Members.Where(m => creators.Contains(m.Id) && m.Kind == MemberKind.Agent).ToDictionaryAsync(m => m.Id, m => m.UserId, ct);
-        var agentMade = tree.Where(i => agents.ContainsKey(i.CreatedById)).Select(i => i.Id).ToList();
-        var approvers = await db.Activity.Where(a => agentMade.Contains(a.IssueId) && a.Kind == "created" && a.Via == Surface.Meeting)
-            .Select(a => new { a.IssueId, ReviewedById = db.MeetingProposals.Where(p => p.Id == a.ProposalId).Select(p => p.ReviewedById).SingleOrDefault() })
-            .ToDictionaryAsync(p => p.IssueId, p => p.ReviewedById, ct);
 
         var me = new Deleter(workspace.MemberId, workspace.UserId, workspace.Role, workspace.AgentName is not null);
         var blockers = new List<DeletionBlocker>();
         foreach (var issue in tree)
         {
-            var fromMeeting = approvers.TryGetValue(issue.Id, out var approver);
-            var origin = new IssueOrigin(issue.CreatedById, agents.GetValueOrDefault(issue.CreatedById), fromMeeting, approver);
-            if (!IssueDeletionRules.MayDelete(me, origin))
+            if (!IssueDeletionRules.MayDelete(me, new IssueOrigin(issue.CreatedById, agents.GetValueOrDefault(issue.CreatedById))))
             {
                 blockers.Add(new DeletionBlocker(DeletionBlockerKind.NotCreator, issue.Key));
             }

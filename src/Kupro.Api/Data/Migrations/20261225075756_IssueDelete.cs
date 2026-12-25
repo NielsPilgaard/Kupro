@@ -69,6 +69,15 @@ public partial class IssueDelete : Migration
             name: "ix_issue_deletions_workspace_id_key",
             table: "issue_deletions",
             columns: new[] { "workspace_id", "key" });
+
+        // Issues a meeting made belong to whoever started it, not to the meeting agent.
+        migrationBuilder.Sql("""
+            UPDATE issues i SET created_by_id = m.started_by_id
+            FROM activity a
+            JOIN meeting_proposals p ON p.workspace_id = a.workspace_id AND p.id = a.proposal_id
+            JOIN meetings m ON m.workspace_id = p.workspace_id AND m.id = p.session_id
+            WHERE a.workspace_id = i.workspace_id AND a.issue_id = i.id AND a.kind = 'created' AND a.via = 'Meeting';
+            """);
     }
 
     /// <inheritdoc />

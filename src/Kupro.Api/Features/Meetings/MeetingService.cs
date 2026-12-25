@@ -674,7 +674,7 @@ public sealed partial class MeetingService(
                     break;
                 case ProposalOperation.CreateIssue:
                     var projectKey = await db.Projects.Where(p => p.Id == meeting.ProjectId).Select(p => p.Key).SingleAsync(ct);
-                    var created = await issues.CreateAsync(new CreateIssueRequest(projectKey, proposal.Value!, State: IssueState.Todo), ct);
+                    var created = await issues.CreateForAsync(meeting.StartedById, new CreateIssueRequest(projectKey, proposal.Value!, State: IssueState.Todo), ct);
                     error = created.Error;
                     proposal.IssueId = created.Value?.Id;
                     break;

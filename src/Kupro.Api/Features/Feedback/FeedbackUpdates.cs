@@ -138,7 +138,7 @@ public sealed class FeedbackUpdates(
     /// <summary>
     /// Before these issues are deleted (task 060 §2), in the caller's transaction. Reports that follow one of them go back
     /// to their own issue. An address whose last report goes with them is replaced by its hash: the row has to stay, or
-    /// the next report would start the emails again.
+    /// the next report would start the emails again after a stop, or ask for a confirmation it already has.
     /// </summary>
     public static async Task ForgetAsync(KuproDbContext db, Guid workspaceId, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
     {
@@ -159,8 +159,7 @@ public sealed class FeedbackUpdates(
                 .SetProperty(c => c.Email, (string?)null)
                 .SetProperty(c => c.EmailHash, hash)
                 .SetProperty(c => c.Language, "en")
-                .SetProperty(c => c.ConfirmTokenHash, (byte[]?)null)
-                .SetProperty(c => c.ConfirmedAt, (DateTimeOffset?)null), ct);
+                .SetProperty(c => c.ConfirmTokenHash, (byte[]?)null), ct);
         }
     }
 

@@ -193,17 +193,19 @@ Built 2026-12-25. Choices the spec left open:
 - **Import record**: the title and text the import last saw are cleared from it. The deleted issue's number stays taken,
   so a later run doesn't give it to another item, nor does a new project that reuses the key of one an import undo
   removed. The report names a deleted item by its source key only.
-- **Meeting-made issues**: only the member who approved the proposal counts as the creator, not whoever started the
-  meeting. If the approver isn't known, only an Owner can delete it.
+- **Meeting-made issues** (changes D5, decided by the owner 2026-12-25): created by whoever started the meeting, not
+  whoever approved the proposal. The issue's `createdBy` says so, also for issues made before; the activity still names
+  the meeting agent and the approver. Undo works whoever presses it.
 - **Old keys**: a deleted key answers "deleted by", also when an imported issue has the same key as its old one.
 - **Meeting undo**: another meeting's proposal on the issue counts as work on it, so the issue is canceled. Undoing the
   created issue also marks what the same meeting changed on it as undone, and rejects what it still proposed for it.
 - **Writing to an issue while it is being deleted** (a comment, file, relation or sub-issue) answers that the issue, or
   the parent, doesn't exist.
-- **Feedback contact**: with the last report gone, the address, the open confirmation link and the confirmation itself
-  are cleared. Someone who reports again has to confirm again; the limit and the stop still count.
+- **Feedback contact**: with the last report gone, the address is replaced by its hash and an open confirmation link is
+  cleared. The confirmation, the limit and the stop still count, so someone who confirmed doesn't have to do it again. The
+  hash is still personal data: a guessed address can be checked against it.
 - **The unmasked screenshot** is counted only for Owners on the web, who are the only ones who can see it.
-- **MCP list**: descriptions that repeated the schema were cut, so `delete_issue` fits in the 19 KB.
+- **MCP list**: the 19 KB limit is gone ([ADR-001](../../docs/adr/ADR-001-agent-parity.md) IMP-003).
 - **Export**: the trace of deleted issues is in the workspace export.
 - **Web**: Guests don't see the More menu, since Delete is all it holds. A missing issue now shows at once instead of
   after three retries.
