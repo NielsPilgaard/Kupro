@@ -3,7 +3,7 @@ title: 'Task 063: What is still open for a milestone'
 description: >-
   Shows how much work due on or before a milestone is still open, on the plan's milestone markers and feature cards,
   and through a due-date search filter on every surface. Also flags features where only some tasks have a date.
-status: 'Todo'
+status: 'Done'
 phase: 1
 depends_on: ['009', '011']
 purpose: 'Implementation spec for task 063.'
@@ -20,7 +20,7 @@ purpose: 'Implementation spec for task 063.'
   cards with open work due by a milestone, and on features where only some tasks have a date.
 - **Where**: `Features/Issues/IssueSearch.cs`, `Features/Plan/PlanService.cs`, `web/src/features/plan/PlanPage.tsx`,
   the `kupro` skill. Replaces "Target date past its milestone" under "Not in v1 yet" in
-  [delivery-plan.md](../docs/delivery-plan.md).
+  [delivery-plan.md](../../docs/delivery-plan.md).
 - **Not**: linking an issue to a milestone (the due date is the link), milestone burn-down, notifications.
 
 ## Scope
@@ -31,8 +31,8 @@ purpose: 'Implementation spec for task 063.'
   `due:<=milestone:"Workshop"`, resolved to that milestone's date in the issue's project or the workspace. When the
   name matches more than one milestone (two "Workshop"s on different dates), the search fails with an ambiguity error
   that lists each match's date, so the person searches by that date instead.
-- Works in the list, the palette, `kupro issue list`, MCP `search_issues` (no new tool; [ADR-001](../docs/adr/ADR-001-agent-parity.md)).
-- Index: `(workspace_id, due_date)` if the query plan needs it ([ADR-010](../docs/adr/ADR-010-performance-budget.md)).
+- Works in the list, the palette, `kupro issue list`, MCP `search_issues` (no new tool; [ADR-001](../../docs/adr/ADR-001-agent-parity.md)).
+- Index: `(workspace_id, due_date)` if the query plan needs it ([ADR-010](../../docs/adr/ADR-010-performance-budget.md)).
 
 ### 2. Plan
 
@@ -41,20 +41,35 @@ purpose: 'Implementation spec for task 063.'
   milestone. Click → the list filtered with `due:<=` and the same project scope.
 - **Feature card** health flag: "3 tasks due by Workshop still open" for the nearest milestone with open work, and
   "some tasks undated" when the feature has dated and undated open tasks.
-- Plan health ([delivery-plan.md](../docs/delivery-plan.md)) lists both flags with the existing ones.
+- Plan health ([delivery-plan.md](../../docs/delivery-plan.md)) lists both flags with the existing ones.
 - `get_plan` returns per milestone `openDue` (count and hours) and the card flags; `kupro plan` prints them.
 
 ### 3. Web
 
 A small change to an existing screen (marker badge, card flag), so no prototypes (AGENTS.md rule 11). EN and DA.
 
+## Choices made while building (2026-12-25)
+
+- **Where a click lands**: a list of the whole workspace at `/w/<workspace>/issues?q=…`, since a workspace milestone spans
+  projects and the project page takes no search. It reuses the project list as is and has no menu entry; the filter bar
+  is [task 072](../072-list-board-filters.md)'s. The query also names the open states, so the list matches the count.
+- **A project's milestone covers that project's issues only**, in search as on the plan. Another project's milestone isn't
+  considered when the search names a project, and milestones that share both name and date aren't ambiguous.
+- **`due:` also takes `>` and a bare date** (that day). Like the other single filters it can be given once, so a range
+  isn't possible yet.
+- **`openDue.hours` counts like demand**: a feature's estimate covers its tasks, estimated features cover their epic.
+- **The nearest milestone** is the first one in the horizon that the feature has open tasks due by.
+- **The summary view of `get_plan` has no cards**, so per project it gives the two flags as counts in `health`.
+- **In epic focus** a milestone still counts its whole scope, not only the epic; the click lists the same issues.
+- **Index** `(workspace_id, due_date)`: added because ADR-010 asks for one per filter; not measured.
+
 ## Acceptance criteria
 
-- [ ] `due:<=milestone:"Workshop"` returns the same issues in the web list, the CLI and MCP.
-- [ ] A milestone with 12 open issues due before it shows 12; closing one updates it live.
-- [ ] A feature with open tasks due before the next milestone carries the flag; one with dated and undated open tasks
+- [x] `due:<=milestone:"Workshop"` returns the same issues in the web list, the CLI and MCP.
+- [x] A milestone with 12 open issues due before it shows 12; closing one updates it live.
+- [x] A feature with open tasks due before the next milestone carries the flag; one with dated and undated open tasks
       carries "some tasks undated".
-- [ ] "Do we make the workshop?" is answerable from `get_plan` alone.
+- [x] "Do we make the workshop?" is answerable from `get_plan` alone.
 
 ## Testing
 

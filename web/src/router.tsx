@@ -10,7 +10,7 @@ import { InstallGuidePage } from './features/feedback/InstallGuidePage';
 import { ImportPage, ImportsPage } from './features/imports/ImportsPage';
 import { ImportWizardPage, type WizardSearch } from './features/imports/ImportWizard';
 import type { StepId } from './features/imports/wizard';
-import { MyIssuesPage, ProjectIssuesPage, type View } from './features/issues/IssuePages';
+import { MyIssuesPage, ProjectIssuesPage, SearchIssuesPage, type View } from './features/issues/IssuePages';
 import { MembersPage } from './features/members/MembersPage';
 import { OperatorPage } from './features/operator/OperatorPage';
 import { operatorViews, type OperatorView } from './features/operator/views';
@@ -147,6 +147,15 @@ const myIssuesRoute = createRoute({
   component: MyIssuesPage,
   validateSearch: withIssue,
 });
+const searchIssuesRoute = createRoute({
+  getParentRoute: () => workspaceRoute,
+  path: '/issues',
+  component: SearchIssuesPage,
+  validateSearch: (search: Record<string, unknown>): { q?: string; issue?: string; meeting?: string } => ({
+    ...(typeof search.q === 'string' ? { q: search.q } : {}),
+    ...withIssue(search),
+  }),
+});
 const sprintsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/sprints',
@@ -221,6 +230,7 @@ const routeTree = rootRoute.addChildren([
       importSetupRoute,
       importRoute,
       myIssuesRoute,
+      searchIssuesRoute,
       sprintsRoute,
       sprintReportRoute,
       planRoute,

@@ -5518,7 +5518,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Search: free text (typo tolerant, English and Danish stemming) plus filters such as\n`type:epic state:todo,inProgress assignee:me sprint:current label:bug project:KUP parent:KUP-1`.\nCombines with the other parameters by AND.",
+            "description": "Search: free text (typo tolerant, English and Danish stemming) plus filters such as\n`type:epic state:todo,inProgress assignee:me sprint:current label:bug project:KUP parent:KUP-1`.\n`due:` takes &lt;=, &lt;, &gt;= or &gt; with a date (`due:&lt;=2027-01-31`) or a milestone\n(`due:&lt;=milestone:\"Workshop\"`), or `none`.\nCombines with the other parameters by AND.",
             "schema": {
               "maxLength": 500,
               "minLength": 0,
@@ -15688,6 +15688,50 @@
           }
         }
       },
+      "OpenByMilestone": {
+        "required": [
+          "milestone",
+          "date",
+          "tasks"
+        ],
+        "type": "object",
+        "properties": {
+          "milestone": {
+            "type": "string",
+            "description": "Name of the milestone."
+          },
+          "date": {
+            "type": "string",
+            "description": "Its date.",
+            "format": "date"
+          },
+          "tasks": {
+            "type": "integer",
+            "description": "The feature's open tasks due on or before it.",
+            "format": "int32"
+          }
+        }
+      },
+      "OpenWork": {
+        "required": [
+          "count",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Issues of any type.",
+            "format": "int32"
+          },
+          "hours": {
+            "type": "number",
+            "description": "Their estimates, nothing counted twice: a feature's estimate covers its tasks, estimated features cover their epic.",
+            "format": "double"
+          }
+        },
+        "description": "Work that must be finished by a date and isn't: not done, not canceled."
+      },
       "OperationStats": {
         "required": [
           "operation",
@@ -17275,6 +17319,22 @@
             "type": "integer",
             "description": "All children.",
             "format": "int32"
+          },
+          "openBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Features only: the first milestone in the horizon that open tasks are due by; null when there is none.",
+                "$ref": "#/components/schemas/OpenByMilestone"
+              }
+            ]
+          },
+          "someTasksUndated": {
+            "type": "boolean",
+            "description": "Features only: some open tasks have a due date and some don't.",
+            "default": false
           }
         }
       },
@@ -17379,7 +17439,9 @@
         "required": [
           "noDatedWork",
           "cardsWithoutEffort",
-          "cardsWithoutDates"
+          "cardsWithoutDates",
+          "featuresOpenByMilestone",
+          "featuresPartlyDated"
         ],
         "type": "object",
         "properties": {
@@ -17396,6 +17458,50 @@
             "type": "integer",
             "description": "Epics/features missing a start or due date.",
             "format": "int32"
+          },
+          "featuresOpenByMilestone": {
+            "type": "integer",
+            "description": "Features with open tasks due by a milestone in the horizon.",
+            "format": "int32"
+          },
+          "featuresPartlyDated": {
+            "type": "integer",
+            "description": "Features where some open tasks have a due date and some don't.",
+            "format": "int32"
+          }
+        }
+      },
+      "PlanMilestone": {
+        "required": [
+          "id",
+          "name",
+          "date",
+          "projectKey",
+          "openDue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "projectKey": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Project key, or null for a workspace-wide milestone."
+          },
+          "openDue": {
+            "description": "Open issues due on or before the date, overdue ones included: in the milestone's project, or in the\n    plan's projects for a workspace-wide one. Search finds them with `due:&lt;=` and the date.",
+            "$ref": "#/components/schemas/OpenWork"
           }
         }
       },
@@ -17564,7 +17670,7 @@
           "milestones": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MilestoneResponse"
+              "$ref": "#/components/schemas/PlanMilestone"
             }
           },
           "dependencies": {

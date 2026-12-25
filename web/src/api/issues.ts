@@ -39,7 +39,11 @@ import type {
 export type IssueFilters = NonNullable<ListIssuesData['query']>;
 
 export function useIssues(workspace: string, query: IssueFilters) {
-  return useQuery(listIssuesOptions({ path: { workspace }, query: { limit: 200, ...query } }));
+  return useQuery({
+    ...listIssuesOptions({ path: { workspace }, query: { limit: 200, ...query } }),
+    // A search the API can't read stays unreadable: retrying would only show why seconds later.
+    retry: (failures, error) => (error as { status?: number }).status !== 400 && failures < 3,
+  });
 }
 
 /**

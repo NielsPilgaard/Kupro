@@ -41,6 +41,12 @@ internal static class PlanCommands
                 await c.Out.ListAsync(plan!.Totals ?? [], ["MONTH", "NEEDS", "HAS", "GAP"], m =>
                     [m.Month?.ToString()?[..7], Format(m.DemandPeople), Format(m.SupplyPeople),
                         m.GapPeople > 0 ? $"short {Format(m.GapPeople)}" : m.GapPeople < 0 ? $"spare {Format(-m.GapPeople)}" : ""]);
+                foreach (var m in plan.Milestones ?? [])
+                {
+                    var open = m.OpenDue?.Count > 0 ? $"{m.OpenDue.Count} open, {Format(m.OpenDue.Hours)} h" : "nothing open";
+                    await c.Out.MessageAsync($"{m.Name}, {m.Date}{(m.ProjectKey is { } k ? $" ({k})" : "")}: {open}");
+                }
+
                 foreach (var p in plan.Projects ?? [])
                 {
                     if (p.Budget is { } b)
@@ -54,7 +60,14 @@ internal static class PlanCommands
                     if (p.Health?.NoDatedWork == true) flags.Add("no dated work in the horizon");
                     if (p.Health?.CardsWithoutDates > 0) flags.Add($"{p.Health.CardsWithoutDates} cards without dates");
                     if (p.Health?.CardsWithoutEffort > 0) flags.Add($"{p.Health.CardsWithoutEffort} cards without effort");
+                    if (p.Health?.FeaturesOpenByMilestone > 0) flags.Add($"{p.Health.FeaturesOpenByMilestone} features with open tasks due by a milestone");
+                    if (p.Health?.FeaturesPartlyDated > 0) flags.Add($"{p.Health.FeaturesPartlyDated} features with some tasks undated");
                     if (flags.Count > 0) await c.Out.MessageAsync($"! {p.Key}: {string.Join(", ", flags)}");
+                    foreach (var card in p.Cards ?? [])
+                    {
+                        if (card.OpenBy is { } by) await c.Out.MessageAsync($"! {card.Key}: {by.Tasks} {(by.Tasks == 1 ? "task" : "tasks")} due by {by.Milestone} still open");
+                        if (card.SomeTasksUndated == true) await c.Out.MessageAsync($"! {card.Key}: some tasks undated");
+                    }
                 }
 
                 foreach (var d in (plan.Dependencies ?? []).Where(d => d.Violated == true))

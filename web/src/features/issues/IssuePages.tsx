@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getProjectOptions } from '../../api/gen/@tanstack/react-query.gen';
-import { useAllIssues } from '../../api/issues';
+import { useAllIssues, useIssues } from '../../api/issues';
 import { useStartMeeting } from '../../api/meetings';
 import { Topbar } from '../../app/AppShell';
 import { Button } from '../../components/ui';
@@ -74,6 +74,35 @@ function StartMeetingButton({ workspace, project }: { workspace: string; project
       <UsersRound size={16} strokeWidth={1.5} aria-hidden="true" />
       <span className="max-sm:hidden">{t('meeting.start')}</span>
     </Button>
+  );
+}
+
+/** Issues of the whole workspace that match `?q=`, in the search syntax the CLI and MCP share: where the plan's milestones lead (task 063). */
+export function SearchIssuesPage() {
+  const { t } = useTranslation();
+  const { workspace } = useParams({ strict: false }) as { workspace: string };
+  const { q } = useSearch({ strict: false }) as { q?: string };
+  const filters = q ? { q } : {};
+  // The list's own probe, so this costs no request; a bad search says why instead of showing nothing.
+  const { error, isLoadingError } = useIssues(workspace, { ...filters, limit: 1 });
+  return (
+    <>
+      <Topbar crumbs={[t('views.issues')]} />
+      {q && (
+        <p data-sensitive className="border-b border-line bg-panel px-4 py-2 font-mono text-sm break-words text-mute">
+          {q}
+        </p>
+      )}
+      <main className="min-h-0 flex-1 overflow-auto">
+        {isLoadingError ? (
+          <p role="alert" className="p-8 text-center text-bad">
+            {(error as { detail?: string }).detail ?? t('errors.loadFailed')}
+          </p>
+        ) : (
+          <IssueList workspace={workspace} filters={filters} emptyText={t('issue.emptySearch')} />
+        )}
+      </main>
+    </>
   );
 }
 

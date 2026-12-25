@@ -43,6 +43,58 @@ test('the delivery plan shows a dated epic and takes a milestone', { tag: ['@flo
   await expect(page.getByText(milestone).first()).toBeVisible();
 });
 
+// Task 063: what is still open for a milestone, on the plan and as the list behind it.
+test('a milestone counts its open work and opens it as a list', { tag: ['@flow:delivery-plan'] }, async ({ page }) => {
+  const { workspace, project } = await signInToProject(page);
+  const headers = { authorization: await bearerOf(page) };
+  const api = `/api/v1/workspaces/${workspace}`;
+  const seeded = await page.request.post(`${api}/issues/bulk`, {
+    headers,
+    data: {
+      issues: [
+        { project, title: 'Workshop material', type: 'feature', startDate: day(0), dueDate: day(60) },
+        { project, title: 'Slides', parent: '#0', dueDate: day(10) },
+        { project, title: 'Handouts', parent: '#0', dueDate: day(12) },
+        { project, title: 'Follow-up', parent: '#0', dueDate: day(50) },
+        { project, title: 'Some day', parent: '#0' },
+      ],
+    },
+  });
+  expect(seeded.ok(), await seeded.text()).toBe(true);
+  // Its own name, and before the other tests' workspace-wide milestones, which show on this plan too.
+  const milestone = `Workshop ${Date.now()}`;
+  const [feature, slides] = (await seeded.json()) as { key: string }[];
+  const created = await page.request.post(`${api}/milestones`, { headers, data: { name: milestone, date: day(14), project } });
+  expect(created.ok(), await created.text()).toBe(true);
+
+  await page.goto(`/w/${workspace}/plan?project=${project}`);
+  const row = page.locator(`[data-row="${feature!.key}"]`);
+  const open = page.getByTitle(`Open issues due by ${milestone},`);
+  await expect(open).toHaveText('2 open');
+  await expect(row.getByText(`2 tasks due by ${milestone} still open · some tasks undated`)).toBeVisible();
+
+  // Closed elsewhere (an agent, a colleague): the open plan follows.
+  const closed = await page.request.patch(`${api}/issues/${slides!.key}`, { headers, data: { state: 'done' } });
+  expect(closed.ok(), await closed.text()).toBe(true);
+  await expect(open).toHaveText('1 open');
+  await expect(row.getByText(`1 task due by ${milestone} still open`)).toBeVisible();
+
+  await open.click();
+  await expect(page).toHaveURL(/\/issues\?q=/);
+  const list = page.getByRole('list', { name: 'Issues' });
+  await expect(list.getByText('Handouts')).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+
+  // By name, closed work included.
+  await page.goto(`/w/${workspace}/issues?q=${encodeURIComponent(`due:<=milestone:"${milestone}"`)}`);
+  await expect(list.getByText('Slides')).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+
+  // A search that can't run says why.
+  await page.goto(`/w/${workspace}/issues?q=${encodeURIComponent('due:<=milestone:"Nowhere"')}`);
+  await expect(page.getByRole('alert')).toContainText("No milestone 'Nowhere'");
+});
+
 // Task 058: an optional hour budget, set and removed in the project's row.
 test('a project takes an hour budget on the delivery plan', { tag: ['@flow:delivery-plan'] }, async ({ page }) => {
   const { workspace, project } = await signInToProject(page);

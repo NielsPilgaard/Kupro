@@ -151,6 +151,11 @@ public sealed partial class IssueService(
             filtered = Filter(db, filtered.Value!, search.Filters);
         }
 
+        if (filtered.Error is null && search.Due is { } due)
+        {
+            filtered = await FilterDueAsync(db, filtered.Value!, due, [query.Project, search.Filters.Project], ct);
+        }
+
         if (filtered.Error is { } error)
         {
             return error;
@@ -282,6 +287,55 @@ public sealed partial class IssueService(
         }
 
         return new IssueResult<IQueryable<Issue>>(issues, null);
+    }
+
+    /// <param name="db">Context the query runs in.</param>
+    /// <param name="issues">Issues filtered so far.</param>
+    /// <param name="due">The filter.</param>
+    /// <param name="projectFilters">The search's project filters (AND-ed): a milestone of another project isn't meant.</param>
+    /// <param name="ct">Cancellation token.</param>
+    private static async Task<IssueResult<IQueryable<Issue>>> FilterDueAsync(
+        KuproDbContext db, IQueryable<Issue> issues, DueFilter due, string[]?[] projectFilters, CancellationToken ct)
+    {
+        var date = due.Date;
+        if (due.Milestone is { } name)
+        {
+            // A workspace has few milestones, so names are compared here: no wildcards, no database collation.
+            var all = await db.Milestones.AsNoTracking()
+                .Select(m => new { m.Name, m.Date, m.ProjectId, ProjectKey = db.Projects.Where(p => p.Id == m.ProjectId).Select(p => p.Key).FirstOrDefault() })
+                .ToListAsync(ct);
+            var matches = all.Where(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
+                && (m.ProjectKey is null || projectFilters.All(f => f is not { Length: > 0 } || f.Contains(m.ProjectKey, StringComparer.OrdinalIgnoreCase))))
+                .OrderBy(m => m.Date).ThenBy(m => m.ProjectKey, StringComparer.Ordinal).ToList();
+            if (matches.Count == 0)
+            {
+                return new IssueError("invalid_filter", $"No milestone '{name}' in the projects searched.");
+            }
+
+            if (matches.Select(m => m.Date).Distinct().Count() > 1)
+            {
+                var dates = string.Join(", ", matches.Select(m => $"{m.Date:yyyy-MM-dd} ({m.ProjectKey ?? "workspace"})"));
+                return new IssueError("ambiguous_milestone", $"More than one milestone is called '{name}': {dates}. Search by one of these dates instead of the name.");
+            }
+
+            date = matches[0].Date;
+            // A project's milestone is about that project's issues only, as on the plan.
+            if (matches.TrueForAll(m => m.ProjectId is not null))
+            {
+                var projectIds = matches.Select(m => m.ProjectId!.Value).ToList();
+                issues = issues.Where(i => projectIds.Contains(i.ProjectId));
+            }
+        }
+
+        return new IssueResult<IQueryable<Issue>>(due.Operator switch
+        {
+            DueOperator.None => issues.Where(i => i.DueDate == null),
+            DueOperator.Before => issues.Where(i => i.DueDate < date),
+            DueOperator.OnOrBefore => issues.Where(i => i.DueDate <= date),
+            DueOperator.After => issues.Where(i => i.DueDate > date),
+            DueOperator.OnOrAfter => issues.Where(i => i.DueDate >= date),
+            _ => issues.Where(i => i.DueDate == date),
+        }, null);
     }
 
     // ---------------------------------------------------------------- create

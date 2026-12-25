@@ -46,7 +46,7 @@ internal static class IssueCommands
     /// <summary><c>issue list [-q query]</c>, or <c>issue search words...</c> (the same operation, query as arguments).</summary>
     private static Command List(bool search)
     {
-        var query = new Option<string?>("--query", "-q") { Description = "Search text and filters, e.g. \"drag epics type:feature state:todo assignee:me\"." };
+        var query = new Option<string?>("--query", "-q") { Description = "Search text and filters, e.g. \"drag epics type:feature state:todo assignee:me due:<=2027-01-31\"." };
         var words = new Argument<string[]>("query") { Description = "Search text and filters, e.g. drag epics state:todo assignee:me.", Arity = ArgumentArity.OneOrMore };
         var project = new Option<string[]>("--project", "-p") { Description = "Project key; repeat for several.", AllowMultipleArgumentsPerToken = true };
         var state = Cli.EnumListOption<IssueState>("--state", "State");

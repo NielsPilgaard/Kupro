@@ -463,6 +463,35 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Agent_answers_do_we_make_the_workshop_with_get_plan_alone()
+    {
+        await using var mcp = await ConnectAsync();
+        await CallAsync(mcp, "manage_milestone", new() { ["action"] = "create", ["name"] = "Workshop", ["date"] = "2027-01-31" });
+        await CallAsync(mcp, "create_issues", new()
+        {
+            ["issues"] = new object[]
+            {
+                new { project = "MCP", title = "Feature", type = "feature" },
+                new { project = "MCP", title = "Slides", parent = "#0", effort = 8, dueDate = "2027-01-20" },
+                new { project = "MCP", title = "Later", parent = "#0", effort = 8, dueDate = "2027-02-20" },
+                new { project = "MCP", title = "Some day", parent = "#0" },
+            },
+        });
+
+        var plan = await CallAsync(mcp, "get_plan", new() { ["from"] = "2027-01-01", ["to"] = "2027-03-01" });
+
+        var due = plan.GetProperty("milestones")[0].GetProperty("openDue");
+        due.GetProperty("count").GetInt32().ShouldBe(1);
+        due.GetProperty("hours").GetDecimal().ShouldBe(8m);
+        var health = plan.GetProperty("projects")[0].GetProperty("health");
+        health.GetProperty("featuresOpenByMilestone").GetInt32().ShouldBe(1);
+        health.GetProperty("featuresPartlyDated").GetInt32().ShouldBe(1);
+
+        var found = await CallAsync(mcp, "search_issues", new() { ["query"] = "due:<=milestone:\"Workshop\"" });
+        found.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()).ShouldBe(["Slides"]);
+    }
+
+    [Fact]
     public async Task Service_errors_come_back_as_tool_errors_with_the_stable_code()
     {
         await using var mcp = await ConnectAsync();

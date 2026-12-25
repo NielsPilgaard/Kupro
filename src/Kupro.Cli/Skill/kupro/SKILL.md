@@ -41,6 +41,10 @@ CLI: `kupro workspace list`, `kupro workspace use <slug>`.
 Search before you create, so you don't add a duplicate: `search_issues` (CLI: `kupro issue search`). Read one with
 `get_issue` (CLI: `kupro issue get`).
 
+Search takes filters such as `state:todo,inProgress assignee:me due:<=2027-01-31`. `due:` works with `<=`, `<`, `>=`, `>`
+and a date, with `due:none`, and with a milestone's date: `due:<=milestone:"Workshop"`. When two milestones share the name,
+the error lists their dates; search by the date instead. In a shell, quote the whole query, since `<` and `>` redirect.
+
 Create an epic and its children in one `create_issues` call, all-or-nothing. A child points at an earlier item in the
 same call with `parent: "#0"`, where the number is that item's position. CLI: `kupro issue create-many --file`.
 
@@ -69,6 +73,8 @@ issue is locked until the issue is reopened.
   the unfinished work. `get_sprint_burndown` (CLI: `kupro sprint burndown`) shows progress.
 - `get_plan` (CLI: `kupro plan`) compares demand with supply per month. `set_capacity` (CLI: `kupro capacity set`) and
   `manage_milestone` (CLI: `kupro milestone create`) change what it shows.
+- "Do we make the workshop?": each milestone in `get_plan` has `openDue`, the count and hours of issues due by it that are
+  still open. List them with `due:<=` and its date, plus `state:backlog,todo,inProgress,inReview`.
 - A project can have an hour budget, such as 11,000 hours over five years. Set it with `set_capacity` and `budget` (CLI:
   `kupro budget set <project> <hours> --from <date> --to <date>`). `get_plan` compares it with the planned hours, and
   with the logged hours when the user is an Owner.

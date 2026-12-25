@@ -52,7 +52,10 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 - **Cards**: epics and features as bars spanning start → target date. Tasks never appear. Card shows title, state,
   effort, progress (done children / total). An undated card keeps its row; drag on the row to date it.
 - **Horizon & zoom**: month / quarter / year; default = rest of current year + next year. Smooth horizontal scroll.
-- **Milestones**: dated markers, workspace-wide (e.g. "Launch", "Fiscal year end") or per project ("Atlas GA").
+- **Milestones**: dated markers, workspace-wide (e.g. "Launch", "Fiscal year end") or per project ("Atlas GA"). Each
+  shows how many open issues are due on or before it, overdue ones and tasks included ("12 open"), in its own project or
+  in the plan's projects; a click lists them ([task 063](../tasks/completed/063-milestone-health.md)). The due date is the only link
+  between an issue and a milestone.
 - **Dependencies**: not drawn. Cross-epic blocks are rare and the plan is about when, not what waits on what; a card
   that starts before its blocker ends gets a small warning mark. Relations live on the issue.
 - **Capacity band**: per month, **demand** (card effort in hours, spread evenly over each card's span) vs. **supply**
@@ -64,7 +67,8 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
   and logged. What counts: [ADR-008](adr/ADR-008-work-item-model.md) Planning. Set
   in the project's row ([task 058](../tasks/058-project-hour-budget.md)).
 - **Plan health**: flag projects with no dated work in the horizon, cards without effort, cards without dates,
-  target dates past their milestone.
+  features with open tasks due by a milestone (the nearest one with open work is named), features where only some open
+  tasks have a date.
 - **Create inline**: drag on empty space in a project row → new epic, in an epic row → new feature under it, dates
   prefilled; type title, Enter. Keyboard: select row + month, press `C`.
 - **Edit inline**: drag to move, drag edges to change dates, drag between rows to move project. Capacity band updates
@@ -97,7 +101,6 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 ## Not in v1 yet
 
 - Dragging a card to another project row (an issue's project is fixed in the API today).
-- "Target date past its milestone" health flag: replaced by open work due by a milestone ([task 063](../tasks/063-milestone-health.md)).
 
 ## Related
 
