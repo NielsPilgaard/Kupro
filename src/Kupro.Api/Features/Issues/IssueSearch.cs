@@ -34,7 +34,7 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Du
             var value = Unquote(token[(colon + 1)..]);
             if (value.Length == 0)
             {
-                return Invalid($"'{key}:' needs a value.");
+                return Invalid($"'{key}:' needs a value. To search for it as text, put it in quotes.");
             }
 
             var values = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -81,7 +81,7 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Du
         DueFilter? due = null;
         if (single.TryGetValue("due", out var dueText) && (due = DueFilter.TryParse(dueText)) is null)
         {
-            return Invalid($"Unknown due date '{dueText}'. Use <=, <, >= or > with YYYY-MM-DD or milestone:\"name\", e.g. due:<=2027-01-31, or due:none.");
+            return Invalid($"Unknown due date '{dueText}'. Use <=, <, >= or > with YYYY-MM-DD or milestone:\"name\", e.g. due:<=2027-01-31, or due:none. To search for it as text, put it in quotes.");
         }
 
         // Member and sprint ids are GUIDs, so lowercasing only normalises me/none/active.

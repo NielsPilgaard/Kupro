@@ -39,9 +39,8 @@ internal static partial class ProposalValues
             return (null, []);
         }
 
-        var found = await issues.ListAsync(new IssueQuery
+        var found = await issues.FindTextAsync(words, new IssueQuery
         {
-            Q = words,
             Project = projectKey is null ? null : [projectKey],
             State = [IssueState.Backlog, IssueState.Todo, IssueState.InProgress, IssueState.InReview],
             Limit = MaxCandidates,

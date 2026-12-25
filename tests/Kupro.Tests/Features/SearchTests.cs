@@ -123,6 +123,15 @@ public sealed class SearchTests(PostgresFixture postgres) : ApiTestBase(postgres
     }
 
     [Fact]
+    public async Task A_quoted_filter_word_is_text()
+    {
+        await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("KUP", "Invoice due: Friday"), Json.Options, Ct);
+
+        (await SearchAsync("\"invoice due: Friday\"")).Items.ShouldHaveSingleItem().Title.ShouldBe("Invoice due: Friday");
+        await ShouldFailAsync("invoice due: Friday", "invalid_query", "put it in quotes");
+    }
+
+    [Fact]
     public async Task Due_takes_a_workspace_milestone_by_name()
     {
         await SetDueDatesAsync();

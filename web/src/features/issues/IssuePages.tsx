@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getProjectOptions } from '../../api/gen/@tanstack/react-query.gen';
-import { useAllIssues, useIssues } from '../../api/issues';
+import { isBadSearch, useAllIssues, useIssues } from '../../api/issues';
 import { useStartMeeting } from '../../api/meetings';
 import { Topbar } from '../../app/AppShell';
 import { Button } from '../../components/ui';
@@ -94,7 +94,8 @@ export function SearchIssuesPage() {
         </p>
       )}
       <main className="min-h-0 flex-1 overflow-auto">
-        {isLoadingError ? (
+        {/* A list on screen survives a failed refetch, unless its search stopped working: the milestone it names is gone. */}
+        {isLoadingError || isBadSearch(error) ? (
           <p role="alert" data-sensitive className="p-8 text-center text-bad">
             {(error as { detail?: string }).detail ?? t('errors.loadFailed')}
           </p>

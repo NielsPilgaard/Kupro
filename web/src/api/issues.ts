@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -38,11 +39,24 @@ import type {
 
 export type IssueFilters = NonNullable<ListIssuesData['query']>;
 
+/** The API can't read the search: a filter value it doesn't know, or a milestone that is missing or ambiguous. */
+export const isBadSearch = (error: unknown) => (error as { status?: number } | null)?.status === 400;
+
 export function useIssues(workspace: string, query: IssueFilters) {
   return useQuery({
     ...listIssuesOptions({ path: { workspace }, query: { limit: 200, ...query } }),
-    // A search the API can't read stays unreadable: retrying would only show why seconds later.
-    retry: (failures, error) => (error as { status?: number }).status !== 400 && failures < 3,
+    // Retrying a bad search would only show why seconds later.
+    retry: (failures, error) => !isBadSearch(error) && failures < 3,
+  });
+}
+
+/** Search as you type: the previous matches stay until the next arrive. */
+export function useIssueSearch(workspace: string, q: string, enabled: boolean) {
+  return useQuery({
+    ...listIssuesOptions({ path: { workspace }, query: { q, limit: 20 } }),
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: (failures, error) => !isBadSearch(error) && failures < 3,
   });
 }
 
@@ -131,6 +145,10 @@ export function isAssignable(member: { kind: string; status: string }) {
 }
 
 export const isIssueList = (q: Query) => (q.queryKey[0] as { _id?: string } | undefined)?._id === 'listIssues';
+
+/** A list searched by a milestone's name (`due:<=milestone:"Workshop"`): it changes when the milestone does. */
+export const isMilestoneSearch = (q: Query) =>
+  isIssueList(q) && /milestone:/i.test((q.queryKey[0] as { query?: { q?: string } }).query?.q ?? '');
 
 /** Issue keys repeat across workspaces, so another workspace's lists must not be read or patched. */
 const inWorkspace = (workspace: string) => (q: Query) =>

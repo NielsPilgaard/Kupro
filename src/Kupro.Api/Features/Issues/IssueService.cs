@@ -141,7 +141,15 @@ public sealed partial class IssueService(
             return invalid;
         }
 
-        var search = parsed.Value!;
+        return await ListAsync(query, parsed.Value!, ct);
+    }
+
+    /// <summary>Issues matching words someone said or wrote: <c>due:</c> and the like in them are text, not filters.</summary>
+    public Task<IssueResult<IssuePage>> FindTextAsync(string text, IssueQuery filters, CancellationToken ct) =>
+        ListAsync(filters, new IssueSearch(new IssueQuery(), text), ct);
+
+    private async Task<IssueResult<IssuePage>> ListAsync(IssueQuery query, IssueSearch search, CancellationToken ct)
+    {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         // Parameters and q filters both apply (AND).

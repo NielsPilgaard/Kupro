@@ -299,15 +299,17 @@ public sealed class PlanService(
                 ? FeatureEffort(c.Id, c.Effort) ?? 0
                 : featureEffortByEpic.GetValueOrDefault(c.Id) ? 0 : FeatureEffort(c.Id, c.Effort) ?? 0;
             children.TryGetValue(c.Id, out var ch);
+            // A canceled feature is out of the plan, whatever its tasks say.
+            var flagged = c.Type == IssueType.Feature && c.State != IssueState.Canceled;
             // Milestones are in date order, so the first with open tasks is the nearest.
-            var openBy = c.Type != IssueType.Feature ? null : milestones.Where(m => AppliesTo(m, projectKeyOf[c.ProjectId]))
+            var openBy = !flagged ? null : milestones.Where(m => AppliesTo(m, projectKeyOf[c.ProjectId]))
                 .Select(m => new OpenByMilestone(m.Name, m.Date, dueTasksOf[c.Id].Where(t => t.DueDate <= m.Date).Sum(t => t.Count)))
                 .FirstOrDefault(m => m.Tasks > 0);
             return new PlanCard(c.Key, c.Title, c.Type, c.State, projectKeyOf[c.ProjectId],
                 c.ParentId is { } p && keyOf.TryGetValue(p, out var parentKey) ? parentKey : null,
                 c.StartDate, c.DueDate, c.Effort, counted, ch?.Done ?? 0, ch?.Total ?? 0,
-                openBy, c.Type == IssueType.Feature && ch is { OpenDatedTasks: > 0, OpenUndatedTasks: > 0 },
-                c.Type == IssueType.Feature && c.State != IssueState.Canceled ? ch?.OverdueTasks ?? 0 : 0);
+                openBy, flagged && ch is { OpenDatedTasks: > 0, OpenUndatedTasks: > 0 },
+                flagged ? ch?.OverdueTasks ?? 0 : 0);
         }).ToList();
 
         // What a budget is measured against: counted like demand, as if the canceled issues weren't there.

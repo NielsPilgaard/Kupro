@@ -257,6 +257,23 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task A_canceled_feature_carries_no_flags()
+    {
+        var created = await CreateAsync(
+            new("ATL", "Dropped", IssueType.Feature),
+            new("ATL", "Left open", Parent: "#0", DueDate: Jan),
+            new("ATL", "Left open, no date", Parent: "#0"));
+        await MilestoneAsync("Workshop", Jan.AddDays(30));
+        await SetStateAsync(created[0].Key, IssueState.Canceled);
+
+        var atlas = (await PlanAsync("?from=2027-01-01&to=2027-12-01")).Projects.Single(p => p.Key == "ATL");
+
+        var card = atlas.Cards.ShouldHaveSingleItem();
+        (card.OpenBy, card.SomeTasksUndated).ShouldBe((null, false));
+        (atlas.Health.FeaturesOpenByMilestone, atlas.Health.FeaturesPartlyDated).ShouldBe((0, 0));
+    }
+
+    [Fact]
     public async Task Features_count_their_overdue_tasks()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);

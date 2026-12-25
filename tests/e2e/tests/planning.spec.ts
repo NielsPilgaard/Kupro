@@ -66,6 +66,7 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   const [feature, slides] = (await seeded.json()) as { key: string }[];
   const created = await page.request.post(`${api}/milestones`, { headers, data: { name: milestone, date: day(14), project } });
   expect(created.ok(), await created.text()).toBe(true);
+  const { id } = (await created.json()) as { id: string };
 
   await page.goto(`/w/${workspace}/plan?project=${project}`);
   const row = page.locator(`[data-row="${feature!.key}"]`);
@@ -91,9 +92,22 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   await expect(list.getByText('Slides')).toBeVisible();
   await expect(list.getByRole('listitem')).toHaveCount(2);
 
+  // The milestone moves, then goes: the open list follows, and says why it can't any more.
+  const moved = await page.request.patch(`${api}/milestones/${id}`, { headers, data: { date: day(11) } });
+  expect(moved.ok(), await moved.text()).toBe(true);
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  const deleted = await page.request.delete(`${api}/milestones/${id}`, { headers });
+  expect(deleted.ok(), await deleted.text()).toBe(true);
+  await expect(page.getByRole('alert')).toContainText(`No milestone '${milestone}'`);
+
   // A search that can't run says why.
   await page.goto(`/w/${workspace}/issues?q=${encodeURIComponent('due:<=milestone:"Nowhere"')}`);
   await expect(page.getByRole('alert')).toContainText("No milestone 'Nowhere'");
+
+  // So does the palette.
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Type a command or search issues…').fill('due:<=milestone:"Elsewhere"');
+  await expect(page.locator('[cmdk-root]').getByRole('alert')).toContainText("No milestone 'Elsewhere'");
 });
 
 // Task 058: an optional hour budget, set and removed in the project's row.
