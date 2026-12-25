@@ -357,6 +357,10 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         unasked.Error.ShouldContain("--yes");
         (await RunJsonAsync("issue", "get", "CLI-2")).GetProperty("key").GetString().ShouldBe("CLI-2");
 
+        var shown = (await RunJsonAsync("issue", "delete", "CLI-1", "--dry-run")).GetProperty("version").GetString()!;
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Added since", "--parent", "CLI-1");
+        (await RunAsync(false, "issue", "delete", "CLI-1", "--with-sub-issues", "--yes", "--if-version", shown)).Exit.ShouldNotBe(0);
+
         var deleted = await RunAsync(false, "issue", "delete", "CLI-1", "--with-sub-issues", "--yes");
 
         (deleted.Exit, deleted.Out.Trim()).ShouldBe((0, "Deleted CLI-1."), deleted.Error);

@@ -245,8 +245,10 @@ public static class ImportPlanner
             {
                 var known = tree.Items.GetValueOrDefault(id);
                 var info = read.EpicInfos.GetValueOrDefault(id) ?? tree.LeftOut.GetValueOrDefault(id)?.Epic;
+                // The plan is stored, and a deleted issue leaves its key and never its title (task 060).
+                var title = tree.Deleted.ContainsKey(id) ? info?.Key : info?.Title ?? known?.Title;
                 return new PlanEpic(
-                    id, info?.Key, info?.Title ?? known?.Title ?? id, info?.Project, info?.Status, info?.Open ?? false, under.GetValueOrDefault(id), known is not null);
+                    id, info?.Key, title ?? id, info?.Project, info?.Status, info?.Open ?? false, under.GetValueOrDefault(id), known is not null);
             })
             // Decided ones always fit; the order shown doesn't follow the decisions, so a row stays put when it gets one.
             .OrderByDescending(e => Decided(e.SourceId)).ThenByDescending(e => e.Open).ThenByDescending(e => e.Items)

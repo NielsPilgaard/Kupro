@@ -152,6 +152,8 @@ public sealed partial class ImportCommitTests
         var mapping = await EpicMappingAsync(source, ["old"]);
         await WithDbAsync(async db => await db.WorkspaceImports.Where(i => i.Id == import).ExecuteUpdateAsync(s => s.SetProperty(i => i.Mapping, mapping.ToJson()), Ct));
 
+        var plan = await DryRunAsync(import);
+        plan.Epics.Single(e => e.SourceId == "old").Title.ShouldBe("#31");
         await RerunAsync(import, source);
 
         await WithDbAsync(async db =>

@@ -136,15 +136,17 @@ public sealed class FeedbackUpdates(
     }
 
     /// <summary>
-    /// Before these issues are deleted (task 060 §2), in the caller's transaction. Reports that follow one of them go back
-    /// to their own issue. An address whose last report goes with them is replaced by its hash: the row has to stay, or
+    /// Before these issues are deleted (task 060 §2), in the caller's transaction. Reports that follow one of them, also
+    /// as its duplicate, go back to their own issue. An address whose last report goes with them is replaced by its hash: the row has to stay, or
     /// the next report would start the emails again after a stop, or ask for a confirmation it already has.
     /// Returns the issues whose reporters follow their own again: once these are gone, pass them to <see cref="ChangedAsync"/>.
     /// </summary>
     public static async Task<List<Guid>> ForgetAsync(KuproDbContext db, Guid workspaceId, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
     {
         var followers = db.FeedbackReports.Where(r => r.FollowsIssueId != null && issueIds.Contains(r.FollowsIssueId.Value));
-        var ownAgain = await followers.Where(r => !issueIds.Contains(r.IssueId)).Select(r => r.IssueId).Distinct().ToListAsync(ct);
+        var ownAgain = await followers.Where(r => !issueIds.Contains(r.IssueId)).Select(r => r.IssueId)
+            .Union(db.IssueRelations.Where(r => r.Type == RelationType.Duplicates && issueIds.Contains(r.TargetId) && !issueIds.Contains(r.SourceId)).Select(r => r.SourceId))
+            .ToListAsync(ct);
         await followers
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.FollowsIssueId, (Guid?)null), ct);
         var addresses = await db.FeedbackReports.Where(r => issueIds.Contains(r.IssueId) && r.ReporterEmail != null)

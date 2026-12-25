@@ -404,6 +404,22 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Deleting_the_original_tells_a_duplicates_reporter_what_became_of_their_own_issue()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        var original = await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("WEB", "The original"), Json.Options, Ct), HttpStatusCode.Created);
+        await ReadAsync<IssueRelationResponse>(await _owner.PostAsJsonAsync($"{Ws}/issues/WEB-1/relations",
+            new AddRelationRequest(RelationKind.Duplicates, original.Key), Json.Options, Ct), HttpStatusCode.Created);
+        await MoveAsync("WEB-1", IssueState.Done);
+        (await MailAsync(_jane)).Count.ShouldBe(1, "they follow the original");
+
+        await DeleteAsync(original.Key);
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
+    }
+
+    [Fact]
     public async Task Closing_a_sprint_tells_the_reporters_of_the_work_it_finishes()
     {
         await ReportAsync((await KeyAsync()).Key);

@@ -320,8 +320,9 @@ internal static class IssueCommands
         var withSubIssues = new Option<bool>("--with-sub-issues") { Description = "Also delete the issues under it. Required when it has any." };
         var dryRun = new Option<bool>("--dry-run") { Description = "Show what would go and what stops it. Deletes nothing." };
         var yes = new Option<bool>("--yes", "-y") { Description = "Delete without asking." };
+        var version = new Option<string?>("--if-version") { Description = "The dry run's version. Refuses if the sub-issues are no longer the ones it counted." };
         return new ApiCommand("delete", "Delete an issue for good, e.g. a typo or a duplicate. Close real work as canceled instead.", "deleteIssue", "getIssueDeletion")
-            { key, withSubIssues, dryRun, yes }.Handle(async (c, ct) =>
+            { key, withSubIssues, dryRun, yes, version }.Handle(async (c, ct) =>
         {
             var issue = (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)];
             var check = (await issue.Deletion.GetAsync(cancellationToken: ct))!;
@@ -329,7 +330,7 @@ internal static class IssueCommands
             if (c.Get(dryRun))
             {
                 await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"),
-                    ("Blocked by", blocked));
+                    ("Blocked by", blocked), ("Version", check.Version));
                 return;
             }
 
@@ -357,7 +358,7 @@ internal static class IssueCommands
             await issue.DeleteAsync(r =>
             {
                 r.QueryParameters.WithSubIssues = c.Get(withSubIssues);
-                r.QueryParameters.Version = check.Version;
+                r.QueryParameters.Version = c.Get(version) ?? check.Version;
             }, ct);
             await c.Out.DoneAsync(check, $"Deleted {check.Key}.");
         });

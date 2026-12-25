@@ -87,7 +87,8 @@ For typos, duplicates and test issues. Work that was real is set to Canceled, wh
   deleted. The key then answers "deleted by Anna", and its number is never used again. After a feedback reporter's last
   report, a hash of their address, whether they confirmed it and whether they stopped the emails: without it they would be
   asked again, or emailed after a stop. The hash is still personal data, since a guessed address can be checked against it.
-- Undoing a meeting's new issue deletes it if nobody has worked on it since, and cancels it otherwise.
+- Undoing a meeting's new issue deletes it if nobody has worked on it since, and cancels it otherwise. The meeting keeps
+  its proposal, title included, like one that was rejected.
 
 ### Sprints
 
