@@ -242,11 +242,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('tests/e2e/bun.lock') }}
 
+      # Not --with-deps: the runner image has Chromium's libraries, so apt only added fonts, and took 4 minutes on a slow mirror.
       - name: Install Playwright
         working-directory: tests/e2e
         run: |
           bun install --frozen-lockfile
-          bunx playwright install --with-deps chromium
+          bunx playwright install chromium
 
       - name: Wait for API and Keycloak
         timeout-minutes: 5
@@ -376,7 +377,7 @@ jobs:
         working-directory: last-good/tests/e2e
         run: |
           bun install --frozen-lockfile
-          bunx playwright install --with-deps chromium
+          bunx playwright install chromium
 
       - name: Wait for API and Keycloak
         timeout-minutes: 5
