@@ -208,10 +208,11 @@ Structure and behaviour: [delivery-plan.md](delivery-plan.md). Visual rules:
 - **Late against its blocker**: card gets a `--bad` border, a 1.5 px dashed `--bad` outline (offset 2 px) and a `!`
   badge. No connector lines.
 - **Milestones**: 1.5 px dashed `--acc-ink` vertical line, label at the top in `--acc-ink` bold `xs`. The open
-  count is an underlined link in the label.
+  count is an underlined link in the label. Labels that would collide stack on up to three lines; after that the name is
+  cut, never the count.
 - **Plan health** (no dated work, no effort, no dates): italic `--warn` text with a `!` badge, inside the empty row. A
-  feature's flags (open tasks due by a milestone, some tasks undated) look the same and sit after its card, or before it
-  where the horizon ends.
+  feature is flagged only when it has overdue tasks ("1 task overdue"), beside its card and never over a card. Without
+  room there, the badge alone sits in the row's label. What isn't late, such as undated tasks, is in the tooltip.
 - **Capacity band (bars)**: per month two 9 px bars from a shared baseline — demand (filled; `--ok` if covered,
   `--bad` if over supply) and supply (1.5 px `--mute` outline). Tooltip and screen-reader text: "needs 4.5, has 3: 1.5 short".
 

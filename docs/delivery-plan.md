@@ -67,8 +67,9 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
   and logged. What counts: [ADR-008](adr/ADR-008-work-item-model.md) Planning. Set
   in the project's row ([task 058](../tasks/058-project-hour-budget.md)).
 - **Plan health**: flag projects with no dated work in the horizon, cards without effort, cards without dates,
-  features with open tasks due by a milestone (the nearest one with open work is named), features where only some open
-  tasks have a date.
+  features with overdue tasks, features where only some open tasks have a date. Only overdue tasks are flagged on the
+  feature itself: open work that isn't late yet is normal, and flagging it marked nearly every feature. The API, CLI and
+  MCP also name the nearest milestone a feature has open tasks due by.
 - **Create inline**: drag on empty space in a project row → new epic, in an epic row → new feature under it, dates
   prefilled; type title, Enter. Keyboard: select row + month, press `C`.
 - **Edit inline**: drag to move, drag edges to change dates, drag between rows to move project. Capacity band updates

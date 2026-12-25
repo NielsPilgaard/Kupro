@@ -16,8 +16,8 @@ purpose: 'Implementation spec for task 063.'
 - **Why**: plans are often cut by dates, not by features: "this part by the workshop, that part by 1 April, the rest
   later". In a spreadsheet that is a cell colour nobody can query. In Kupro it is a due date on the task, but nothing
   answers "what is still open for the workshop?", and the plan shows no tasks.
-- **What**: a `due` search filter; per milestone, the count of open issues due on or before it; a flag on feature
-  cards with open work due by a milestone, and on features where only some tasks have a date.
+- **What**: a `due` search filter; per milestone, the count of open issues due on or before it; a flag on features with
+  overdue tasks, and a hint on features where only some tasks have a date.
 - **Where**: `Features/Issues/IssueSearch.cs`, `Features/Plan/PlanService.cs`, `web/src/features/plan/PlanPage.tsx`,
   the `kupro` skill. Replaces "Target date past its milestone" under "Not in v1 yet" in
   [delivery-plan.md](../../docs/delivery-plan.md).
@@ -39,10 +39,11 @@ purpose: 'Implementation spec for task 063.'
 - **Milestone marker**: shows "12 open" when open issues (any type, tasks included) are due on or before it, earlier
   overdue ones included: in the milestone's own project for a project milestone, in the shown projects for a workspace
   milestone. Click → the list filtered with `due:<=` and the same project scope.
-- **Feature card** health flag: "3 tasks due by Workshop still open" for the nearest milestone with open work, and
-  "some tasks undated" when the feature has dated and undated open tasks.
-- Plan health ([delivery-plan.md](../../docs/delivery-plan.md)) lists both flags with the existing ones.
-- `get_plan` returns per milestone `openDue` (count and hours) and the card flags; `kupro plan` prints them.
+- **Feature card** health flag: "1 task overdue" when open tasks are past their due date. The tooltip adds "some tasks
+  undated" when the feature has dated and undated open tasks.
+- Plan health ([delivery-plan.md](../../docs/delivery-plan.md)) counts both per project with the existing ones.
+- `get_plan` returns per milestone `openDue` (count and hours), and per feature its overdue tasks, whether some are
+  undated, and the nearest milestone it has open tasks due by; `kupro plan` prints them.
 
 ### 3. Web
 
@@ -58,6 +59,8 @@ A small change to an existing screen (marker badge, card flag), so no prototypes
 - **`due:` also takes `>` and a bare date** (that day). Like the other single filters it can be given once, so a range
   isn't possible yet.
 - **`openDue.hours` counts like demand**: a feature's estimate covers its tasks, estimated features cover their epic.
+- **Only overdue tasks flag a feature** (changed 2026-12-26, was "3 tasks due by Workshop still open"): on a realistic
+  plan that flag was on most features, late or not, and covered cards in the year view. It remains in the API, CLI and MCP.
 - **The nearest milestone** is the first one in the horizon that the feature has open tasks due by.
 - **The summary view of `get_plan` has no cards**, so per project it gives the two flags as counts in `health`.
 - **In epic focus** a milestone still counts its whole scope, not only the epic; the click lists the same issues.
@@ -67,8 +70,8 @@ A small change to an existing screen (marker badge, card flag), so no prototypes
 
 - [x] `due:<=milestone:"Workshop"` returns the same issues in the web list, the CLI and MCP.
 - [x] A milestone with 12 open issues due before it shows 12; closing one updates it live.
-- [x] A feature with open tasks due before the next milestone carries the flag; one with dated and undated open tasks
-      carries "some tasks undated".
+- [x] A feature with overdue tasks carries the flag, one whose open tasks aren't late doesn't; one with dated and undated
+      open tasks says "some tasks undated" in its tooltip. A flag never covers a card.
 - [x] "Do we make the workshop?" is answerable from `get_plan` alone.
 
 ## Testing

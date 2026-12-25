@@ -17335,6 +17335,12 @@
             "type": "boolean",
             "description": "Features only: some open tasks have a due date and some don't.",
             "default": false
+          },
+          "overdueTasks": {
+            "type": "integer",
+            "description": "Features only: open tasks whose due date has passed.",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -17441,7 +17447,8 @@
           "cardsWithoutEffort",
           "cardsWithoutDates",
           "featuresOpenByMilestone",
-          "featuresPartlyDated"
+          "featuresPartlyDated",
+          "featuresOverdue"
         ],
         "type": "object",
         "properties": {
@@ -17467,6 +17474,11 @@
           "featuresPartlyDated": {
             "type": "integer",
             "description": "Features where some open tasks have a due date and some don't.",
+            "format": "int32"
+          },
+          "featuresOverdue": {
+            "type": "integer",
+            "description": "Features with open tasks whose due date has passed.",
             "format": "int32"
           }
         }

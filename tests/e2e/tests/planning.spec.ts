@@ -53,7 +53,7 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
     data: {
       issues: [
         { project, title: 'Workshop material', type: 'feature', startDate: day(0), dueDate: day(60) },
-        { project, title: 'Slides', parent: '#0', dueDate: day(10) },
+        { project, title: 'Slides', parent: '#0', dueDate: day(-2) },
         { project, title: 'Handouts', parent: '#0', dueDate: day(12) },
         { project, title: 'Follow-up', parent: '#0', dueDate: day(50) },
         { project, title: 'Some day', parent: '#0' },
@@ -71,13 +71,14 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   const row = page.locator(`[data-row="${feature!.key}"]`);
   const open = page.getByTitle(`Open issues due by ${milestone},`);
   await expect(open).toHaveText('2 open');
-  await expect(row.getByText(`2 tasks due by ${milestone} still open · some tasks undated`)).toBeVisible();
+  await expect(row.getByText('1 task overdue')).toBeVisible();
 
   // Closed elsewhere (an agent, a colleague): the open plan follows.
   const closed = await page.request.patch(`${api}/issues/${slides!.key}`, { headers, data: { state: 'done' } });
   expect(closed.ok(), await closed.text()).toBe(true);
   await expect(open).toHaveText('1 open');
-  await expect(row.getByText(`1 task due by ${milestone} still open`)).toBeVisible();
+  // Open work that isn't late is no reason for a flag.
+  await expect(row.locator('[data-flag]')).toHaveCount(0);
 
   await open.click();
   await expect(page).toHaveURL(/\/issues\?q=/);

@@ -52,6 +52,7 @@ public sealed record OpenByMilestone(string Milestone, DateOnly Date, int Tasks)
 /// <param name="Total">All children.</param>
 /// <param name="OpenBy">Features only: the first milestone in the horizon that open tasks are due by; null when there is none.</param>
 /// <param name="SomeTasksUndated">Features only: some open tasks have a due date and some don't.</param>
+/// <param name="OverdueTasks">Features only: open tasks whose due date has passed.</param>
 public sealed record PlanCard(
     string Key,
     string Title,
@@ -66,7 +67,8 @@ public sealed record PlanCard(
     int Done,
     int Total,
     OpenByMilestone? OpenBy = null,
-    bool SomeTasksUndated = false);
+    bool SomeTasksUndated = false,
+    int OverdueTasks = 0);
 
 /// <param name="Month">First day of the month.</param>
 /// <param name="DemandHours">Effort scheduled in the month (each card spread evenly over its days).</param>
@@ -84,8 +86,9 @@ public sealed record PlanMonth(DateOnly Month, decimal DemandHours, decimal Supp
 /// <param name="CardsWithoutDates">Epics/features missing a start or due date.</param>
 /// <param name="FeaturesOpenByMilestone">Features with open tasks due by a milestone in the horizon.</param>
 /// <param name="FeaturesPartlyDated">Features where some open tasks have a due date and some don't.</param>
+/// <param name="FeaturesOverdue">Features with open tasks whose due date has passed.</param>
 public sealed record PlanHealth(
-    bool NoDatedWork, int CardsWithoutEffort, int CardsWithoutDates, int FeaturesOpenByMilestone, int FeaturesPartlyDated);
+    bool NoDatedWork, int CardsWithoutEffort, int CardsWithoutDates, int FeaturesOpenByMilestone, int FeaturesPartlyDated, int FeaturesOverdue);
 
 /// <summary>A project's hour budget and what it has used. Covers the whole project, not only the plan's horizon.</summary>
 /// <param name="Hours">The budget.</param>
@@ -227,6 +230,8 @@ public sealed class PlanService(
             .ToListAsync(ct);
         var cardIds = cards.Select(c => c.Id).ToList();
 
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+
         // One grouped query for children: progress plus the task effort that backs un-estimated cards.
         var children = await db.Issues.AsNoTracking()
             .Where(i => i.ParentId != null && cardIds.Contains(i.ParentId.Value))
@@ -239,6 +244,7 @@ public sealed class PlanService(
                 TaskEffort = g.Where(i => i.Type == IssueType.Task).Sum(i => i.Effort) ?? 0,
                 LiveTaskEffort = g.Where(i => i.Type == IssueType.Task && i.State != IssueState.Canceled).Sum(i => i.Effort) ?? 0,
                 OpenDatedTasks = g.Count(i => i.Type == IssueType.Task && i.DueDate != null && i.State != IssueState.Done && i.State != IssueState.Canceled),
+                OverdueTasks = g.Count(i => i.Type == IssueType.Task && i.DueDate < today && i.State != IssueState.Done && i.State != IssueState.Canceled),
                 OpenUndatedTasks = g.Count(i => i.Type == IssueType.Task && i.DueDate == null && i.State != IssueState.Done && i.State != IssueState.Canceled),
             })
             .ToDictionaryAsync(c => c.ParentId, ct);
@@ -250,7 +256,6 @@ public sealed class PlanService(
             .GroupBy(i => i.ProjectId)
             .Select(g => new { g.Key, Hours = g.Sum(i => i.Effort) ?? 0 })
             .ToDictionaryAsync(g => g.Key, g => g.Hours, ct);
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 
         var capacity = await db.ProjectCapacity.AsNoTracking().Where(c => projectIds.Contains(c.ProjectId))
             .OrderBy(c => c.FromMonth).Select(c => new { c.ProjectId, c.FromMonth, c.People }).ToListAsync(ct);
@@ -301,7 +306,8 @@ public sealed class PlanService(
             return new PlanCard(c.Key, c.Title, c.Type, c.State, projectKeyOf[c.ProjectId],
                 c.ParentId is { } p && keyOf.TryGetValue(p, out var parentKey) ? parentKey : null,
                 c.StartDate, c.DueDate, c.Effort, counted, ch?.Done ?? 0, ch?.Total ?? 0,
-                openBy, c.Type == IssueType.Feature && ch is { OpenDatedTasks: > 0, OpenUndatedTasks: > 0 });
+                openBy, c.Type == IssueType.Feature && ch is { OpenDatedTasks: > 0, OpenUndatedTasks: > 0 },
+                c.Type == IssueType.Feature && c.State != IssueState.Canceled ? ch?.OverdueTasks ?? 0 : 0);
         }).ToList();
 
         // What a budget is measured against: counted like demand, as if the canceled issues weren't there.
@@ -332,7 +338,8 @@ public sealed class PlanService(
                 CardsWithoutEffort: projectCards.Count(c => c.CountedEffort == 0 && !coveredEpics.Contains(c.Key)),
                 CardsWithoutDates: projectCards.Count(c => c.StartDate is null || c.DueDate is null),
                 FeaturesOpenByMilestone: projectCards.Count(c => c.OpenBy is not null),
-                FeaturesPartlyDated: projectCards.Count(c => c.SomeTasksUndated));
+                FeaturesPartlyDated: projectCards.Count(c => c.SomeTasksUndated),
+                FeaturesOverdue: projectCards.Count(c => c.OverdueTasks > 0));
             var budget = p.BudgetHours is not { } hours ? null : new PlanBudget(hours, p.BudgetFrom, p.BudgetTo,
                 Round(PlannedHours(p.Id)), PaceHours(hours, p.BudgetFrom, p.BudgetTo, today));
             return new PlanProject(p.Key, p.Name, p.Color, steps, projectMonths, projectCards, health, budget);

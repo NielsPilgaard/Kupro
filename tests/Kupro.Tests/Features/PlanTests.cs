@@ -257,6 +257,29 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Features_count_their_overdue_tasks()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var created = await CreateAsync(
+            new("ATL", "Late", IssueType.Feature),
+            new("ATL", "Yesterday", Parent: "#0", DueDate: today.AddDays(-1)),
+            new("ATL", "Long ago, done", Parent: "#0", DueDate: today.AddDays(-90)),
+            new("ATL", "Today", Parent: "#0", DueDate: today),
+            new("ATL", "On time", IssueType.Feature),
+            new("ATL", "Next month", Parent: "#4", DueDate: today.AddDays(30)),
+            new("ATL", "Dropped", IssueType.Feature),
+            new("ATL", "Its late task", Parent: "#6", DueDate: today.AddDays(-1)));
+        await SetStateAsync(created[2].Key, IssueState.Done);
+        await SetStateAsync(created[6].Key, IssueState.Canceled);
+
+        var atlas = (await PlanAsync("?project=ATL")).Projects.ShouldHaveSingleItem();
+
+        atlas.Cards.ToDictionary(c => c.Title, c => c.OverdueTasks)
+            .ShouldBe(new Dictionary<string, int> { ["Late"] = 1, ["On time"] = 0, ["Dropped"] = 0 }, ignoreOrder: true);
+        atlas.Health.FeaturesOverdue.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Horizon_must_run_forward()
     {
         await ShouldBeProblemAsync(await _client.GetAsync($"{Ws}/plan?from=2027-05-01&to=2027-01-01", Ct), HttpStatusCode.BadRequest, "invalid_horizon");

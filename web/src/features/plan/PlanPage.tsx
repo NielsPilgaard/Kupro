@@ -20,7 +20,7 @@ import { useToast } from '../../components/Toasts';
 import { useHours } from '../../lib/format';
 import { BudgetEditor } from './BudgetEditor';
 import { CapacityEditor } from './CapacityEditor';
-import { flagPlace, openDueSearch } from './openWork';
+import { flagPlace, milestoneLabels, openDueSearch } from './openWork';
 import { dayOf, isoOf, lastDayOf, monthsBetween, monthsFor, peopleSaid, sumMonths, timeline } from './demand';
 
 export type Zoom = 'month' | 'quarter' | 'year';
@@ -36,7 +36,9 @@ const HEALTH_ROOM = 18;
 const BAND_H = 40;
 const PAD = 8;
 const MONTH_ROW_H = 28;
-// Milestone labels get their own strip under the month names, so they never cover them.
+/** "Drag to date" with its margin, in an undated card's row. */
+const DRAG_HINT_W = 130;
+// Milestone labels get their own strip under the month names, so they never cover them: a line, or more where they'd collide.
 const MILESTONE_ROW_H = 20;
 /** Picker value for "all epics": cmdk needs a non-empty value. */
 const ALL = 'all';
@@ -167,7 +169,14 @@ export function PlanPage() {
 
   const rows = useMemo(() => (view ? buildRows(view.projects, focus, folded) : []), [view, focus, folded]);
   const milestones = (plan?.milestones ?? []).filter((m) => !focused || !m.projectKey || m.projectKey === focused.project.key);
-  const headerH = MONTH_ROW_H + (milestones.length ? MILESTONE_ROW_H : 0);
+  const labels = milestoneLabels(
+    milestones.map((m) => ({
+      x: t2.x(m.date),
+      name: m.projectKey ? `${m.name} · ${m.projectKey}` : m.name,
+      count: m.openDue.count > 0 ? t('plan.openDue', { count: m.openDue.count }) : '',
+    })),
+  );
+  const headerH = MONTH_ROW_H + labels.lanes * MILESTONE_ROW_H;
   const tops: number[] = [];
   let rowsEnd = headerH;
   for (const row of rows) {
@@ -281,17 +290,24 @@ export function PlanPage() {
               />
             ))}
             {!focus && <TotalsRow top={rowsEnd} months={view.totals} monthWidth={monthWidth} />}
-            {milestones.map((m) => (
+            {milestones.map((m, i) => (
               <div
                 key={m.id}
                 className="pointer-events-none absolute top-0 z-30 border-l-[1.5px] border-dashed border-acc-ink"
                 style={{ left: LABEL_W + t2.x(m.date), height: totalHeight }}
               >
-                <span data-sensitive className="absolute left-1 text-xs leading-5 font-bold whitespace-nowrap text-acc-ink" style={{ top: MONTH_ROW_H }}>
-                  {m.name}
-                  {m.projectKey ? ` · ${m.projectKey}` : ''}
+                <span
+                  data-sensitive
+                  data-milestone
+                  className="absolute left-1 flex text-xs leading-5 font-bold whitespace-nowrap text-acc-ink"
+                  style={{ top: MONTH_ROW_H + labels.at[i]!.lane * MILESTONE_ROW_H, maxWidth: labels.at[i]!.maxWidth }}
+                >
+                  <span className="pointer-events-auto truncate" title={m.name}>
+                    {m.name}
+                    {m.projectKey ? ` · ${m.projectKey}` : ''}
+                  </span>
                   {m.openDue.count > 0 && (
-                    <>
+                    <span className="shrink-0 whitespace-pre">
                       {' · '}
                       <Link
                         to="/w/$workspace/issues"
@@ -302,7 +318,7 @@ export function PlanPage() {
                       >
                         {t('plan.openDue', { count: m.openDue.count })}
                       </Link>
-                    </>
+                    </span>
                   )}
                 </span>
               </div>
@@ -337,12 +353,12 @@ export function PlanPage() {
   );
 }
 
-/** What the plan lacks, then what is due by a milestone; each its own line. */
+/** What the plan lacks, then what its features' tasks say; each its own line. */
 function healthLines({ health: h }: PlanProject, t: TFunction): string[] {
   return [
     [h.cardsWithoutDates > 0 && t('plan.undated', { count: h.cardsWithoutDates }), h.cardsWithoutEffort > 0 && t('plan.noEffort', { count: h.cardsWithoutEffort })],
     [
-      h.featuresOpenByMilestone > 0 && t('plan.featuresOpenBy', { count: h.featuresOpenByMilestone }),
+      h.featuresOverdue > 0 && t('plan.featuresOverdue', { count: h.featuresOverdue }),
       h.featuresPartlyDated > 0 && t('plan.featuresPartlyDated', { count: h.featuresPartlyDated }),
     ],
   ]
@@ -353,7 +369,7 @@ function healthLines({ health: h }: PlanProject, t: TFunction): string[] {
 function heightOf(row: Row) {
   if (row.kind !== 'project') return ROW_H;
   const { health: h, budget } = row.project;
-  const lines = Number(h.cardsWithoutDates > 0 || h.cardsWithoutEffort > 0) + Number(h.featuresOpenByMilestone > 0 || h.featuresPartlyDated > 0);
+  const lines = Number(h.cardsWithoutDates > 0 || h.cardsWithoutEffort > 0) + Number(h.featuresOverdue > 0 || h.featuresPartlyDated > 0);
   return budget ? PROJECT_H + BUDGET_H + lines * HEALTH_H : PROJECT_H + Math.max(0, lines * HEALTH_H - HEALTH_ROOM);
 }
 
@@ -439,12 +455,10 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         ? { project: p.key, parent: row.card.key, type: 'feature', top: top + (ROW_H - 20) / 2 }
         : null;
   const canDate = !!card && !dated;
-  const flags = [
-    card?.openBy && t('plan.openBy', { count: card.openBy.tasks, milestone: card.openBy.milestone }),
-    card?.someTasksUndated && t('plan.someUndated'),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  // Only late work is flagged on the plan; the rest is one hover away, or every feature would carry a flag.
+  const flag = card?.overdueTasks ? t('plan.overdue', { count: card.overdueTasks }) : '';
+  const hint = [flag, card?.someTasksUndated && t('plan.someUndated')].filter(Boolean).join(' · ');
+  const place = !flag ? null : dated ? flagPlace(tl.x(card!.startDate!), tl.xEnd(card!.dueDate!), tl.width, flag) : flagPlace(0, DRAG_HINT_W, tl.width, flag);
 
   function onTrackPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (e.target !== e.currentTarget || e.button !== 0 || (!draft && !canDate)) return;
@@ -516,10 +530,11 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         )}
       </div>
     ) : (
-      <button type="button" data-key={row.card.key} title={flags || undefined} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
+      <button type="button" data-key={row.card.key} title={hint || undefined} onClick={() => props.onOpen(row.card.key)} className="flex min-w-0 flex-1 items-center gap-1.5 pl-6 text-left hover:underline">
         <StatusRing state={row.card.state} />
-        <span className="font-mono text-sm text-mute">{row.card.key}</span>
+        <span className="shrink-0 font-mono text-sm text-mute">{row.card.key}</span>
         <span data-sensitive className="truncate">{row.card.title}</span>
+        {flag && !place && <FlagBadge label={flag} />}
         <span className="ml-auto shrink-0 font-mono text-xs text-mute tabular-nums">{row.card.effort ? hours(row.card.effort) : ''}</span>
       </button>
     );
@@ -576,7 +591,7 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
         {canDate && !creating && (
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-3 text-sm whitespace-nowrap text-mute italic">
             {t('plan.dragToDate')}
-            {flags && <Flag text={flags} />}
+            {place && <Flag text={flag} />}
           </span>
         )}
         {creating && (
@@ -593,19 +608,16 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
             width={tl.xEnd(card.dueDate!) - tl.x(card.startDate!)}
             top={(ROW_H - 20) / 2}
             violated={props.late}
+            hint={hint}
             timeline={tl}
             onDrag={props.onDrag}
             onCommit={props.onCommit}
             onOpen={props.onOpen}
           />
         )}
-        {dated && flags && (
-          <span
-            className="pointer-events-none absolute inset-y-0 flex items-center"
-            // A horizon of a month or two can be narrower than the flag; the row's label has the full text.
-            style={{ ...flagPlace(tl.x(card.startDate!), tl.xEnd(card.dueDate!), tl.width, flags), maxWidth: tl.width - 12 }}
-          >
-            <Flag text={flags} />
+        {dated && place && (
+          <span className="pointer-events-none absolute inset-y-0 flex items-center" style={place}>
+            <Flag text={flag} />
           </span>
         )}
         {row.kind === 'project' && <CapacityBand months={p.months} monthWidth={monthWidth} top={height - BAND_H - 2} />}
@@ -614,14 +626,24 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
   );
 }, sameRowProps);
 
-/** Plan health on a feature's row: open work due by a milestone, tasks without dates. */
+/** A feature's late tasks, beside its card. */
 function Flag({ text }: { text: string }) {
   return (
-    <span data-sensitive data-flag className="flex min-w-0 items-center gap-1.5 rounded-r1 bg-panel px-1 text-sm whitespace-nowrap text-warn italic">
-      <span aria-hidden="true" className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-warn text-[9px] font-bold text-on-acc not-italic">
-        !
-      </span>
-      <span className="truncate">{text}</span>
+    <span data-flag className="flex items-center gap-1.5 rounded-r1 bg-panel px-1 text-sm whitespace-nowrap text-warn italic">
+      <FlagBadge />
+      {text}
+    </span>
+  );
+}
+
+/** The flag's "!": with a label it stands in for the text, in the row's label when the text has no room beside the card. */
+function FlagBadge({ label }: { label?: string }) {
+  return (
+    <span
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-warn text-[9px] font-bold text-on-acc not-italic"
+    >
+      !
     </span>
   );
 }
@@ -723,6 +745,8 @@ interface CardProps {
   width: number;
   top: number;
   violated: boolean;
+  /** What the row flags or leaves out, for the tooltip. */
+  hint: string;
   timeline: ReturnType<typeof timeline>;
   onDrag(o: Override | null): void;
   onCommit(key: string, startDate: string, dueDate: string): void;
@@ -730,7 +754,7 @@ interface CardProps {
 }
 
 /** Outline card: project-coloured border, progress along the bottom; drag to move, drag an edge to re-date. */
-const Card = memo(function Card({ card, color, left, width, top, violated, timeline: tl, onDrag, onCommit, onOpen }: CardProps) {
+const Card = memo(function Card({ card, color, left, width, top, violated, hint, timeline: tl, onDrag, onCommit, onOpen }: CardProps) {
   const { t } = useTranslation();
   const drag = useRef<{ mode: 'move' | 'start' | 'end'; x: number; moved: boolean; start: string; due: string } | null>(null);
   const progress = card.total > 0 ? card.done / card.total : 0;
@@ -765,7 +789,7 @@ const Card = memo(function Card({ card, color, left, width, top, violated, timel
       data-key={card.key}
       data-sensitive
       aria-label={`${card.key} ${card.title}`}
-      title={`${card.key} ${card.title}${card.effort ? ` · ${card.effort}h` : ''}`}
+      title={`${card.key} ${card.title}${card.effort ? ` · ${card.effort}h` : ''}${hint ? ` · ${hint}` : ''}`}
       onKeyDown={(e) => e.key === 'Enter' && onOpen(card.key)}
       onPointerDown={onPointerDown}
       onPointerMove={(e) => {
