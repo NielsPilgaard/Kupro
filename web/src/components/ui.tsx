@@ -267,12 +267,14 @@ export function Kbd({ children }: { children: ReactNode }) {
   return <kbd>{children}</kbd>;
 }
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-acc text-on-acc font-semibold hover:brightness-110',
   secondary: 'bg-panel border border-line text-ink hover:bg-sel',
   ghost: 'text-mute hover:bg-sel hover:text-ink',
+  // Only inside a confirm dialog (design guide).
+  danger: 'bg-bad text-on-acc font-semibold hover:brightness-110',
 };
 
 export function Button({

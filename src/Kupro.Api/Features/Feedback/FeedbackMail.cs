@@ -155,7 +155,7 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
     {
         var confirm = Link("confirm", token);
         return to.Language == "da"
-            ? new EmailMessage(to.Email, $"Vil du høre nyt om din feedback til {news.Site}?", $"""
+            ? new EmailMessage(to.Email!, $"Vil du høre nyt om din feedback til {news.Site}?", $"""
                 Hej
 
                 {news.Site} har modtaget feedback fra dig. Referencen er {news.Reference}.
@@ -169,7 +169,7 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
 
                 Sendt af Kupro for {news.Site}
                 """)
-            : new EmailMessage(to.Email, $"Want news about your feedback to {news.Site}?", $"""
+            : new EmailMessage(to.Email!, $"Want news about your feedback to {news.Site}?", $"""
                 Hi,
 
                 {news.Site} has received feedback from you. The reference is {news.Reference}.
@@ -206,7 +206,7 @@ public sealed class FeedbackMail(IConfiguration configuration, IDataProtectionPr
             ? $"Reference: {news.Reference}, sendt fra {news.Site} den {sent}"
             : $"Reference: {news.Reference}, sent from {news.Site} on {sent}";
         var quote = news.Quote is null ? "" : danish ? $"\nDu skrev: “{news.Quote}”" : $"\nYou wrote: “{news.Quote}”";
-        return new EmailMessage(to.Email, $"{subject} ({news.Reference})", $"""
+        return new EmailMessage(to.Email!, $"{subject} ({news.Reference})", $"""
             {(danish ? "Hej" : "Hi,")}
 
             {line}

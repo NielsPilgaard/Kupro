@@ -25,8 +25,16 @@ public sealed class FeedbackContact : ITenantOwned
     public Guid Id { get; set; }
     public Guid WorkspaceId { get; set; }
 
-    /// <summary>Lower-cased.</summary>
-    public required string Email { get; set; }
+    /// <summary>Lower-cased. Null once the address's last report was deleted; <see cref="EmailHash"/> is left (task 060).</summary>
+    public string? Email { get; set; }
+
+    /// <summary>
+    /// Only when <see cref="Email"/> is gone: enough to know the address again if it reports again, so a stop and a
+    /// confirmation still hold and the limit on confirmations still counts. Still personal data: whoever has the database
+    /// can check a guessed address against it. Never exported.
+    /// </summary>
+    [JsonIgnore]
+    public byte[]? EmailHash { get; set; }
 
     /// <summary><c>en</c> or <c>da</c>, from the page they last reported on.</summary>
     public required string Language { get; set; }
@@ -54,5 +62,6 @@ internal sealed class FeedbackContactConfiguration : IEntityTypeConfiguration<Fe
         builder.Property(c => c.Language).HasMaxLength(2);
         builder.HasIndex(c => new { c.WorkspaceId, c.Email }).IsUnique();
         builder.HasIndex(c => c.ConfirmTokenHash).IsUnique();
+        builder.HasIndex(c => new { c.WorkspaceId, c.EmailHash });
     }
 }

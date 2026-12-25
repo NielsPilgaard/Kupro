@@ -181,6 +181,9 @@ public sealed partial class ImportCommit(
     /// <summary>Items earlier runs left out while following the source's Epics.</summary>
     private readonly Dictionary<string, LeftOutItem> _leftOut = new(StringComparer.Ordinal);
 
+    /// <summary>Items earlier runs imported whose issues were deleted in Kupro since, checklist lines in them included.</summary>
+    private readonly Dictionary<string, DeletedItem> _deleted = new(StringComparer.Ordinal);
+
     private ImportRunCounts _counts = new();
     private Guid _importId;
     private Guid _runId;
@@ -306,12 +309,32 @@ public sealed partial class ImportCommit(
             _known[item.SourceId] = new KnownItem(item.Type, item.Key, item.Title, item.SourceParent, item.Level);
         }
 
+        // After the items: one deleted between the two reads is in both, and deleted wins. The other way round it would be
+        // in neither, and come back as new.
+        var deleted = await db.ImportedItems.AsNoTracking()
+            .Where(i => i.ImportId == _importId && (i.SourceKind == ImportedKinds.Item || i.SourceKind == ImportedKinds.Checklist) && !db.Issues.Any(x => x.Id == i.EntityId))
+            .Select(i => new { i.SourceId, i.SourceParent, i.Level })
+            .ToListAsync(ct);
+        foreach (var item in deleted)
+        {
+            _deleted[item.SourceId] = new DeletedItem(item.SourceParent, item.Level);
+            _items.Remove(item.SourceId);
+            _known.Remove(item.SourceId);
+        }
+
         var folded = await db.ImportedItems.AsNoTracking().Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.Checklist)
             .Select(i => new { i.SourceId, i.SourceParent, i.Level, i.LastValues })
             .ToListAsync(ct);
-        foreach (var item in folded)
+        foreach (var item in folded.Where(f => !_deleted.ContainsKey(f.SourceId)))
         {
-            _folded[item.SourceId] = new KnownChecklist(JsonSerializer.Deserialize<ChecklistLine>(item.LastValues!, Json)!, item.SourceParent, item.Level);
+            // A delete clears the values, so one without them was deleted since the read above.
+            if (item.LastValues is null)
+            {
+                _deleted[item.SourceId] = new DeletedItem(item.SourceParent, item.Level);
+                continue;
+            }
+
+            _folded[item.SourceId] = new KnownChecklist(JsonSerializer.Deserialize<ChecklistLine>(item.LastValues, Json)!, item.SourceParent, item.Level);
         }
 
         var leftOut = await db.ImportedItems.AsNoTracking().Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.LeftOut)
@@ -324,7 +347,7 @@ public sealed partial class ImportCommit(
     }
 
     /// <summary>What earlier runs imported, as this run started.</summary>
-    private ImportTree Tree => new(_known, _folded, _leftOut);
+    private ImportTree Tree => new(_known, _folded, _leftOut, _deleted);
 
     /// <summary>A second pass for the names of folded top-level items only: their children are labelled with them.</summary>
     private async Task<Dictionary<string, string>> TopTitlesAsync(SnapshotReader snapshot, FitResult fit, CancellationToken ct)
@@ -415,7 +438,7 @@ public sealed partial class ImportCommit(
             var count = await db.Projects.CountAsync(ct);
             foreach (var target in needs.Create)
             {
-                var project = projects.AddImported(db, target.Key, ImportDescription.Cut(target.Name.Trim(), MaxProjectName), count++);
+                var project = await projects.AddImportedAsync(db, target.Key, ImportDescription.Cut(target.Name.Trim(), MaxProjectName), count++, ct);
                 db.ProjectCapacity.AddRange(CapacityOf(target.Key).Select(c => new ProjectCapacity
                 {
                     Id = Guid.CreateVersion7(),
@@ -505,7 +528,7 @@ public sealed partial class ImportCommit(
             {
                 assigned.Clear();
                 await ProjectService.ReserveImportedNumbersAsync(db, projectId, wanted.Max(w => SourceNumber(w.Key) ?? 0), ct);
-                var taken = (await db.Issues.Where(i => i.ProjectId == projectId).Select(i => i.Number).ToListAsync(ct)).ToHashSet();
+                var taken = await TakenNumbersAsync(db, projectId, group.Key, ct);
                 var (kept, pending) = KeepNumbers(wanted, taken);
                 foreach (var (id, number) in kept)
                 {
@@ -530,6 +553,14 @@ public sealed partial class ImportCommit(
         }
 
         return numbers;
+    }
+
+    /// <summary>A deleted issue's number stays taken: its key must never lead to another issue (task 060).</summary>
+    private static async Task<HashSet<int>> TakenNumbersAsync(KuproDbContext db, Guid projectId, string projectKey, CancellationToken ct)
+    {
+        var taken = (await db.Issues.Where(i => i.ProjectId == projectId).Select(i => i.Number).ToListAsync(ct)).ToHashSet();
+        taken.UnionWith(await IssueDeletions.DeletedNumbersAsync(db, projectKey, ct));
+        return taken;
     }
 
     /// <summary>A source number that is free is kept and taken; the rest wait for the next free one (ADR-019 Keys).</summary>

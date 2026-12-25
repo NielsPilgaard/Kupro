@@ -82,6 +82,24 @@ public sealed class RealtimeTests(PostgresFixture postgres) : ApiTestBase(postgr
     }
 
     [Fact]
+    public async Task A_delete_names_the_keys_that_are_gone_and_nothing_else()
+    {
+        var browser = await ConnectAsync(KuproApiFactory.CreateJwt(_user));
+        var deleted = Expect<IssuesDeletedEvent>(browser, "IssuesDeleted");
+        var refetch = 0;
+        browser.On<ChangedEvent>("Changed", _ => Interlocked.Increment(ref refetch));
+        await browser.InvokeAsync<bool>("Join", _workspace.Slug, Ct);
+
+        (await _client.DeleteAsync($"{Ws}/issues/KUP-1", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var change = await deleted.WaitAsync(Wait, Ct);
+        change.Keys.ShouldBe(["KUP-1"]);
+        change.ActorId.ShouldBe((await GetAsync<List<MemberResponse>>(_client, $"{Ws}/members")).Single().Id);
+        change.Via.ShouldBe(Surface.Api);
+        refetch.ShouldBe(0, "fetching the issue again would be a 404");
+    }
+
+    [Fact]
     public async Task Other_workspaces_hear_nothing()
     {
         var (_, otherWorkspace, outsider) = await NewWorkspaceAsync("Other");

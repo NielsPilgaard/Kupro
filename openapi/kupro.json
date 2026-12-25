@@ -5849,6 +5849,93 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Issues"
+        ],
+        "summary": "Delete an issue for good, with its comments, files and history. Its sub-issues go too when `withSubIssues`\nis set. Members delete what they created, Owners anything. Refused when time was logged on it or it is part of a\nclosed sprint; set the state to canceled instead.",
+        "operationId": "deleteIssue",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Issue key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "withSubIssues",
+            "in": "query",
+            "description": "Also delete everything under it. Required when it has any.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The check's version: refused with 409 if the sub-issues are no longer the same.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/workspaces/{workspace}/issues/bulk": {
@@ -5988,6 +6075,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/issues/{key}/deletion": {
+      "get": {
+        "tags": [
+          "Issues"
+        ],
+        "summary": "What deleting an issue would take with it, and what stops it.",
+        "operationId": "getIssueDeletion",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDeletionCheck"
                 }
               }
             }
@@ -11985,6 +12121,30 @@
           }
         }
       },
+      "DeletionBlocker": {
+        "required": [
+          "kind",
+          "issueKey"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "Why the issue can't be deleted.",
+            "$ref": "#/components/schemas/DeletionBlockerKind"
+          },
+          "issueKey": {
+            "type": "string",
+            "description": "The issue itself, or one of its sub-issues."
+          }
+        }
+      },
+      "DeletionBlockerKind": {
+        "enum": [
+          "time",
+          "closedSprint",
+          "notCreator"
+        ]
+      },
       "ExportResponse": {
         "required": [
           "id",
@@ -13438,6 +13598,14 @@
             "description": "Imported items a whole snapshot no longer has. They are left alone.",
             "$ref": "#/components/schemas/PlanCount"
           },
+          "deletedInKupro": {
+            "description": "Items whose issues were deleted in Kupro. They stay away, with their comments, files and time.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "underDeleted": {
+            "description": "Items whose source parent was deleted in Kupro. They have no parent.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
           "unread": {
             "description": "Items the read found but couldn't read (task 061 B1). They are left out; the next run reads them again.",
             "$ref": "#/components/schemas/PlanCount"
@@ -13811,6 +13979,14 @@
             "description": "Items the run's read found but couldn't read (task 061 B1). They were left out.",
             "$ref": "#/components/schemas/PlanCount"
           },
+          "deletedInKupro": {
+            "description": "Items whose issues were deleted in Kupro. They stay away, with their comments, files and time.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
+          "underDeleted": {
+            "description": "Items whose source parent was deleted in Kupro. They came in without a parent.",
+            "$ref": "#/components/schemas/PlanCount"
+          },
           "projects": {
             "type": "array",
             "items": {
@@ -14152,6 +14328,56 @@
             "format": "date-time"
           }
         }
+      },
+      "IssueDeletionCheck": {
+        "required": [
+          "key",
+          "subIssues",
+          "comments",
+          "files",
+          "blockerCount",
+          "blockers",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key."
+          },
+          "subIssues": {
+            "type": "integer",
+            "description": "Issues under it, at any depth. They are deleted too.",
+            "format": "int32"
+          },
+          "comments": {
+            "type": "integer",
+            "description": "Comments on it and its sub-issues.",
+            "format": "int32"
+          },
+          "files": {
+            "type": "integer",
+            "description": "Files on it and its sub-issues.",
+            "format": "int32"
+          },
+          "blockerCount": {
+            "type": "integer",
+            "description": "All blockers; the list stops at 50.",
+            "format": "int32"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletionBlocker"
+            },
+            "description": "Empty when the caller can delete it."
+          },
+          "version": {
+            "type": "string",
+            "description": "Send it with the delete, and other sub-issues than counted here stop it."
+          }
+        },
+        "description": "What deleting an issue takes with it, and what stops it."
       },
       "IssueDetail": {
         "required": [

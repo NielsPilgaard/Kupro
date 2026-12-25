@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223191722_FeedbackNotifyAtUtc";
+    public override string LastMigrationId => "20261225075756_IssueDelete";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -858,10 +858,13 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("created_at");
 
                 b.Property<string>("Email")
-                    .IsRequired()
                     .HasMaxLength(320)
                     .HasColumnType("character varying(320)")
                     .HasColumnName("email");
+
+                b.Property<byte[]>("EmailHash")
+                    .HasColumnType("bytea")
+                    .HasColumnName("email_hash");
 
                 b.Property<string>("Language")
                     .IsRequired()
@@ -887,6 +890,9 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("WorkspaceId", "Email")
                     .IsUnique()
                     .HasDatabaseName("ix_feedback_contacts_workspace_id_email");
+
+                b.HasIndex("WorkspaceId", "EmailHash")
+                    .HasDatabaseName("ix_feedback_contacts_workspace_id_email_hash");
 
                 b.ToTable("feedback_contacts");
             });
@@ -1710,6 +1716,49 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_issues_workspace_id_project_id_state_rank");
 
                 b.ToTable("issues");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Issues.IssueDeletion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<Guid>("DeletedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("deleted_by_id");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("key");
+
+                b.Property<string>("Via")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("via");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_issue_deletions");
+
+                b.HasIndex("WorkspaceId", "DeletedById")
+                    .HasDatabaseName("ix_issue_deletions_workspace_id_deleted_by_id");
+
+                b.HasIndex("WorkspaceId", "Key")
+                    .HasDatabaseName("ix_issue_deletions_workspace_id_key");
+
+                b.ToTable("issue_deletions");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Issues.IssueLabel", b =>
@@ -3598,6 +3647,24 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasPrincipalKey("WorkspaceId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_issues_sprints_workspace_id_sprint_id");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Issues.IssueDeletion", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_issue_deletions_workspaces_workspace_id");
+
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "DeletedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_issue_deletions_members_workspace_id_deleted_by_id");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Issues.IssueLabel", b =>

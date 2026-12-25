@@ -19,11 +19,16 @@ internal sealed record LeftOutItem(string? SourceParent, int? Level, EpicInfo? E
 /// <summary>An Epic as the owner recognises it. <see cref="Project"/> is the source's; <see cref="Open"/> is false once its state is Done or Canceled.</summary>
 internal sealed record EpicInfo(string? Key, string Title, string? Project, string? Status, bool Open);
 
-/// <summary>What earlier runs of an import brought across, and what they left out. Empty on a first run.</summary>
+/// <summary>An item an earlier run imported whose issue was deleted in Kupro (task 060 §3). It stays away.</summary>
+internal sealed record DeletedItem(string? SourceParent, int? Level);
+
+/// <summary>What earlier runs of an import brought across, what they left out, and what was deleted since. Empty on a first run.</summary>
 internal sealed record ImportTree(
-    IReadOnlyDictionary<string, KnownItem> Items, IReadOnlyDictionary<string, KnownChecklist> Folded, IReadOnlyDictionary<string, LeftOutItem> LeftOut)
+    IReadOnlyDictionary<string, KnownItem> Items, IReadOnlyDictionary<string, KnownChecklist> Folded, IReadOnlyDictionary<string, LeftOutItem> LeftOut,
+    IReadOnlyDictionary<string, DeletedItem> Deleted)
 {
-    public static ImportTree Empty { get; } = new(new Dictionary<string, KnownItem>(), new Dictionary<string, KnownChecklist>(), new Dictionary<string, LeftOutItem>());
+    public static ImportTree Empty { get; } = new(
+        new Dictionary<string, KnownItem>(), new Dictionary<string, KnownChecklist>(), new Dictionary<string, LeftOutItem>(), new Dictionary<string, DeletedItem>());
 }
 
 /// <summary>An in-scope item's references: what its key becomes, and what people call it in the source.</summary>
@@ -58,6 +63,12 @@ internal sealed class SourceRead
 
     /// <summary>Imported items a whole snapshot no longer has.</summary>
     public List<string> Deleted { get; } = [];
+
+    /// <summary>In-scope items this snapshot lists whose issues were deleted in Kupro: skipped, with all that hangs off them.</summary>
+    public List<(string Id, string? Key)> DeletedInKupro { get; } = [];
+
+    /// <summary>New or moved items whose source parent is one of those, so they have no parent here.</summary>
+    public List<string> UnderDeleted { get; } = [];
 
     public List<ItemRef> Refs { get; } = [];
 
@@ -140,10 +151,24 @@ internal sealed class SourceRead
 
                 if (source.ByEpic)
                 {
-                    read.LeftOut[id] = new LeftOutItem(item.Input.Parent, item.Reads ? item.Input.Level : null, source.SkipEpics.Contains(id) ? read.EpicInfos.GetValueOrDefault(id) : null);
+                    // Not the title of one deleted here; the tree knows it as deleted (task 060).
+                    var info = source.SkipEpics.Contains(id) && !tree.Deleted.ContainsKey(id) ? read.EpicInfos.GetValueOrDefault(id) : null;
+                    read.LeftOut[id] = new LeftOutItem(item.Input.Parent, item.Reads ? item.Input.Level : null, info);
                 }
 
                 continue;
+            }
+
+            if (tree.Deleted.ContainsKey(id))
+            {
+                read.DeletedInKupro.Add((id, item.Key));
+                continue;
+            }
+
+            if (item.Input.Parent is { } above && tree.Deleted.ContainsKey(above)
+                && !(tree.Items.TryGetValue(id, out var known) && known.SourceParent == above))
+            {
+                read.UnderDeleted.Add(id);
             }
 
             var target = read.Target(id, item.Project);
@@ -232,6 +257,11 @@ internal sealed class SourceRead
             nodes[id] = new TreeNode(folded.SourceParent, folded.Level);
         }
 
+        foreach (var (id, deleted) in Tree.Deleted)
+        {
+            nodes[id] = new TreeNode(deleted.SourceParent, deleted.Level);
+        }
+
         foreach (var (id, known) in Tree.Items)
         {
             nodes[id] = new TreeNode(known.SourceParent, known.Level);
@@ -245,7 +275,8 @@ internal sealed class SourceRead
         // An Epic decided on before stays decided, also when the source has since put it under another one.
         bool Stays(string id) => !nodes.ContainsKey(id)
             || (Source.EpicProjects.TryGetValue(id, out var target) && Tree.Items.TryGetValue(id, out var known) && known.ProjectKey == target.Key)
-            || Tree.LeftOut.GetValueOrDefault(id)?.Epic is not null;
+            || Tree.LeftOut.GetValueOrDefault(id)?.Epic is not null
+            || Tree.Deleted.ContainsKey(id);
         return new EpicTree(nodes, Source.EpicProjects.Keys.Concat(Source.SkipEpics).Where(Stays), Tree.Items.ContainsKey);
     }
 

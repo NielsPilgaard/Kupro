@@ -8,7 +8,7 @@ using Microsoft.Kiota.Abstractions.Serialization;
 
 namespace Kupro.Cli.Commands;
 
-/// <summary>issue list|search|get|create|create-many|update|update-many|move|close|relate|unrelate.</summary>
+/// <summary>issue list|search|get|create|create-many|update|update-many|move|close|delete|relate|unrelate.</summary>
 internal static class IssueCommands
 {
     /// <summary>Value that empties a field in <c>issue update</c>.</summary>
@@ -32,6 +32,7 @@ internal static class IssueCommands
         issue.Subcommands.Add(UpdateMany());
         issue.Subcommands.Add(Move());
         issue.Subcommands.Add(Close());
+        issue.Subcommands.Add(Delete());
         issue.Subcommands.Add(Relate());
         issue.Subcommands.Add(Unrelate());
         foreach (var command in CommentCommands.IssueSubcommands())
@@ -311,6 +312,74 @@ internal static class IssueCommands
                     new UpdateIssueRequest { State = state }, cancellationToken: ct);
                 await c.Out.DoneAsync(closed!, $"Closed {closed!.Key} as {Cli.Dashed(state.ToString())}.");
             });
+    }
+
+    private static Command Delete()
+    {
+        var key = KeyArgument();
+        var withSubIssues = new Option<bool>("--with-sub-issues") { Description = "Also delete the issues under it. Required when it has any." };
+        var dryRun = new Option<bool>("--dry-run") { Description = "Show what would go and what stops it. Deletes nothing." };
+        var yes = new Option<bool>("--yes", "-y") { Description = "Delete without asking." };
+        var version = new Option<string?>("--if-version") { Description = "The dry run's version. Refuses if the sub-issues are no longer the ones it counted." };
+        return new ApiCommand("delete", "Delete an issue for good, e.g. a typo or a duplicate. Close real work as canceled instead.", "deleteIssue", "getIssueDeletion")
+            { key, withSubIssues, dryRun, yes, version }.Handle(async (c, ct) =>
+        {
+            var issue = (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)];
+            var check = (await issue.Deletion.GetAsync(cancellationToken: ct))!;
+            var (subIssues, blocked) = (check.SubIssues ?? 0, Blocked(check));
+            if (c.Get(dryRun))
+            {
+                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"),
+                    ("Blocked by", blocked), ("Version", check.Version));
+                return;
+            }
+
+            if (blocked is not null)
+            {
+                throw new CliException($"{check.Key} can't be deleted: {blocked}. To drop the work and keep its history: `kupro issue close {check.Key} --canceled`.");
+            }
+
+            if (subIssues > 0 && !c.Get(withSubIssues))
+            {
+                throw new CliException($"{check.Key} has {Count(subIssues, "sub-issue")}. Pass --with-sub-issues to delete them too, or move them out first.");
+            }
+
+            if (!c.Get(yes))
+            {
+                var under = subIssues > 0 ? $" and its {Count(subIssues, "sub-issue")}" : "";
+                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")} and {Count(check.Files ?? 0, "file")}? This can't be undone.";
+                if (!await c.ConfirmAsync(question, "Pass --yes to delete without being asked.", ct))
+                {
+                    await c.Out.MessageAsync("Nothing deleted.");
+                    return;
+                }
+            }
+
+            await issue.DeleteAsync(r =>
+            {
+                r.QueryParameters.WithSubIssues = c.Get(withSubIssues);
+                r.QueryParameters.Version = c.Get(version) ?? check.Version;
+            }, ct);
+            await c.Out.DoneAsync(check, $"Deleted {check.Key}.");
+        });
+    }
+
+    private static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+
+    private static string? Blocked(IssueDeletionCheck check)
+    {
+        if (check.Blockers is not { Count: > 0 } blockers)
+        {
+            return null;
+        }
+
+        var reasons = string.Join("; ", blockers.GroupBy(b => b.Kind).Select(g => g.Key switch
+        {
+            DeletionBlockerKind.Time => "time is or was logged on ",
+            DeletionBlockerKind.ClosedSprint => "part of a closed sprint's report: ",
+            _ => "created by someone else: ",
+        } + string.Join(", ", g.Select(b => b.IssueKey))));
+        return check.BlockerCount > blockers.Count ? $"{reasons} ({check.BlockerCount} in all)" : reasons;
     }
 
     private static Command Relate()

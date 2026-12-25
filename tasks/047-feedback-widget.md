@@ -186,8 +186,8 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
   word in every kind of text and fails where it shows outside a marked element.
 - Open, for every site: in production the per-address limit probably sees the TLS proxy's address for everyone (Traefik,
   then nginx; ASP.NET Core reads only the last hop), so all sites together get 30 reports an hour. Not checked live.
-- **Before turning it on**: the privacy page ([manual step](manual-steps.md#by-task)). Recommended first:
-  [task 060](060-delete-issue.md), since an issue can't be deleted yet, and that is the only way a report goes (D6).
+- **Before turning it on**: the privacy page ([manual step](manual-steps.md#by-task)). A report goes with its issue (D6),
+  which can be deleted since [task 060](completed/060-delete-issue.md).
 
 **Part 6 built 2026-12-20**: status emails to the reporter (§3), and a retry that files a report once.
 

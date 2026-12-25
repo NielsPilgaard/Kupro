@@ -317,6 +317,9 @@ and starts `api` only if migrations succeeded. If a deploy fails:
 - A failed deploy rolls back by itself ([Automatic rollback](#automatic-rollback)). By hand: Actions → CD → Run
   workflow with an earlier `sha-<commit>` tag. Migrations are forward-only; the migration lint and E2E's N-1 job keep
   the last good release working on the new schema.
+- After going back to a release from before issues could be deleted (task 060, 2026-12-25), that release doesn't know what
+  was deleted. Until you deploy a newer one: don't run imports, since one can reuse a deleted issue's number, and expect the
+  export of a workspace with a deleted feedback reporter to fail.
 
 ## Automatic rollback
 

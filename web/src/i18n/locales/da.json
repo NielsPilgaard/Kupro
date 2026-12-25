@@ -159,13 +159,43 @@
     "relationHint": "Skriv en nøgle eller ord fra titlen. ↑↓ for at flytte, Enter for at tilføje.",
     "relationNone": "Ingen opgave matcher “{{text}}”. Enter prøver det som nøgle.",
     "noDueDate": "Ingen frist",
-    "noStart": "ikke sat"
+    "noStart": "ikke sat",
+    "more": "Mere",
+    "delete": {
+      "menu": "Slet opgave…",
+      "title": "Slet {{key}}? Det kan ikke fortrydes.",
+      "titleWith_one": "Slet {{key}} og dens {{count}} underopgave? Det kan ikke fortrydes.",
+      "titleWith_other": "Slet {{key}} og dens {{count}} underopgaver? Det kan ikke fortrydes.",
+      "goes": "Slettes også: {{what}}.",
+      "comments_one": "{{count}} kommentar",
+      "comments_other": "{{count}} kommentarer",
+      "files_one": "{{count}} fil",
+      "files_other": "{{count}} filer",
+      "confirm": "Slet opgave",
+      "confirmMany_one": "Slet {{count}} opgave",
+      "confirmMany_other": "Slet {{count}} opgaver",
+      "blockedTitle": "{{key}} kan ikke slettes",
+      "blocked": {
+        "notCreator": "Oprettet af en anden, så kun en ejer kan slette:",
+        "time": "Der er eller har været registreret tid på:",
+        "closedSprint": "Indgår i rapporten for et lukket sprint:"
+      },
+      "moreBlockers_one": "Og {{count}} mere.",
+      "moreBlockers_other": "Og {{count}} mere.",
+      "cancelHint": "Markér den som Annulleret for at droppe arbejdet og beholde historikken.",
+      "markCanceled": "Markér som Annulleret",
+      "checkFailed": "Kunne ikke tjekke, hvad der ryger med. Luk, og prøv igen.",
+      "changed": "{{key}} er ændret i mellemtiden og blev ikke slettet. Tjek, hvad der ryger med, og prøv igen.",
+      "failed": "Kunne ikke slette {{key}}. Prøv igen.",
+      "done": "{{key}} slettet"
+    }
   },
   "errors": {
     "updateFailed": "{{key}} kunne ikke gemmes. Ændringen er rullet tilbage.",
     "moveFailed": "{{key}} kunne ikke flyttes. Den er tilbage, hvor den var.",
     "createFailed": "Opgaven kunne ikke oprettes.",
     "issueNotFound": "{{key}} findes ikke, eller du har ikke adgang.",
+    "issueDeleted": "{{name}} slettede {{key}} den {{date}}.",
     "loadFailed": "Opgaverne kunne ikke indlæses.",
     "relationFailed": "Relationen kunne ikke tilføjes. Tjek opgavenøglen.",
     "relation": {
@@ -836,7 +866,8 @@
     "failed": "Kunne ikke uploade {{name}}."
   },
   "realtime": {
-    "changed": "{{name}} har lige ændret {{key}} via {{via}}."
+    "changed": "{{name}} har lige ændret {{key}} via {{via}}.",
+    "deleted": "{{name}} har slettet {{key}}"
   },
   "meeting": {
     "panel": "Møde",
@@ -912,6 +943,7 @@
     "reject": "Afvis",
     "newValue": "Ny værdi",
     "applied": "Gennemført",
+    "canceledInstead": "{{key}} er ændret siden, så den blev annulleret i stedet for slettet.",
     "undoAll": "Fortryd møde",
     "confirmUndoAll": "Fortryd alle ændringer fra dette møde?",
     "undoOne": "Fortryd ændring af {{key}}",
@@ -1429,6 +1461,10 @@
       "conflicts_other": "{{count}} felter er ændret begge steder. Kupro beholder sine værdier.",
       "deletedInSource_one": "{{count}} importeret opgave er væk fra kilden. Den bliver ikke rørt.",
       "deletedInSource_other": "{{count}} importerede opgaver er væk fra kilden. De bliver ikke rørt.",
+      "deletedInKupro_one": "{{count}} opgave er slettet i Kupro og forbliver slettet.",
+      "deletedInKupro_other": "{{count}} opgaver er slettet i Kupro og forbliver slettet.",
+      "underDeleted_one": "{{count}} opgave har en overordnet, der er slettet i Kupro. Den kommer ind uden overordnet.",
+      "underDeleted_other": "{{count}} opgaver har en overordnet, der er slettet i Kupro. De kommer ind uden overordnet.",
       "unread_one": "{{count}} opgave kunne ikke læses fra kilden og er udeladt. Næste kørsel prøver igen.",
       "unread_other": "{{count}} opgaver kunne ikke læses fra kilden og er udeladt. Næste kørsel prøver igen.",
       "parentLoops_one": "{{count}} opgave er i en forældreløkke og bliver en opgave på øverste niveau.",
@@ -1598,6 +1634,10 @@
     "planLine": "Ville have oprettet {{create}} og opdateret {{update}} opgaver.",
     "deleted_one": "{{count}} opgave er væk fra kilden og blev ikke rørt:",
     "deleted_other": "{{count}} opgaver er væk fra kilden og blev ikke rørt:",
+    "deletedInKupro_one": "{{count}} opgave er slettet i Kupro og forblev slettet:",
+    "deletedInKupro_other": "{{count}} opgaver er slettet i Kupro og forblev slettet:",
+    "underDeleted_one": "{{count}} opgave har ingen overordnet, fordi den er slettet i Kupro:",
+    "underDeleted_other": "{{count}} opgaver har ingen overordnet, fordi den er slettet i Kupro:",
     "unread_one": "{{count}} opgave kunne ikke læses fra kilden og blev udeladt:",
     "unread_other": "{{count}} opgaver kunne ikke læses fra kilden og blev udeladt:",
     "movedProject_one": "{{count}} opgave er flyttet til et andet projekt i kilden og har beholdt sit projekt og sin nøgle i Kupro:",

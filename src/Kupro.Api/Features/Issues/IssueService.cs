@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Projects;
@@ -22,7 +23,7 @@ namespace Kupro.Api.Features.Issues;
 /// Issues in the current workspace (task 004, ADR-008): create, read, list, update, move and relations. Owns Issue,
 /// IssueLabel and IssueRelation, and records an activity entry for every change.
 /// </summary>
-public sealed class IssueService(
+public sealed partial class IssueService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     LabelService labels,
@@ -30,6 +31,7 @@ public sealed class IssueService(
     SprintLedger ledger,
     RealtimeEvents realtime,
     FeedbackUpdates feedback,
+    AttachmentService attachments,
     TimeProvider clock)
 {
     public const string Me = "me";
@@ -284,11 +286,23 @@ public sealed class IssueService(
 
     // ---------------------------------------------------------------- create
 
-    public async Task<IssueResult<IssueDetail>> CreateAsync(CreateIssueRequest request, CancellationToken ct)
+    public Task<IssueResult<IssueDetail>> CreateAsync(CreateIssueRequest request, CancellationToken ct) => CreateForAsync(null, request, ct);
+
+    /// <summary>
+    /// Creates an issue that counts as <paramref name="creator"/>'s, whoever writes it: the meeting agent files issues for
+    /// the member who started the meeting. The activity still names the agent.
+    /// </summary>
+    internal async Task<IssueResult<IssueDetail>> CreateForAsync(Guid? creator, CreateIssueRequest request, CancellationToken ct)
     {
-        var created = await CreateManyAsync([request], ct);
-        return created.Error ?? (IssueResult<IssueDetail>)(await GetAsync(created.Value![0].Key, ct))!;
+        var created = await CreateManyAsync([request], null, ct, creator);
+        return created.Error ?? await DetailAsync(created.Value!, ct);
     }
+
+    /// <summary>The issue just written, unless someone has deleted it since.</summary>
+    private async Task<IssueResult<IssueDetail>> DetailAsync(IReadOnlyList<IssueSummary> written, CancellationToken ct) =>
+        written is [var issue, ..] && await GetAsync(issue.Key, ct) is { } detail ? detail : DeletedSince;
+
+    private static IssueError DeletedSince => new("issue_not_found", "Saved, but the issue has been deleted since.");
 
     /// <summary>Creates issues all-or-nothing. Errors name the failing item as <c>issues[i]</c>.</summary>
     public Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
@@ -300,8 +314,9 @@ public sealed class IssueService(
     /// are committed with the issues or not at all. Runs again if the transaction is retried.
     /// </param>
     /// <param name="ct">Cancellation token.</param>
+    /// <param name="creator">Whose issues they are; the caller's when null.</param>
     internal async Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
-        IReadOnlyList<CreateIssueRequest> requests, Func<KuproDbContext, IReadOnlyList<Guid>, Task>? alongside, CancellationToken ct)
+        IReadOnlyList<CreateIssueRequest> requests, Func<KuproDbContext, IReadOnlyList<Guid>, Task>? alongside, CancellationToken ct, Guid? creator = null)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -362,7 +377,7 @@ public sealed class IssueService(
             }
         }
 
-        IssueError? sprintClosed = null;
+        IssueError? refused = null;
         // Ids are fixed before the strategy runs, so a commit whose acknowledgement was lost is recognised by
         // verifySucceeded instead of retried into duplicate issues with fresh numbers.
         var ids = requests.Select(_ => Guid.CreateVersion7()).ToList();
@@ -372,7 +387,7 @@ public sealed class IssueService(
         await db.Database.CreateExecutionStrategy().ExecuteAsync<object?, bool>(null, async (_, _, _) =>
         {
             db.ChangeTracker.Clear();
-            sprintClosed = null;
+            refused = null;
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
             var rows = new List<NewIssue>(requests.Count);
@@ -386,7 +401,8 @@ public sealed class IssueService(
                         : IsBatchRef(r.Parent) ? ids[int.Parse(r.Parent.AsSpan(1), CultureInfo.InvariantCulture)]
                         : parents[NormalizeKey(r.Parent)].Id,
                     r.Effort, r.StartDate, r.DueDate, sprintIds[index],
-                    await labels.ResolveAsync(db, r.Labels ?? [], ct)));
+                    await labels.ResolveAsync(db, r.Labels ?? [], ct),
+                    creator));
             }
 
             // Before the project counters in InsertAsync: closing a sprint takes the sprint first too.
@@ -394,7 +410,7 @@ public sealed class IssueService(
             var inserted = await InsertAsync(db, rows, ct);
             if (inserted.Error is not null)
             {
-                sprintClosed = inserted.Error;
+                refused = inserted.Error;
                 return false;
             }
 
@@ -403,14 +419,23 @@ public sealed class IssueService(
                 await alongside(db, ids);
             }
 
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
+            {
+                refused = Validate.Parent(IssueType.Task, parent: null);
+                return false;
+            }
+
             await tx.CommitAsync(ct);
             return true;
         }, async (_, _, _) => new ExecutionResult<bool>(await db.Issues.AnyAsync(i => i.Id == ids[0], ct), true), ct);
 
-        if (sprintClosed is not null)
+        if (refused is not null)
         {
-            return sprintClosed;
+            return refused;
         }
 
         var summaries = await db.Issues.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(SummaryOf(db)).ToListAsync(ct);
@@ -465,7 +490,7 @@ public sealed class IssueService(
                 DueDate = r.DueDate,
                 Rank = ++ranks[(r.ProjectId, r.State)],
                 SprintId = r.SprintId,
-                CreatedById = workspace.MemberId,
+                CreatedById = r.CreatorId ?? workspace.MemberId,
                 CreatedAt = now,
                 UpdatedAt = now,
                 CompletedAt = IsClosed(r.State) ? now : null,
@@ -480,8 +505,8 @@ public sealed class IssueService(
             created.Add(issue);
         }
 
-        return await ledger.RecordAsync(db, created.Select(i => (i.Id, LedgerState.None, LedgerState.Of(i))), ct) is { } sprintClosed
-            ? sprintClosed
+        return await ledger.RecordAsync(db, created.Select(i => (i.Id, LedgerState.None, LedgerState.Of(i))), ct) is { } refused
+            ? refused
             : created;
     }
 
@@ -650,7 +675,7 @@ public sealed class IssueService(
     public async Task<IssueResult<IssueDetail>> UpdateAsync(string key, UpdateIssueRequest request, CancellationToken ct)
     {
         var updated = await UpdateManyAsync([new IssueUpdate(key, request)], ct);
-        return updated.Error ?? (IssueResult<IssueDetail>)(await GetAsync(updated.Value![0].Key, ct))!;
+        return updated.Error ?? await DetailAsync(updated.Value!, ct);
     }
 
     /// <summary>Applies updates all-or-nothing. Errors name the failing item as <c>items[i]</c>.</summary>
@@ -690,6 +715,7 @@ public sealed class IssueService(
     /// <summary>
     /// Runs a write in one transaction, committing unless it returns an error. A save that lost a race with another write
     /// to the same issue starts over on fresh data, so both changes land and the ledger follows what was actually stored.
+    /// So does one that points at an issue deleted meanwhile: the second time it isn't found.
     /// </summary>
     private async Task<IssueResult<T>> InWriteAsync<T>(Func<KuproDbContext, Task<IssueResult<T>>> write, CancellationToken ct)
     {
@@ -711,7 +737,7 @@ public sealed class IssueService(
                 });
                 return result;
             }
-            catch (DbUpdateConcurrencyException)
+            catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } })
             {
                 if (attempt == MaxWriteAttempts)
                 {
@@ -916,9 +942,9 @@ public sealed class IssueService(
             }
         }
 
-        if (await ledger.RecordAsync(db, before.Select(b => (b.Issue.Id, b.State, LedgerState.Of(b.Issue))), ct) is { } sprintClosed)
+        if (await ledger.RecordAsync(db, before.Select(b => (b.Issue.Id, b.State, LedgerState.Of(b.Issue))), ct) is { } refused)
         {
-            return sprintClosed;
+            return refused;
         }
 
         await db.SaveChangesAsync(ct);
@@ -936,7 +962,12 @@ public sealed class IssueService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var moved = await db.Issues.AsNoTracking().Where(i => i.Id == applied.Value).Select(SummaryOf(db)).SingleAsync(ct);
+        var moved = await db.Issues.AsNoTracking().Where(i => i.Id == applied.Value).Select(SummaryOf(db)).SingleOrDefaultAsync(ct);
+        if (moved is null)
+        {
+            return DeletedSince;
+        }
+
         await realtime.IssuesAsync([moved]);
         return moved;
     }
@@ -1544,7 +1575,8 @@ public sealed class IssueService(
         DateOnly? StartDate,
         DateOnly? DueDate,
         Guid? SprintId,
-        IReadOnlyList<Guid> LabelIds);
+        IReadOnlyList<Guid> LabelIds,
+        Guid? CreatorId = null);
 
     private static class Validate
     {

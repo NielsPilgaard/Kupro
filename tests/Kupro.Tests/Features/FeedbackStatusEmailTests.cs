@@ -169,6 +169,82 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
     }
 
     [Fact]
+    public async Task A_confirmed_address_need_not_confirm_again_after_its_last_report_was_deleted()
+    {
+        var key = (await KeyAsync()).Key;
+        await ReportAsync(key);
+        await ConfirmAsync(_jane);
+        await DeleteAsync("WEB-1");
+        await InDbAsync(async db => (await db.FeedbackContacts.SingleAsync(Ct)).Email.ShouldBeNull());
+
+        (await ReportAsync(key)).Updates.ShouldBe(FeedbackNotice.Confirm, "the answer must not show that the address is known");
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("We got your feedback (WEB-2)");
+    }
+
+    [Fact]
+    public async Task Deleting_an_addresss_last_report_leaves_only_a_hash_that_still_counts_and_stops()
+    {
+        var key = (await KeyAsync()).Key;
+        await ReportAsync(key);
+        await ReportAsync(key);
+        var first = (await MailAsync(_jane))[0];
+        await DeleteAsync("WEB-1");
+        await InDbAsync(async db => (await db.FeedbackContacts.SingleAsync(Ct)).Email.ShouldBe(_jane, "another report still names it"));
+
+        await DeleteAsync("WEB-2");
+
+        await InDbAsync(async db =>
+        {
+            (await db.FeedbackReports.CountAsync(Ct)).ShouldBe(0);
+            var contact = await db.FeedbackContacts.SingleAsync(Ct);
+            (contact.Email, contact.ConfirmTokenHash, contact.ConfirmsSent).ShouldBe((null, null, 1));
+            contact.EmailHash.ShouldNotBeNull();
+        });
+
+        // The limit goes on from where it was, and doesn't start over.
+        for (var day = 0; day < 4; day++)
+        {
+            _clock.Advance(FeedbackUpdates.ConfirmAgainAfter);
+            var issue = (await ReportAsync(key)).Reference;
+            await DeleteAsync(issue);
+        }
+
+        (await MailAsync(_jane)).Count.ShouldBe(FeedbackUpdates.MaxConfirms);
+
+        // The link in the oldest email still stops them, also when the next report brings the address back.
+        (await PostTokenAsync("stop", Token("stop", first))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await ReportAsync(key);
+        await InDbAsync(async db =>
+        {
+            var contact = await db.FeedbackContacts.SingleAsync(Ct);
+            (contact.Email, contact.EmailHash).ShouldBe((_jane, null));
+            contact.StoppedAt.ShouldNotBeNull();
+        });
+    }
+
+    [Fact]
+    public async Task A_report_that_followed_a_deleted_issue_goes_back_to_its_own()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        await CreateAsync(new CreateIssueRequest("WEB", "The rest of it"));
+        await InDbAsync(async db =>
+        {
+            var rest = await db.Issues.Where(i => i.Key == "WEB-2").Select(i => i.Id).SingleAsync(Ct);
+            await db.FeedbackReports.ExecuteUpdateAsync(s => s.SetProperty(r => r.FollowsIssueId, rest), Ct);
+        });
+
+        await DeleteAsync("WEB-2");
+        await MoveAsync("WEB-1", IssueState.Done);
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
+    }
+
+    private async Task DeleteAsync(string issue) =>
+        (await _owner.DeleteAsync($"{Ws}/issues/{issue}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+    [Fact]
     public async Task A_site_with_emails_off_sends_none_and_an_owner_turns_them_on_and_off()
     {
         var key = await KeyAsync(statusEmails: false);
@@ -306,6 +382,41 @@ public sealed partial class FeedbackStatusEmailTests : ApiTestBase
         await MoveAsync(continuation, IssueState.InProgress);
         await MoveAsync(continuation, IssueState.Done);
         (await MailAsync(_jane)).Skip(2).Select(m => m.Subject).ShouldBe(["Your feedback is fixed (WEB-1)"]);
+    }
+
+    [Fact]
+    public async Task Deleting_the_continuation_tells_the_reporter_what_became_of_their_own_issue()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        await MoveAsync("WEB-1", IssueState.InProgress);
+        var rest = await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("WEB", "The rest"), Json.Options, Ct), HttpStatusCode.Created);
+        // As a sprint split leaves it: the original done, its reports following the rest. Without a sprint, which would block the delete.
+        await InDbAsync(async db =>
+        {
+            await db.FeedbackReports.ExecuteUpdateAsync(s => s.SetProperty(r => r.FollowsIssueId, rest.Id), Ct);
+            await db.Issues.Where(i => i.Key == "WEB-1").ExecuteUpdateAsync(s => s.SetProperty(i => i.State, IssueState.Done), Ct);
+        });
+
+        await DeleteAsync(rest.Key);
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
+    }
+
+    [Fact]
+    public async Task Deleting_the_original_tells_a_duplicates_reporter_what_became_of_their_own_issue()
+    {
+        await ReportAsync((await KeyAsync()).Key);
+        await ConfirmAsync(_jane);
+        var original = await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("WEB", "The original"), Json.Options, Ct), HttpStatusCode.Created);
+        await ReadAsync<IssueRelationResponse>(await _owner.PostAsJsonAsync($"{Ws}/issues/WEB-1/relations",
+            new AddRelationRequest(RelationKind.Duplicates, original.Key), Json.Options, Ct), HttpStatusCode.Created);
+        await MoveAsync("WEB-1", IssueState.Done);
+        (await MailAsync(_jane)).Count.ShouldBe(1, "they follow the original");
+
+        await DeleteAsync(original.Key);
+
+        (await MailAsync(_jane))[^1].Subject.ShouldBe("Your feedback is fixed (WEB-1)");
     }
 
     [Fact]

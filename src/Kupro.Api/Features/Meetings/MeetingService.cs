@@ -444,6 +444,12 @@ public sealed partial class MeetingService(
         var errors = new Dictionary<Guid, IssueError>();
         foreach (var proposal in applied)
         {
+            // Went with the issue it was about, whose creation was undone just before.
+            if (proposal.Status == ProposalStatus.Undone)
+            {
+                continue;
+            }
+
             if (await RevertAsync(db, meeting, proposal, ct) is { } error)
             {
                 errors[proposal.Id] = error;
@@ -668,7 +674,7 @@ public sealed partial class MeetingService(
                     break;
                 case ProposalOperation.CreateIssue:
                     var projectKey = await db.Projects.Where(p => p.Id == meeting.ProjectId).Select(p => p.Key).SingleAsync(ct);
-                    var created = await issues.CreateAsync(new CreateIssueRequest(projectKey, proposal.Value!, State: IssueState.Todo), ct);
+                    var created = await issues.CreateForAsync(meeting.StartedById, new CreateIssueRequest(projectKey, proposal.Value!, State: IssueState.Todo), ct);
                     error = created.Error;
                     proposal.IssueId = created.Value?.Id;
                     break;
@@ -720,7 +726,7 @@ public sealed partial class MeetingService(
             {
                 ProposalOperation.Comment when proposal.CommentId is { } commentId => await comments.DeleteAsync(commentId, ct),
                 ProposalOperation.Comment => null,
-                ProposalOperation.CreateIssue => (await issues.UpdateAsync(key, new UpdateIssueRequest(State: IssueState.Canceled), ct)).Error,
+                ProposalOperation.CreateIssue => await RevertCreateAsync(db, meeting, proposal.IssueId!.Value, key, ct),
                 _ => (await issues.UpdateAsync(key, Change(proposal.Operation, proposal.Before ?? "none"), ct)).Error,
             };
         }
@@ -731,6 +737,52 @@ public sealed partial class MeetingService(
         }
 
         proposal.Status = ProposalStatus.Undone;
+        return null;
+    }
+
+    /// <summary>
+    /// Deletes the issue the meeting created, as if it had never been (task 060 §4). Once anyone else has worked on it, or
+    /// something blocks the delete, it is canceled instead: the proposal then still links to it.
+    /// </summary>
+    private async Task<IssueError?> RevertCreateAsync(KuproDbContext db, MeetingSession meeting, Guid issueId, string key, CancellationToken ct)
+    {
+        if (await issues.DeleteWithAsync(key, withSubIssues: false, version: null, (tx, id) => ReleaseUntouchedAsync(tx, meeting.Id, id, ct), ct) is not null)
+        {
+            return (await issues.UpdateAsync(key, new UpdateIssueRequest(State: IssueState.Canceled), ct)).Error;
+        }
+
+        // The delete's own transaction changed these rows.
+        foreach (var entry in db.ChangeTracker.Entries<MeetingProposal>().Where(e => e.Entity.IssueId == issueId).ToList())
+        {
+            await entry.ReloadAsync(ct);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Lets go of the meeting's proposals for the issue, which would be deleted with it, or answers with an error when
+    /// anything on the issue didn't come from this meeting.
+    /// </summary>
+    private async Task<IssueError?> ReleaseUntouchedAsync(KuproDbContext db, Guid meetingId, Guid issueId, CancellationToken ct)
+    {
+        var ours = db.MeetingProposals.Where(p => p.SessionId == meetingId).Select(p => (Guid?)p.Id);
+        if (await db.Activity.AnyAsync(a => a.IssueId == issueId && !ours.Contains(a.ProposalId), ct)
+            || await db.Comments.AnyAsync(c => c.IssueId == issueId && !ours.Contains(c.ProposalId), ct)
+            || await db.Attachments.AnyAsync(a => a.IssueId == issueId, ct)
+            || await db.IssueRelations.AnyAsync(r => r.SourceId == issueId || r.TargetId == issueId, ct)
+            || await db.MeetingProposals.AnyAsync(p => p.IssueId == issueId && p.SessionId != meetingId, ct))
+        {
+            return new IssueError("changed_since_applied", "The issue was changed since the meeting created it.");
+        }
+
+        var about = db.MeetingProposals.Where(p => p.SessionId == meetingId && p.IssueId == issueId);
+        await about.Where(p => p.Status == ProposalStatus.Applied).ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, ProposalStatus.Undone), ct);
+        // One still waiting has nothing left to change.
+        var now = clock.GetUtcNow();
+        await about.Where(p => p.Status == ProposalStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, ProposalStatus.Rejected).SetProperty(p => p.ReviewedAt, now), ct);
+        await about.ExecuteUpdateAsync(s => s.SetProperty(p => p.IssueId, (Guid?)null), ct);
         return null;
     }
 

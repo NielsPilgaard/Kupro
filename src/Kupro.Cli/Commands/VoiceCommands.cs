@@ -57,7 +57,8 @@ internal static class VoiceCommands
                 throw new CliException("Nothing to apply: name the issue by its key, e.g. KUP-12.");
             }
 
-            if (!c.Get(yes) && !await ConfirmAsync(c, ready.Count, ct))
+            if (!c.Get(yes) && !await c.ConfirmAsync(
+                    ready.Count == 1 ? "Apply this change?" : $"Apply these {ready.Count} changes?", "Pass --yes to apply without being asked.", ct))
             {
                 await c.Out.MessageAsync("Nothing changed.");
                 return;
@@ -90,19 +91,6 @@ internal static class VoiceCommands
                 await api.Issues[o.Issue!.Key!].PatchAsync(o.Update!, cancellationToken: ct);
                 break;
         }
-    }
-
-    private static async Task<bool> ConfirmAsync(CommandContext c, int count, CancellationToken ct)
-    {
-        var input = Cli.Runtime.Value is { } runtime ? runtime.In : Console.IsInputRedirected ? null : Console.In;
-        if (input is null || c.Out.Json)
-        {
-            throw new CliException("Pass --yes to apply without being asked.");
-        }
-
-        await c.Out.Writer.WriteAsync((count == 1 ? "Apply this change? [y/N] " : $"Apply these {count} changes? [y/N] ").AsMemory(), ct);
-        var answer = (await input.ReadLineAsync(ct))?.Trim().ToLowerInvariant();
-        return answer is "y" or "yes" or "j" or "ja";
     }
 
     private static string? Note(VoiceOperation o)

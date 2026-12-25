@@ -10,10 +10,11 @@ namespace Kupro.Api.Features.Attachments;
 /// Attachments (task 008): create (returns a presigned upload URL), complete (checks the object landed), get (returns
 /// a short-lived download URL). Owns Attachment. The tenant filter makes other workspaces' attachments not found.
 /// </summary>
-public sealed class AttachmentService(
+public sealed partial class AttachmentService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
     ObjectStorage storage,
+    ILogger<AttachmentService> logger,
     TimeProvider clock)
 {
     public const long MaxSize = 25 * 1024 * 1024;
@@ -51,7 +52,14 @@ public sealed class AttachmentService(
             CreatedAt = clock.GetUtcNow(),
         };
         db.Attachments.Add(attachment);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
+        {
+            return IssueError.NotFound(request.Issue!);
+        }
 
         var expires = clock.GetUtcNow() + UploadWindow;
         var url = await storage.PresignUploadAsync(ObjectKey(attachment), attachment.ContentType, expires);
@@ -126,6 +134,30 @@ public sealed class AttachmentService(
 
     /// <summary>The stored file of an attachment an undone import made; its row is already gone.</summary>
     internal Task DeleteImportedAsync(Guid id, CancellationToken ct) => storage.DeleteAsync($"{workspace.RequireWorkspaceId()}/{id}", ct);
+
+    /// <summary>
+    /// The stored files of deleted attachments, whose rows are already gone. One that fails to delete is logged: it only
+    /// costs storage, and the delete it belongs to has committed.
+    /// </summary>
+    internal async Task DeleteStoredAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        foreach (var id in storage.Enabled ? ids : [])
+        {
+            try
+            {
+                await storage.DeleteAsync($"{workspace.RequireWorkspaceId()}/{id}", ct);
+            }
+#pragma warning disable CA1031 // Whatever storage answers, the rows are gone and the caller's delete stands.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogFileLeft(logger, ex, workspace.RequireWorkspaceId(), id);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stored file {WorkspaceId}/{AttachmentId} of a deleted attachment could not be deleted")]
+    private static partial void LogFileLeft(ILogger logger, Exception exception, Guid workspaceId, Guid attachmentId);
 
     /// <summary>The row for a file <see cref="StoreImportedAsync"/> stored, with the source's uploader and time; ready at once.</summary>
     internal Attachment AddImported(KuproDbContext db, Guid id, Guid issueId, Guid uploadedById, string fileName, string contentType, long size, DateTimeOffset createdAt)

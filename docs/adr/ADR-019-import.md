@@ -200,6 +200,10 @@ level, whatever it is called there.
   (applies the source value as an import update). A resolved conflict comes back only if the source value changes
   again. Open conflicts carry over from run to run until resolved or Finish.
 - New source comments and changes are appended. An item deleted in the source is left alone and flagged in the report.
+- An issue deleted in Kupro ([ADR-008](ADR-008-work-item-model.md)) stays deleted: a re-run skips its item with its
+  comments, files, relations and time, and the report counts it. Items under a deleted parent come in without a parent,
+  and the report lists them. The import keeps only the item's source ID and key, not its last title and text, and the
+  number is not given to another item.
 - **Undo import** deletes what the import created: issues, comments, attachments, labels and milestones it made, and
   placeholders nothing else references. Offered until Finish, with a warning listing issues edited in Kupro since.
   Undo is blocked while records this import didn't create (comments, attachments, relations, child issues made in

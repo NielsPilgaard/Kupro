@@ -323,7 +323,7 @@ function RunReport({ workspace, importId, runId }: { workspace: string; importId
           <span className="text-mute">{data.report.unread.samples.map((s) => s.key ?? s.title).join(', ')}</span>
         </WarnLine>
       )}
-      {(['movedProject', 'newEpics'] as const).map((key) => {
+      {(['deletedInKupro', 'underDeleted', 'movedProject', 'newEpics'] as const).map((key) => {
         const found = data.report?.[key];
         return found && found.count > 0 ? (
           <WarnLine key={key}>

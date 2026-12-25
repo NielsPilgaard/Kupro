@@ -15,7 +15,7 @@ import {
   updateMeetingMutation,
   updateMeetingSettingsMutation,
 } from './gen/@tanstack/react-query.gen';
-import type { ProposalReview } from './gen/types.gen';
+import type { ProposalResponse, ProposalReview } from './gen/types.gen';
 import { isIssueList } from './issues';
 
 const meetingOps = ['listMeetings', 'getMeeting', 'getMeetingTranscript', 'listMeetingProposals', 'getMeetingSettings'];
@@ -134,14 +134,23 @@ export function useReview(workspace: string, id: string) {
 export function useUndo(workspace: string, id: string) {
   const refresh = useRefresh();
   const failed = useFailed();
+  const toast = useToast();
+  const { t } = useTranslation();
+  // Undoing a new issue deletes it, and it then has no link. One that still has it was changed since (task 060 §4).
+  const undone = (proposals: ProposalResponse[]) => {
+    refresh();
+    for (const p of proposals) {
+      if (p.operation === 'createIssue' && p.status === 'undone' && p.issue) toast.info(t('meeting.canceledInstead', { key: p.issue.key }));
+    }
+  };
   const one = useMutation({
     ...undoMeetingProposalMutation(),
-    onSuccess: refresh,
+    onSuccess: (proposal) => undone([proposal]),
     onError: failed,
   });
   const all = useMutation({
     ...undoMeetingMutation(),
-    onSuccess: refresh,
+    onSuccess: (results) => undone(results.map((r) => r.proposal)),
     onError: failed,
   });
   return {

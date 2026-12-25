@@ -1,3 +1,4 @@
+using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Time;
 using Kupro.Import.Snapshot;
@@ -49,6 +50,7 @@ public sealed partial class ImportCommit
             Update = new PlanCount(notes.Updated.Count, [.. notes.Updated.Take(MaxReportSamples)]),
             Conflicts = new PlanCount(notes.Conflicts.Count, [.. notes.Conflicts.Take(MaxReportSamples)]),
             DeletedInSource = DeletedSamples(read),
+            DeletedInKupro = DeletedInKupro(read),
             ProjectKeysTaken = needs.Taken,
             ProjectsMissing = needs.Missing,
             LabelsToCreate = labelsToCreate,
@@ -116,8 +118,8 @@ public sealed partial class ImportCommit
         foreach (var group in read.New.GroupBy(r => r.ProjectKey))
         {
             var used = needs.Existing.TryGetValue(group.Key, out var projectId)
-                ? (await db.Issues.AsNoTracking().Where(i => i.ProjectId == projectId).Select(i => i.Number).ToListAsync(ct)).ToHashSet()
-                : [];
+                ? await TakenNumbersAsync(db, projectId, group.Key, ct)
+                : [.. await IssueDeletions.DeletedNumbersAsync(db, group.Key, ct)];
             keysTaken.AddRange(KeepNumbers(group, used).Pending.Where(r => SourceNumber(r.Key) is not null).Select(r => r.Id));
         }
 

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.AspNetCore.Mvc;
@@ -258,6 +259,10 @@ public sealed record UpdateLabelRequest([StringLength(50, MinimumLength = 1)] st
 /// <summary>A failed issue operation: a stable code (Problem Details <c>code</c>) and a human-readable detail.</summary>
 public sealed record IssueError(string Code, string Detail)
 {
+    /// <summary>With <c>issue_not_found</c>: the issue was there, and who deleted it. Sent as the problem's <c>deletion</c>.</summary>
+    [JsonIgnore]
+    public IssueDeletionTrace? Deletion { get; init; }
+
     public static IssueError NotFound(string key) => new("issue_not_found", $"No issue {key}.");
 }
 

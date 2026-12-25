@@ -19,6 +19,12 @@ public sealed record ImportRunReport(PlanCount Conflicts, PlanCount DeletedInSou
     /// <summary>Items the run's read found but couldn't read (task 061 B1). They were left out.</summary>
     public PlanCount Unread { get; init; } = PlanCount.None;
 
+    /// <summary>Items whose issues were deleted in Kupro. They stay away, with their comments, files and time.</summary>
+    public PlanCount DeletedInKupro { get; init; } = PlanCount.None;
+
+    /// <summary>Items whose source parent was deleted in Kupro. They came in without a parent.</summary>
+    public PlanCount UnderDeleted { get; init; } = PlanCount.None;
+
     /// <summary>Per Kupro project, by key. Empty on reports stored before it existed.</summary>
     public IReadOnlyList<ImportProjectSummary> Projects { get; init; } = [];
 }
@@ -113,6 +119,8 @@ public sealed partial class ImportCommit
             .ToDictionaryAsync(i => i.SourceId, StringComparer.Ordinal, ct);
         var issueIds = rows.Values.Select(r => r.EntityId).ToList();
         var loaded = await db.Issues.Include(i => i.Labels).Where(i => issueIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
+        // An issue deleted in Kupro since the run started is left alone, like one deleted before it.
+        batch = [.. batch.Where(i => loaded.ContainsKey(rows[i.Id].EntityId))];
         var conflicts = await db.ImportConflicts.Where(c => c.ImportId == _importId && issueIds.Contains(c.IssueId))
             .ToDictionaryAsync(c => (c.IssueId, c.Field), ct);
         var lineIds = batch.SelectMany(i => checklists[i.Id]).Select(c => c.Id).ToList();
@@ -266,6 +274,8 @@ public sealed partial class ImportCommit
         {
             Projects = await ProjectSummariesAsync(db, open, read, ct),
             MovedProject = new PlanCount(read.MovedProject.Count, [.. read.MovedProject.Take(MaxReportSamples).Select(id => new PlanSample(id, _known[id].Key, _known[id].Title))]),
+            DeletedInKupro = DeletedInKupro(read),
+            UnderDeleted = new PlanCount(read.UnderDeleted.Count, await SamplesAsync(db, read.UnderDeleted, ct)),
             NewEpics = new PlanCount(read.NewEpics.Count, [.. read.NewEpics.Take(MaxReportSamples).Select(id => new PlanSample(id, read.EpicInfos[id].Key, read.EpicInfos[id].Title))]),
         };
     }
@@ -293,6 +303,19 @@ public sealed partial class ImportCommit
 
     private PlanCount DeletedSamples(SourceRead read) =>
         new(read.Deleted.Count, [.. read.Deleted.Take(MaxReportSamples).Select(id => new PlanSample(id, _known[id].Key, _known[id].Title))]);
+
+    /// <summary>Named by their source key alone: the title may be why the issue was deleted (task 060 D6).</summary>
+    private static PlanCount DeletedInKupro(SourceRead read) =>
+        new(read.DeletedInKupro.Count, [.. read.DeletedInKupro.Take(MaxReportSamples).Select(d => new PlanSample(d.Id, d.Key, d.Key ?? d.Id))]);
+
+    /// <summary>The issues some of these items became.</summary>
+    private async Task<List<PlanSample>> SamplesAsync(KuproDbContext db, List<string> items, CancellationToken ct)
+    {
+        var issueOf = items.Take(MaxReportSamples).Select(id => (Id: id, Issue: IssueOf(id))).Where(i => i.Issue is not null).ToList();
+        var ids = issueOf.ConvertAll(i => i.Issue!.Value);
+        var issues = await db.Issues.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.Key, i.Title }, ct);
+        return [.. issueOf.Where(i => issues.ContainsKey(i.Issue!.Value)).Select(i => new PlanSample(i.Id, issues[i.Issue!.Value].Key, issues[i.Issue.Value].Title))];
+    }
 
     /// <summary>What a plan reads off a comparison that is never saved.</summary>
     private sealed class RerunNotes

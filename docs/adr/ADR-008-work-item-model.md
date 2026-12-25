@@ -9,7 +9,7 @@ superseded_by: ''
 description: >-
   Defines issues: fixed types (Epic, Feature, Task) with a strict hierarchy, a fixed workflow, effort in hours,
   dates, relations and per-project sprints, plus planning data (milestones, project capacity). Bug is a label; only
-  people can be assignees. No custom fields or workflows in v1.
+  people can be assignees. What deleting an issue takes, what blocks it and who may. No custom fields or workflows in v1.
 ---
 
 # ADR-008: Work Item Model
@@ -24,6 +24,8 @@ description: >-
 - Sprints per project, issue in ≤ 1 sprint.
 - Relations: blocks / blocked by, relates to, duplicates.
 - Planning: milestones (dated markers) and project capacity (people per project, from a month onward).
+- Deleting an issue is permanent and takes its sub-issues. Time or a closed sprint blocks it; Canceled is the normal way
+  to drop work.
 
 ## Status
 
@@ -51,7 +53,7 @@ dependencies to be first-class. Types make top-level work (epics) easy to find.
 | start date, due date | Drive the delivery plan |
 | sprint | Optional |
 | relations | blocks, relates, duplicates |
-| comments, attachments, activity | Activity log is append-only, includes actor (human/agent) |
+| comments, attachments, activity | Activity log is append-only, includes actor (human/agent), and goes only with its issue |
 
 ### Using the types
 
@@ -63,6 +65,30 @@ dependencies to be first-class. Types make top-level work (epics) easy to find.
   becomes a Feature); the change is checked against the parent and children.
 - Projects are not epics. A project is long-lived and owns the key, sprints, capacity and members; time-boxed
   deliverables are epics (Linear projects import as epics, [ADR-019](ADR-019-import.md)).
+
+### Deleting an issue
+
+For typos, duplicates and test issues. Work that was real is set to Canceled, which keeps its history.
+
+- **Permanent, no trash.** A trash needs a filter on every query, a restore flow and a retention job, and Canceled
+  already covers "we may want this back".
+- **What goes**: the issue, everything under it, and their comments, files, relations, activity and sprint ledger rows,
+  all or nothing. The caller has to ask for the sub-issues explicitly, and can name the set they were shown, so one added
+  since isn't lost unseen. An image pasted before the issue was saved belongs to no issue: it goes too when the text's
+  author uploaded it and nothing else shows it. A feedback report's raw copy goes with its issue
+  ([task 047](../../tasks/047-feedback-widget.md)).
+- **What blocks it**, on the issue or anything under it: time that is or was logged
+  ([ADR-021](ADR-021-time-registration.md)), and a place in a closed sprint's report
+  ([ADR-020](ADR-020-sprint-close-burndown.md)).
+- **Who may**: Members what they created, Owners anything, Guests nothing. "Created" includes issues made by an agent
+  acting for the member. An issue the meeting agent made is created by whoever started the meeting. An agent deletes only
+  what it created itself, also when it acts for an Owner. The rule holds for every sub-issue.
+- **What stays**: the key, who deleted it, when and from where; never the title or text, which may be why it was
+  deleted. The key then answers "deleted by Anna", and its number is never used again. After a feedback reporter's last
+  report, a hash of their address, whether they confirmed it and whether they stopped the emails: without it they would be
+  asked again, or emailed after a stop. The hash is still personal data, since a guessed address can be checked against it.
+- Undoing a meeting's new issue deletes it if nobody has worked on it since, and cancels it otherwise. The meeting keeps
+  its proposal, title included, like one that was rejected.
 
 ### Sprints
 

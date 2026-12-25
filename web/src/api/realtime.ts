@@ -5,14 +5,20 @@ import { useTranslation } from 'react-i18next';
 import { getAccessToken } from '../auth/auth';
 import { useToast } from '../components/Toasts';
 import { getIssueQueryKey, getMeOptions, listIssueActivityQueryKey } from './gen/@tanstack/react-query.gen';
-import type { IssueSummary, Surface } from './gen/types.gen';
-import { isIssueList, mapList, useMembers, type IssueList } from './issues';
+import type { IssueDetail, IssueSummary, Surface } from './gen/types.gen';
+import { dropIssues, isIssueList, mapList, useCloseDeleted, useMembers, type IssueList } from './issues';
 import { isMeetingQuery } from './meetings';
 
 /** Server pushes from the workspace hub (task 012); shapes mirror WorkspaceHub.cs. */
 interface IssuesEvent {
   items: IssueSummary[];
   created: boolean;
+  actorId: string;
+  via: Surface;
+}
+
+interface IssuesDeletedEvent {
+  keys: string[];
   actorId: string;
   via: Surface;
 }
@@ -38,11 +44,12 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
   const { t } = useTranslation();
   const { data: members } = useMembers(workspace);
   const { data: me } = useQuery(getMeOptions());
+  const closeDeleted = useCloseDeleted();
 
   // Handlers read the latest values through a ref, so the connection isn't rebuilt when they change.
-  const latest = useRef({ members, me, openIssue, t, toast });
+  const latest = useRef({ members, me, openIssue, t, toast, closeDeleted });
   useEffect(() => {
-    latest.current = { members, me, openIssue, t, toast };
+    latest.current = { members, me, openIssue, t, toast, closeDeleted };
   });
 
   useEffect(() => {
@@ -77,6 +84,19 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
       if (e.created || !isMe(e.actorId) || !ownPending) void qc.invalidateQueries({ predicate: isIssueList });
       for (const item of e.items) touched(item.key, e.actorId, e.via);
       void qc.invalidateQueries(byOperation('getPlan', 'listSprints', 'getSprint', 'getSprintReview', 'getSprintBurndown'));
+    });
+
+    connection.on('issuesDeleted', (e: IssuesDeletedEvent) => {
+      const { members, openIssue, t, toast, closeDeleted } = latest.current;
+      // The panel can be open on an import's old key; what it shows has the real one.
+      const shown = openIssue && (qc.getQueryData<IssueDetail>(getIssueQueryKey({ path: { workspace, key: openIssue } }))?.key ?? openIssue.toUpperCase());
+      const key = e.keys.find((k) => k === shown);
+      if (key && openIssue) {
+        closeDeleted([...e.keys, openIssue]);
+        const actor = members?.find((m) => m.id === e.actorId);
+        if (actor && !isMe(e.actorId)) toast.info(t('realtime.deleted', { key, name: actor.name }));
+      }
+      dropIssues(qc, workspace, e.keys);
     });
 
     connection.on('changed', (e: ChangedEvent) => {

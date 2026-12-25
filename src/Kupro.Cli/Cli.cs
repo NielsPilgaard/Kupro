@@ -56,6 +56,22 @@ public sealed class CommandContext(ParseResult parse, ApiSession session, Output
 
     public async Task<Api.Api.V1.Workspaces.Item.WithWorkspaceItemRequestBuilder> InWorkspaceAsync(CancellationToken ct) =>
         Api.Api.V1.Workspaces[await WorkspaceAsync(ct)];
+
+    /// <summary>
+    /// Asks a person at a terminal, no being the default. With JSON output or a pipe there is no one to ask, so it fails
+    /// with <paramref name="otherwise"/>.
+    /// </summary>
+    public async Task<bool> ConfirmAsync(string question, string otherwise, CancellationToken ct)
+    {
+        var input = Cli.Runtime.Value is { } runtime ? runtime.In : Console.IsInputRedirected ? null : Console.In;
+        if (input is null || Out.Json)
+        {
+            throw new CliException(otherwise);
+        }
+
+        await Out.Writer.WriteAsync($"{question} [y/N] ".AsMemory(), ct);
+        return (await input.ReadLineAsync(ct))?.Trim().ToLowerInvariant() is "y" or "yes" or "j" or "ja";
+    }
 }
 
 /// <summary>

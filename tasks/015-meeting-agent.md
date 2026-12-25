@@ -62,7 +62,8 @@ See [product.md](../docs/product.md) (v1 scope), [ADR-001](../docs/adr/ADR-001-a
 
 - Changes record the agent as actor, plus the meeting session and the approving user (suggest mode).
 - Activity feed links each change to its transcript snippet.
-- Undo per action and "undo whole meeting".
+- Undo per action and "undo whole meeting". Undoing a created issue deletes it, or cancels it if anyone has worked on it
+  since ([ADR-008](../docs/adr/ADR-008-work-item-model.md)).
 
 ### Parity
 

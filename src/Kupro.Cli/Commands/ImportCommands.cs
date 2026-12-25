@@ -604,7 +604,7 @@ internal static class ImportCommands
         {
             await c.Out.ItemAsync(detail, ("Run", run.Id.ToString()), ("State", Cli.Dashed(run.State.ToString()!)), ("Create", Count(plan.Create) ?? "0"),
                 ("Update", Count(plan.Update)), ("Conflicts", Count(plan.Conflicts)), ("Keys taken", Count(plan.KeysTaken)), ("Re-parented", Count(plan.Reparented)),
-                ("Skipped", Count(plan.SkippedByScope)), ("Deleted there", Count(plan.DeletedInSource)), ("Not read", Count(plan.Unread)), ("Statuses to check", Count(plan.StatusesToReview)),
+                ("Skipped", Count(plan.SkippedByScope)), ("Deleted there", Count(plan.DeletedInSource)), ("Deleted here", Count(plan.DeletedInKupro)), ("Parent deleted here", Count(plan.UnderDeleted)), ("Not read", Count(plan.Unread)), ("Statuses to check", Count(plan.StatusesToReview)),
                 ("Project keys taken", plan.ProjectKeysTaken is { Count: > 0 } keys ? string.Join(", ", keys) : null),
                 ("Comments", plan.Comments?.ToString(CultureInfo.InvariantCulture)), ("Attachments", plan.Attachments?.ToString(CultureInfo.InvariantCulture)),
                 ("Time entries", plan.Worklogs is > 0 ? plan.Worklogs.Value.ToString(CultureInfo.InvariantCulture) : null),
@@ -622,6 +622,7 @@ internal static class ImportCommands
             ("Comments", counts?.Comments?.ToString(CultureInfo.InvariantCulture)), ("Attachments", counts?.Attachments?.ToString(CultureInfo.InvariantCulture)),
             ("Time entries", counts?.TimeEntries is > 0 ? counts.TimeEntries.Value.ToString(CultureInfo.InvariantCulture) : null),
             ("Conflicts", Count(detail.Report?.Conflicts)), ("Deleted there", Count(detail.Report?.DeletedInSource)),
+            ("Deleted here", Count(detail.Report?.DeletedInKupro)), ("Parent deleted here", Count(detail.Report?.UnderDeleted)),
             ("Not read", Count(detail.Report?.Unread)),
             ("Per project", detail.Report?.Projects is { Count: > 0 } projects
                 ? string.Join("; ", projects.Select(p => $"{p.Project}: {p.Imported} imported, {p.Reparented} re-parented, {p.Conflicts} conflicts"))
