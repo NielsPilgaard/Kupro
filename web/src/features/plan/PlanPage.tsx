@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Crosshair, Layers } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -40,6 +40,7 @@ const MONTH_ROW_H = 28;
 const DRAG_HINT_W = 130;
 // Milestone labels get their own strip under the month names, so they never cover them: a line, or more where they'd collide.
 const MILESTONE_ROW_H = 20;
+const MILESTONE_LINE = 'pointer-events-none absolute border-l-[1.5px] border-dashed border-acc-ink';
 /** Picker value for "all epics": cmdk needs a non-empty value. */
 const ALL = 'all';
 
@@ -271,7 +272,41 @@ export function PlanPage() {
         {isPending && <p className="p-8 text-center text-mute">{t('common.loading')}</p>}
         {plan && view && (
           <div className="relative" style={{ width: LABEL_W + t2.width, height: totalHeight }}>
-            <MonthHeader months={months} monthWidth={monthWidth} zoom={zoom} height={headerH} />
+            <MonthHeader months={months} monthWidth={monthWidth} zoom={zoom} height={headerH}>
+              {milestones.map((m, i) => (
+                <div
+                  key={m.id}
+                  className={`${MILESTONE_LINE} inset-y-0`}
+                  style={{ left: LABEL_W + t2.x(m.date) }}
+                >
+                  <span
+                    data-sensitive
+                    data-milestone
+                    className="absolute left-1 flex text-xs leading-5 font-bold whitespace-nowrap text-acc-ink"
+                    style={{ top: MONTH_ROW_H + labels.at[i]!.lane * MILESTONE_ROW_H, maxWidth: labels.at[i]!.maxWidth }}
+                  >
+                    <span className="pointer-events-auto truncate" title={m.name}>
+                      {m.name}
+                      {m.projectKey ? ` · ${m.projectKey}` : ''}
+                    </span>
+                    {m.openDue.count > 0 && (
+                      <span className="shrink-0 whitespace-pre">
+                        {' · '}
+                        <Link
+                          to="/w/$workspace/issues"
+                          params={{ workspace }}
+                          search={{ q: openDueSearch(m, query.project) }}
+                          title={t('plan.openDueHint', { milestone: m.name })}
+                          className="pointer-events-auto underline"
+                        >
+                          {t('plan.openDue', { count: m.openDue.count })}
+                        </Link>
+                      </span>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </MonthHeader>
             {rows.map((row, i) => (
               <PlanRow
                 key={row.key}
@@ -295,38 +330,9 @@ export function PlanPage() {
               />
             ))}
             {!focus && <TotalsRow top={rowsEnd} months={view.totals} monthWidth={monthWidth} />}
-            {milestones.map((m, i) => (
-              <div
-                key={m.id}
-                className="pointer-events-none absolute top-0 z-30 border-l-[1.5px] border-dashed border-acc-ink"
-                style={{ left: LABEL_W + t2.x(m.date), height: totalHeight }}
-              >
-                <span
-                  data-sensitive
-                  data-milestone
-                  className="absolute left-1 flex text-xs leading-5 font-bold whitespace-nowrap text-acc-ink"
-                  style={{ top: MONTH_ROW_H + labels.at[i]!.lane * MILESTONE_ROW_H, maxWidth: labels.at[i]!.maxWidth }}
-                >
-                  <span className="pointer-events-auto truncate" title={m.name}>
-                    {m.name}
-                    {m.projectKey ? ` · ${m.projectKey}` : ''}
-                  </span>
-                  {m.openDue.count > 0 && (
-                    <span className="shrink-0 whitespace-pre">
-                      {' · '}
-                      <Link
-                        to="/w/$workspace/issues"
-                        params={{ workspace }}
-                        search={{ q: openDueSearch(m, query.project) }}
-                        title={t('plan.openDueHint', { milestone: m.name })}
-                        className="pointer-events-auto underline"
-                      >
-                        {t('plan.openDue', { count: m.openDue.count })}
-                      </Link>
-                    </span>
-                  )}
-                </span>
-              </div>
+            {/* Under the name column and the month header, which stay put while the plan scrolls. */}
+            {milestones.map((m) => (
+              <div key={m.id} className={`${MILESTONE_LINE} z-5`} style={{ left: LABEL_W + t2.x(m.date), top: headerH, height: totalHeight - headerH }} />
             ))}
             {draft && (
               <DraftInput
@@ -401,7 +407,7 @@ function EpicSummary({ epic, features }: { epic: PlanCard; features: PlanCard[] 
   );
 }
 
-function MonthHeader({ months, monthWidth, zoom, height }: { months: string[]; monthWidth: number; zoom: Zoom; height: number }) {
+function MonthHeader({ months, monthWidth, zoom, height, children }: { months: string[]; monthWidth: number; zoom: Zoom; height: number; children: ReactNode }) {
   const { t, i18n } = useTranslation();
   const format = new Intl.DateTimeFormat(i18n.language, { month: zoom === 'year' ? 'narrow' : 'short', year: zoom === 'month' ? 'numeric' : undefined, timeZone: 'UTC' });
   return (
@@ -415,6 +421,7 @@ function MonthHeader({ months, monthWidth, zoom, height }: { months: string[]; m
           {m.endsWith('-01-01') && zoom !== 'month' ? ` ${m.slice(0, 4)}` : ''}
         </div>
       ))}
+      {children}
     </div>
   );
 }
@@ -551,7 +558,8 @@ const PlanRow = memo(function PlanRow(props: RowProps) {
     >
       <div
         // An open editor is taller than its row: lifted above the labels, the month header and the milestones.
-        className={`sticky left-0 z-10 flex shrink-0 border-r border-line px-3 has-[form]:z-40 ${row.kind === 'project' ? 'items-start bg-sunk py-2' : 'items-center bg-panel'}`}
+        // Over the row's border too, with its own, or the milestones show through it.
+        className={`sticky left-0 z-10 -mb-px flex shrink-0 border-r border-b border-r-line px-3 has-[form]:z-40 ${row.kind === 'project' ? 'items-start border-b-line bg-sunk py-2' : 'items-center border-b-line/40 bg-panel'}`}
         style={{ width: LABEL_W }}
       >
         {label}
@@ -863,7 +871,7 @@ function TotalsRow({ top, months, monthWidth }: { top: number; months: PlanMonth
   const short = months.filter((m) => (m.gapPeople ?? 0) > 0.005).length;
   return (
     <div className="absolute left-0 flex border-t-2 border-line bg-sunk" style={{ top, height: BAND_H + PAD * 2 }}>
-      <div className="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-0.5 bg-sunk px-2" style={{ width: LABEL_W }}>
+      <div className="sticky left-0 z-10 -mt-0.5 flex shrink-0 flex-col justify-center gap-0.5 border-t-2 border-line bg-sunk px-2" style={{ width: LABEL_W }}>
         <span className="font-semibold">{t('plan.total')}</span>
         <span className={`text-xs ${short ? 'text-bad' : 'text-mute'}`}>{short ? t('plan.shortMonths', { count: short }) : t('plan.covered')}</span>
       </div>

@@ -47,7 +47,9 @@ purpose: 'Implementation spec for task 063.'
 
 ### 3. Web
 
-A small change to an existing screen (marker badge, card flag), so no prototypes (AGENTS.md rule 11). EN and DA.
+The marker badge and card flag are small changes to an existing screen, so they had no prototypes (AGENTS.md rule 11).
+The issues page behind a milestone's count is a new screen without prototypes: the owner made an exception on 2026-12-26,
+because it only shows the existing issue list with the search text above it. EN and DA.
 
 ## Choices made while building (2026-12-25)
 

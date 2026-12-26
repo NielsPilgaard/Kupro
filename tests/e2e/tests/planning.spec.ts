@@ -68,7 +68,7 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   expect(created.ok(), await created.text()).toBe(true);
   const { id } = (await created.json()) as { id: string };
 
-  await page.goto(`/w/${workspace}/plan?project=${project}`);
+  await page.goto(`/w/${workspace}/plan?project=${project}&zoom=month`);
   const row = page.locator(`[data-row="${feature!.key}"]`);
   const open = page.getByTitle(`Open issues due by ${milestone},`);
   await expect(open).toHaveText('2 open');
@@ -80,6 +80,20 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   await expect(open).toHaveText('1 open');
   // Open work that isn't late is no reason for a flag.
   await expect(row.locator('[data-flag]')).toHaveCount(0);
+
+  // Scrolled sideways, the name column stays on top: a milestone's label passes under it.
+  const plan = page.getByRole('main', { name: 'Delivery plan' });
+  const covered = () =>
+    open.evaluate((link) => {
+      const r = link.getBoundingClientRect();
+      return !link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+  expect(await covered()).toBe(false);
+  const label = (await open.boundingBox())!;
+  const left = (await plan.boundingBox())!.x;
+  await plan.evaluate((el, by) => el.scrollBy({ left: by }), label.x - left - 100);
+  await expect.poll(covered).toBe(true);
+  await plan.evaluate((el) => el.scrollTo({ left: 0 }));
 
   await open.click();
   await expect(page).toHaveURL(/\/issues\?q=/);
