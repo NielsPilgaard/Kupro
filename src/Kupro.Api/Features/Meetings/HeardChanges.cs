@@ -117,12 +117,14 @@ public sealed partial class HeardChanges(IssueService issues)
     public static async Task<Guid?> SprintAsync(KuproDbContext db, Guid projectId, string value, CancellationToken ct)
     {
         var sprints = db.Sprints.Where(s => s.ProjectId == projectId && s.State != SprintState.Closed);
+        // The name itself, in any case: "Sprint_1" isn't "Sprint 1".
+        var name = value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
         return value.ToLowerInvariant() switch
         {
             "next" => await sprints.Where(s => s.State == SprintState.Planned).OrderBy(s => s.StartDate).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
             "current" or "active" => await sprints.Where(s => s.State == SprintState.Active).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
             _ when Guid.TryParse(value, out var id) => await sprints.Where(s => s.Id == id).Select(s => (Guid?)s.Id).SingleOrDefaultAsync(ct),
-            _ => await sprints.Where(s => EF.Functions.ILike(s.Name, value)).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
+            _ => await sprints.Where(s => EF.Functions.ILike(s.Name, name, "\\")).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
         };
     }
 
@@ -170,7 +172,8 @@ public sealed partial class HeardChanges(IssueService issues)
             return scope.OnScreen is { } onScreen ? [onScreen] : [];
         }
 
-        var said = Key().Matches(reference).Select(m => m.Value.ToUpperInvariant()).Distinct().ToList();
+        // As it was said: an old key is stored the way its source wrote it, which may not be upper case.
+        var said = Key().Matches(reference).Select(m => m.Value).Distinct().ToList();
         if (said.Count > 0)
         {
             // An imported issue also answers to the key it had before.
@@ -182,7 +185,7 @@ public sealed partial class HeardChanges(IssueService issues)
 
             // Among other words a key only rules out: "the follow-up on KUP-1" is another issue, but "the KUP-99 bug" is
             // none when KUP-99 isn't here. "UTF-8" is no key as long as no project is called UTF.
-            var prefixes = said.Where(k => !known.ContainsKey(k)).Select(k => k[..k.LastIndexOf('-')]).ToList();
+            var prefixes = said.Where(k => !known.ContainsKey(k)).Select(k => k[..k.LastIndexOf('-')].ToUpperInvariant()).ToList();
             if (prefixes.Count > 0 && await db.Projects.AnyAsync(p => prefixes.Contains(p.Key), ct))
             {
                 return null;

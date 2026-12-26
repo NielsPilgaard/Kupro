@@ -64,6 +64,7 @@ public sealed class HeardChangesTests(PostgresFixture postgres) : ApiTestBase(po
     [InlineData(ProposalOperation.State, "announce KUP-1 to customers", "done", "KUP-6", "done", "todo")]
     [InlineData(ProposalOperation.Estimate, "KUP-1", "2,5", "KUP-1", "2.5", null)]
     [InlineData(ProposalOperation.Sprint, "KUP-1", "next", "KUP-1", "Sprint 2", null)]
+    [InlineData(ProposalOperation.Sprint, "KUP-1", "sprint 2", "KUP-1", "Sprint 2", null)]
     [InlineData(ProposalOperation.Sprint, "OPS-1", "next", "OPS-1", "Ops 2", null)]
     [InlineData(ProposalOperation.Title, "KUP-1", "“Faster  plan”", "KUP-1", "Faster plan", "Render delivery plan")]
     [InlineData(ProposalOperation.Comment, "KUP-1", "Waits for design", "KUP-1", "Waits for design", null)]
@@ -82,6 +83,9 @@ public sealed class HeardChangesTests(PostgresFixture postgres) : ApiTestBase(po
     [InlineData(ProposalOperation.State, "the follow up on KUP-99", "done", HeardNothing.NotFound)]
     [InlineData(ProposalOperation.State, "KUP-1", "sideways", HeardNothing.NotFound)]
     [InlineData(ProposalOperation.Sprint, "OPS-1", "Sprint 2", HeardNothing.NotFound)]
+    [InlineData(ProposalOperation.Sprint, "KUP-1", "Sprint_2", HeardNothing.NotFound)]
+    [InlineData(ProposalOperation.Sprint, "KUP-1", "%", HeardNothing.NotFound)]
+    [InlineData(ProposalOperation.State, "the kup-99 bug", "done", HeardNothing.NotFound)]
     [InlineData(ProposalOperation.Assignee, "KUP-1", "Nobody Here", HeardNothing.NotFound)]
     [InlineData(ProposalOperation.Title, "KUP-1", "Render delivery plan", HeardNothing.Unchanged)]
     public async Task Nothing_comes_of_what_is_not_here_or_changes_nothing(ProposalOperation operation, string reference, string value, HeardNothing why) =>
@@ -131,8 +135,11 @@ public sealed class HeardChangesTests(PostgresFixture postgres) : ApiTestBase(po
         change.ValueDisplay.ShouldNotBeNullOrEmpty();
     }
 
-    [Fact]
-    public async Task An_imported_issue_answers_to_its_old_key()
+    [Theory]
+    [InlineData("PROJ-7", "PROJ-7")]
+    [InlineData("PROJ-7", "proj-7")]
+    [InlineData("legacy-7", "legacy-7")]
+    public async Task An_imported_issue_answers_to_its_old_key(string alias, string said)
     {
         await InDbAsync(async (_, db) =>
         {
@@ -151,13 +158,13 @@ public sealed class HeardChangesTests(PostgresFixture postgres) : ApiTestBase(po
                 WorkspaceId = _workspace.Id,
                 ImportId = import.Id,
                 CreatedAt = import.CreatedAt,
-                Alias = "PROJ-7",
+                Alias = alias,
                 IssueId = await db.Issues.Where(i => i.Key == "KUP-3").Select(i => i.Id).SingleAsync(Ct),
             });
             return await db.SaveChangesAsync(Ct);
         });
 
-        (await HearAsync(ProposalOperation.State, "PROJ-7", "done")).Change!.Issue!.Key.ShouldBe("KUP-3");
+        (await HearAsync(ProposalOperation.State, said, "done")).Change!.Issue!.Key.ShouldBe("KUP-3");
     }
 
     [Fact]
