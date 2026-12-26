@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Kupro.Api.Features.Issues;
@@ -5,11 +6,12 @@ namespace Kupro.Api.Features.Issues;
 /// <summary>
 /// Search syntax shared by web, CLI and MCP (task 009): free text plus <c>key:value</c> filters, e.g.
 /// <c>drag epics type:feature state:todo,inProgress assignee:me sprint:current</c>. Values with spaces are quoted
-/// (<c>label:"needs review"</c>); list filters take commas or repeat. Unknown keys stay free text.
+/// (<c>label:"needs review"</c>), with a quote inside them doubled (<c>"Workshop ""A"""</c>); list filters take commas or repeat. <c>due:</c> takes an operator and a date or a
+/// milestone (<c>due:&lt;=milestone:"Workshop"</c>). Unknown keys stay free text.
 /// </summary>
-public sealed record IssueSearch(IssueQuery Filters, string? Text)
+public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Due = null)
 {
-    private static readonly string[] Keys = ["project", "type", "state", "assignee", "label", "sprint", "parent"];
+    private static readonly string[] Keys = ["project", "type", "state", "assignee", "label", "sprint", "parent", "due"];
 
     public static IssueResult<IssueSearch> Parse(string? q)
     {
@@ -32,7 +34,7 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text)
             var value = Unquote(token[(colon + 1)..]);
             if (value.Length == 0)
             {
-                return Invalid($"'{key}:' needs a value.");
+                return Invalid($"'{key}:' needs a value. To search for it as text, put it in quotes.");
             }
 
             var values = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -76,6 +78,12 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text)
             }
         }
 
+        DueFilter? due = null;
+        if (single.TryGetValue("due", out var dueText) && (due = DueFilter.TryParse(dueText)) is null)
+        {
+            return Invalid($"Unknown due date '{dueText}'. Use <=, <, >= or > with YYYY-MM-DD or milestone:\"name\", e.g. due:<=2027-01-31, or due:none. To search for it as text, put it in quotes.");
+        }
+
         // Member and sprint ids are GUIDs, so lowercasing only normalises me/none/active.
         var sprint = single.GetValueOrDefault("sprint")?.ToLowerInvariant();
         var filters = new IssueQuery
@@ -88,7 +96,7 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text)
             Sprint = sprint == "current" ? IssueService.ActiveSprint : sprint,
             Parent = single.GetValueOrDefault("parent"),
         };
-        return new IssueSearch(filters, text.Count > 0 ? string.Join(' ', text) : null);
+        return new IssueSearch(filters, text.Count > 0 ? string.Join(' ', text) : null, due);
     }
 
     private static IssueError Invalid(string message) => new("invalid_query", message);
@@ -125,5 +133,68 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text)
         }
     }
 
-    private static string Unquote(string value) => value.Replace("\"", "", StringComparison.Ordinal).Trim();
+    /// <summary>Drops the grouping quotes; a doubled quote inside them is a literal one.</summary>
+    private static string Unquote(string value)
+    {
+        var result = new StringBuilder(value.Length);
+        var quoted = false;
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (value[i] != '"')
+            {
+                result.Append(value[i]);
+            }
+            else if (quoted && i + 1 < value.Length && value[i + 1] == '"')
+            {
+                result.Append('"');
+                i++;
+            }
+            else
+            {
+                quoted = !quoted;
+            }
+        }
+
+        return result.ToString().Trim();
+    }
+}
+
+public enum DueOperator
+{
+    None,
+    On,
+    Before,
+    OnOrBefore,
+    After,
+    OnOrAfter,
+}
+
+/// <summary>A parsed <c>due:</c> filter: against a date, or a milestone whose date is looked up when the search runs.</summary>
+public sealed record DueFilter(DueOperator Operator, DateOnly? Date = null, string? Milestone = null)
+{
+    private const string MilestonePrefix = "milestone:";
+
+    // Longest first, so <= isn't read as < and "=2027-01-31".
+    private static readonly (string Symbol, DueOperator Operator)[] Symbols =
+        [("<=", DueOperator.OnOrBefore), (">=", DueOperator.OnOrAfter), ("<", DueOperator.Before), (">", DueOperator.After), ("", DueOperator.On)];
+
+    public static DueFilter? TryParse(string value)
+    {
+        if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            return new DueFilter(DueOperator.None);
+        }
+
+        var (symbol, op) = Symbols.First(s => value.StartsWith(s.Symbol, StringComparison.Ordinal));
+        var target = value[symbol.Length..].Trim();
+        if (target.StartsWith(MilestonePrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var name = target[MilestonePrefix.Length..].Trim();
+            return name.Length == 0 ? null : new DueFilter(op, Milestone: name);
+        }
+
+        return DateOnly.TryParseExact(target, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? new DueFilter(op, date)
+            : null;
+    }
 }

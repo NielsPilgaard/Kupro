@@ -6,7 +6,7 @@ import { getAccessToken } from '../auth/auth';
 import { useToast } from '../components/Toasts';
 import { getIssueQueryKey, getMeOptions, listIssueActivityQueryKey } from './gen/@tanstack/react-query.gen';
 import type { IssueDetail, IssueSummary, Surface } from './gen/types.gen';
-import { dropIssues, isIssueList, mapList, useCloseDeleted, useMembers, type IssueList } from './issues';
+import { dropIssues, isIssueList, isMilestoneSearch, mapList, useCloseDeleted, useMembers, type IssueList } from './issues';
 import { isMeetingQuery } from './meetings';
 
 /** Server pushes from the workspace hub (task 012); shapes mirror WorkspaceHub.cs. */
@@ -106,7 +106,10 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
       // Relations feed the plan's dependencies.
       if (e.topic === 'issue') void qc.invalidateQueries(byOperation('getPlan'));
       if (e.topic === 'sprints') void qc.invalidateQueries(byOperation('listSprints', 'getSprint', 'getPlan', 'getSprintReview', 'getSprintBurndown'));
-      if (e.topic === 'plan') void qc.invalidateQueries(byOperation('getPlan', 'listMilestones', 'getProjectCapacity'));
+      if (e.topic === 'plan') {
+        void qc.invalidateQueries(byOperation('getPlan', 'listMilestones', 'getProjectCapacity'));
+        void qc.invalidateQueries({ predicate: isMilestoneSearch });
+      }
       if (e.topic === 'meetings') void qc.invalidateQueries({ predicate: isMeetingQuery });
     });
 

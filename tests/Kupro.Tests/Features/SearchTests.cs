@@ -1,5 +1,6 @@
 using System.Net;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
@@ -93,10 +94,121 @@ public sealed class SearchTests(PostgresFixture postgres) : ApiTestBase(postgres
     [InlineData("type:story")]
     [InlineData("assignee:me assignee:none")]
     [InlineData("label:")]
+    [InlineData("label:\"\"")]
+    [InlineData("due:soon")]
+    [InlineData("due:<=31-01-2027")]
+    [InlineData("due:<=")]
+    [InlineData("due:<=none")]
+    [InlineData("due:<=milestone:")]
+    [InlineData("due:<2027-01-01 due:>2026-01-01")]
     public async Task Invalid_filters_are_rejected(string q)
     {
         await ShouldBeProblemAsync(await _client.GetAsync($"{Ws}/issues?q={Uri.EscapeDataString(q)}", Ct),
             HttpStatusCode.BadRequest, "invalid_query");
+    }
+
+    [Theory]
+    [InlineData("due:<=2027-01-31", "KUP-1 KUP-2 WEB-1")]
+    [InlineData("due:<2027-01-31", "KUP-1")]
+    [InlineData("due:>=2027-01-31", "KUP-2 KUP-3 WEB-1")]
+    [InlineData("due:>2027-01-31", "KUP-3")]
+    [InlineData("due:2027-01-31", "KUP-2 WEB-1")]
+    [InlineData("due:none", "KUP-4")]
+    [InlineData("render DUE:<=2027-01-31 project:web", "WEB-1")]
+    public async Task Due_filters_by_date(string q, string keys)
+    {
+        await SetDueDatesAsync();
+
+        Keys(await SearchAsync(q)).ShouldBe(keys.Split(' '), ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task A_quoted_filter_word_is_text()
+    {
+        await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("KUP", "Invoice due: Friday"), Json.Options, Ct);
+
+        (await SearchAsync("\"invoice due: Friday\"")).Items.ShouldHaveSingleItem().Title.ShouldBe("Invoice due: Friday");
+        await ShouldFailAsync("invoice due: Friday", "invalid_query", "put it in quotes");
+    }
+
+    [Fact]
+    public async Task Due_takes_a_workspace_milestone_by_name()
+    {
+        await SetDueDatesAsync();
+        await AddMilestoneAsync("Spring workshop", Workshop);
+
+        Keys(await SearchAsync("due:<=milestone:\"spring WORKSHOP\"")).ShouldBe(["KUP-1", "KUP-2", "WEB-1"], ignoreOrder: true);
+        Keys(await SearchAsync("due:>milestone:\"Spring workshop\"")).ShouldBe(["KUP-3"]);
+        Keys(await SearchAsync("due:<milestone:\"Spring workshop\" project:kup")).ShouldBe(["KUP-1"]);
+    }
+
+    [Fact]
+    public async Task A_doubled_quote_is_a_literal_one_in_a_quoted_value()
+    {
+        await SetDueDatesAsync();
+        await AddMilestoneAsync("Workshop \"A\"", Workshop);
+        await AddMilestoneAsync("Workshop A", Workshop.AddDays(-1));
+
+        Keys(await SearchAsync("due:<=milestone:\"Workshop \"\"A\"\"\" project:KUP")).ShouldBe(["KUP-1", "KUP-2"], ignoreOrder: true);
+        Keys(await SearchAsync("due:<=milestone:\"Workshop A\"")).ShouldBe(["KUP-1"]);
+    }
+
+    [Fact]
+    public async Task A_projects_milestone_covers_only_that_projects_issues()
+    {
+        await SetDueDatesAsync();
+        await AddMilestoneAsync("Workshop", Workshop, "WEB");
+
+        Keys(await SearchAsync("due:<=milestone:Workshop")).ShouldBe(["WEB-1"]);
+        await ShouldFailAsync("due:<=milestone:Workshop project:KUP", "invalid_filter", "Workshop");
+        await ShouldFailAsync("due:<=milestone:Workshop", "invalid_filter", "Workshop", "&project=KUP");
+    }
+
+    [Fact]
+    public async Task An_unknown_milestone_is_an_error_not_an_empty_list()
+    {
+        await AddMilestoneAsync("100% done", Workshop);
+
+        await ShouldFailAsync("due:<=milestone:Launch", "invalid_filter", "Launch");
+        await ShouldFailAsync("due:<=milestone:\"%\"", "invalid_filter", "%");
+    }
+
+    [Fact]
+    public async Task A_milestone_name_with_two_dates_is_ambiguous_and_lists_them()
+    {
+        await SetDueDatesAsync();
+        await AddMilestoneAsync("Workshop", Workshop);
+        await AddMilestoneAsync("Workshop", new DateOnly(2027, 4, 1), "KUP");
+        await AddMilestoneAsync("Demo", Workshop, "WEB");
+        await AddMilestoneAsync("Demo", new DateOnly(2027, 5, 1), "WEB");
+
+        // The workspace's and a project's.
+        await ShouldFailAsync("due:<=milestone:Workshop", "ambiguous_milestone", "2027-01-31 (workspace), 2027-04-01 (KUP)");
+        await ShouldFailAsync("due:<=milestone:Workshop project:KUP", "ambiguous_milestone", "2027-01-31 (workspace), 2027-04-01 (KUP)");
+        // Two in one project.
+        await ShouldFailAsync("due:<=milestone:Demo project:WEB", "ambiguous_milestone", "2027-01-31 (WEB), 2027-05-01 (WEB)");
+        // The other project's milestone isn't meant, so only the workspace's is left.
+        Keys(await SearchAsync("due:<=milestone:Workshop project:WEB")).ShouldBe(["WEB-1"]);
+    }
+
+    [Fact]
+    public async Task Milestones_with_the_same_name_and_date_are_not_ambiguous()
+    {
+        await SetDueDatesAsync();
+        await AddMilestoneAsync("Workshop", Workshop, "KUP");
+        await AddMilestoneAsync("Workshop", Workshop, "WEB");
+
+        Keys(await SearchAsync("due:<=milestone:Workshop")).ShouldBe(["KUP-1", "KUP-2", "WEB-1"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Another_workspaces_milestone_is_unknown()
+    {
+        var (other, otherWorkspace, _) = await NewWorkspaceAsync();
+        (await other.PostAsJsonAsync($"/api/v1/workspaces/{otherWorkspace.Slug}/milestones", new CreateMilestoneRequest("Secret", Workshop), Json.Options, Ct))
+            .EnsureSuccessStatusCode();
+
+        await ShouldFailAsync("due:<=milestone:Secret", "invalid_filter", "Secret");
     }
 
     [Fact]
@@ -154,6 +266,27 @@ public sealed class SearchTests(PostgresFixture postgres) : ApiTestBase(postgres
         while (cursor is not null);
 
         return keys;
+    }
+
+    private static readonly DateOnly Workshop = new(2027, 1, 31);
+
+    /// <summary>KUP-1 before the workshop, KUP-2 and WEB-1 on the day, KUP-3 the day after, KUP-4 undated.</summary>
+    private async Task SetDueDatesAsync()
+    {
+        foreach (var (key, due) in new[] { ("KUP-1", Workshop.AddDays(-1)), ("KUP-2", Workshop), ("WEB-1", Workshop), ("KUP-3", Workshop.AddDays(1)) })
+        {
+            (await _client.PatchAsJsonAsync($"{Ws}/issues/{key}", new UpdateIssueRequest(DueDate: due), Json.Options, Ct)).EnsureSuccessStatusCode();
+        }
+    }
+
+    private async Task AddMilestoneAsync(string name, DateOnly date, string? project = null) =>
+        (await _client.PostAsJsonAsync($"{Ws}/milestones", new CreateMilestoneRequest(name, date, project), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+    private async Task ShouldFailAsync(string q, string code, string detail, string more = "")
+    {
+        var response = await _client.GetAsync($"{Ws}/issues?q={Uri.EscapeDataString(q)}{more}", Ct);
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldContain(detail);
+        await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest, code);
     }
 
     private static List<string> Keys(IssuePage page) => page.Items.Select(i => i.Key).ToList();

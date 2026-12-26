@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { lanes, monthsBetween, monthsFor, peopleSaid, timeline } from './demand';
+import { lanes, monthsBetween, monthsFor, peopleSaid, timeline, untilTomorrow } from './demand';
+
+it('waits until just after the next UTC midnight', () => {
+  expect(untilTomorrow(Date.parse('2026-12-26T23:59:00Z'))).toBe(61_000);
+  expect(untilTomorrow(Date.parse('2026-12-27T00:00:00Z'))).toBe(86_401_000);
+});
 
 describe('what a month says about people', () => {
   it.each([

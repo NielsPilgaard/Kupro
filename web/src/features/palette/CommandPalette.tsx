@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Command } from 'cmdk';
 import { ArrowDownToLine, AudioLines, CircleCheck, Clock, FileText, FolderKanban, Inbox, List, Plus, RefreshCw, Search, Tag, UserRound, Users } from 'lucide-react';
@@ -8,13 +8,12 @@ import {
   getMeOptions,
   getWorkspaceOptions,
   listImportsOptions,
-  listIssuesOptions,
   listLabelsOptions,
   listProjectsOptions,
 } from '../../api/gen/@tanstack/react-query.gen';
 import { runImport } from '../../api/gen/sdk.gen';
 import type { IssuePriority, IssueState } from '../../api/gen/types.gen';
-import { isAssignable, useIssues, useMembers, useUpdateIssue } from '../../api/issues';
+import { isAssignable, isBadSearch, useIssues, useIssueSearch, useMembers, useUpdateIssue } from '../../api/issues';
 import { useUi, type PalettePage } from '../../app/UiContext';
 import { Avatar, Kbd, LabelPill, PriorityIcon, StatusRing } from '../../components/ui';
 import { useToast } from '../../components/Toasts';
@@ -67,11 +66,7 @@ export function CommandPalette({ workspace }: { workspace: string }) {
     return () => clearTimeout(id);
   }, [query, page]);
   const searching = search.length >= MIN_SEARCH;
-  const { data: found } = useQuery({
-    ...listIssuesOptions({ path: { workspace }, query: { q: search, limit: 20 } }),
-    enabled: searching,
-    placeholderData: keepPreviousData,
-  });
+  const { data: found, error: searchError } = useIssueSearch(workspace, search, searching);
   const time = useTimeRegistration(workspace);
   const closeWithTime = useCloseWithTime(workspace);
   const update = useUpdateIssue(workspace, members?.find((m) => m.kind === 'human' && m.email === me?.email)?.id);
@@ -200,7 +195,8 @@ export function CommandPalette({ workspace }: { workspace: string }) {
             { id: `nav:${p.key}:list`, label: t('palette.openList', { name: p.name }), icon: <List size={16} />, cli: `kupro issue list --project ${p.key}`, run: () => { close(); void navigate({ to: '/w/$workspace/p/$project', params: { workspace, project: p.key }, search: { view: 'list' } }); } },
             { id: `nav:${p.key}:board`, label: t('palette.openBoard', { name: p.name }), icon: <FolderKanban size={16} />, run: () => { close(); void navigate({ to: '/w/$workspace/p/$project', params: { workspace, project: p.key }, search: { view: 'board' } }); } },
           ]),
-          ...((searching ? found?.items : recent?.items) ?? []).map((i) => ({
+          // A search that stopped working has no matches, only stale ones.
+          ...((searching ? (isBadSearch(searchError) ? [] : found?.items) : recent?.items) ?? []).map((i) => ({
             id: `issue:${i.key}`,
             label: `${i.key} ${i.title}`,
             icon: <StatusRing state={i.state} />,
@@ -214,7 +210,7 @@ export function CommandPalette({ workspace }: { workspace: string }) {
         ];
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, key, members, labels, projects, recent, found, searching, search, query, me, t, owner, imports, info, time.canLog, time.on]);
+  }, [page, key, members, labels, projects, recent, found, searchError, searching, search, query, me, t, owner, imports, info, time.canLog, time.on]);
 
   if (!page) return null;
   // While searching, the server has already matched the issues; commands are matched here by a plain substring so
@@ -256,7 +252,13 @@ export function CommandPalette({ workspace }: { workspace: string }) {
           />
         </div>
         <Command.List className="min-h-0 overflow-auto p-1">
-          <Command.Empty className="p-3 text-mute">{t('palette.empty')}</Command.Empty>
+          {searching && searchError ? (
+            <p role="alert" data-sensitive className="p-3 break-words text-bad">
+              {(searchError as { detail?: string }).detail ?? t('errors.loadFailed')}
+            </p>
+          ) : (
+            <Command.Empty className="p-3 text-mute">{t('palette.empty')}</Command.Empty>
+          )}
           {shown.map((entry) => (
             <Command.Item
               key={entry.id}

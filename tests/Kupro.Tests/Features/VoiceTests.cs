@@ -200,6 +200,18 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
+    public async Task A_filter_word_in_what_was_said_is_text()
+    {
+        var w = await WorkspaceAsync();
+        await ReadAsync<IssueDetail>(await w.Client.PostAsJsonAsync($"/api/v1/workspaces/{w.Slug}/issues",
+            new CreateIssueRequest("KUP", "Send the invoice due: Friday"), Json.Options, Ct), HttpStatusCode.Created);
+
+        var op = (await InterpretAsync(w, new VoiceInterpretRequest("close invoice due: Friday"))).Operations.ShouldHaveSingleItem();
+
+        op.Issue!.Title.ShouldBe("Send the invoice due: Friday");
+    }
+
+    [Fact]
     public async Task A_rename_shows_the_old_title_applies_without_waiting_and_undoes()
     {
         var w = await WorkspaceAsync();

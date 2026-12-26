@@ -42,7 +42,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 79 | [079 Feedback notifications: hear about new reports](079-feedback-notifications.md) | P1 | 1 | 047 | In progress |
 | 80 | [080 Persona pages: one landing page per kind of customer](080-persona-pages.md) | P2 | 1 | 053 | In progress |
 | 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
-| 63 | [063 What is still open for a milestone](063-milestone-health.md) | P1 | 1 | 009, 011 | Todo |
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
@@ -68,10 +67,10 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-25. The build order above is not the same as what is buildable. 036 and 060 (delete an issue) are done. **Pick up next**: 023's production run and CSV check; then 063, which is ready to build; 048 (voice
+Checked 2026-12-25. The build order above is not the same as what is buildable. 036, 060 (delete an issue) and 063 (what is open for a milestone) are done. **Pick up next**: 023's production run and CSV check; then 058's export import, which is ready to build; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
-(parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, 063 and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
+(parts 1 to 6 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
 056 (voice parity) comes now that 048's D7 and D9 are built; its open questions need grilling first. Every other open
 row waits on a person. On 2026-12-20 the owner closed 013, 022, 039, 043, 055 and 059, whose only open items were manual.
 Steps only a person can do are in [manual-steps.md](manual-steps.md). Don't spend a session re-deriving this; read this table, and update it when a step is done. "Depends on" lists what
@@ -99,7 +98,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
-| 063 | Spec written 2026-12-16; no prototypes needed | Nothing |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
 | 075 to 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
@@ -152,6 +150,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [068 QA fixes: close the issue panel from outside, full label names](completed/068-qa-small-fixes.md) | 1 | Done |
 | [036 Voice control](completed/036-voice-control.md) | 2 | Done |
 | [060 Delete an issue](completed/060-delete-issue.md) | 1 | Done |
+| [063 What is still open for a milestone](completed/063-milestone-health.md) | 1 | Done |
 
 ## Rationale
 

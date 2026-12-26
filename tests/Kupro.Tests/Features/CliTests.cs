@@ -180,6 +180,30 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task What_is_open_for_a_milestone_with_only_the_cli()
+    {
+        await RunJsonAsync("milestone", "create", "--name", "Workshop", "--date", "2027-01-31");
+        var feature = (await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Feature", "--type", "feature")).GetProperty("key").GetString()!;
+        await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Slides", "--parent", feature, "--effort", "8", "--due", "2027-01-20");
+        await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Some day", "--parent", feature);
+        var late = (await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Late feature", "--type", "feature")).GetProperty("key").GetString()!;
+        var lateTask = (await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Late task", "--parent", late, "--due", "2020-01-01")).GetProperty("key").GetString()!;
+
+        (await RunAsync(json: false, "plan", "--from", "2027-01", "--to", "2027-03")).Out.ShouldContain($"! {late}: 1 task overdue");
+        await RunJsonAsync("issue", "update", lateTask, "--state", "canceled");
+
+        var plan = (await RunAsync(json: false, "plan", "--from", "2027-01", "--to", "2027-03")).Out;
+        plan.ShouldNotContain($"! {late}:");
+        plan.ShouldContain("Workshop, 2027-01-31: 1 open, 8 h");
+        plan.ShouldContain($"! {feature}: 1 task due by Workshop still open");
+        plan.ShouldContain($"! {feature}: some tasks undated");
+
+        var list = (await RunAsync(json: false, "issue", "list", "-q", "due:<=milestone:\"Workshop\"")).Out;
+        list.ShouldContain("Slides");
+        list.ShouldNotContain("Some day");
+    }
+
+    [Fact]
     public async Task Budget_with_only_the_cli()
     {
         var saved = await RunJsonAsync("budget", "set", "cli", "11000", "--from", "2027-01-01", "--to", "2031-12-31");

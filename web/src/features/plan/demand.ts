@@ -3,6 +3,8 @@ import type { CapacityEntry, PlanCard, PlanMonth } from '../../api/gen/types.gen
 /** Days since epoch for an ISO date (UTC), so date math never trips over time zones or DST. */
 export const dayOf = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;
 export const isoOf = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+/** Milliseconds from `now` until just after the next UTC midnight. */
+export const untilTomorrow = (now = Date.now()) => 86_400_000 - (now % 86_400_000) + 1_000;
 export const daysInMonth = (month: string) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
 export const lastDayOf = (month: string) => `${month.slice(0, 8)}${String(daysInMonth(month)).padStart(2, '0')}`;
 

@@ -106,7 +106,9 @@ public sealed partial class KuproTools(
     [McpServerTool(Name = "search_issues", ReadOnly = true), Description(
         "Find issues by text and filters. `query` takes free text (typo tolerant) plus filters, e.g. " +
         "`drag epics type:feature state:todo,inProgress assignee:me sprint:current label:bug`. Filters combine with AND; " +
-        "list values combine with OR. Returns up to `limit` compact rows (best match first when searching) and a nextCursor.")]
+        "list values combine with OR. Due dates: `due:<=2027-01-31` (also <, >=, >), `due:none`, or a milestone's date with " +
+        "`due:<=milestone:\"Workshop\"`; add the open states to see what is still left for it. Returns up to `limit` compact " +
+        "rows (best match first when searching) and a nextCursor.")]
     [CoversOperations("listIssues")]
     public async Task<IssueRowPage> SearchIssues(
         [Description("Search text with optional key:value filters.")] string? query = null,
@@ -333,8 +335,13 @@ public sealed partial class KuproTools(
 
     [McpServerTool(Name = "get_plan", ReadOnly = true), Description(
         "The delivery plan: per month, demand (dated epic/feature hours, spread over each card's days) vs supply " +
-        "(people x hours per week); gapPeople > 0: short of people. Also capacity, milestones, hour budgets (planned; " +
-        "logged for Owners), health counts and violated dependencies. Answers 'do we need to hire for Q2?'. " +
+        "(people x hours per week); gapPeople > 0: short of people. Also capacity, hour budgets (planned; logged for " +
+        "Owners), health counts (featuresOverdue: features with open tasks past their due date) and violated dependencies. " +
+        "Each milestone has openDue: the count and hours of issues due " +
+        "on or before it that are still open, overdue ones included; list them with search_issues `due:<=` its date, " +
+        "`state:backlog,todo,inProgress,inReview` and `project:` its projectKey (for a workspace milestone: the `project` " +
+        "given here, if any). " +
+        "Answers 'do we need to hire for Q2?' and 'do we make the workshop?'. " +
         "`project` adds months per project. view=full adds every card: large, so narrow by `project`.")]
     [CoversOperations("getPlan", "listMilestones", "getProjectCapacity")]
     public async Task<PlanResponse> GetPlan(
