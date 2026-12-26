@@ -27,7 +27,7 @@ namespace Kupro.Api.Features.Voice;
 public sealed partial class VoiceService(
     IDbContextFactory<KuproDbContext> dbFactory,
     WorkspaceContext workspace,
-    IssueService issues,
+    HeardChanges heardChanges,
     IVoiceInterpreter interpreter,
     ISpeechToText speech,
     AiRouter router,
@@ -250,9 +250,13 @@ public sealed partial class VoiceService(
         var project = projects.FirstOrDefault(p => p.Id == current?.ProjectId)
                       ?? projects.FirstOrDefault(p => p.Key.Equals(projectKey?.Trim(), StringComparison.OrdinalIgnoreCase));
         var people = await ProposalValues.PeopleAsync(db, ct);
-        var context = await ContextAsync(db, language, projects.Select(p => $"{p.Key}: {p.Name}").ToList(), people, project?.Id, project?.Key,
+        // Keys that were said are looked up in any project and any state, so the model sees the issue it was told about.
+        var hints = await HeardChanges.HintsAsync(db, project?.Id, people, IssueHintLimit,
+            SaidKey().Matches(text).Select(m => m.Value.ToUpperInvariant()).ToList(), ct);
+        var context = new VoiceContext(language, projects.Select(p => $"{p.Key}: {p.Name}").ToList(), hints.People, hints.Sprints, hints.Issues,
+            project?.Key,
             current is null ? null : new IssueHint(current.Key, current.Title, ProposalValues.Camel(current.State),
-                people.FirstOrDefault(p => p.Id == current.AssigneeId)?.Name), text, SprintService.LocalDay(clock.GetUtcNow()), ct);
+                people.FirstOrDefault(p => p.Id == current.AssigneeId)?.Name), text, SprintService.LocalDay(clock.GetUtcNow()));
         try
         {
             context = context with { Recent = await RecentAsync(db, ct) };
@@ -265,13 +269,14 @@ public sealed partial class VoiceService(
 
         var (reading, extractor, spent) = await ReadModelAsync(context, ct);
 
+        var scope = new HeardScope(project?.Id, project?.Key, workspace.MemberId, current?.Key, context.Issues);
         var operations = new List<VoiceOperation>();
         var why = new List<VoiceReason>();
         foreach (var action in reading.Actions)
         {
             var (operation, reason) = action.Operation == ProposalOperation.CreateSprint
                 ? await NewSprintAsync(db, action, project?.Key, projects.Select(p => (p.Id, p.Key, p.Name)).ToList(), context.Today!.Value, ct)
-                : await OperationAsync(db, action, context.Issues, current?.Id, project?.Id, project?.Key, projects.Select(p => p.Key).ToList(), ct);
+                : await OperationAsync(db, action, scope, projects.Select(p => p.Key).ToList(), ct);
             if (operation is not null)
             {
                 operations.Add(operation);
@@ -393,89 +398,62 @@ public sealed partial class VoiceService(
     /// One heard change as a proposal with its diff, or null and why: <c>unchanged</c> when the issue already is so (a
     /// rename to the title it has), else <c>notFound</c>.
     /// </summary>
-    private async Task<(VoiceOperation? Operation, VoiceReason Why)> OperationAsync(KuproDbContext db, ExtractedAction action, IReadOnlyList<IssueHint> hints,
-        Guid? currentId, Guid? projectId, string? projectKey, IReadOnlyList<string> projectKeys, CancellationToken ct)
+    private async Task<(VoiceOperation? Operation, VoiceReason Why)> OperationAsync(KuproDbContext db, ExtractedAction action, HeardScope scope,
+        IReadOnlyList<string> projectKeys, CancellationToken ct)
     {
-        Guid? issueId = null;
-        List<string> candidates = [];
-        if (action.Operation != ProposalOperation.CreateIssue)
-        {
-            (issueId, candidates) = await IssueAsync(db, action.IssueReference.Trim(), hints, currentId, projectKey, ct);
-            if (issueId is null && candidates.Count == 0)
-            {
-                return (null, VoiceReason.NotFound);
-            }
-        }
-        else
-        {
-            // A new issue goes to the project that was said, else the one on screen.
-            var said = projectKeys.FirstOrDefault(k => k.Equals(action.IssueReference.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (said is not null && said != projectKey)
-            {
-                (projectKey, projectId) = (said, await db.Projects.Where(p => p.Key == said).Select(p => (Guid?)p.Id).SingleAsync(ct));
-            }
-
-            if (projectKey is null)
-            {
-                return (null, VoiceReason.NotFound);
-            }
-        }
-
-        // "Next sprint" is the target issue's project's next sprint.
-        var issueProject = issueId is { } target
-            ? await db.Issues.Where(i => i.Id == target).Select(i => (Guid?)i.ProjectId).SingleAsync(ct)
-            : projectId;
-        if (await ProposalValues.NormalizeAsync(db, issueProject, workspace.MemberId, action.Operation, action.Value, ct) is not { } value)
+        // A new issue goes to the project that was said, else the one on screen.
+        var isNew = action.Operation == ProposalOperation.CreateIssue;
+        var newIn = !isNew ? null
+            : projectKeys.FirstOrDefault(k => k.Equals(action.IssueReference.Trim(), StringComparison.OrdinalIgnoreCase)) ?? scope.ProjectKey;
+        if (isNew && newIn is null)
         {
             return (null, VoiceReason.NotFound);
         }
 
-        var before = issueId is { } id ? await ProposalValues.CurrentAsync(db, id, action.Operation, ct) : null;
-        if (action.Operation == ProposalOperation.Title && before == value)
+        var (change, why) = await heardChanges.ResolveAsync(db, action, scope, ct);
+        var ambiguous = change is { Issue: null } && !isNew;
+        if (change is null || (ambiguous && change.Candidates.Count == 0))
         {
-            return (null, VoiceReason.Unchanged);
+            return (null, why == HeardNothing.Unchanged ? VoiceReason.Unchanged : VoiceReason.NotFound);
         }
 
-        var confidence = issueId is null && action.Operation != ProposalOperation.CreateIssue ? Math.Min(action.Confidence, 0.5) : action.Confidence;
         var held = new List<VoiceHold>();
-        if (confidence < SureConfidence)
+        if (change.Confidence < SureConfidence)
         {
             held.Add(VoiceHold.LowConfidence);
         }
 
-        if (issueId is null && action.Operation != ProposalOperation.CreateIssue)
+        if (ambiguous)
         {
             held.Add(VoiceHold.Ambiguous);
         }
 
-        if (action.Operation == ProposalOperation.State && value == ProposalValues.Camel(IssueState.Canceled))
+        if (action.Operation == ProposalOperation.State && change.Value == ProposalValues.Camel(IssueState.Canceled))
         {
             held.Add(VoiceHold.Destructive);
         }
 
-        if (action.Operation == ProposalOperation.CreateIssue)
+        if (isNew)
         {
             held.Add(VoiceHold.CreateIssue);
         }
 
         var isField = action.Operation is not (ProposalOperation.Comment or ProposalOperation.CreateIssue);
-        var refs = await db.Issues.AsNoTracking().Where(i => i.Id == issueId || candidates.Contains(i.Key))
-            .Select(i => new { i.Id, Ref = new IssueRef(i.Key, i.Title, i.Type, i.State) }).ToListAsync(ct);
         return (new VoiceOperation(
-            refs.FirstOrDefault(r => r.Id == issueId)?.Ref,
-            candidates.Select(k => refs.FirstOrDefault(r => r.Ref.Key == k)?.Ref).OfType<IssueRef>().ToList(),
+            change.Issue,
+            change.Candidates,
             action.Operation,
-            value,
-            await DisplayAsync(db, action.Operation, value, ct),
-            before,
-            await DisplayAsync(db, action.Operation, before, ct),
+            change.Value,
+            change.ValueDisplay,
+            change.Before,
+            change.BeforeDisplay,
             ProposalValues.Truncate(action.Snippet, 1000),
-            confidence,
-            issueId is null && action.Operation != ProposalOperation.CreateIssue,
+            change.Confidence,
+            ambiguous,
             held,
-            isField ? ProposalValues.Change(action.Operation, value) : null,
-            isField && before is not null ? ProposalValues.Change(action.Operation, before) : null,
-            action.Operation == ProposalOperation.CreateIssue ? new CreateIssueRequest(projectKey!, value, State: IssueState.Todo) : null), default);
+            isField ? ProposalValues.Change(action.Operation, change.Value) : null,
+            isField && change.Before is not null ? ProposalValues.Change(action.Operation, change.Before) : null,
+            isNew ? new CreateIssueRequest(newIn!, change.Value, State: IssueState.Todo) : null), default);
     }
 
     /// <summary>
@@ -507,37 +485,6 @@ public sealed partial class VoiceService(
         return (new VoiceOperation(null, [], ProposalOperation.CreateSprint, next.Name, next.Name, null, null,
             ProposalValues.Truncate(action.Snippet, 1000), action.Confidence, false, held, null, null, null,
             new CreateSprintRequest(project.Key, next.Name, next.Start, next.End)), default);
-    }
-
-    /// <summary>
-    /// A key, "this one", or words: titles of the issues the reader saw first ("login-fejlen" is "Login fejler i Safari"),
-    /// then search. Several matches are candidates, never a guess.
-    /// </summary>
-    private async Task<(Guid? Id, List<string> Candidates)> IssueAsync(KuproDbContext db, string reference, IReadOnlyList<IssueHint> hints,
-        Guid? currentId, string? projectKey, CancellationToken ct)
-    {
-        if (reference.Length == 0 || ThisOne().IsMatch(reference))
-        {
-            return (currentId, []);
-        }
-
-        // A key that was said and isn't here is not found: never a search that turns up a similar key.
-        if (ProposalValues.IsIssueKey(reference.ToUpperInvariant()))
-        {
-            var key = reference.ToUpperInvariant();
-            return (await db.Issues.Where(i => i.Key == key).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct), []);
-        }
-
-        if (VoiceReader.MatchTitles(reference, hints, out _) is { Count: > 0 } titles)
-        {
-            reference = titles[0];
-            if (titles.Count > 1)
-            {
-                return (null, [.. titles]);
-            }
-        }
-
-        return await ProposalValues.ResolveIssueAsync(db, issues, projectKey, reference, ct);
     }
 
     /// <summary>A heard place checked against this workspace. Anything not found here is never returned.</summary>
@@ -573,7 +520,7 @@ public sealed partial class VoiceService(
         switch (heard.View)
         {
             case VoiceView.Issue:
-                var key = heard.Issue.Length == 0 || ThisOne().IsMatch(heard.Issue) ? currentKey : heard.Issue.ToUpperInvariant();
+                var key = heard.Issue.Length == 0 || HeardChanges.ThisOne().IsMatch(heard.Issue) ? currentKey : heard.Issue.ToUpperInvariant();
                 var found = key is not null && await db.Issues.AnyAsync(i => i.Key == key, ct);
                 return found ? (new VoiceTarget(VoiceView.Issue, key, null, null, null, null), default) : (null, VoiceReason.NotFound);
             case VoiceView.MyIssues:
@@ -583,8 +530,8 @@ public sealed partial class VoiceService(
                     ? (null, VoiceReason.ProjectNeeded)
                     : (new VoiceTarget(heard.View, null, pkey, assignee, null, null), default);
             case VoiceView.Sprints:
-                var sprint = pid is { } p && heard.Sprint.Length > 0 && await ProposalValues.NormalizeAsync(db, p, Guid.Empty,
-                    ProposalOperation.Sprint, heard.Sprint, ct) is { } s && Guid.TryParse(s, out var sprintId)
+                var sprint = pid is { } p && heard.Sprint.Length > 0
+                    && await HeardChanges.SprintAsync(db, p, heard.Sprint.Trim(), ct) is { } sprintId
                     ? await db.Sprints.AsNoTracking().Where(x => x.Id == sprintId).Select(x => new { x.Id, x.Name }).SingleOrDefaultAsync(ct)
                     : null;
                 return (new VoiceTarget(VoiceView.Sprints, null, pkey, null, sprint?.Id, sprint?.Name), default);
@@ -615,40 +562,6 @@ public sealed partial class VoiceService(
         : DateOnly.TryParseExact(value, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ? SprintSeries.FirstMonday(month)
         : DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day
         : null;
-
-    private static async Task<VoiceContext> ContextAsync(KuproDbContext db, string language, IReadOnlyList<string> projects,
-        IReadOnlyList<MemberRef> people, Guid? projectId, string? projectKey, IssueHint? current, string utterance, DateOnly today, CancellationToken ct)
-    {
-        var active = new[] { IssueState.Backlog, IssueState.Todo, IssueState.InProgress, IssueState.InReview };
-        var hints = await db.Issues.AsNoTracking()
-            .Where(i => (projectId == null || i.ProjectId == projectId) && active.Contains(i.State))
-            .OrderByDescending(i => i.SprintId != null).ThenByDescending(i => i.UpdatedAt).Take(IssueHintLimit)
-            .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId })
-            .ToListAsync(ct);
-
-        // Keys that were said are looked up in any project and any state, so the model sees the issue it was told about.
-        var said = SaidKey().Matches(utterance).Select(m => m.Value.ToUpperInvariant()).Where(k => hints.All(h => h.Key != k)).Distinct().ToList();
-        if (said.Count > 0)
-        {
-            hints.AddRange(await db.Issues.AsNoTracking().Where(i => said.Contains(i.Key))
-                .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId }).ToListAsync(ct));
-        }
-        var sprints = projectId is null ? [] : await db.Sprints.AsNoTracking()
-            .Where(s => s.ProjectId == projectId && s.State != SprintState.Closed)
-            .OrderBy(s => s.StartDate).Select(s => s.Name).ToListAsync(ct);
-        return new VoiceContext(
-            language,
-            projects,
-            people.Where(p => p.Kind == MemberKind.Human).Select(p => p.Name).ToList(),
-            sprints,
-            hints.OrderBy(h => h.Key, StringComparer.Ordinal)
-                .Select(h => new IssueHint(h.Key, h.Title, ProposalValues.Camel(h.State), people.FirstOrDefault(p => p.Id == h.AssigneeId)?.Name))
-                .ToList(),
-            projectKey,
-            current,
-            utterance,
-            today);
-    }
 
     /// <summary>
     /// The speaker's own voice changes of the last few minutes, newest first, one per thing said and issue; null when
@@ -692,32 +605,6 @@ public sealed partial class VoiceService(
         }
     }
 
-    /// <summary>A value as people read it: sprint and member names; null for "none".</summary>
-    private static async Task<string?> DisplayAsync(KuproDbContext db, ProposalOperation operation, string? value, CancellationToken ct)
-    {
-        if (operation == ProposalOperation.Title)
-        {
-            return value;
-        }
-
-        if (value is null or "none")
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(value, out var id))
-        {
-            return value;
-        }
-
-        return operation switch
-        {
-            ProposalOperation.Sprint => await db.Sprints.Where(s => s.Id == id).Select(s => s.Name).SingleOrDefaultAsync(ct),
-            ProposalOperation.Assignee => (await MemberRefs.ByIdAsync(db, [id], ct)).GetValueOrDefault(id)?.Name,
-            _ => value,
-        };
-    }
-
     private async Task<string> LanguageAsync(CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -744,10 +631,6 @@ public sealed partial class VoiceService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reading recent voice changes failed; the command is read without them")]
     private static partial void LogRecentFailed(ILogger logger, Exception exception);
-
-    /// <summary>"this one", "it", "den her": the issue on screen.</summary>
-    [GeneratedRegex(@"^(?:this(?:\s+(?:one|issue|ticket|task))?|it|den\s+her|det\s+her|denne(?:\s+(?:sag|opgave))?)$", RegexOptions.IgnoreCase)]
-    private static partial Regex ThisOne();
 
     [GeneratedRegex(@"\b[A-Z][A-Z0-9]{1,9}-\d+\b")]
     private static partial Regex SaidKey();

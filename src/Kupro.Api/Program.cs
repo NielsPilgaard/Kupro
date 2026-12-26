@@ -88,6 +88,7 @@ builder.Services.AddScoped<ImportCommit>();
 builder.Services.AddHostedService<ImportJob>();
 builder.Services.AddScoped<RealtimeEvents>();
 builder.Services.AddSingleton<WorkspaceConnections>();
+builder.Services.AddScoped<HeardChanges>();
 builder.Services.AddScoped<MeetingService>();
 builder.Services.AddScoped<MeetingBudget>();
 builder.Services.AddSingleton<MeetingAgentMetrics>();

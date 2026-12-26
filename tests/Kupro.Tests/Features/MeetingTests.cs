@@ -145,6 +145,61 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         (await IssueAsync("KUP-1")).SprintId.ShouldBeNull();
     }
 
+    /// <summary>Task 082: a key that isn't here is not found. Searching for it would turn up the issue that mentions it.</summary>
+    [Theory]
+    [InlineData("KUP-99 is done.")]
+    [InlineData("The KUP-99 issue is done.")]
+    [InlineData("The follow up on KUP-99 is done.")]
+    public async Task Full_auto_changes_nothing_for_a_key_that_does_not_exist_even_when_an_issue_mentions_it(string said)
+    {
+        await EnableFullAutoAsync();
+        await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync($"{Ws}/issues",
+            new CreateIssueRequest("KUP", "Follow up on KUP-99 issue", State: IssueState.Todo), Json.Options, Ct), HttpStatusCode.Created);
+        var meeting = await StartAsync(MeetingMode.FullAuto);
+
+        (await SayAsync(meeting, said)).Proposals.ShouldBeEmpty();
+
+        (await IssueAsync("KUP-4")).State.ShouldBe(IssueState.Todo);
+    }
+
+    [Fact]
+    public async Task Next_sprint_for_an_issue_in_another_project_is_that_projects_next_sprint()
+    {
+        await EnableFullAutoAsync();
+        await ReadAsync<ProjectResponse>(await _client.PostAsJsonAsync($"{Ws}/projects", new CreateProjectRequest("OPS", "Operations"), Json.Options, Ct),
+            HttpStatusCode.Created);
+        await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("OPS", "Rotate keys", State: IssueState.Todo), Json.Options, Ct),
+            HttpStatusCode.Created);
+        var next = await ReadAsync<SprintResponse>(await _client.PostAsJsonAsync($"{Ws}/sprints",
+            new CreateSprintRequest("OPS", "Ops 1", new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 13)), Json.Options, Ct), HttpStatusCode.Created);
+        var later = await ReadAsync<SprintResponse>(await _client.PostAsJsonAsync($"{Ws}/sprints",
+            new CreateSprintRequest("OPS", "Ops 2", new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 27)), Json.Options, Ct), HttpStatusCode.Created);
+
+        var applied = (await SayAsync(await StartAsync(MeetingMode.FullAuto), "Move OPS-1 to the next sprint.")).Proposals.ShouldHaveSingleItem();
+
+        (applied.ValueDisplay, applied.Status).ShouldBe(("Ops 1", ProposalStatus.Applied));
+        (await IssueAsync("OPS-1")).SprintId.ShouldBe(next.Id);
+
+        // The value typed in the panel is read in the issue's project too.
+        (await _client.PatchAsJsonAsync($"{Ws}/issues/OPS-1", new UpdateIssueRequest(Clear: [IssueField.Sprint]), Json.Options, Ct)).EnsureSuccessStatusCode();
+        var suggest = await StartAsync();
+        var waiting = (await SayAsync(suggest, "Move OPS-1 to the next sprint.")).Proposals.ShouldHaveSingleItem();
+        (await ReviewAsync(suggest, new ProposalReview(waiting.Id, ReviewDecision.Approve, Value: "Ops 2")))[0].Error.ShouldBeNull();
+        (await IssueAsync("OPS-1")).SprintId.ShouldBe(later.Id);
+    }
+
+    [Fact]
+    public async Task A_clearly_heard_new_issue_keeps_its_confidence_and_still_waits_in_full_auto()
+    {
+        await EnableFullAutoAsync();
+
+        var proposal = (await SayAsync(await StartAsync(MeetingMode.FullAuto), "Create a task for flaky search test.")).Proposals.ShouldHaveSingleItem();
+
+        proposal.Confidence.ShouldBeGreaterThanOrEqualTo(MeetingService.AutoApplyConfidence);
+        proposal.NeedsIssue.ShouldBeFalse();
+        proposal.Status.ShouldBe(ProposalStatus.Pending);
+    }
+
     [Fact]
     public async Task Undo_refuses_when_someone_changed_the_field_since_and_undo_meeting_reverts_the_rest()
     {
