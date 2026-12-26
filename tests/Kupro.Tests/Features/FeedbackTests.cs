@@ -90,6 +90,28 @@ public sealed partial class FeedbackTests(PostgresFixture postgres, StorageFixtu
     }
 
     [Fact]
+    public async Task What_the_reporter_says_it_is_becomes_a_label_and_a_priority()
+    {
+        var key = await CreateKeyAsync("shop.example.com");
+
+        await ReadAsync<FeedbackReceived>(
+            await SendAsync(key.Key, Site, Report() with { Kind = FeedbackKind.Bug, Priority = IssuePriority.High }), HttpStatusCode.Created);
+
+        var issue = await GetAsync<IssueDetail>(_owner, $"{Ws}/issues/WEB-1");
+        issue.Labels.ShouldBe(["bug", "feedback"], ignoreOrder: true);
+        issue.Priority.ShouldBe(IssuePriority.High);
+    }
+
+    [Fact]
+    public async Task A_kind_or_priority_that_doesnt_exist_is_refused()
+    {
+        var key = await CreateKeyAsync("shop.example.com");
+
+        await ShouldBeProblemAsync(await SendAsync(key.Key, Site, Report() with { Kind = (FeedbackKind)42 }), HttpStatusCode.BadRequest, "report_invalid");
+        await ShouldBeProblemAsync(await SendAsync(key.Key, Site, Report() with { Priority = (IssuePriority)99 }), HttpStatusCode.BadRequest, "report_invalid");
+    }
+
+    [Fact]
     public async Task Members_and_agent_surfaces_see_the_masked_copy_and_owners_the_raw_one_on_the_web()
     {
         var key = await CreateKeyAsync(Site);

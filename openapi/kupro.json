@@ -12454,6 +12454,12 @@
           }
         }
       },
+      "FeedbackKind": {
+        "enum": [
+          "bug",
+          "idea"
+        ]
+      },
       "FeedbackLinkRequest": {
         "required": [
           "token"
@@ -12770,6 +12776,21 @@
             ],
             "description": "The sender's own id for this report. Sent again with the same id, it files nothing new and\n    answers with the first one's reference.",
             "format": "uuid"
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the reporter says it is: the issue gets it as a label.",
+                "$ref": "#/components/schemas/FeedbackKind"
+              }
+            ]
+          },
+          "priority": {
+            "description": "How important the reporter says it is: the issue's priority.",
+            "$ref": "#/components/schemas/IssuePriority"
           }
         },
         "description": "A report from the feedback widget. The browser sends it with its key in `X-Kupro-Feedback-Key`."
@@ -12787,7 +12808,7 @@
           },
           "masked": {
             "type": "string",
-            "description": "The screenshot with field text and `[data-sensitive]` blurred: what members see. Base64, up to 5 MB.",
+            "description": "The screenshot with field text and `[data-sensitive]` hidden: what members see. Base64, up to 5 MB.",
             "format": "byte"
           },
           "raw": {

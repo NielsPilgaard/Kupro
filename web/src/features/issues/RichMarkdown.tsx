@@ -16,6 +16,9 @@ export function RichMarkdown({ workspace, children }: { workspace: string; child
   );
 }
 
+// The server's summary for a feedback report's outline (FeedbackText.cs), shown in the user's language.
+const PAGE_OUTLINE = 'Page outline';
+
 // The block's "Field | Value" table reads as a key-value list: no English header row, muted keys.
 const keyValue: Components = {
   thead: () => null,
@@ -24,13 +27,13 @@ const keyValue: Components = {
   td: ({ children }) => <td className="py-1 pr-4 align-top first:w-1/3 first:text-mute">{children}</td>,
 };
 
-/** An import's collapsed block (ADR-019): read-only, outside the editable description. */
+/** The collapsed block an import (ADR-019) or a feedback report leaves: read-only, outside the editable description. */
 export function ImportBlockView({ workspace, block }: { workspace: string; block: ImportBlock }) {
   const { t } = useTranslation();
   return (
     <details className="mt-3 text-sm">
       <summary data-sensitive className="cursor-pointer text-mute select-none hover:text-ink">
-        {block.source ? t('issue.importedFrom', { source: block.source }) : block.summary}
+        {block.source ? t('issue.importedFrom', { source: block.source }) : block.summary === PAGE_OUTLINE ? t('issue.pageOutline') : block.summary}
       </summary>
       <MarkdownBody workspace={workspace} components={keyValue}>
         {block.content}

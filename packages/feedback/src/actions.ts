@@ -1,7 +1,7 @@
 // The action log (task 047 §1): a ring buffer of the last 100 route changes, clicks, requests, errors and breakpoint
 // changes. Never typed text, input values or response bodies, and nothing inside [data-sensitive].
 
-import { fieldLabel, fieldOf, labelledByText, safeText } from './dom';
+import { fieldLabel, fieldOf, isSensitive, labelledByText, safeText } from './dom';
 import { pathPattern } from './paths';
 
 export type ActionKind = 'route' | 'click' | 'request' | 'error' | 'resize';
@@ -45,7 +45,7 @@ const CLICKABLE =
 
 /** How a click is named: its test id, else its aria-label, else role and visible text. Null inside [data-sensitive]. */
 export function clickLabel(target: Element): string | null {
-  if (target.closest('[data-sensitive]')) return null;
+  if (isSensitive(target)) return null;
   // A field or editor, also a click on the text inside one: its kind and name, never its content.
   const field = fieldOf(target);
   if (field) {
@@ -55,6 +55,8 @@ export function clickLabel(target: Element): string | null {
     return [kind, name && `"${truncate(name, MAX_TEXT)}"`, testid && `(${testid})`].filter(Boolean).join(' ');
   }
   const el = target.closest(CLICKABLE) ?? target;
+  // A plain icon in a sensitive button: the button's name is still sensitive.
+  if (isSensitive(el)) return null;
   const testid = el.closest('[data-testid]')?.getAttribute('data-testid');
   const role = roleOf(el);
   if (testid) return `${role} (${testid})`;

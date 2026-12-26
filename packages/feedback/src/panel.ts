@@ -13,8 +13,15 @@ export interface Mark {
   y: number;
 }
 
+export const KINDS = ['bug', 'idea'] as const;
+export type Kind = (typeof KINDS)[number];
+export const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
 export interface Draft {
   description: string;
+  kind?: Kind;
+  priority?: Priority;
   attach: boolean;
   mark?: Mark;
 }
@@ -24,8 +31,8 @@ export type SendResult = { ok: true; reference: string; updates?: 'none' | 'conf
 
 export interface PanelOptions {
   t: Strings;
-  /** Null when the screenshot couldn't be taken. */
-  screenshot: Screenshot | null;
+  /** Still being drawn when the dialog opens. Null when it couldn't be taken; it never rejects. */
+  screenshot: Promise<Screenshot | null>;
   actions: Action[];
   context: FeedbackContext;
   outline: string;
@@ -80,12 +87,15 @@ export class Panel {
   private markEl?: HTMLSpanElement;
   private removeMark?: HTMLButtonElement;
   private mark: Mark | undefined;
-  private attach: boolean;
+  private attach = true;
+  private kind: Kind | undefined;
+  private priority: Priority | undefined;
   private busy = false;
+  /** False until the screenshot is there to see: nobody sends one they couldn't look at or leave out. */
+  private ready = false;
 
   constructor(private readonly o: PanelOptions) {
     const { t } = o;
-    this.attach = o.screenshot !== null;
     this.scrim = h('div', { class: 'scrim', 'data-testid': 'feedback-scrim' });
     this.scrim.addEventListener('click', () => this.cancel());
 
@@ -101,17 +111,30 @@ export class Panel {
     closeButton.addEventListener('click', () => this.cancel());
 
     this.live = h('span', { class: 'vh', 'aria-live': 'polite' });
-    this.text = h('textarea', { 'aria-label': t.ask, placeholder: t.ask, maxlength: '5000', 'data-testid': 'feedback-text', rows: '4' });
+    this.text = h('textarea', { 'aria-label': t.ask, placeholder: t.ask, maxlength: '5000', 'data-testid': 'feedback-text', rows: '3' });
     this.error = h('p', { class: 'err', role: 'alert', hidden: true, 'data-testid': 'feedback-error' });
     this.text.addEventListener('input', () => {
       if (this.text.value.trim()) this.error.hidden = true;
     });
 
-    const body = h('div', { class: 'body' }, this.screenshotSection(), h('div', { class: 'ask' }, this.text, this.error), this.what(), this.live);
+    const body = h(
+      'div',
+      { class: 'body' },
+      this.screenshotSlot(),
+      h('div', { class: 'ask' }, this.text, this.error),
+      h(
+        'div',
+        { class: 'choices' },
+        this.choice('kind', t.kind, KINDS, (kind) => (this.kind = kind)),
+        this.choice('priority', t.priority, PRIORITIES, (priority) => (this.priority = priority)),
+      ),
+      this.what(),
+      this.live,
+    );
 
     const cancel = h('button', { type: 'button', class: 'btn ghost', 'data-testid': 'feedback-cancel' }, t.cancel);
     cancel.addEventListener('click', () => this.cancel());
-    this.sendButton = h('button', { type: 'button', class: 'btn pri', 'data-testid': 'feedback-send' }, t.send, ' ', h('kbd', {}, 'Ctrl ↵'));
+    this.sendButton = h('button', { type: 'button', class: 'btn pri', disabled: true, 'data-testid': 'feedback-send' }, t.send, ' ', h('kbd', {}, 'Ctrl ↵'));
     this.sendButton.addEventListener('click', () => void this.send());
 
     this.card.append(
@@ -126,8 +149,36 @@ export class Panel {
     this.text.focus();
   }
 
-  private screenshotSection(): Node {
-    const { t, screenshot } = this.o;
+  /** A row of buttons, none pressed at first; pressing the chosen one again clears it. */
+  private choice<T extends Kind | Priority>(id: string, label: string, values: readonly T[], choose: (value: T | undefined) => void): Node {
+    const buttons = values.map((value) =>
+      h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', 'data-testid': `feedback-${id}-${value}` }, this.o.t[value]),
+    );
+    buttons.forEach((button, i) =>
+      button.addEventListener('click', () => {
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(on && b === button)));
+        choose(on ? values[i] : undefined);
+      }),
+    );
+    return h('div', { class: 'choice', role: 'group', 'aria-labelledby': `kf-${id}` }, h('span', { class: 'note', id: `kf-${id}` }, label), h('div', { class: 'chips' }, ...buttons));
+  }
+
+  /** Holds the picture's place until it is drawn, so the dialog opens at once and nothing jumps. */
+  private screenshotSlot(): Node {
+    const wait = h('div', { class: 'shot wait', role: 'status', 'data-testid': 'feedback-capturing' }, this.o.t.capturing);
+    wait.style.aspectRatio = `${window.innerWidth} / ${window.innerHeight}`;
+    const slot = h('div', {}, wait);
+    void this.o.screenshot.then((screenshot) => {
+      slot.replaceChildren(this.screenshotSection(screenshot));
+      this.ready = true;
+      this.sendButton.disabled = false;
+    });
+    return slot;
+  }
+
+  private screenshotSection(screenshot: Screenshot | null): Node {
+    const { t } = this.o;
     if (!screenshot) return h('p', { class: 'note', 'data-testid': 'feedback-no-capture' }, t.noCapture);
 
     const img = h('img', { src: `data:${screenshot.contentType};base64,${screenshot.masked}`, alt: '', draggable: 'false' });
@@ -214,6 +265,8 @@ export class Panel {
   /** What is sent, readable before sending. */
   private what(): Node {
     const { t, actions, context, outline, reporter, screenshot } = this.o;
+    const copies = [h('b', {}, t.screenshot), h('pre', {}, t.screenshotCopies)];
+    void screenshot.then((shot) => shot || copies.forEach((el) => el.remove()));
     const time = (iso: string) => iso.slice(11, 19);
     const log = actions.map((a) => `${time(a.at)}  ${a.kind.padEnd(7)}  ${a.label}`).join('\n');
     const ctx = [
@@ -237,8 +290,7 @@ export class Panel {
         h(
           'div',
           { class: 'in' },
-          screenshot && h('b', {}, t.screenshot),
-          screenshot && h('pre', {}, t.screenshotCopies),
+          ...copies,
           reporter && h('b', {}, t.sentAs),
           reporter && h('pre', { 'data-testid': 'feedback-what-reporter' }, [reporter.name, reporter.email, reporter.ref].filter(Boolean).join('\n')),
           h('b', {}, `${t.actions} (${actions.length})`),
@@ -282,7 +334,7 @@ export class Panel {
   }
 
   async send(): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || !this.ready) return;
     const description = this.text.value.trim();
     if (!description) {
       this.showError(this.o.t.empty);
@@ -293,10 +345,11 @@ export class Panel {
     this.sendButton.disabled = true;
     this.sendButton.textContent = this.o.t.sending;
     this.error.hidden = true;
-    const attach = this.attach && this.o.screenshot !== null;
+    const { kind, priority } = this;
+    const attach = this.attach && (await this.o.screenshot) !== null;
     let result: SendResult;
     try {
-      result = await this.o.send({ description, attach, mark: attach ? this.mark : undefined });
+      result = await this.o.send({ description, attach, mark: attach ? this.mark : undefined, kind, priority });
     } catch {
       // The host's headers() or reporter() threw: the dialog must stay usable.
       result = { ok: false, message: this.o.t.failed };

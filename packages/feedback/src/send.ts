@@ -4,7 +4,7 @@
 import type { Action } from './actions';
 import type { FeedbackContext } from './context';
 import type { Strings } from './i18n';
-import type { Draft, SendResult } from './panel';
+import type { Draft, Kind, Priority, SendResult } from './panel';
 import type { Screenshot } from './screenshot';
 
 export interface Reporter {
@@ -24,6 +24,8 @@ export interface FeedbackRequest {
   description: string;
   screenshot?: { contentType: string; masked: string; raw: string };
   mark?: { x: number; y: number };
+  kind?: Kind;
+  priority?: Priority;
   actions: Action[];
   context: FeedbackContext;
   outline: string;
@@ -58,6 +60,8 @@ export function buildRequest(
     description: draft.description.slice(0, 5000),
     screenshot: shot ? { contentType: shot.contentType, masked: shot.masked, raw: shot.raw } : undefined,
     mark: shot ? draft.mark : undefined,
+    kind: draft.kind,
+    priority: draft.priority,
     actions,
     context,
     outline,

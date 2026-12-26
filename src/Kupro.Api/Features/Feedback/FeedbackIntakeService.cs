@@ -164,7 +164,8 @@ public sealed partial class FeedbackIntakeService(
                     project,
                     FeedbackIssue.Title(description),
                     Description: FeedbackIssue.Body(description, copies.FirstOrDefault()?.Id, request.Screenshot is not null && !storage.Enabled, request),
-                    Labels: [Label]),
+                    Priority: request.Priority,
+                    Labels: request.Kind is { } kind ? [Label, kind.ToString().ToLowerInvariant()] : [Label]),
             ], async (filing, ids) =>
             {
                 foreach (var copy in copies)
@@ -350,6 +351,12 @@ public sealed partial class FeedbackIntakeService(
         if (request.Actions?.Any(a => a is null) == true)
         {
             return new IssueError("actions_invalid", "An action can't be null.");
+        }
+
+        // The JSON reader takes any number for an enum.
+        if ((request.Kind is { } kind && !Enum.IsDefined(kind)) || !Enum.IsDefined(request.Priority))
+        {
+            return new IssueError("report_invalid", "The kind is bug or idea, and the priority none, low, medium, high or urgent.");
         }
 
         return request.Context?.Extra?.Any(e => e.Key.Length is 0 or > 40 || e.Value is null || e.Value.Length > 200) == true

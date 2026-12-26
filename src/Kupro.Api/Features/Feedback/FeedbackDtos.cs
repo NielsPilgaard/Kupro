@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Kupro.Api.Features.Issues;
 
 namespace Kupro.Api.Features.Feedback;
 
@@ -92,6 +93,8 @@ public sealed record FeedbackKeyResponse(
 /// <param name="Reporter">Who sent it, as the host knows them.</param>
 /// <param name="SubmissionId">The sender's own id for this report. Sent again with the same id, it files nothing new and
 /// answers with the first one's reference.</param>
+/// <param name="Kind">What the reporter says it is: the issue gets it as a label.</param>
+/// <param name="Priority">How important the reporter says it is: the issue's priority.</param>
 public sealed record FeedbackRequest(
     [Required, StringLength(FeedbackRequest.MaxDescription, MinimumLength = 1)] string Description,
     [StringLength(FeedbackRequest.MaxDescription)] string? DescriptionRedacted = null,
@@ -101,13 +104,22 @@ public sealed record FeedbackRequest(
     FeedbackContext? Context = null,
     [StringLength(20_000)] string? Outline = null,
     FeedbackReporter? Reporter = null,
-    Guid? SubmissionId = null)
+    Guid? SubmissionId = null,
+    FeedbackKind? Kind = null,
+    IssuePriority Priority = IssuePriority.None)
 {
     public const int MaxDescription = 5000;
 }
 
+/// <summary>What a report is about; each is a label.</summary>
+public enum FeedbackKind
+{
+    Bug,
+    Idea,
+}
+
 /// <param name="ContentType">image/png, image/jpeg or image/webp; both copies are this type.</param>
-/// <param name="Masked">The screenshot with field text and <c>[data-sensitive]</c> blurred: what members see. Base64, up to 5 MB.</param>
+/// <param name="Masked">The screenshot with field text and <c>[data-sensitive]</c> hidden: what members see. Base64, up to 5 MB.</param>
 /// <param name="Raw">The screenshot as is: Owners only. Base64, up to 5 MB.</param>
 public sealed record FeedbackScreenshot(
     [Required, AllowedValues("image/png", "image/jpeg", "image/webp")] string ContentType,

@@ -1,6 +1,6 @@
 {
   "name": "@kupro/feedback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Kupro's feedback button: a screenshot, the last actions and the browser, sent as an issue.",
   "license": "FSL-1.1-ALv2",
   "homepage": "https://kupro.dk",

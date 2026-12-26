@@ -2,12 +2,13 @@
 // to Kupro, where the report lands as an issue.
 
 import { ActionLog, currentRoute, record, type Action } from './actions';
+import { capture } from './capture';
 import { collectContext, type FeedbackContext } from './context';
 import { format, strings, type Strings } from './i18n';
 import { buildOutline } from './outline';
 import { h, icon, Panel } from './panel';
 import { requestPattern } from './paths';
-import { capture, type Screenshot } from './screenshot';
+import type { Screenshot } from './screenshot';
 import { buildRequest, loadAppearance, post, type Appearance, type Reporter } from './send';
 import { css } from './styles';
 import { textOn } from './tokens';
@@ -161,18 +162,22 @@ export function createFeedback(options: FeedbackOptions): Feedback {
     let context: FeedbackContext;
     let outline: string;
     let reporter: Reporter | undefined;
-    let screenshot: Screenshot | null = null;
+    let screenshot: Promise<Screenshot | null> = Promise.resolve(null);
     try {
       actions = log.list();
       // Who reports is read with the page state, so a later sign-in can't put another person's name on it.
       reporter = safe(options.reporter);
       context = collectContext(route(), safe(options.context));
       outline = buildOutline(document.body, isOurs);
-      try {
-        screenshot = await capture((node) => node === host);
-      } catch (error) {
-        console.warn('Kupro feedback: the screenshot failed.', error);
-      }
+      // The dialog opens once the page is copied, not once the copy is drawn: opening it moves the focus, which
+      // could close the very menu the report is about.
+      await new Promise<void>((copied) => {
+        screenshot = capture((node) => node === host, copied).catch((error: unknown) => {
+          console.warn('Kupro feedback: the screenshot failed.', error);
+          return null;
+        });
+        void screenshot.then(() => copied());
+      });
       const flash = h('div', { class: 'flash' });
       wrap.append(flash);
       setTimeout(() => flash.remove(), 300);
@@ -198,7 +203,7 @@ export function createFeedback(options: FeedbackOptions): Feedback {
         const written = JSON.stringify(draft);
         // randomUUID is missing on a plain http site: its reports go without an id.
         if (last?.draft !== written) last = { draft: written, id: crypto.randomUUID?.() };
-        const body = buildRequest(draft, screenshot, actions, context, outline, reporter, last.id);
+        const body = buildRequest(draft, await screenshot, actions, context, outline, reporter, last.id);
         const result = await post(endpoint, options.key, extra, body, t);
         if (result.ok) {
           // Only this report's dialog: the host may have closed it and opened another meanwhile.
