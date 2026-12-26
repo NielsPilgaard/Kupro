@@ -219,6 +219,21 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
   the issue page, so it needs a prototype, and only people should be able to do it: an agent that reads an untrusted
   report could otherwise be talked into mailing text out.
 
+**Part 7 built 2026-12-26**: faster, readable screenshots and a kind and priority, after the owner's use on Skoleoverblikket.
+
+- **Speed**: the page is copied once instead of twice, without what is off the screen, and the dialog opens as soon as
+  it is copied, while the picture is still being drawn; Send waits until it can be seen. The renderer no longer waits for lazy images further down.
+  Measured at 2560 × 1271: 1,500 table rows, or one lazy image below the fold, ran into the 15 s deadline and gave no
+  screenshot; now under 2 s and about 0.3 s.
+- **Readable**: hidden text is replaced (as before) but no longer blurred on top, and icons up to 32 px stay.
+  `data-sensitive="false"` unmarks a part of a sensitive block, in the screenshot, the outline and the action log; never
+  a field or an editor. This changes D2's and §1's "blurred".
+- **Kind and priority**, both optional in the dialog: `kind` (bug, idea) becomes a label beside `feedback`, `priority`
+  the issue's priority. The API takes them from any reporter, so a public site's visitors can also say "urgent".
+- **Page outline** in the issue is a closed block, as intended: the web app only recognised an import's block and
+  showed the outline as text. Issues filed before this are fixed too.
+- `@kupro/feedback` 0.2.0. Hosts on npm get this by upgrading; script-tag sites with Kupro's next deploy.
+
 Notifications to the team about new reports: [task 079](079-feedback-notifications.md), built 2026-12-22.
 
 Next, in order: dictation (the widget's mic button), the marked closing comment (prototype first), then relay mode for

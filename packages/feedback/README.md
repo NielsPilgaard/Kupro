@@ -1,7 +1,7 @@
 # @kupro/feedback
 
 A feedback button for any web app. One click takes a screenshot of the page, the reporter marks the spot that goes
-wrong and writes a line, and the report lands as an issue in a Kupro workspace, with the browser, screen size, the last
+wrong, writes a line and can say whether it is a bug or an idea and how important it is, and the report lands as an issue in a Kupro workspace, with the browser, screen size, the last
 100 actions and the page's outline attached. Spec: [task 047](../../tasks/047-feedback-widget.md).
 
 ![The dialog: the masked screenshot with a marked spot, the description, and what is sent](docs/dialog.png)
@@ -76,11 +76,11 @@ someone types.
 ## What is sent, and what is not
 
 The reporter can read all of it under "See exactly what is sent" before sending, including who it is sent as and that
-the screenshot also goes unblurred to the workspace's Owners.
+the screenshot also goes with nothing hidden to the workspace's Owners.
 
 - **Two screenshots**, rendered from the page (no screen-share prompt). The masked one, which every workspace member
-  and agent sees, has the text in fields, editors and anything marked `data-sensitive` scrambled and blurred, and
-  `data-sensitive` images greyed. The raw one is for the workspace's Owners only, in the web app.
+  and agent sees, has the text in fields, editors and anything marked `data-sensitive` replaced with `x` and `0`, and
+  `data-sensitive` images greyed (icons up to 32 px stay). The raw one is for the workspace's Owners only, in the web app.
 
   | Masked (members, agents) | Raw (Owners) |
   |---|---|
@@ -92,12 +92,23 @@ the screenshot also goes unblurred to the workspace's Owners.
   `data-sensitive`.
 - **The page outline**: landmarks, headings, controls, fields by type and label, tables and lists by size, test ids,
   widths and overflow, as compact JSON, so an agent that can't see the screenshot can still reason about the layout.
+- **A bug or an idea, and how important**, if the reporter picks them: a `bug` or `idea` label and the issue's priority.
 - **The browser**: browser and OS with versions, viewport, pixel ratio, colour scheme, locale, time zone.
 
 Mark your app's personal data with `data-sensitive`, on the element or any ancestor:
 
 ```html
 <div class="pupil-card" data-sensitive>…</div>
+```
+
+An app full of personal data can mark its root instead, and unmark its own texts with `data-sensitive="false"`: menus,
+headings, column headers, buttons. The nearest mark decides, for the screenshot, the outline and the action log alike.
+Do unmark them, since a page with nothing readable makes a poor bug report. Fields and editors stay hidden either way.
+
+```html
+<body data-sensitive>
+  <nav data-sensitive="false">…</nav>
+</body>
 ```
 
 Kupro also redacts emails, phone, CPR and card numbers in the description and the log for everyone but Owners.

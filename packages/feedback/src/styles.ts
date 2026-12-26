@@ -60,8 +60,10 @@ kbd { font: 13px var(--mono); border: 1px solid color-mix(in srgb, var(--on-acc)
 
 .shot { display: flex; justify-content: center; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r1);
   background: var(--bg); cursor: crosshair; }
+.shot.wait { align-items: center; max-height: min(36vh, 360px); color: var(--mute); cursor: default; }
+@media (max-width: 640px) { .shot.wait { max-height: 200px; } }
 .frame { position: relative; display: block; line-height: 0; }
-.shot img { display: block; max-width: 100%; max-height: min(42vh, 360px); width: auto; height: auto; pointer-events: none; user-select: none; }
+.shot img { display: block; max-width: 100%; max-height: min(36vh, 360px); width: auto; height: auto; pointer-events: none; user-select: none; }
 @media (max-width: 640px) { .shot img { max-height: 200px; } }
 .shot.off { cursor: default; }
 .shot.off img { opacity: 0.25; filter: grayscale(1); }
@@ -77,7 +79,13 @@ kbd { font: 13px var(--mono); border: 1px solid color-mix(in srgb, var(--on-acc)
 .switch[aria-checked=true]::after { left: 19px; }
 
 .ask { display: flex; flex-direction: column; gap: 4px; }
-textarea { width: 100%; min-height: 5.5em; resize: vertical; border: 1px solid var(--line); border-radius: var(--r1);
+.choices { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.choice { display: flex; flex-direction: column; gap: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { height: var(--control); padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--panel); }
+.chip:hover { background: color-mix(in srgb, var(--acc) 13%, transparent); }
+.chip[aria-pressed=true] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 13%, transparent); font-weight: 600; }
+textarea { width: 100%; min-height: 4.5em; resize: vertical; border: 1px solid var(--line); border-radius: var(--r1);
   background: var(--panel); padding: 10px 12px; line-height: 1.45; }
 textarea:focus { outline: 2px solid var(--acc); outline-offset: -1px; border-color: transparent; }
 .err { color: var(--bad); font-size: 15px; margin: 0; }

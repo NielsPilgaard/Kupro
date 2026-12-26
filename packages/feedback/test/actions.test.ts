@@ -56,6 +56,13 @@ describe('the action log', () => {
     expect(clickLabel(document.querySelector('button')!)).toBeNull();
   });
 
+  it('records what is marked data-sensitive="false" inside a sensitive page', () => {
+    document.body.innerHTML = `<div data-sensitive><nav data-sensitive="false"><button id="ok">Save <i data-sensitive>Anna</i></button></nav>
+      <button aria-label="Anna"><i id="icon" data-sensitive="false"></i></button></div>`;
+    expect(clickLabel(document.getElementById('ok')!)).toBe('button "Save"');
+    expect(clickLabel(document.getElementById('icon')!)).toBeNull();
+  });
+
   it('records clicks, routes, requests and errors, and stops cleanly', async () => {
     document.body.innerHTML = `<input id="name" aria-label="Name"><div data-sensitive><button id="s">Anna</button></div>
       <button data-testid="go">Go</button>`;

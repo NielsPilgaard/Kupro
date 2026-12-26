@@ -3,7 +3,7 @@
 // comes from UI chrome only (names of controls, headings, column headers): never a field's value, never anything
 // inside [data-sensitive], and lists and tables give their size and first item, not every row.
 
-import { fieldLabel, labelledByText, safeText } from './dom';
+import { fieldLabel, isSensitive, labelledByText, safeText } from './dom';
 
 export interface OutlineNode {
   /** Role or tag: nav, main, h2, button, link, input[email], table, list… */
@@ -20,7 +20,7 @@ export interface OutlineNode {
   rows?: number;
   /** Column headers, for tables. */
   cols?: string[];
-  /** 1 when it is [data-sensitive]: nothing inside it is outlined. */
+  /** 1 when it is [data-sensitive]: only what is marked `data-sensitive="false"` inside it is outlined. */
   s?: 1;
   c?: OutlineNode[];
 }
@@ -69,7 +69,7 @@ export function buildOutline(root: Element, ignore: (el: Element) => boolean): s
   // Shrink the budget until the JSON fits the API's limit.
   for (let budget = 600; ; budget = Math.floor(budget / 2)) {
     const state = { left: budget };
-    const tree = children(root, ignore, state);
+    const tree = isSensitive(root) ? shown(root, ignore, state) : children(root, ignore, state);
     const outline: Outline = {
       viewport: { w: Math.round(win.innerWidth), h: Math.round(win.innerHeight) },
       ...(docEl.scrollWidth > docEl.clientWidth + 1 ? { o: 1 as const } : {}),
@@ -96,9 +96,10 @@ function visit(el: Element, ignore: (el: Element) => boolean, state: { left: num
 
   const role = el.getAttribute('role');
   const testid = el.getAttribute('data-testid') ?? undefined;
-  if (el.hasAttribute('data-sensitive')) {
+  if (el.hasAttribute('data-sensitive') && isSensitive(el)) {
     state.left--;
-    return [{ r: role ?? tag, ...(testid ? { id: testid } : {}), s: 1 }];
+    const c = shown(el, ignore, state);
+    return [{ r: role ?? tag, ...(testid ? { id: testid } : {}), s: 1, ...(c.length ? { c } : {}) }];
   }
 
   const kind = classify(el, tag, role);
@@ -147,6 +148,18 @@ function visit(el: Element, ignore: (el: Element) => boolean, state: { left: num
     if (c.length) node.c = c;
   }
   return [node];
+}
+
+/** The parts of a sensitive element that are marked `data-sensitive="false"`. */
+function shown(el: Element, ignore: (el: Element) => boolean, state: { left: number }): OutlineNode[] {
+  if (!el.querySelector('[data-sensitive=false]')) return [];
+  const out: OutlineNode[] = [];
+  for (const child of Array.from(el.children)) {
+    if (state.left <= 0) break;
+    if (ignore(child) || hidden(child)) continue;
+    out.push(...(child.getAttribute('data-sensitive') === 'false' ? visit(child, ignore, state) : shown(child, ignore, state)));
+  }
+  return out;
 }
 
 function classify(el: Element, tag: string, role: string | null): string | undefined {

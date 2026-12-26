@@ -19,8 +19,15 @@ describe('splitImportBlock', () => {
     expect(block?.summary).toBe('Imported from CSV');
   });
 
+  it("takes a feedback report's page outline off the end", () => {
+    const raw = '<details><summary>Page outline</summary>\n\n```json\n{"tree":[]}\n```\n\n</details>';
+    const { body, block } = splitImportBlock(`It broke\n\n${raw}\n`);
+    expect(body).toBe('It broke');
+    expect(block).toMatchObject({ summary: 'Page outline', source: undefined, content: '```json\n{"tree":[]}\n```\n\n' });
+  });
+
   it('leaves any other text alone, including details written by hand', () => {
-    for (const text of ['Plain', '<details>not ours</details>', 'a\n<details>\n<summary>x</summary>\n\nb\n\n</details>\nafter']) {
+    for (const text of ['Plain', '<details>not ours</details>', 'a\n\n<details><summary>Logs</summary>\n\nb\n\n</details>', 'a\n<details>\n<summary>x</summary>\n\nb\n\n</details>\nafter']) {
       expect(splitImportBlock(text)).toEqual({ body: text });
     }
   });

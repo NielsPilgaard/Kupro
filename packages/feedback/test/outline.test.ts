@@ -56,6 +56,24 @@ describe('the page outline', () => {
     expect(flat((JSON.parse(json) as Outline).tree).find((n) => n.id === 'pupils')).toMatchObject({ rows: 2, c: [{ r: 'li', s: 1 }] });
   });
 
+  it('outlines only what is marked data-sensitive="false" inside a sensitive page', () => {
+    document.body.innerHTML = `<div data-sensitive><section><nav data-sensitive="false"><a href="/p">Pupils</a><h2 data-sensitive>Anna</h2></nav></section><h1>Anna Hansen</h1></div>`;
+    const json = buildOutline(document.body, () => false);
+    expect((JSON.parse(json) as Outline).tree).toEqual([{ r: 'div', s: 1, c: [{ r: 'nav', c: [{ r: 'link', n: 'Pupils' }, { r: 'h2', s: 1 }] }] }]);
+    expect(json).not.toContain('Anna');
+  });
+
+  it('outlines nothing but the unmarked parts when the body itself is sensitive', () => {
+    document.body.innerHTML = `<h1 aria-label="Anna Hansen">x</h1><input placeholder="Message Anna"><nav data-sensitive="false"><a href="/p">Pupils</a></nav>`;
+    document.body.setAttribute('data-sensitive', '');
+    try {
+      const outline = JSON.parse(buildOutline(document.body, () => false)) as Outline;
+      expect(outline.tree).toEqual([{ r: 'nav', c: [{ r: 'link', n: 'Pupils' }] }]);
+    } finally {
+      document.body.removeAttribute('data-sensitive');
+    }
+  });
+
   it('looks inside a display: contents wrapper', () => {
     const proto = HTMLElement.prototype as HTMLElement & { checkVisibility?: () => boolean };
     const before = proto.checkVisibility;

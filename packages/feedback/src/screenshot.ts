@@ -1,7 +1,9 @@
 // The screenshot (task 047 §1, D5): the page as the reporter sees it, rendered from the DOM, so no screen-share
-// prompt. Two renders: raw, for workspace Owners only, and masked, with the text in fields, editors and
-// [data-sensitive] scrambled and blurred and sensitive images greyed. The library loads on the first click.
+// prompt. The page is copied once and drawn twice: raw, for workspace Owners only, and masked, with the text in fields,
+// editors and [data-sensitive] replaced and sensitive images greyed. This file and its library are a chunk of their own, loaded on the first click (capture.ts).
 
+import { createContext, destroyContext, domToForeignObjectSvg } from 'modern-screenshot';
+import { EDITORS, isSensitive } from './dom';
 import { light } from './tokens';
 
 export interface Screenshot {
@@ -13,70 +15,82 @@ export interface Screenshot {
   height: number;
 }
 
-const MEDIA = 'img, svg, canvas, video, picture';
 const MAX_BASE64 = Math.floor((5 * 1024 * 1024 * 4) / 3) - 1024;
 const GREY = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="${light.mute}"/></svg>`,
 )}`;
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+/** An inline SVG up to this many pixels wide is an icon, not a picture of anyone. */
+const ICON = 32;
+const MASKED = 'data-kf-masked';
 
-/** Masks a cloned page in place. Field values and sensitive text become same-length filler, then are blurred, so the
- * masked copy holds none of the original characters. */
+/** Masks a cloned page in place. Field values and sensitive text become same-length filler, so the masked copy holds
+ * none of the original characters and the layout stays sharp. `data-sensitive="false"` shows a part of a sensitive
+ * block again, but never what someone typed. */
 export function maskClone(root: Element): void {
   // Text drawn by ::before and ::after inside a sensitive block is dropped.
   const style = root.ownerDocument.createElement('style');
-  style.textContent =
-    '[data-sensitive]::before,[data-sensitive]::after,[data-sensitive] *::before,[data-sensitive] *::after{content:none!important}';
+  style.textContent = `[${MASKED}]::before,[${MASKED}]::after{content:none!important}`;
   root.appendChild(style);
-  const blur = (el: Element) => (el as HTMLElement).style?.setProperty('filter', 'blur(4px)', 'important');
-  const fields = root.querySelectorAll<HTMLElement>('input, textarea, select');
-  for (const field of Array.from(fields)) {
-    const type = field.getAttribute('type');
-    if (type === 'checkbox' || type === 'radio' || type === 'range' || type === 'color') continue;
-    if (field.hasAttribute('value')) field.setAttribute('value', scramble(field.getAttribute('value') ?? ''));
-    if ('value' in field && typeof field.value === 'string' && field.tagName !== 'SELECT') {
-      (field as HTMLInputElement).value = scramble((field as HTMLInputElement).value);
-    }
-    if (field.tagName === 'TEXTAREA' || field.tagName === 'SELECT') scrambleText(field);
-    blur(field);
-  }
-  const blocks = root.querySelectorAll('[contenteditable]:not([contenteditable=false]), [data-sensitive]');
-  for (const block of Array.from(blocks)) {
-    if (block.matches(MEDIA)) {
-      greyOut(block);
-      continue;
-    }
-    scrambleText(block);
-    blur(block);
-    if (block.hasAttribute('data-sensitive')) {
-      block.querySelectorAll(MEDIA).forEach(greyOut);
-      // Photos drawn as CSS backgrounds (avatars) are greyed too; the clone carries its styles inline.
-      for (const el of [block, ...Array.from(block.querySelectorAll('*'))]) {
-        const style = (el as HTMLElement).style;
-        if (style?.backgroundImage && style.backgroundImage !== 'none') {
-          style.setProperty('background-image', 'none', 'important');
-          style.setProperty('background-color', light.mute, 'important');
-        }
-      }
+  mask(root, false, false);
+}
+
+function mask(el: Element, sensitive: boolean, typed: boolean): void {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'style') return;
+  const mark = typed ? null : el.getAttribute('data-sensitive');
+  if (mark !== null) sensitive = mark !== 'false';
+  if (sensitive) {
+    el.setAttribute(MASKED, '');
+    if (isPicture(el, tag)) return greyOut(el);
+    // Photos drawn as CSS backgrounds (avatars) are greyed too; the clone carries its styles inline.
+    const css = (el as HTMLElement).style;
+    if (css?.backgroundImage && css.backgroundImage !== 'none') {
+      css.setProperty('background-image', 'none', 'important');
+      css.setProperty('background-color', light.mute, 'important');
     }
   }
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+    maskField(el as HTMLInputElement, sensitive);
+    typed = true;
+  } else if (el.matches(EDITORS)) {
+    typed = true;
+  }
+  for (const child of Array.from(el.childNodes)) {
+    if (child.nodeType === Node.ELEMENT_NODE) mask(child as Element, sensitive, typed);
+    else if ((sensitive || typed) && child.nodeType === Node.TEXT_NODE) child.nodeValue = scramble(child.nodeValue ?? '');
+  }
+}
+
+function maskField(field: HTMLInputElement, sensitive: boolean): void {
+  // A placeholder is the app's own text, unless it stands in something sensitive.
+  const placeholder = field.getAttribute('placeholder');
+  if (sensitive && placeholder) field.setAttribute('placeholder', scramble(placeholder));
+  if (['checkbox', 'radio', 'range', 'color'].includes(field.getAttribute('type') ?? '')) return;
+  if (field.hasAttribute('value')) field.setAttribute('value', scramble(field.getAttribute('value') ?? ''));
+  if (typeof field.value === 'string' && field.tagName.toLowerCase() !== 'select') field.value = scramble(field.value);
+}
+
+function isPicture(el: Element, tag: string): boolean {
+  if (tag !== 'svg') return ['img', 'canvas', 'video', 'picture', 'image'].includes(tag);
+  const width = parseFloat((el as SVGElement).style?.width || el.getAttribute('width') || '');
+  return !(width <= ICON) || el.querySelector('image, foreignObject') !== null;
 }
 
 function greyOut(el: Element): void {
   const html = el as HTMLElement;
-  if (el.tagName === 'IMG') {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'img') {
     el.removeAttribute('srcset');
     el.setAttribute('src', GREY);
+  } else if (tag === 'image') {
+    el.remove();
   } else {
     html.replaceChildren?.();
-    if (el.tagName === 'VIDEO') el.removeAttribute('poster');
+    if (tag === 'video') el.removeAttribute('poster');
   }
   html.style?.setProperty('background', light.mute, 'important');
   html.style?.setProperty('filter', 'none', 'important');
-}
-
-function scrambleText(el: Element): void {
-  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) node.nodeValue = scramble(node.nodeValue ?? '');
 }
 
 /** Every letter and digit becomes x or 0, so the shape of the text stays but none of it is readable. */
@@ -90,81 +104,136 @@ export function pageBackground(): string {
   return [document.body, document.documentElement].map((el) => getComputedStyle(el).backgroundColor).find(opaque) ?? light.panel;
 }
 
-// The renderer swaps a canvas, a video or an iframe for a new element without the page's attributes, so a sensitive
-// one is greyed afterwards, by its place on the screen.
-const SWAPPED =
-  'canvas[data-sensitive], video[data-sensitive], iframe[data-sensitive], [data-sensitive] canvas, [data-sensitive] video, [data-sensitive] iframe';
+const onScreen = (r: DOMRect) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
 
-/** Where sensitive canvases, videos and iframes are on screen. */
+/** Where sensitive canvases, videos and iframes are on screen. The renderer swaps these for new elements without the
+ * page's attributes, so they are greyed afterwards, by their place. */
 export function sensitiveRects(): DOMRect[] {
-  return Array.from(document.querySelectorAll(SWAPPED))
+  return Array.from(document.querySelectorAll('canvas, video, iframe'))
+    .filter(isSensitive)
     .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth);
+    .filter(onScreen);
 }
 
-async function greyOver(dataUrl: string, rects: DOMRect[], quality: number): Promise<string> {
-  const img = new Image();
-  img.src = dataUrl;
-  await img.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('no canvas');
-  ctx.drawImage(img, 0, 0);
-  ctx.fillStyle = light.mute;
-  const k = img.naturalWidth / window.innerWidth;
-  for (const r of rects) ctx.fillRect(r.left * k, r.top * k, r.width * k, r.height * k);
-  return canvas.toDataURL('image/jpeg', quality);
+/** Whether an element's content can be left out: it is off the screen, and so is everything in it. The element itself
+ * is still copied, at its size, so what is on the screen stays where it is. */
+export function offScreen(): (el: Element) => boolean {
+  const known = new WeakMap<Element, boolean>();
+  const check = (el: Element): boolean => {
+    // An SVG's defs and symbols have no place of their own, but its visible parts use them.
+    if (!(el instanceof HTMLElement)) return false;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || onScreen(r)) return false;
+    // The text around an inline element flows after its content.
+    const { display } = getComputedStyle(el);
+    if (display === 'inline' || display === 'contents') return false;
+    // A dialog or a menu can sit in something scrolled away.
+    return !Array.from(el.querySelectorAll('*')).some((d) => d.shadowRoot !== null || onScreen(d.getBoundingClientRect()));
+  };
+  return (el) => {
+    let off = known.get(el);
+    if (off === undefined) known.set(el, (off = check(el)));
+    return off;
+  };
 }
 
-/** Gives up on a render that hangs (a stalled video, say): the report then goes without a screenshot. */
-export const CAPTURE_DEADLINE_MS = 15_000;
-
-/** Renders the visible part of the page twice. `exclude` leaves the widget out. */
-export function capture(exclude: (node: Node) => boolean): Promise<Screenshot> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('screenshot timed out')), CAPTURE_DEADLINE_MS);
-  });
-  return Promise.race([render(exclude), deadline]).finally(() => clearTimeout(timer));
-}
-
-async function render(exclude: (node: Node) => boolean): Promise<Screenshot> {
-  const { domToJpeg } = await import('modern-screenshot');
-  const doc = document.documentElement;
+/** Renders the visible part of `page`, the address the reporter was on; see `capture`. */
+export async function render(page: string, exclude: (node: Node) => boolean, onCopied?: () => void): Promise<Screenshot> {
   const width = window.innerWidth;
   const height = window.innerHeight;
+  const background = pageBackground();
   const scrolled = window.scrollX || window.scrollY;
-  const swapped = sensitiveRects();
-  const page = window.location.href;
-  const once = async (masked: boolean, scale: number, quality: number) => {
-    let url = await domToJpeg(doc, {
-      width,
-      height,
-      scale,
-      quality,
-      timeout: 8000,
-      backgroundColor: pageBackground(),
-      // The window's own scroll: shift the page so the visible part is what renders.
-      style: scrolled ? { transform: `translate(${-window.scrollX}px, ${-window.scrollY}px)` } : undefined,
-      filter: (node) => !exclude(node),
-      features: { restoreScrollPosition: true },
-      onCloneNode: masked ? (clone) => maskClone(clone as Element) : undefined,
-    });
-    if (masked && swapped.length) url = await greyOver(url, swapped, quality);
-    return url.slice(url.indexOf(',') + 1);
-  };
+  const off = offScreen();
+  let sensitive: DOMRect[] = [];
+  let original: Node | undefined;
+
+  const context = await createContext(document.documentElement, {
+    width,
+    height,
+    // The library waits this long for every image on the page, also a lazy one further down that never loads. What
+    // isn't loaded yet isn't on the reporter's screen either.
+    timeout: 1,
+    backgroundColor: background,
+    // The window's own scroll: shift the page so the visible part is what renders.
+    style: scrolled ? { transform: `translate(${-window.scrollX}px, ${-window.scrollY}px)` } : undefined,
+    filter: (node) => {
+      original = node;
+      return !exclude(node) && !(node.parentElement && off(node.parentElement));
+    },
+    // An image off the screen isn't fetched. An image has no children, so the last node asked about is its original.
+    onCloneEachNode: (clone) => {
+      if (!(original instanceof HTMLImageElement && clone instanceof HTMLImageElement) || onScreen(original.getBoundingClientRect())) return;
+      clone.removeAttribute('srcset');
+      clone.src = BLANK;
+    },
+    features: { restoreScrollPosition: true },
+    onCloneNode: () => {
+      // The reporter would describe one page and send another.
+      if (window.location.href !== page) throw new Error('the page changed during the screenshot');
+      sensitive = sensitiveRects();
+      onCopied?.();
+    },
+  });
+  context.timeout = 8000;
+
+  // Always cleaned up: the library puts a hidden iframe on the page.
+  const raw = await domToForeignObjectSvg(context).finally(() => destroyContext(context));
+  const masked = raw.cloneNode(true) as SVGElement;
+  maskClone(masked);
+  // Safari and Firefox draw an SVG before the images in it are decoded: the library counts those, and they are redrawn.
+  const redraws = Math.min(context.drawImageCount, MAX_REDRAWS);
+  const images64 = await Promise.all([load(raw), load(masked)]);
+  const once = (scale: number, quality: number) =>
+    Promise.all(images64.map((img, i) => draw(img, { width, height, scale, quality, background, redraws, grey: i ? sensitive : [] })));
+
   // Sharp on a high-density screen, but within the API's 5 MB a copy.
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
-  let masked = await once(true, scale, 0.9);
-  let raw = await once(false, scale, 0.9);
-  if (masked.length > MAX_BASE64 || raw.length > MAX_BASE64) {
-    masked = await once(true, 1, 0.75);
-    raw = await once(false, 1, 0.75);
+  let shots = await once(Math.min(window.devicePixelRatio || 1, 2), 0.9);
+  if (shots.some((s) => s.length > MAX_BASE64)) shots = await once(1, 0.75);
+  if (shots.some((s) => s.length > MAX_BASE64)) throw new Error('screenshot too large');
+  return { contentType: 'image/jpeg', raw: shots[0]!, masked: shots[1]!, width, height };
+}
+
+const MAX_REDRAWS = 10;
+const REDRAW_MS = 100;
+
+/** An SVG as a picture. A data: URL, since a blob: one with HTML in it makes the canvas unreadable. */
+async function load(svg: SVGElement): Promise<HTMLImageElement> {
+  // Characters XML doesn't allow would make the whole picture unreadable.
+  // eslint-disable-next-line no-control-regex
+  const xml = new XMLSerializer().serializeToString(svg).replace(/[\u0000-\u0008\v\f\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/gu, '');
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('the page could not be drawn'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+  });
+  return img;
+}
+
+interface Drawing {
+  width: number;
+  height: number;
+  scale: number;
+  quality: number;
+  background: string;
+  redraws: number;
+  grey: DOMRect[];
+}
+
+async function draw(img: HTMLImageElement, { width, height, scale, quality, background, redraws, grey }: Drawing): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(width * scale);
+  canvas.height = Math.floor(height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  for (let i = 0; i <= redraws; i++) {
+    if (i) await new Promise((resolve) => setTimeout(resolve, REDRAW_MS));
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   }
-  if (masked.length > MAX_BASE64 || raw.length > MAX_BASE64) throw new Error('screenshot too large');
-  // Two renders of two pages: the reporter would approve one and send the other.
-  if (window.location.href !== page) throw new Error('the page changed during the screenshot');
-  return { contentType: 'image/jpeg', masked, raw, width, height };
+  ctx.fillStyle = light.mute;
+  for (const r of grey) ctx.fillRect(r.left * scale, r.top * scale, r.width * scale, r.height * scale);
+  const url = canvas.toDataURL('image/jpeg', quality);
+  return url.slice(url.indexOf(',') + 1);
 }
