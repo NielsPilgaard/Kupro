@@ -43,6 +43,95 @@ test('the delivery plan shows a dated epic and takes a milestone', { tag: ['@flo
   await expect(page.getByText(milestone).first()).toBeVisible();
 });
 
+// Task 063: what is still open for a milestone, on the plan and as the list behind it.
+test('a milestone counts its open work and opens it as a list', { tag: ['@flow:delivery-plan'] }, async ({ page }) => {
+  const { workspace, project } = await signInToProject(page);
+  const headers = { authorization: await bearerOf(page) };
+  const api = `/api/v1/workspaces/${workspace}`;
+  const seeded = await page.request.post(`${api}/issues/bulk`, {
+    headers,
+    data: {
+      issues: [
+        { project, title: 'Workshop material', type: 'feature', startDate: day(0), dueDate: day(60) },
+        { project, title: 'Slides', parent: '#0', dueDate: day(-2) },
+        { project, title: 'Handouts', parent: '#0', dueDate: day(12) },
+        { project, title: 'Follow-up', parent: '#0', dueDate: day(50) },
+        { project, title: 'Some day', parent: '#0' },
+      ],
+    },
+  });
+  expect(seeded.ok(), await seeded.text()).toBe(true);
+  // Its own name, and before the other tests' workspace-wide milestones, which show on this plan too.
+  const milestone = `Workshop ${Date.now()}`;
+  const [feature, slides] = (await seeded.json()) as { key: string }[];
+  const created = await page.request.post(`${api}/milestones`, { headers, data: { name: milestone, date: day(14), project } });
+  expect(created.ok(), await created.text()).toBe(true);
+  const { id } = (await created.json()) as { id: string };
+
+  await page.goto(`/w/${workspace}/plan?project=${project}&zoom=month`);
+  const row = page.locator(`[data-row="${feature!.key}"]`);
+  const open = page.getByTitle(`Open issues due by ${milestone},`);
+  await expect(open).toHaveText('2 open');
+  await expect(row.getByText('1 task overdue')).toBeVisible();
+
+  // Closed elsewhere (an agent, a colleague): the open plan follows.
+  const closed = await page.request.patch(`${api}/issues/${slides!.key}`, { headers, data: { state: 'done' } });
+  expect(closed.ok(), await closed.text()).toBe(true);
+  await expect(open).toHaveText('1 open');
+  // Open work that isn't late is no reason for a flag.
+  await expect(row.locator('[data-flag]')).toHaveCount(0);
+
+  // Scrolled sideways, the name column stays on top: a milestone's label passes under it.
+  const plan = page.getByRole('main', { name: 'Delivery plan' });
+  const covered = () =>
+    open.evaluate((link) => {
+      const r = link.getBoundingClientRect();
+      return !link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+  expect(await covered()).toBe(false);
+  const label = (await open.boundingBox())!;
+  const left = (await plan.boundingBox())!.x;
+  await plan.evaluate((el, by) => el.scrollBy({ left: by }), label.x - left - 100);
+  await expect.poll(covered).toBe(true);
+  await plan.evaluate((el) => el.scrollTo({ left: 0 }));
+
+  await open.click();
+  await expect(page).toHaveURL(/\/issues\?q=/);
+  const list = page.getByRole('list', { name: 'Issues' });
+  await expect(list.getByText('Handouts')).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+
+  // By name, closed work included.
+  await page.goto(`/w/${workspace}/issues?q=${encodeURIComponent(`due:<=milestone:"${milestone}"`)}`);
+  await expect(list.getByText('Slides')).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+
+  // The milestone moves, then goes: the open list follows, and says why it can't any more.
+  const moved = await page.request.patch(`${api}/milestones/${id}`, { headers, data: { date: day(11) } });
+  expect(moved.ok(), await moved.text()).toBe(true);
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  // The palette's matches go with it: they no longer match anything.
+  const palette = page.locator('[cmdk-root]');
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Type a command or search issues…').fill(`due:<=milestone:"${milestone}"`);
+  await expect(palette.getByText('Slides')).toBeVisible();
+  const deleted = await page.request.delete(`${api}/milestones/${id}`, { headers });
+  expect(deleted.ok(), await deleted.text()).toBe(true);
+  await expect(palette.getByRole('alert')).toContainText(`No milestone '${milestone}'`);
+  await expect(palette.getByText('Slides')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alert')).toContainText(`No milestone '${milestone}'`);
+
+  // A search that can't run says why.
+  await page.goto(`/w/${workspace}/issues?q=${encodeURIComponent('due:<=milestone:"Nowhere"')}`);
+  await expect(page.getByRole('alert')).toContainText("No milestone 'Nowhere'");
+
+  // So does the palette.
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Type a command or search issues…').fill('due:<=milestone:"Elsewhere"');
+  await expect(palette.getByRole('alert')).toContainText("No milestone 'Elsewhere'");
+});
+
 // Task 058: an optional hour budget, set and removed in the project's row.
 test('a project takes an hour budget on the delivery plan', { tag: ['@flow:delivery-plan'] }, async ({ page }) => {
   const { workspace, project } = await signInToProject(page);

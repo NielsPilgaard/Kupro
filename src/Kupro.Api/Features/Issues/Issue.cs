@@ -157,6 +157,7 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.HasIndex(i => new { i.WorkspaceId, i.ParentId });
         builder.HasIndex(i => new { i.WorkspaceId, i.Type });
         builder.HasIndex(i => new { i.WorkspaceId, i.SprintId });
+        builder.HasIndex(i => new { i.WorkspaceId, i.DueDate });
 
         // Full-text search (task 009): key and title weigh more than the description; titles and descriptions are
         // stemmed as English and Danish both. A shadow property, so the entity stays plain.

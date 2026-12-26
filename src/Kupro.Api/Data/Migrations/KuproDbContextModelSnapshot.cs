@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225075756_IssueDelete";
+    public override string LastMigrationId => "20261225134503_IssueDueDate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1689,6 +1689,9 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("WorkspaceId", "CreatedById")
                     .HasDatabaseName("ix_issues_workspace_id_created_by_id");
+
+                b.HasIndex("WorkspaceId", "DueDate")
+                    .HasDatabaseName("ix_issues_workspace_id_due_date");
 
                 b.HasIndex("WorkspaceId", "Key")
                     .IsUnique()
