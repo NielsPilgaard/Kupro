@@ -94,8 +94,8 @@ panel.
 
 ## Testing
 
-- API: roll-ups with canceled children left out, the issue panel's `childEffort` too (today it counts them), so
-  table and panel agree; tree order across pages, query count per page.
+- API: roll-ups with canceled children left out, by the rule from [task 085](085-counting-effort.md), so table and
+  panel agree; tree order across pages, query count per page.
 - Web: keyboard navigation and editing, validation on the cell, read-only for guests; parent grouping with a task
   directly under an epic (under that epic) and a parentless one (under "No feature").
 - E2E: `@flow:list-table` on desktop; the phone fallback on the `mobile` project.

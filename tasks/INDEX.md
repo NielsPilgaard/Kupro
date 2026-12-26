@@ -36,6 +36,10 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
+| 82 | [082 One module turns heard speech into a proposed change](082-heard-change.md) | P1 | 2 | 015, 036, 048, 057 | Todo |
+| 83 | [083 One module for a metered AI call](083-metered-ai-call.md) | P1 | 2 | 017, 035 | Todo |
+| 84 | [084 Imported versions with a date become milestones by default](084-import-dated-versions.md) | P1 | 1 | 023, 024 | Todo |
+| 85 | [085 One rule for which work counts](085-counting-effort.md) | P1 | 1 | 011, 028, 058, 063 | Todo |
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
@@ -45,6 +49,9 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
+| 86 | [086 An imported issue answers to its old key everywhere](086-old-keys-everywhere.md) | P2 | 1 | 004, 023, 060 | Todo |
+| 87 | [087 One place decides what a change refreshes in the web app](087-web-cache-changes.md) | P2 | 1 | 007, 012, 034 | Todo |
+| 88 | [088 One way to grant AI hours](088-ai-hours-grant.md) | P2 | 1 | 043 | Todo |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 81 | [081 Deploys without downtime](081-no-downtime-deploys.md) | P2 | 1 | 039 | Todo: shallow draft, settle its open questions first |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
@@ -55,7 +62,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 67 | [067 Delete a project](067-delete-project.md) | P2 | 1 | 003, 060 | Todo: decide D1 to D4 first |
 | 70 | [070 One sprint across projects, with a project filter](070-sprints-across-projects.md) | P2 | 1 | 010, 028 | Todo: decide D1, then prototypes |
 | 71 | [071 Acceptance criteria on an issue](071-acceptance-criteria.md) | P2 | 1 | 004, 025 | Todo: decide D1 to D3 first |
-| 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058 | Todo: decide D1 and D2 first |
+| 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058, 085 | Todo: decide D1 and D2 first |
 | 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016, 066 | Todo: decide D1 first |
 | 75 | [075 Outbound webhooks](075-webhooks.md) | P2 | 1 | 012, 044 | Todo: decide D1 to D4 first |
 | 76 | [076 GitHub integration: issue keys in branches, commits and pull requests](076-github-integration.md) | P2 | 1 | 004, 008, 044 | Todo: decide D1 to D4 first |
@@ -63,11 +70,13 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 74 | [074 Signed Windows CLI releases](074-cli-signing.md) | P3 | 1 | 020 | Todo: waits on buying the signing account |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
 | 78 | [078 Helpdesk integrations: Herodesk, then Zendesk](078-helpdesk-integrations.md) | P3 | 1 | 047, 075 | Todo: decide D1 to D3; contact Herodesk |
+| 89 | [089 One module per import source](089-import-source-module.md) | P3 | 1 | 023, 084 | Todo: start with the next new import source |
+| 90 | [090 One batch writer for the import](090-import-batch-writer.md) | P3 | 1 | 023 | Todo: start when ImportCommit needs other work |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-25. The build order above is not the same as what is buildable. 036, 060 (delete an issue) and 063 (what is open for a milestone) are done. **Pick up next**: 023's production run and CSV check; then 058's export import, which is ready to build; 048 (voice
+Checked 2026-12-26. The build order above is not the same as what is buildable. 036, 060 (delete an issue) and 063 (what is open for a milestone) are done. **Pick up next**: 082 to 085, in that order (they fix wrong results in the meeting agent, imports and the plan; 085 comes before 062 and 066); then 023's production run and CSV check; then 058's export import, which is ready to build; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 7 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -98,7 +107,9 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
-| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
+| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2, and 085 |
+| 082 to 088 | Specs written 2026-12-26 from an architecture review that read the code; the bugs are not reproduced yet, so each task starts with a failing test | Nothing |
+| 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
 | 075 to 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
 
@@ -180,6 +191,10 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 - **075 to 077 are P2**: the Git integration is in [product.md](../docs/product.md)'s Integrations, and webhooks are
   the layer it and the helpdesks build on (075 D1 moves them into v1). **078 is P3**: helpdesks extend 047's loop,
   but no v1 customer depends on them.
+- **082 to 085 are P1**: they fix wrong results in what sets Kupro apart. In order: a meeting that can change the wrong
+  issue, a meeting sentence that can be lost, release dates missing from an imported plan, and sprint and plan numbers that
+  disagree. **086 to 088 are P2**: something doesn't work or shows late, but there is a way around it. **089 and 090 are
+  P3**: they bring users nothing until the code around them changes anyway.
 - **041 is P3**: trials only matter once there is something to subscribe to; it starts with paid plans.
 - **P2 tasks** are independent of each other and can run in parallel once their dependencies are Done.
 

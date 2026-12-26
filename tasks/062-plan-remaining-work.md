@@ -5,7 +5,7 @@ description: >-
   capacity band shows what the team still has to do. The hour budget's Planned keeps counting everything.
 status: 'Todo: decide D1 and D2 first'
 phase: 1
-depends_on: ['011', '058']
+depends_on: ['011', '058', '085']
 purpose: 'Implementation spec for task 062.'
 ---
 
@@ -33,8 +33,8 @@ purpose: 'Implementation spec for task 062.'
 
 ## Scope
 
-- Demand: Done issues count 0, and Canceled ones too: today demand still counts canceled cards and canceled tasks
-  in the task roll-up (only the budget leaves them out), so both paths in `PlanService` and `demand.ts` drop them. The no-double-counting rules stay
+- Demand: Done issues count 0. [Task 085](085-counting-effort.md) already leaves Canceled ones out and gives the plan one
+  calculation to change. The no-double-counting rules stay
   ([ADR-008](../docs/adr/ADR-008-work-item-model.md)).
 - Cards: the effort label shows "40 of 120 h left" when some work is done.
 - Overdue cards (due in the past, not Done): their remaining effort lands in the current month and the card is
