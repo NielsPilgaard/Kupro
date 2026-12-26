@@ -96,8 +96,16 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   const moved = await page.request.patch(`${api}/milestones/${id}`, { headers, data: { date: day(11) } });
   expect(moved.ok(), await moved.text()).toBe(true);
   await expect(list.getByRole('listitem')).toHaveCount(1);
+  // The palette's matches go with it: they no longer match anything.
+  const palette = page.locator('[cmdk-root]');
+  await page.keyboard.press('Control+k');
+  await page.getByPlaceholder('Type a command or search issues…').fill(`due:<=milestone:"${milestone}"`);
+  await expect(palette.getByText('Slides')).toBeVisible();
   const deleted = await page.request.delete(`${api}/milestones/${id}`, { headers });
   expect(deleted.ok(), await deleted.text()).toBe(true);
+  await expect(palette.getByRole('alert')).toContainText(`No milestone '${milestone}'`);
+  await expect(palette.getByText('Slides')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('alert')).toContainText(`No milestone '${milestone}'`);
 
   // A search that can't run says why.
@@ -107,7 +115,7 @@ test('a milestone counts its open work and opens it as a list', { tag: ['@flow:d
   // So does the palette.
   await page.keyboard.press('Control+k');
   await page.getByPlaceholder('Type a command or search issues…').fill('due:<=milestone:"Elsewhere"');
-  await expect(page.locator('[cmdk-root]').getByRole('alert')).toContainText("No milestone 'Elsewhere'");
+  await expect(palette.getByRole('alert')).toContainText("No milestone 'Elsewhere'");
 });
 
 // Task 058: an optional hour budget, set and removed in the project's row.

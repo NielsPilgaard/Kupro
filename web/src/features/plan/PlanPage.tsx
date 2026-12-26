@@ -21,7 +21,7 @@ import { useHours } from '../../lib/format';
 import { BudgetEditor } from './BudgetEditor';
 import { CapacityEditor } from './CapacityEditor';
 import { flagPlace, milestoneLabels, openDueSearch } from './openWork';
-import { dayOf, isoOf, lastDayOf, monthsBetween, monthsFor, peopleSaid, sumMonths, timeline } from './demand';
+import { dayOf, isoOf, lastDayOf, monthsBetween, monthsFor, peopleSaid, sumMonths, timeline, untilTomorrow } from './demand';
 
 export type Zoom = 'month' | 'quarter' | 'year';
 const monthWidths: Record<Zoom, number> = { month: 160, quarter: 72, year: 34 };
@@ -104,7 +104,12 @@ export function PlanPage() {
     project: search.project ? search.project.split(',') : undefined,
   };
   const planKey = getPlanQueryKey({ path: { workspace }, query });
-  const { data: plan, isPending } = useQuery(getPlanOptions({ path: { workspace }, query }));
+  const { data: plan, isPending } = useQuery({
+    ...getPlanOptions({ path: { workspace }, query }),
+    // What is overdue changes with the date (UTC, as on the server), also on a plan nobody touches.
+    refetchInterval: () => untilTomorrow(),
+    refetchIntervalInBackground: true,
+  });
 
   const [override, setOverride] = useState<Override | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);

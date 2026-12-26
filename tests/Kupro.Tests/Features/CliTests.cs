@@ -193,7 +193,7 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         await RunJsonAsync("issue", "update", lateTask, "--state", "canceled");
 
         var plan = (await RunAsync(json: false, "plan", "--from", "2027-01", "--to", "2027-03")).Out;
-        plan.ShouldNotContain("overdue");
+        plan.ShouldNotContain($"! {late}:");
         plan.ShouldContain("Workshop, 2027-01-31: 1 open, 8 h");
         plan.ShouldContain($"! {feature}: 1 task due by Workshop still open");
         plan.ShouldContain($"! {feature}: some tasks undated");

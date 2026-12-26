@@ -7,7 +7,7 @@ using Kupro.Tests.Infrastructure;
 
 namespace Kupro.Tests.Features;
 
-public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
+public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres, clock: new StoppedClock())
 {
     private static readonly DateOnly Jan = new(2027, 1, 1);
     private static readonly DateOnly Feb = new(2027, 2, 1);
@@ -89,7 +89,7 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
             new("ATL", "Dropped", IssueType.Feature, Effort: 40),
             new("ATL", "On its own", IssueType.Task, Effort: 8));
         await ReadAsync<IssueDetail>(await _client.PatchAsJsonAsync($"{Ws}/issues/{created[2].Key}", new UpdateIssueRequest(State: IssueState.Canceled), Json.Options, Ct));
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(StoppedClock.Now.UtcDateTime);
         await SetBudgetAsync("atl", new(11_000, today.AddDays(-9), today.AddDays(10)));
 
         // A horizon long after the work: the budget isn't about the horizon.
@@ -276,7 +276,7 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
     [Fact]
     public async Task Features_count_their_overdue_tasks()
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(StoppedClock.Now.UtcDateTime);
         var created = await CreateAsync(
             new("ATL", "Late", IssueType.Feature),
             new("ATL", "Yesterday", Parent: "#0", DueDate: today.AddDays(-1)),
@@ -317,4 +317,12 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
         (await ReadAsync<ProjectBudget>(await _client.PutAsJsonAsync($"{Ws}/projects/{project}/budget", budget, Json.Options, Ct))).ShouldBe(budget);
 
     private Task<PlanResponse> PlanAsync(string query) => GetAsync<PlanResponse>(_client, $"{Ws}/plan{query}");
+
+    /// <summary>Stands still, so a run across midnight has one today.</summary>
+    private sealed class StoppedClock : TimeProvider
+    {
+        public static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 }
