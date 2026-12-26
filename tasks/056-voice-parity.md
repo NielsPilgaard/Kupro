@@ -20,7 +20,7 @@ purpose: 'Implementation spec for task 056.'
   Features page prototype (2026-12-13).
 - **What**: more operations for `voice/interpret`, in tiers by how often people need them, and a parity check so that
   a new API operation must have voice or a reason.
-- **Where**: `Features/Voice/` (schema, reader, service), `Meetings/ProposalValues.cs`, `Common/AgentSurface.cs`,
+- **Where**: `Features/Voice/` (schema, reader, service), `Meetings/HeardChanges.cs`, `Common/AgentSurface.cs`,
   `ParityTests`, `web/src/features/voice/` (the card), `kupro say`, the corpus in `tests/Kupro.Tests/Voice/corpus/`.
 - **Not**: understanding the same commands better (048), answering questions (054), or the meeting agent (see D3).
 

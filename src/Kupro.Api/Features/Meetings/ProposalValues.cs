@@ -3,119 +3,18 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Issues;
-using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kupro.Api.Features.Meetings;
 
 /// <summary>
-/// What the meeting agent and voice control (task 036) share about a heard action: issue references matched by our own
-/// search (never by the model), values made canonical, and a field's current value for diffs and undo.
+/// Reading and writing the values of a change that the meeting agent and voice control (task 036) propose: people, a
+/// field's current value for diffs and undo, and the text around them. <see cref="HeardChanges"/> works out the change.
 /// </summary>
 internal static partial class ProposalValues
 {
     public const int MaxCandidates = 3;
-
-    private const int MaxTitle = 500;
-
-    /// <summary>An exact key wins; otherwise search the project (or every project). Several matches become candidates, never a guess.</summary>
-    public static async Task<(Guid? Id, List<string> Candidates)> ResolveIssueAsync(
-        KuproDbContext db, IssueService issues, string? projectKey, string reference, CancellationToken ct)
-    {
-        var text = reference.Trim();
-        if (IssueKey().IsMatch(text.ToUpperInvariant()))
-        {
-            var key = text.ToUpperInvariant();
-            if (await db.Issues.Where(i => i.Key == key).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct) is { } exact)
-            {
-                return (exact, []);
-            }
-        }
-
-        var words = Article().Replace(text, "").Trim();
-        if (words.Length < 2)
-        {
-            return (null, []);
-        }
-
-        var found = await issues.FindTextAsync(words, new IssueQuery
-        {
-            Project = projectKey is null ? null : [projectKey],
-            State = [IssueState.Backlog, IssueState.Todo, IssueState.InProgress, IssueState.InReview],
-            Limit = MaxCandidates,
-        }, ct);
-        var items = found.Value?.Items ?? [];
-        return items.Count == 1 ? (items[0].Id, []) : (null, items.Select(i => i.Key).ToList());
-    }
-
-    /// <summary>
-    /// Canonical value for an operation, or null if it can't be resolved. Sprints are looked up in <paramref name="projectId"/>;
-    /// without one only <c>none</c> resolves. "Me" is <paramref name="memberId"/>.
-    /// </summary>
-    public static async Task<string?> NormalizeAsync(KuproDbContext db, Guid? projectId, Guid memberId, ProposalOperation operation,
-        string? raw, CancellationToken ct)
-    {
-        var value = raw?.Trim();
-        if (string.IsNullOrEmpty(value))
-        {
-            return null;
-        }
-
-        switch (operation)
-        {
-            case ProposalOperation.State:
-                return Enum.TryParse<IssueState>(value.Replace(" ", ""), ignoreCase: true, out var state) && Enum.IsDefined(state)
-                    ? Camel(state)
-                    : null;
-            case ProposalOperation.Estimate:
-                return value.Equals("none", StringComparison.OrdinalIgnoreCase) ? "none"
-                    : decimal.TryParse(value.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var hours) && hours is >= 0 and <= 100_000
-                        ? hours.ToString(CultureInfo.InvariantCulture)
-                        : null;
-            case ProposalOperation.Comment:
-                return Truncate(value, 4000);
-            case ProposalOperation.CreateIssue:
-                return Truncate(value, MaxTitle);
-            case ProposalOperation.Title:
-                // One line, and trimmed again: the issue update trims too, and undo compares with what it stored.
-                return Truncate(Whitespace().Replace(Unquote(value), " "), MaxTitle).Trim() is { Length: > 0 } title ? title : null;
-            case ProposalOperation.Sprint:
-                if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
-                {
-                    return "none";
-                }
-
-                if (projectId is null)
-                {
-                    return null;
-                }
-
-                var sprints = db.Sprints.Where(s => s.ProjectId == projectId && s.State != SprintState.Closed);
-                var sprintId = value.ToLowerInvariant() switch
-                {
-                    "next" => await sprints.Where(s => s.State == SprintState.Planned).OrderBy(s => s.StartDate).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
-                    "current" or "active" => await sprints.Where(s => s.State == SprintState.Active).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
-                    _ when Guid.TryParse(value, out var id) => await sprints.Where(s => s.Id == id).Select(s => (Guid?)s.Id).SingleOrDefaultAsync(ct),
-                    _ => await sprints.Where(s => EF.Functions.ILike(s.Name, value)).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct),
-                };
-                return sprintId?.ToString();
-            case ProposalOperation.Assignee:
-                if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
-                {
-                    return "none";
-                }
-
-                if (value.Equals("me", StringComparison.OrdinalIgnoreCase) || value.Equals("mig", StringComparison.OrdinalIgnoreCase))
-                {
-                    return memberId.ToString();
-                }
-
-                return MatchPerson(await PeopleAsync(db, ct), value)?.Id.ToString();
-            default:
-                return null;
-        }
-    }
 
     /// <summary>A member by id, full name, or a unique first name ("give it to Anna").</summary>
     public static MemberRef? MatchPerson(IReadOnlyList<MemberRef> people, string value)
@@ -148,6 +47,22 @@ internal static partial class ProposalValues
             _ => null,
         };
     }
+
+    /// <summary>A value as people read it: sprint and member names; null for "none".</summary>
+    public static string? Display(ProposalOperation operation, string? value, IReadOnlyDictionary<Guid, string> sprints,
+        IReadOnlyDictionary<Guid, MemberRef> members) => value switch
+        {
+            null => null,
+            _ when operation == ProposalOperation.Title => value,
+            "none" => null,
+            _ when operation == ProposalOperation.Sprint && Guid.TryParse(value, out var id) => sprints.GetValueOrDefault(id),
+            _ when operation == ProposalOperation.Assignee && Guid.TryParse(value, out var id) => members.GetValueOrDefault(id)?.Name,
+            _ => value,
+        };
+
+    /// <summary>The sprint and member ids among values, to look up the names <see cref="Display"/> needs.</summary>
+    public static List<Guid> Ids(IEnumerable<string?> values) =>
+        values.Select(v => Guid.TryParse(v, out var id) ? id : (Guid?)null).OfType<Guid>().ToList();
 
     /// <summary>The issue change a field operation makes, as <c>PATCH /issues/{key}</c> takes it.</summary>
     public static UpdateIssueRequest Change(ProposalOperation operation, string value) => operation switch
@@ -203,10 +118,4 @@ internal static partial class ProposalValues
 
     [GeneratedRegex(@"(?:,\s*(?:tak|please|thanks|venligst)|\s+please)[.!]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex Thanks();
-
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex Whitespace();
-
-    [GeneratedRegex(@"^(?:the|den|det)\s+|\s+(?:issue|ticket|task|opgave|sag)$", RegexOptions.IgnoreCase)]
-    private static partial Regex Article();
 }
