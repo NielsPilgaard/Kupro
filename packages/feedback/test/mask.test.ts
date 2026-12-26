@@ -86,6 +86,16 @@ describe('the masked screenshot', () => {
     expect(root.innerHTML).not.toMatch(/Anna|Bo"|Typed|pasted/);
   });
 
+  it('tints filler text, but adds nothing around spaces, in fields or in SVG text', () => {
+    const root = document.createElement('div');
+    root.innerHTML = `<h1>Pupils</h1><div data-sensitive><b>Anna</b> <i>Bo</i><select><option>4B</option></select><svg width="20"><text>AH</text></svg></div>`;
+    maskClone(root);
+    const tinted = Array.from(root.querySelectorAll('[data-kf-filler]'));
+    expect(tinted.map((el) => `${el.parentElement!.tagName} ${el.textContent}`)).toEqual(['B xxxx', 'I xx']);
+    expect(root.querySelector('style')!.textContent).toContain('[data-kf-filler]{background:');
+    expect(root.textContent).not.toMatch(/Anna|Bo|4B|AH/);
+  });
+
   it('keeps small icons in sensitive blocks and greys larger drawings', () => {
     const root = document.createElement('div');
     root.innerHTML = `<div data-sensitive><svg width="20"><path d="M0 0"/></svg><svg style="width: 300px"><path d="M1 1"/></svg><svg width="24"><image href="anna.jpg"/></svg><svg><path d="M2 2"/></svg></div>`;

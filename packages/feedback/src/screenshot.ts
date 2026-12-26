@@ -23,14 +23,19 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 /** An inline SVG up to this many pixels wide is an icon, not a picture of anyone. */
 const ICON = 32;
 const MASKED = 'data-kf-masked';
+const FILLER = 'data-kf-filler';
+/** Behind filler text, so it reads as hidden on purpose. Mixed from the text's colour, so it shows on any background. */
+const TINT = 'color-mix(in srgb, currentColor 16%, transparent)';
+/** Lighter over a whole field, which would look disabled otherwise. */
+const FIELD_TINT = 'color-mix(in srgb, currentColor 7%, transparent)';
 
 /** Masks a cloned page in place. Field values and sensitive text become same-length filler, so the masked copy holds
- * none of the original characters and the layout stays sharp. `data-sensitive="false"` shows a part of a sensitive
+ * none of the original characters and the layout stays sharp; a faint tint behind it says it is hidden. `data-sensitive="false"` shows a part of a sensitive
  * block again, but never what someone typed. */
 export function maskClone(root: Element): void {
   // Text drawn by ::before and ::after inside a sensitive block is dropped.
   const style = root.ownerDocument.createElement('style');
-  style.textContent = `[${MASKED}]::before,[${MASKED}]::after{content:none!important}`;
+  style.textContent = `[${MASKED}]::before,[${MASKED}]::after{content:none!important}[${FILLER}]{background:${TINT};border-radius:3px}`;
   root.appendChild(style);
   mask(root, false, false);
 }
@@ -58,8 +63,18 @@ function mask(el: Element, sensitive: boolean, typed: boolean): void {
   }
   for (const child of Array.from(el.childNodes)) {
     if (child.nodeType === Node.ELEMENT_NODE) mask(child as Element, sensitive, typed);
-    else if ((sensitive || typed) && child.nodeType === Node.TEXT_NODE) child.nodeValue = scramble(child.nodeValue ?? '');
+    else if ((sensitive || typed) && child.nodeType === Node.TEXT_NODE) fill(child as Text, el, tag);
   }
+}
+
+function fill(text: Text, parent: Element, tag: string): void {
+  text.data = scramble(text.data);
+  // Spaces between elements would become boxes of their own, and fields and SVG text can't hold a span.
+  if (!text.data.trim() || ['textarea', 'select', 'option', 'optgroup'].includes(tag) || !(parent instanceof HTMLElement)) return;
+  const span = parent.ownerDocument.createElement('span');
+  span.setAttribute(FILLER, '');
+  text.replaceWith(span);
+  span.append(text);
 }
 
 function maskField(field: HTMLInputElement, sensitive: boolean): void {
@@ -69,6 +84,10 @@ function maskField(field: HTMLInputElement, sensitive: boolean): void {
   if (['checkbox', 'radio', 'range', 'color'].includes(field.getAttribute('type') ?? '')) return;
   if (field.hasAttribute('value')) field.setAttribute('value', scramble(field.getAttribute('value') ?? ''));
   if (typeof field.value === 'string' && field.tagName.toLowerCase() !== 'select') field.value = scramble(field.value);
+  // Over the field's own background, and only where there is something hidden.
+  if (field.getAttribute('value') || field.value || (sensitive && placeholder)) {
+    field.style.setProperty('background-image', `linear-gradient(${FIELD_TINT}, ${FIELD_TINT})`, 'important');
+  }
 }
 
 function isPicture(el: Element, tag: string): boolean {

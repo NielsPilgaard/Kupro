@@ -79,7 +79,8 @@ The reporter can read all of it under "See exactly what is sent" before sending,
 the screenshot also goes with nothing hidden to the workspace's Owners.
 
 - **Two screenshots**, rendered from the page (no screen-share prompt). The masked one, which every workspace member
-  and agent sees, has the text in fields, editors and anything marked `data-sensitive` replaced with `x` and `0`, and
+  and agent sees, has the text in fields, editors and anything marked `data-sensitive` replaced with `x` and `0` on a faint
+  tint, and
   `data-sensitive` images greyed (icons up to 32 px stay). The raw one is for the workspace's Owners only, in the web app.
 
   | Masked (members, agents) | Raw (Owners) |

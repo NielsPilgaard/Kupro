@@ -225,7 +225,7 @@ Prototypes 06–08 answered both; the owner picked **07, without Tag Manager** (
   it is copied, while the picture is still being drawn; Send waits until it can be seen. The renderer no longer waits for lazy images further down.
   Measured at 2560 × 1271: 1,500 table rows, or one lazy image below the fold, ran into the 15 s deadline and gave no
   screenshot; now under 2 s and about 0.3 s.
-- **Readable**: hidden text is replaced (as before) but no longer blurred on top, and icons up to 32 px stay.
+- **Readable**: hidden text is replaced (as before) on a faint tint instead of blurred on top, and icons up to 32 px stay.
   `data-sensitive="false"` unmarks a part of a sensitive block, in the screenshot, the outline and the action log; never
   a field or an editor. This changes D2's and §1's "blurred".
 - **Kind and priority**, both optional in the dialog: `kind` (bug, idea) becomes a label beside `feedback`, `priority`
