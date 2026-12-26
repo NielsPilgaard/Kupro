@@ -1,4 +1,6 @@
 using System.Net;
+using System.Runtime.CompilerServices;
+using Kupro.Api.Data;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Imports;
@@ -6,6 +8,7 @@ using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
+using Kupro.Import;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -98,6 +101,152 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task What_a_failed_run_had_created_can_be_undone_and_then_the_import_deleted()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));
+        await WithDbAsync(async db => await db.ImportRuns.ExecuteUpdateAsync(s => s.SetProperty(r => r.State, ImportRunState.Failed), Ct));
+
+        var failed = (await WithImportsAsync(s => s.GetAsync(import, Ct))).Value!;
+        (failed.Committed, failed.Deletable).ShouldBe((false, false));
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct)))!.Code.ShouldBe("import_has_records");
+
+        (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct))).ShouldBeNull();
+        await WithDbAsync(async db =>
+        {
+            (await db.WorkspaceImports.CountAsync(Ct)).ShouldBe(0);
+            (await db.ImportRuns.CountAsync(Ct)).ShouldBe(0);
+        });
+    }
+
+    [Fact]
+    public async Task An_import_waiting_to_write_its_issues_is_not_deleted()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        var import = await AddImportAsync(source, await MappingAsync(source));
+        await AddRunAsync(import, ImportRunState.Running);
+
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct)))!.Code.ShouldBe("import_busy");
+    }
+
+    [Fact]
+    public async Task Deleting_an_import_stops_the_dry_run_that_reads_its_source()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        var slow = new Endless(source);
+        Serve(slow);
+        var import = await ConnectedAsync(source);
+        await QueueAsync(import, ImportRunKind.DryRun);
+        await slow.Reading.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct))).ShouldBeNull();
+
+        await slow.Stopped.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+        // The workspace's queue is free again, and the stopped run left no file behind.
+        (await CommitAsync(Source(Item("b", key: "WEB-1")))).State.ShouldBe(ImportRunState.Succeeded);
+        (await Factory.Services.GetRequiredService<ObjectStorage>().ListAsync($"{_workspace.Id}/imports/{import}", Ct)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_file_uploaded_while_its_import_is_deleted_is_not_kept()
+    {
+        var import = (await WithImportsAsync(s => s.CreateAsync(new CreateImportRequest(SourceKinds.Csv), Ct))).Value!.Id;
+        var files = Factory.Services.GetRequiredService<ObjectStorage>();
+        var prefix = $"{_workspace.Id}/imports/{import}";
+        var path = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(path, "Title\nFirst", Ct);
+            await WithDbAsync(async db =>
+            {
+                Task<IssueResult<CsvPreview>> upload = null!;
+                await DeletingAsync(db, import, async () =>
+                {
+                    upload = WithImportsAsync(s => s.StoreCsvAsync(import, path, Ct));
+                    while ((await files.ListAsync(prefix, Ct)).Count == 0)
+                    {
+                        await Task.Delay(50, Ct);
+                    }
+                });
+                (await upload).Error!.Code.ShouldBe("import_not_found");
+            });
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        (await files.ListAsync(prefix, Ct)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_import_deleted_while_its_run_is_queued_is_gone_and_auto_sync_still_queues_the_others()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        Serve(source);
+        var (queued, synced, other) = (await ConnectedAsync(source), await ConnectedAsync(source), await ConnectedAsync(source));
+        foreach (var import in new[] { synced, other })
+        {
+            (await WithImportsAsync(s => s.SetAutoSyncAsync(import, true, Ct))).Error.ShouldBeNull();
+        }
+
+        await WithDbAsync(async db =>
+        {
+            Task<IssueResult<ImportRun>> queue = null!;
+            await DeletingAsync(db, queued, async () =>
+            {
+                queue = WithImportsAsync(s => s.QueueAsync(queued, ImportRunKind.DryRun, Ct));
+                await Task.Delay(500, Ct); // Long enough to be waiting on the deleted row; if it isn't, the answer is the same.
+            });
+            (await queue).Error!.Code.ShouldBe("import_not_found");
+
+            Task<bool> sync = null!;
+            await DeletingAsync(db, synced, async () =>
+            {
+                sync = SyncAsync(other, new Outbox(), DateTimeOffset.UtcNow.AddHours(2));
+                await Task.Delay(500, Ct);
+            });
+            (await sync).ShouldBeTrue();
+        });
+        (await WaitForAsync(await LatestRunAsync(other))).State.ShouldBe(ImportRunState.Succeeded);
+    }
+
+    /// <summary>Deletes the import, and commits that only after <paramref name="meanwhile"/>: what runs there still sees it.</summary>
+    private static async Task DeletingAsync(KuproDbContext db, Guid import, Func<Task> meanwhile) =>
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            await db.WorkspaceImports.Where(i => i.Id == import).ExecuteDeleteAsync(Ct);
+            await meanwhile();
+            await tx.CommitAsync(Ct);
+        });
+
+    /// <summary>A source that never finishes reading until it is told to stop.</summary>
+    private sealed class Endless(FakeConnector source) : ISourceConnector
+    {
+        public TaskCompletionSource Reading { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Stopped { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<SourceDescription> DescribeAsync(CancellationToken ct) => source.DescribeAsync(ct);
+
+        public async IAsyncEnumerable<ISnapshotRecord> ReadAsync(ReadScope scope, string? cursor, [EnumeratorCancellation] CancellationToken ct)
+        {
+            yield return source.Records[0];
+            Reading.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+            finally
+            {
+                Stopped.TrySetResult();
+            }
+        }
+
+        public Task<Stream> FetchAttachmentAsync(SourceAttachment attachment, CancellationToken ct) => source.FetchAttachmentAsync(attachment, ct);
+    }
+
+    [Fact]
     public async Task Finish_deletes_the_token_and_ends_the_import_but_keeps_its_aliases()
     {
         var import = await ImportedAsync(Source(Item("a", key: "4567")));
@@ -115,7 +264,30 @@ public sealed partial class ImportCommitTests
             (row.State, row.EncryptedToken, row.AutoSync).ShouldBe((ImportState.Finished, (string?)null, false));
             (await db.IssueAliases.CountAsync(Ct)).ShouldBe(1);
         });
+        (await WithImportsAsync(s => s.FinishAsync(import, Ct))).Error!.Code.ShouldBe("import_closed");
+    }
+
+    [Fact]
+    public async Task A_finished_import_can_be_undone_deleted_and_imported_again()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        var import = await ImportedAsync(source);
+        (await WithImportsAsync(s => s.FinishAsync(import, Ct))).Error.ShouldBeNull();
+        await EditAsync("WEB-1", new UpdateIssueRequest(Title: "Edited after the finish"));
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct)))!.Code.ShouldBe("import_has_records");
+        (await WithImportsAsync(s => s.CheckUndoAsync(import, Ct))).Value!.Edited.ShouldBe(["WEB-1"]);
+
+        (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+
+        await WithDbAsync(async db =>
+        {
+            (await db.Issues.CountAsync(Ct)).ShouldBe(0);
+            (await db.Projects.CountAsync(Ct)).ShouldBe(0);
+        });
         (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Error!.Code.ShouldBe("import_closed");
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct))).ShouldBeNull();
+        (await CommitAsync(source)).State.ShouldBe(ImportRunState.Succeeded);
+        (await IssueAsync("WEB-1")).Title.ShouldBe("Item a");
     }
 
     [Fact]

@@ -6689,6 +6689,66 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Delete an import that left nothing here: a setup you won't finish, one that failed before it created anything, or\nan undone one. Its token, uploaded file and runs go too. Refused while records it created remain: undo it first.",
+        "operationId": "deleteImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/workspaces/{workspace}/imports/{id}/source": {
@@ -7789,7 +7849,7 @@
         "tags": [
           "Imports"
         ],
-        "summary": "Finish the migration: auto-sync stops and the token is deleted. Aliases and history stay; Undo is gone.",
+        "summary": "Finish the migration: auto-sync stops and the token is deleted. Aliases and history stay, and it can still be undone.",
         "operationId": "finishImport",
         "parameters": [
           {
@@ -13713,7 +13773,8 @@
           "finishedAt",
           "lastRun",
           "committed",
-          "recentCommits"
+          "recentCommits",
+          "deletable"
         ],
         "type": "object",
         "properties": {
@@ -13791,6 +13852,10 @@
               "$ref": "#/components/schemas/ImportRunResponse"
             },
             "description": "The last commits, oldest first, for the list's sparkline without a request per import."
+          },
+          "deletable": {
+            "type": "boolean",
+            "description": "Nothing it created is still here, so it can be deleted. Otherwise it can be undone first."
           },
           "people": {
             "type": [

@@ -42,7 +42,7 @@ internal static class ImportCommands
                      FromSource(SourceKinds.Monday, "Monday", "Token: a personal API token."),
                      FromSource(SourceKinds.Linear, "Linear", "Token: a personal API key."),
                      FromSource(SourceKinds.Trello, "Trello", "Token: open the link from `kupro import trello-authorize` and copy the token Trello shows."),
-                     Create(), List(), Show(), Upload(), Source(), Csv(), Mapping(), Plan(), Run(), Runs(), Report(), Sync(), Token(), TrelloAuthorize(), Conflicts(), Undo(), Finish(),
+                     Create(), List(), Show(), Upload(), Source(), Csv(), Mapping(), Plan(), Run(), Runs(), Report(), Sync(), Token(), TrelloAuthorize(), Conflicts(), Undo(), Finish(), Delete(),
                  })
         {
             import.Subcommands.Add(command);
@@ -549,7 +549,18 @@ internal static class ImportCommands
             .Handle(async (c, ct) =>
             {
                 var i = await (await c.InWorkspaceAsync(ct)).Imports[c.Get(id)].Finish.PostAsync(cancellationToken: ct);
-                await c.Out.DoneAsync(i!, "Finished. The import can no longer run or be undone.");
+                await c.Out.DoneAsync(i!, "Finished. The import can no longer run; `kupro import undo` still deletes what it created.");
+            });
+    }
+
+    private static Command Delete()
+    {
+        var id = Id();
+        return new ApiCommand("delete", "Delete an import that left nothing here: a setup you won't finish, or one that is undone. Its token, file and runs go too. Undo the others first.", "deleteImport") { id }
+            .Handle(async (c, ct) =>
+            {
+                await (await c.InWorkspaceAsync(ct)).Imports[c.Get(id)].DeleteAsync(cancellationToken: ct);
+                await c.Out.MessageAsync($"Deleted import {c.Get(id)}.");
             });
     }
 

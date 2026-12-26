@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -16,6 +17,7 @@ using Kupro.Import.Snapshot;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Polly.Timeout;
 
 namespace Kupro.Api.Features.Imports;
@@ -89,7 +91,14 @@ public sealed class ImportSnapshots(ObjectStorage storage, IMemoryCache cache)
     public async Task<bool> ExistsAsync(Guid workspaceId, Guid importId, CancellationToken ct) =>
         await storage.SizeAsync(ObjectKey(workspaceId, importId), ct) is not null;
 
-    public Task DeleteAsync(Guid workspaceId, Guid importId, CancellationToken ct) => storage.DeleteAsync(ObjectKey(workspaceId, importId), ct);
+    /// <summary>Deletes everything stored for the import: the snapshot and the uploaded file it was made from.</summary>
+    public async Task DeleteAsync(Guid workspaceId, Guid importId, CancellationToken ct)
+    {
+        cache.Remove(CsvKey(workspaceId, importId));
+        await Task.WhenAll(
+            storage.DeleteAsync(ObjectKey(workspaceId, importId), ct),
+            storage.DeleteAsync(SourceKey(workspaceId, importId), ct));
+    }
 
     /// <summary>A file the source is read from when a run starts, like a CSV; the snapshot is made from it then.</summary>
     public Task StoreSourceAsync(Guid workspaceId, Guid importId, string path, string contentType, CancellationToken ct) =>
@@ -143,12 +152,22 @@ public sealed class ImportSnapshots(ObjectStorage storage, IMemoryCache cache)
     private static string ObjectKey(Guid workspaceId, Guid importId) => $"{workspaceId}/imports/{importId}/snapshot.zip";
 }
 
-/// <summary>Wakes <see cref="ImportJob"/> when a run is queued or finishes. Singleton.</summary>
+/// <summary>Wakes <see cref="ImportJob"/> when a run is queued or finishes, and stops the run of a deleted import. Singleton.</summary>
 public sealed class ImportSignal
 {
     private readonly Channel<bool> _signal = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 
+    private readonly ConcurrentDictionary<Guid, CancellationTokenSource> _runs = new();
+
     public void Signal() => _signal.Writer.TryWrite(true);
+
+    /// <summary>Canceled when the import is deleted. An import has one run at a time.</summary>
+    public CancellationToken Started(Guid importId) => (_runs[importId] = new CancellationTokenSource()).Token;
+
+    public void Ended(Guid importId) => _runs.TryRemove(importId, out _);
+
+    /// <summary>Stops the import's run, if one is in progress. Call it once the import is deleted.</summary>
+    public Task StopAsync(Guid importId) => _runs.TryGetValue(importId, out var run) ? run.CancelAsync() : Task.CompletedTask;
 
     /// <summary>Waits for a signal or the timeout, whichever comes first.</summary>
     public async Task WaitAsync(TimeSpan timeout, CancellationToken ct)
@@ -208,7 +227,11 @@ public sealed partial class ImportService(
             return new IssueError("invalid_snapshot", ex.Message);
         }
 
-        await snapshots.StoreAsync(workspace.RequireWorkspaceId(), importId, path, ct);
+        if (await StoredAsync(importId, snapshots.StoreAsync(workspace.RequireWorkspaceId(), importId, path, ct)) is { } ended)
+        {
+            return ended;
+        }
+
         return header;
     }
 
@@ -254,7 +277,15 @@ public sealed partial class ImportService(
             CreatedAt = clock.GetUtcNow(),
         };
         db.ImportRuns.Add(run);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ImportJob.IsDeleted(ex))
+        {
+            return NotFound(importId);
+        }
+
         signal.Signal();
         return run;
     }
@@ -360,8 +391,11 @@ public sealed partial class ImportJob(
                 // The owner's email is saved with the change (ADR-025).
                 import.AutoSync = false;
                 var email = await AddSyncOffEmailAsync(db, outbox, import, ct);
-                await db.SaveChangesAsync(ct);
-                await outbox.SendAsync(email is null ? [] : [email]);
+                if (await SavedAsync(db, ct))
+                {
+                    await outbox.SendAsync(email is null ? [] : [email]);
+                }
+
                 continue;
             }
 
@@ -374,11 +408,36 @@ public sealed partial class ImportJob(
                 State = ImportRunState.Queued,
                 CreatedAt = now,
             });
-            await db.SaveChangesAsync(ct);
-            queued++;
+            if (await SavedAsync(db, ct))
+            {
+                queued++;
+            }
         }
 
         return queued;
+    }
+
+    /// <summary>Whether a save about an import failed because the import was deleted since it was read.</summary>
+    internal static bool IsDeleted(DbUpdateException ex) =>
+        ex is DbUpdateConcurrencyException or { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } };
+
+    /// <summary>Saves one import's change. False if it was deleted meanwhile: its change is dropped and the others go on.</summary>
+    private static async Task<bool> SavedAsync(KuproDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (IsDeleted(ex))
+        {
+            foreach (var entry in db.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged).ToList())
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            return false;
+        }
     }
 
     private static async Task<OutboxMessage?> AddSyncOffEmailAsync(KuproDbContext db, EmailOutbox outbox, WorkspaceImport import, CancellationToken ct)
@@ -454,30 +513,57 @@ public sealed partial class ImportJob(
         }
     }
 
-    private async Task RunAsync(Guid runId, Guid workspaceId, CancellationToken ct)
+    private async Task RunAsync(Guid runId, Guid workspaceId, CancellationToken stopping)
     {
         await using var scope = scopes.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<WorkspaceContext>();
         context.SetForSystem(workspaceId);
         context.Surface = Surface.Import;
-        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(ct);
-        var run = await db.ImportRuns.SingleAsync(r => r.Id == runId, ct);
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(stopping);
+        if (await db.ImportRuns.SingleOrDefaultAsync(r => r.Id == runId, stopping) is not { } run)
+        {
+            // Its import was deleted while it waited.
+            return;
+        }
 
+        var deleted = signal.Started(run.ImportId);
+        try
+        {
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(stopping, deleted);
+            await RunAsync(scope, db, run, stop.Token, deleted);
+        }
+        finally
+        {
+            signal.Ended(run.ImportId);
+        }
+    }
+
+    private async Task RunAsync(AsyncServiceScope scope, KuproDbContext db, ImportRun run, CancellationToken ct, CancellationToken deleted)
+    {
         // A run resumed after a restart keeps the snapshot it started with: its saved progress counts through that one.
         var starting = run.StartedAt is null;
-        WorkspaceImport import = null!;
+        WorkspaceImport? found = null;
         await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             // The import row FOR SHARE: an undo holding it FOR UPDATE finishes first and this run then reads the import
             // as undone; one that comes later sees this run as running and refuses.
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlAsync($"SELECT 1 FROM imports WHERE id = {run.ImportId} FOR SHARE", ct);
-            import = await db.WorkspaceImports.SingleAsync(i => i.Id == run.ImportId, ct);
+            found = await db.WorkspaceImports.SingleOrDefaultAsync(i => i.Id == run.ImportId, ct);
+            if (found is null)
+            {
+                return;
+            }
+
             run.State = ImportRunState.Running;
             run.StartedAt ??= clock.GetUtcNow();
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         });
+        if (found is not { } import)
+        {
+            return;
+        }
 
         try
         {
@@ -497,7 +583,7 @@ public sealed partial class ImportJob(
                 await ReadFileAsync(db, import, mapping, ct);
             }
 
-            await using var file = await snapshots.OpenAsync(workspaceId, import.Id, ct) ?? throw new ImportFailedException("The import's snapshot is gone. Upload it again.");
+            await using var file = await snapshots.OpenAsync(import.WorkspaceId, import.Id, ct) ?? throw new ImportFailedException("The import's snapshot is gone. Upload it again.");
             await using var snapshot = await SnapshotReader.OpenAsync(file, ct);
             if (run.Kind == ImportRunKind.DryRun)
             {
@@ -521,11 +607,18 @@ public sealed partial class ImportJob(
             metrics.RunEnded(run.Kind, run.State);
             await scope.ServiceProvider.GetRequiredService<EmailOutbox>().SendAsync(email is null ? [] : [email]);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || deleted.IsCancellationRequested)
         {
+            if (!await db.WorkspaceImports.AnyAsync(i => i.Id == import.Id, CancellationToken.None))
+            {
+                // Deleted while its plan ran: the run went with it, and what it stored since goes too.
+                await snapshots.DeleteAsync(import.WorkspaceId, import.Id, CancellationToken.None);
+                return;
+            }
+
             if (ex is not (ImportFailedException or SnapshotFormatException))
             {
-                LogRunFailed(logger, runId, ex);
+                LogRunFailed(logger, run.Id, ex);
             }
 
             OutboxService.DiscardStaged(db);

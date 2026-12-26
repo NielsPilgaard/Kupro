@@ -1139,6 +1139,14 @@
       "finished": "Afsluttet {{date}}",
       "undone": "Fortrudt"
     },
+    "delete": {
+      "label": "Slet import: {{name}}",
+      "title": "Slet importen?",
+      "text": "Opsætningen, den uploadede fil, tokenet og kørslerne slettes. Der ligger intet tilbage i Kupro, som importen har oprettet, så ingen opgaver går tabt.",
+      "confirm": "Slet import",
+      "done": "Importen er slettet.",
+      "failed": "Importen kunne ikke slettes. Genindlæs siden, og prøv igen."
+    },
     "palette": {
       "importFrom": "Importér fra…",
       "sync": "Synkronisér import nu: {{name}}",
@@ -1446,7 +1454,7 @@
     "noEffort": "Importér opgaver, der kun har story points, uden estimat",
     "effortPlanned": "Estimat i planen: {{hours}}",
     "reviewTitle": "Gennemgå og importér",
-    "reviewLede": "Prøvekørslen. Intet skrives, før du importerer, og du kan fortryde importen, indtil du afslutter migreringen.",
+    "reviewLede": "Prøvekørslen. Intet skrives, før du importerer, og du kan fortryde importen bagefter.",
     "change": "Skift",
     "notChosen": "Ikke valgt",
     "perPointNotSet": "Timer pr. story point ikke angivet",
@@ -1617,7 +1625,7 @@
     "undone_one": "Fortrudt: {{count}} opgave slettet.",
     "undone_other": "Fortrudt: {{count}} opgaver slettet.",
     "finish": "Afslut migrering",
-    "finishConfirm": "Når du afslutter, stopper synkroniseringen, og tokenet slettes. Nøgler, aliasser og historik bliver liggende. Derefter kan importen ikke fortrydes.",
+    "finishConfirm": "Når du afslutter, stopper synkroniseringen, og tokenet slettes. Nøgler, aliasser og historik bliver liggende. Derefter kan importen ikke køres igen, men du kan stadig fortryde den.",
     "cli": "CLI:"
   },
   "importRuns": {

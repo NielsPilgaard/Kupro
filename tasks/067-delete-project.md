@@ -26,8 +26,8 @@ purpose: 'Implementation spec for task 067.'
 
 **For testing now**: projects that came from an import go with Undo on the import's page, as long as nothing was
 added to them afterwards. Undo works on the whole import, not one project: it deletes the import's issues in every
-project it created, deletes those projects when nothing else is left in them, and ends the import. Once the import
-is finished, Undo is gone.
+project it created, deletes those projects when nothing else is left in them, and ends the import. It also
+works after Finish.
 
 ## Open questions (proposals, for the owner)
 

@@ -17,7 +17,7 @@ public sealed record ImportUndoCheck(int EditedCount, IReadOnlyList<string> Edit
 /// <summary>Undo's answer: done, or refused with the check that says why.</summary>
 public sealed record ImportUndoResult(bool Undone, ImportUndoCheck Check, int Issues);
 
-/// <summary>Undo and Finish (ADR-019 Re-runs and conflicts): the two ways an import ends.</summary>
+/// <summary>Undo and Finish (ADR-019 Re-runs and conflicts), the two ways an import ends, and deleting one that left nothing.</summary>
 public sealed partial class ImportService
 {
     public const int MaxListed = 50;
@@ -26,7 +26,7 @@ public sealed partial class ImportService
     public async Task<IssueResult<ImportUndoCheck>> CheckUndoAsync(Guid importId, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        if (await ClosedAsync(db, importId, ct) is { } error)
+        if (await UndoRefusedAsync(db, importId, ct) is { } error)
         {
             return error;
         }
@@ -52,7 +52,7 @@ public sealed partial class ImportService
             // Locks the import row before looking at its runs: a run takes it FOR SHARE as it starts, so it is either
             // seen here as running, or waits and then finds the import undone.
             await db.Database.ExecuteSqlAsync($"SELECT 1 FROM imports WHERE id = {importId} FOR UPDATE", ct);
-            if (await ClosedAsync(db, importId, ct) is { } error)
+            if (await UndoRefusedAsync(db, importId, ct) is { } error)
             {
                 return (IssueResult<ImportUndoResult>)error;
             }
@@ -83,13 +83,9 @@ public sealed partial class ImportService
 
         if (result.Value is { Undone: true })
         {
-            // The rows are gone; a file that fails to delete only costs storage, so it doesn't undo the undo.
-            foreach (var id in files)
-            {
-                await attachments.DeleteImportedAsync(id, ct);
-            }
-
-            await snapshots.DeleteAsync(workspaceId, importId, ct);
+            // The rows are gone, so the files go even if the caller hung up. One that fails to delete only costs storage.
+            await attachments.DeleteStoredAsync(files, CancellationToken.None);
+            await snapshots.DeleteAsync(workspaceId, importId, CancellationToken.None);
             await realtime.ChangedAsync(ChangeTopic.Issue);
             await realtime.ChangedAsync(ChangeTopic.Plan);
         }
@@ -125,30 +121,89 @@ public sealed partial class ImportService
 
         if (result.Value is { } finished)
         {
-            await snapshots.DeleteAsync(finished.WorkspaceId, importId, ct);
+            await snapshots.DeleteAsync(finished.WorkspaceId, importId, CancellationToken.None);
         }
 
         return result;
     }
 
-    /// <summary>Only an active import with no run in progress can end: a run would write under the change.</summary>
-    private static async Task<IssueError?> ClosedAsync(KuproDbContext db, Guid importId, CancellationToken ct)
+    /// <summary>
+    /// Deletes an import that left nothing in the workspace: a setup nobody finished, a run that failed before it created
+    /// anything, or an undone one. Its token, files and runs go with it, and a dry run in progress stops. Null when done.
+    /// </summary>
+    public async Task<IssueError?> DeleteAsync(Guid importId, CancellationToken ct)
     {
-        var state = await db.WorkspaceImports.Where(i => i.Id == importId).Select(i => (ImportState?)i.State).SingleOrDefaultAsync(ct);
-        if (state is null)
+        var workspaceId = workspace.RequireWorkspaceId();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var refused = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            return new IssueError("import_not_found", $"No import {importId}.");
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            // As in undo: locked first, so a run starting now is seen or waits, and then finds the import gone.
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM imports WHERE id = {importId} FOR UPDATE", ct);
+            if (!await db.WorkspaceImports.AnyAsync(i => i.Id == importId, ct))
+            {
+                return NotFound(importId);
+            }
+
+            if (await CommittingAsync(db, importId, ct))
+            {
+                return Busy;
+            }
+
+            if (await Kept(db).AnyAsync(i => i.Id == importId, ct))
+            {
+                return new IssueError("import_has_records", "This import created records that are still here. Undo it first.");
+            }
+
+            await db.WorkspaceImports.Where(i => i.Id == importId).ExecuteDeleteAsync(ct);
+
+            // Before the commit: if storage fails, the import is still here and the delete can be tried again.
+            await snapshots.DeleteAsync(workspaceId, importId, ct);
+            await tx.CommitAsync(ct);
+            return (IssueError?)null;
+        });
+        if (refused is not null)
+        {
+            return refused;
         }
 
-        if (state != ImportState.Active)
-        {
-            return new IssueError("import_closed", "This import is finished or undone.");
-        }
-
-        return await db.ImportRuns.AnyAsync(r => r.ImportId == importId && r.Kind == ImportRunKind.Commit && (r.State == ImportRunState.Queued || r.State == ImportRunState.Running), ct)
-            ? new IssueError("import_busy", "A run of this import is in progress. Try again when it has finished.")
-            : null;
+        // A dry run that stores its snapshot after this finds the import gone and removes it (ImportJob).
+        await signal.StopAsync(importId);
+        return null;
     }
+
+    /// <summary>Imports that can't be deleted: they created something Undo hasn't removed, or are about to.</summary>
+    private static IQueryable<WorkspaceImport> Kept(KuproDbContext db) =>
+        db.WorkspaceImports.AsNoTracking().Where(i =>
+            db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind != ImportedEntityKind.None)
+            || db.ImportRuns.Any(r => r.ImportId == i.Id && r.Kind == ImportRunKind.Commit && (r.State == ImportRunState.Queued || r.State == ImportRunState.Running)));
+
+    private static Task<bool> CommittingAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
+        db.ImportRuns.AnyAsync(r => r.ImportId == importId && r.Kind == ImportRunKind.Commit && (r.State == ImportRunState.Queued || r.State == ImportRunState.Running), ct);
+
+    private static IssueError Busy => new("import_busy", "A run of this import is in progress. Try again when it has finished.");
+
+    /// <summary>Only an active import with no run in progress can finish or take a new file: a run would write under the change.</summary>
+    private static async Task<IssueError?> ClosedAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
+        await StateAsync(db, importId, ct) switch
+        {
+            null => NotFound(importId),
+            ImportState.Active => await CommittingAsync(db, importId, ct) ? Busy : null,
+            _ => new IssueError("import_closed", "This import is finished or undone."),
+        };
+
+    /// <summary>A finished import can be undone too: Finish keeps the rows that say what it created.</summary>
+    private static async Task<IssueError?> UndoRefusedAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
+        await StateAsync(db, importId, ct) switch
+        {
+            null => NotFound(importId),
+            ImportState.Undone => new IssueError("import_closed", "This import is already undone."),
+            _ => await CommittingAsync(db, importId, ct) ? Busy : null,
+        };
+
+    private static Task<ImportState?> StateAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
+        db.WorkspaceImports.Where(i => i.Id == importId).Select(i => (ImportState?)i.State).SingleOrDefaultAsync(ct);
 
     private static IQueryable<Guid> Ours(KuproDbContext db, Guid importId, string kind) =>
         db.ImportedItems.Where(i => i.ImportId == importId && i.SourceKind == kind).Select(i => i.EntityId);
