@@ -125,6 +125,7 @@
     "description": "Description",
     "descriptionPlaceholder": "Add a description (Markdown)…",
     "importedFrom": "Imported from {{source}}",
+    "pageOutline": "Page outline",
     "children_one": "{{count}} sub-issue",
     "children_other": "{{count}} sub-issues",
     "relations": "Relations",
@@ -335,7 +336,7 @@
       }
     },
     "oneLine": "That one line is all. How the button looks and where reports go are set here, and the language comes from your page, so nobody touches the site again.",
-    "npmHint": "Optional: reporter: () => ({ name, email }) says who is reporting. Mark personal data with data-sensitive: it is blurred and never logged.",
+    "npmHint": "Optional: reporter: () => ({ name, email }) says who is reporting. Mark personal data with data-sensitive: it is hidden and never logged.",
     "handoff": "Someone else edits the site? Send them a page with these steps. It can't change anything here.",
     "copyLink": "Copy link",
     "live": "The button is live on {{site}}.",

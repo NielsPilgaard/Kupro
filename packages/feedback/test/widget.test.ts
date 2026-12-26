@@ -1,7 +1,8 @@
 import { createFeedback, type Feedback } from '../src/index';
+import { capture } from '../src/capture';
+import type { Screenshot } from '../src/screenshot';
 
-vi.mock('../src/screenshot', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/screenshot')>()),
+vi.mock('../src/capture', () => ({
   capture: vi.fn(async () => ({ contentType: 'image/jpeg', masked: 'TUFTS0VE', raw: 'UkFX', width: 1280, height: 800 })),
 }));
 
@@ -164,6 +165,67 @@ describe('the widget', () => {
     $('feedback-send')!.click();
     await vi.waitFor(() => expect(calls.some((c) => c.url === ENDPOINT)).toBe(true));
     expect(JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string).mark).toEqual({ x: 0.52, y: 0.6 });
+  });
+
+  it('opens before the screenshot is drawn, and sends nothing until it can be seen', async () => {
+    const calls = mockFetch();
+    let drawn!: (shot: Screenshot) => void;
+    vi.mocked(capture).mockImplementationOnce((_, copied) => {
+      copied?.();
+      return new Promise((resolve) => (drawn = resolve));
+    });
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en' });
+    await feedback.ready;
+    await feedback.open();
+    expect($('feedback-capturing')!.textContent).toBe('Taking a screenshot…');
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Quick';
+    expect($<HTMLButtonElement>('feedback-send')!.disabled).toBe(true);
+    $('feedback-text')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls.some((c) => c.url === ENDPOINT)).toBe(false);
+    drawn({ contentType: 'image/jpeg', masked: 'TUFTS0VE', raw: 'UkFX', width: 1280, height: 800 });
+    await vi.waitFor(() => expect($('feedback-screenshot')).not.toBeNull());
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(calls.some((c) => c.url === ENDPOINT)).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string).screenshot.masked).toBe('TUFTS0VE');
+  });
+
+  it('says so when the screenshot fails, and sends the report without one', async () => {
+    const calls = mockFetch();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(capture).mockRejectedValueOnce(new Error('no'));
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en' });
+    await feedback.ready;
+    await feedback.open();
+    await vi.waitFor(() => expect($('feedback-no-capture')).not.toBeNull());
+    expect($('feedback-what')!.textContent).not.toContain('Screenshot');
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'Without';
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(calls.some((c) => c.url === ENDPOINT)).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url === ENDPOINT)!.init!.body as string).screenshot).toBeUndefined();
+    warn.mockRestore();
+  });
+
+  it('sends the chosen kind and priority, and neither when they are pressed again', async () => {
+    const calls = mockFetch({}, { status: 503 });
+    feedback = createFeedback({ endpoint: ENDPOINT, key: KEY, locale: 'en' });
+    await feedback.ready;
+    await feedback.open();
+    const bodies = () => calls.filter((c) => c.url === ENDPOINT).map((c) => JSON.parse(c.init!.body as string) as { kind?: string; priority?: string });
+    $<HTMLTextAreaElement>('feedback-text')!.value = 'It broke';
+    $('feedback-kind-idea')!.click();
+    $('feedback-kind-bug')!.click();
+    $('feedback-priority-high')!.click();
+    expect(['bug', 'idea'].map((kind) => $(`feedback-kind-${kind}`)!.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect($('feedback-error')!.hidden).toBe(false));
+    expect(bodies()[0]).toMatchObject({ kind: 'bug', priority: 'high' });
+    $('feedback-kind-bug')!.click();
+    $('feedback-priority-high')!.click();
+    $('feedback-send')!.click();
+    await vi.waitFor(() => expect(bodies()).toHaveLength(2));
+    expect(bodies()[1]!.kind).toBeUndefined();
+    expect(bodies()[1]!.priority).toBeUndefined();
   });
 
   it('sends neither screenshot nor mark when "Attach screenshot" is off', async () => {

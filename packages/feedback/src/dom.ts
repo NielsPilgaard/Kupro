@@ -1,11 +1,18 @@
-const FIELDS = 'input, textarea, select, [contenteditable]:not([contenteditable=false])';
+export const EDITORS = '[contenteditable]:not([contenteditable=false])';
+const FIELDS = `input, textarea, select, ${EDITORS}`;
+
+/** Whether an element is sensitive: the nearest `data-sensitive` on it or around it decides, and `"false"` says no. */
+export function isSensitive(el: Element): boolean {
+  const mark = el.closest('[data-sensitive]');
+  return mark !== null && mark.getAttribute('data-sensitive') !== 'false';
+}
 
 /** An element's text without what sits in fields, editors or [data-sensitive]: safe to name a control by. */
 export function safeText(el: Element): string {
   // Nothing from inside a field or editor either: that is what someone typed.
-  if (el.closest('[data-sensitive]') || fieldOf(el)) return '';
+  if (isSensitive(el) || fieldOf(el)) return '';
   const copy = el.cloneNode(true) as Element;
-  copy.querySelectorAll(`${FIELDS}, [data-sensitive]`).forEach((n) => n.remove());
+  copy.querySelectorAll(`${FIELDS}, [data-sensitive]:not([data-sensitive=false])`).forEach((n) => n.remove());
   return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 

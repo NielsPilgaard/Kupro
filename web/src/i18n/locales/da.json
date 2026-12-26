@@ -125,6 +125,7 @@
     "description": "Beskrivelse",
     "descriptionPlaceholder": "Tilføj en beskrivelse (Markdown)…",
     "importedFrom": "Importeret fra {{source}}",
+    "pageOutline": "Sidens opbygning",
     "children_one": "{{count}} underopgave",
     "children_other": "{{count}} underopgaver",
     "relations": "Relationer",
@@ -335,7 +336,7 @@
       }
     },
     "oneLine": "Den ene linje er alt. Knappens udseende og hvor meldinger går hen indstilles her, og sproget kommer fra din side, så ingen skal røre sitet igen.",
-    "npmHint": "Valgfrit: reporter: () => ({ name, email }) fortæller, hvem der melder. Markér personoplysninger med data-sensitive: de sløres og logges aldrig.",
+    "npmHint": "Valgfrit: reporter: () => ({ name, email }) fortæller, hvem der melder. Markér personoplysninger med data-sensitive: de skjules og logges aldrig.",
     "handoff": "Er det en anden, der retter i sitet? Send dem en side med trinnene. Den kan ikke ændre noget her.",
     "copyLink": "Kopiér link",
     "live": "Knappen er aktiv på {{site}}.",
