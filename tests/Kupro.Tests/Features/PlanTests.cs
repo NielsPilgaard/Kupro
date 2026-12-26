@@ -7,7 +7,7 @@ using Kupro.Tests.Infrastructure;
 
 namespace Kupro.Tests.Features;
 
-public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
+public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres, clock: new StoppedClock())
 {
     private static readonly DateOnly Jan = new(2027, 1, 1);
     private static readonly DateOnly Feb = new(2027, 2, 1);
@@ -89,7 +89,7 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
             new("ATL", "Dropped", IssueType.Feature, Effort: 40),
             new("ATL", "On its own", IssueType.Task, Effort: 8));
         await ReadAsync<IssueDetail>(await _client.PatchAsJsonAsync($"{Ws}/issues/{created[2].Key}", new UpdateIssueRequest(State: IssueState.Canceled), Json.Options, Ct));
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(StoppedClock.Now.UtcDateTime);
         await SetBudgetAsync("atl", new(11_000, today.AddDays(-9), today.AddDays(10)));
 
         // A horizon long after the work: the budget isn't about the horizon.
@@ -161,6 +161,142 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Milestones_count_the_open_work_due_by_them()
+    {
+        var workshop = new DateOnly(2027, 1, 31);
+        var created = await CreateAsync(
+            new("ATL", "Dated feature", IssueType.Feature, Effort: 60, StartDate: Jan, DueDate: workshop),  // 0: covers its tasks
+            new("ATL", "Covered task", Parent: "#0", Effort: 8, DueDate: workshop),
+            new("ATL", "Late feature", IssueType.Feature, Effort: 100, StartDate: Jan, DueDate: Feb),       // 2: after the workshop
+            new("ATL", "Its early task", Parent: "#2", Effort: 5, DueDate: Jan),
+            new("ATL", "Overdue for years", Effort: 3, DueDate: new DateOnly(2020, 1, 1)),
+            new("ATL", "Done", Effort: 7, DueDate: Jan),
+            new("ATL", "Canceled", Effort: 7, DueDate: Jan),
+            new("ATL", "Undated", Effort: 7),
+            new("BOR", "Other project", Effort: 2, DueDate: workshop));
+        await SetStateAsync(created[5].Key, IssueState.Done);
+        await SetStateAsync(created[6].Key, IssueState.Canceled);
+        await MilestoneAsync("Workshop", workshop);
+        await MilestoneAsync("Atlas demo", workshop, "ATL");
+        await MilestoneAsync("Launch", Feb);
+        await MilestoneAsync("Bor kickoff", Jan, "BOR");
+
+        var open = (await PlanAsync("?from=2027-01-01&to=2027-12-01")).Milestones.ToDictionary(m => m.Name, m => m.OpenDue);
+
+        open["Workshop"].ShouldBe(new OpenWork(5, 70m));       // 60 (its task inside) + 5 + 3 + 2
+        open["Atlas demo"].ShouldBe(new OpenWork(4, 68m));     // its own project only
+        open["Launch"].ShouldBe(new OpenWork(6, 165m));        // the late feature now covers its early task
+        open["Bor kickoff"].ShouldBe(new OpenWork(0, 0m));
+
+        var atlas = await PlanAsync("?from=2027-01-01&to=2027-12-01&project=ATL");
+        atlas.Milestones.Single(m => m.Name == "Workshop").OpenDue.Count.ShouldBe(4, "a workspace milestone counts the plan's projects");
+        atlas.Milestones.ShouldNotContain(m => m.Name == "Bor kickoff");
+
+        // The search the marker opens finds the same issues.
+        var found = await GetAsync<IssuePage>(_client, $"{Ws}/issues?q={Uri.EscapeDataString("due:<=2027-01-31 state:backlog,todo,inProgress,inReview")}");
+        found.Items.Count.ShouldBe(5);
+
+        await SetStateAsync(created[4].Key, IssueState.Done);
+        (await PlanAsync("?from=2027-01-01&to=2027-12-01")).Milestones.Single(m => m.Name == "Workshop").OpenDue.ShouldBe(new OpenWork(4, 67m));
+    }
+
+    [Fact]
+    public async Task Milestone_hours_count_an_epic_only_when_its_features_have_no_estimates()
+    {
+        await CreateAsync(
+            new("ATL", "Estimated by its features", IssueType.Epic, Effort: 500, StartDate: Jan, DueDate: Feb),
+            new("ATL", "Feature without its own estimate", IssueType.Feature, Parent: "#0", StartDate: Jan, DueDate: Feb),
+            new("ATL", "Task", Parent: "#1", Effort: 6, DueDate: Feb),
+            new("ATL", "Estimated itself", IssueType.Epic, Effort: 40, StartDate: Jan, DueDate: Feb));
+        await MilestoneAsync("Launch", Feb);
+
+        var plan = await PlanAsync("?from=2027-01-01&to=2027-12-01");
+
+        plan.Milestones.ShouldHaveSingleItem().OpenDue.ShouldBe(new OpenWork(4, 46m));
+    }
+
+    [Fact]
+    public async Task Features_flag_open_tasks_due_by_the_nearest_milestone_and_partly_dated_tasks()
+    {
+        var created = await CreateAsync(
+            new("ATL", "Both", IssueType.Feature),
+            new("ATL", "In January", Parent: "#0", DueDate: Jan.AddDays(9)),
+            new("ATL", "On the day", Parent: "#0", DueDate: Jan.AddDays(30)),
+            new("ATL", "No date", Parent: "#0"),
+            new("ATL", "Only later work", IssueType.Feature),
+            new("ATL", "In March", Parent: "#4", DueDate: new DateOnly(2027, 3, 1)),
+            new("ATL", "After the last milestone", IssueType.Feature),
+            new("ATL", "In June", Parent: "#6", DueDate: new DateOnly(2027, 6, 1)),
+            new("ATL", "Undated only", IssueType.Feature),
+            new("ATL", "No date either", Parent: "#8"));
+        await MilestoneAsync("Launch", new DateOnly(2027, 4, 1));
+        await MilestoneAsync("Workshop", Jan.AddDays(30));
+        await MilestoneAsync("Not ours", Jan.AddDays(14), "BOR");
+
+        var atlas = (await PlanAsync("?from=2027-01-01&to=2027-12-01")).Projects.Single(p => p.Key == "ATL");
+        PlanCard Card(int i) => atlas.Cards.Single(c => c.Key == created[i].Key);
+
+        Card(0).OpenBy.ShouldBe(new OpenByMilestone("Workshop", Jan.AddDays(30), 2));
+        Card(0).SomeTasksUndated.ShouldBeTrue();
+        Card(4).OpenBy.ShouldBe(new OpenByMilestone("Launch", new DateOnly(2027, 4, 1), 1));
+        Card(4).SomeTasksUndated.ShouldBeFalse();
+        Card(6).OpenBy.ShouldBeNull();
+        Card(8).SomeTasksUndated.ShouldBeFalse();
+        atlas.Health.FeaturesOpenByMilestone.ShouldBe(2);
+        atlas.Health.FeaturesPartlyDated.ShouldBe(1);
+
+        // The undated task is done, and so is the work for the workshop: both flags go.
+        foreach (var i in new[] { 1, 2, 3 })
+        {
+            await SetStateAsync(created[i].Key, i == 3 ? IssueState.Canceled : IssueState.Done);
+        }
+
+        atlas = (await PlanAsync("?from=2027-01-01&to=2027-12-01")).Projects.Single(p => p.Key == "ATL");
+        Card(0).OpenBy.ShouldBeNull();
+        Card(0).SomeTasksUndated.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_canceled_feature_carries_no_flags()
+    {
+        var created = await CreateAsync(
+            new("ATL", "Dropped", IssueType.Feature),
+            new("ATL", "Left open", Parent: "#0", DueDate: Jan),
+            new("ATL", "Left open, no date", Parent: "#0"));
+        await MilestoneAsync("Workshop", Jan.AddDays(30));
+        await SetStateAsync(created[0].Key, IssueState.Canceled);
+
+        var atlas = (await PlanAsync("?from=2027-01-01&to=2027-12-01")).Projects.Single(p => p.Key == "ATL");
+
+        var card = atlas.Cards.ShouldHaveSingleItem();
+        (card.OpenBy, card.SomeTasksUndated).ShouldBe((null, false));
+        (atlas.Health.FeaturesOpenByMilestone, atlas.Health.FeaturesPartlyDated).ShouldBe((0, 0));
+    }
+
+    [Fact]
+    public async Task Features_count_their_overdue_tasks()
+    {
+        var today = DateOnly.FromDateTime(StoppedClock.Now.UtcDateTime);
+        var created = await CreateAsync(
+            new("ATL", "Late", IssueType.Feature),
+            new("ATL", "Yesterday", Parent: "#0", DueDate: today.AddDays(-1)),
+            new("ATL", "Long ago, done", Parent: "#0", DueDate: today.AddDays(-90)),
+            new("ATL", "Today", Parent: "#0", DueDate: today),
+            new("ATL", "On time", IssueType.Feature),
+            new("ATL", "Next month", Parent: "#4", DueDate: today.AddDays(30)),
+            new("ATL", "Dropped", IssueType.Feature),
+            new("ATL", "Its late task", Parent: "#6", DueDate: today.AddDays(-1)));
+        await SetStateAsync(created[2].Key, IssueState.Done);
+        await SetStateAsync(created[6].Key, IssueState.Canceled);
+
+        var atlas = (await PlanAsync("?project=ATL")).Projects.ShouldHaveSingleItem();
+
+        atlas.Cards.ToDictionary(c => c.Title, c => c.OverdueTasks)
+            .ShouldBe(new Dictionary<string, int> { ["Late"] = 1, ["On time"] = 0, ["Dropped"] = 0 }, ignoreOrder: true);
+        atlas.Health.FeaturesOverdue.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Horizon_must_run_forward()
     {
         await ShouldBeProblemAsync(await _client.GetAsync($"{Ws}/plan?from=2027-05-01&to=2027-01-01", Ct), HttpStatusCode.BadRequest, "invalid_horizon");
@@ -170,8 +306,23 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres)
         await ReadAsync<List<IssueSummary>>(await _client.PostAsJsonAsync($"{Ws}/issues/bulk", new CreateIssuesRequest(issues), Json.Options, Ct),
             HttpStatusCode.Created);
 
+    private async Task SetStateAsync(string key, IssueState state) =>
+        await ReadAsync<IssueDetail>(await _client.PatchAsJsonAsync($"{Ws}/issues/{key}", new UpdateIssueRequest(State: state), Json.Options, Ct));
+
+    private async Task MilestoneAsync(string name, DateOnly date, string? project = null) =>
+        await ReadAsync<MilestoneResponse>(await _client.PostAsJsonAsync($"{Ws}/milestones", new CreateMilestoneRequest(name, date, project), Json.Options, Ct),
+            HttpStatusCode.Created);
+
     private async Task SetBudgetAsync(string project, ProjectBudget budget) =>
         (await ReadAsync<ProjectBudget>(await _client.PutAsJsonAsync($"{Ws}/projects/{project}/budget", budget, Json.Options, Ct))).ShouldBe(budget);
 
     private Task<PlanResponse> PlanAsync(string query) => GetAsync<PlanResponse>(_client, $"{Ws}/plan{query}");
+
+    /// <summary>Stands still, so a run across midnight has one today.</summary>
+    private sealed class StoppedClock : TimeProvider
+    {
+        public static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 }

@@ -135,6 +135,8 @@ public sealed class IssueQuery
     /// <summary>
     /// Search: free text (typo tolerant, English and Danish stemming) plus filters such as
     /// <c>type:epic state:todo,inProgress assignee:me sprint:current label:bug project:KUP parent:KUP-1</c>.
+    /// <c>due:</c> takes &lt;=, &lt;, &gt;= or &gt; with a date (<c>due:&lt;=2027-01-31</c>) or a milestone
+    /// (<c>due:&lt;=milestone:"Workshop"</c>), or <c>none</c>.
     /// Combines with the other parameters by AND.
     /// </summary>
     [FromQuery(Name = "q"), StringLength(500)]

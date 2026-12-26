@@ -201,14 +201,18 @@ Structure and behaviour: [delivery-plan.md](delivery-plan.md). Visual rules:
   (indented, state ring, key, title, effort) 30 px high on `--panel`. Tracks have a faint month grid (`--line` at 70%).
 - **Hour budget** (optional, in the project row): "7,940 of 11,000h planned" above a 6 px meter whose track (`--line`) is
   the budget: planned in pale `--acc`, logged in solid `--acc` on top, an even pace as a 2 px `--ink` tick. Over the
-  budget, the fill that passed it and the text turn `--bad`. The row is 56 px taller (76 px with a health line); without a budget it keeps its
+  budget, the fill that passed it and the text turn `--bad`. The row is 56 px taller, and 24 px more per health line; without a budget it keeps its
   height and shows only "Set hour budget" beside the capacity.
 - **Cards (outline)**: `--panel` fill, 1.5 px border in the project colour, `--r1`, 20 px high, `sm` text.
   Progress = 2.5 px bar along the bottom edge, width = done children / total. Epics: bold title.
 - **Late against its blocker**: card gets a `--bad` border, a 1.5 px dashed `--bad` outline (offset 2 px) and a `!`
   badge. No connector lines.
-- **Milestones**: 1.5 px dashed `--acc-ink` vertical line, label at the top in `--acc-ink` bold `xs`.
-- **Plan health** (no dated work, no effort, no dates): italic `--warn` text with a `!` badge, inside the empty row.
+- **Milestones**: 1.5 px dashed `--acc-ink` vertical line, label at the top in `--acc-ink` bold `xs`. The open
+  count is an underlined link in the label. Labels that would collide stack on up to three lines; after that the name is
+  cut, never the count. Labels stay in the month header while the plan scrolls; lines and labels pass under the name column.
+- **Plan health** (no dated work, no effort, no dates): italic `--warn` text with a `!` badge, inside the empty row. A
+  feature is flagged only when it has overdue tasks ("1 task overdue"), beside its card and never over a card. Without
+  room there, the badge alone sits in the row's label. What isn't late, such as undated tasks, is in the tooltip.
 - **Capacity band (bars)**: per month two 9 px bars from a shared baseline — demand (filled; `--ok` if covered,
   `--bad` if over supply) and supply (1.5 px `--mute` outline). Tooltip and screen-reader text: "needs 4.5, has 3: 1.5 short".
 
