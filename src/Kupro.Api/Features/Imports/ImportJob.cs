@@ -823,7 +823,7 @@ public sealed partial class ImportJob(
         var now = clock.GetUtcNow();
         import.Cursor = snapshot.Header.Cursor;
         import.LastRunAt = now;
-        if (counts.Issues + counts.Updated + counts.Comments + counts.Attachments + counts.Changes + counts.SourceChanges > 0)
+        if (counts.Issues + counts.Updated + counts.Comments + counts.Attachments + counts.Changes + counts.SourceChanges + counts.Milestones > 0)
         {
             import.LastChangeAt = now;
         }

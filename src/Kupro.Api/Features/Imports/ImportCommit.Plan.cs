@@ -124,7 +124,7 @@ public sealed partial class ImportCommit
             keysTaken.AddRange(KeepNumbers(group, used).Pending.Where(r => SourceNumber(r.Key) is not null).Select(r => r.Id));
         }
 
-        var milestones = await MilestonesToCreateAsync(db, read.Targets.Select(t => t.Key), ct);
+        var milestones = await MilestonesToCreateAsync(db, read.Targets.Select(t => t.Key).Concat((await MilestoneProjectsAsync(db, ct)).Keys), ct);
         return (needs, keysTaken, milestones);
     }
 

@@ -1,4 +1,6 @@
+using System.Net;
 using Kupro.Api.Features.Imports;
+using Kupro.Api.Features.Projects;
 using Kupro.Import;
 using Kupro.Import.GitHub;
 using Kupro.Import.Jira;
@@ -87,6 +89,47 @@ public sealed partial class ImportCommitTests
 
         (await DryRunAsync(await AddImportAsync(source, mapping))).Milestones.Select(m => m.Name).ShouldBe(["1.0"]);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_sync_that_brings_only_a_new_dated_version_makes_its_milestone_and_counts_as_a_change(bool existing)
+    {
+        var source = WithVersions();
+        var mapping = await MappingAsync(source);
+        if (existing)
+        {
+            await ReadAsync<ProjectResponse>(await _client.PostAsJsonAsync(Url("projects"), new CreateProjectRequest("WEB", "Web"), Json.Options, Ct), HttpStatusCode.Created);
+            mapping = mapping with { Projects = new Dictionary<string, ProjectTarget> { ["p"] = new("WEB", "Web", Existing: true) } };
+        }
+
+        var import = await ImportedAsync(source, mapping);
+        var before = await LastChangeAsync();
+
+        var delta = new FakeConnector(Description() with
+        {
+            Projects = [new SourceProject { Id = "p", Key = "WEB", Name = "Web" }, new SourceProject { Id = "q", Key = "APP", Name = "App" }],
+        });
+        delta.Records.Add(new SourceVersion { Id = "v3", Project = "p", Name = "2.0", Date = new DateOnly(2025, 6, 1) });
+        delta.Records.Add(new SourceVersion { Id = "v9", Project = "q", Name = "App 9", Date = new DateOnly(2025, 5, 1) });
+        await StoreAsync(import, delta, files: false, cursor: "since");
+
+        (await DryRunAsync(import)).Milestones.ShouldBe([new ImportMilestone("WEB", "2.0", new DateOnly(2025, 6, 1))], "no project APP was ever imported");
+        Counts(await RunAsync(import, ImportRunKind.Commit)).Milestones.ShouldBe(1);
+        (await MilestonesAsync()).Select(m => m.Name).ShouldBe(["1.0", "2.0"], ignoreOrder: true);
+        (await LastChangeAsync()).ShouldBeGreaterThan(before, "a new milestone keeps auto-sync on");
+
+        async Task<DateTimeOffset> LastChangeAsync()
+        {
+            DateTimeOffset? at = null;
+            await WithDbAsync(async db => at = await db.WorkspaceImports.Where(i => i.Id == import).Select(i => i.LastChangeAt).SingleAsync(Ct));
+            return at.ShouldNotBeNull();
+        }
+    }
+
+    [Fact]
+    public void A_mapping_without_milestone_versions_is_saved_without_the_field_so_an_older_release_can_read_it() =>
+        new ImportMapping().ToJson().ShouldNotContain("milestoneVersions");
 
     [Theory]
     [InlineData("{}", null)]

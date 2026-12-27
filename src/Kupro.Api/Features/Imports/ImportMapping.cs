@@ -121,6 +121,8 @@ public sealed record ImportMapping
     /// Versions that become milestones. Left out: every version with a date, decided when the snapshot is planned or
     /// committed, as a source's description has no versions. A given list wins, and an empty one makes none.
     /// </summary>
+    // Never saved as null: a release from before task 084, back after a rollback (ADR-023), fails on one.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? MilestoneVersions { get; init; }
 
     /// <summary>Hours per point. No default: the owner must enter it, and blank imports no effort from points.</summary>
