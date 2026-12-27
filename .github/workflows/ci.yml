@@ -285,43 +285,10 @@ jobs:
           '-p:ContainerImageTags="sha-${{ github.sha }};latest"'
           -p:SourceRevisionId=${{ github.sha }} -p:IncludeSourceRevisionInInformationalVersion=true
 
-  # Keycloak with the kupro theme and the realm (infrastructure/keycloak).
-  publish-keycloak:
-    name: Publish Keycloak image
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Image name
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro-keycloak" >> "$GITHUB_ENV"
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/setup-buildx-action@v4
-
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: infrastructure/keycloak/Dockerfile
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:sha-${{ github.sha }}
-            ${{ env.IMAGE }}:latest
-          cache-from: type=gha,scope=keycloak
-          cache-to: type=gha,scope=keycloak,mode=max
-
-  # Postgres and the backup agent (ADR-016) are tagged by their sources (scripts/infra-image-tags.sh), not the commit,
-  # so a deploy only replaces the database container when infrastructure/postgres changed. Built only when missing.
+  # Postgres, the backup agent and Keycloak are tagged by their sources (ADR-016 §7, scripts/infra-image-tags.sh), not the
+  # commit, so a deploy only restarts the database or sign-in when their own files changed. Built only when missing.
   publish-infra:
-    name: Publish Postgres and backup-agent images
+    name: Publish Postgres, backup-agent and Keycloak images
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
@@ -347,6 +314,7 @@ jobs:
           missing() { docker buildx imagetools inspect "$1" > /dev/null 2>&1 && echo false || echo true; }
           echo "postgres=$(missing "$PREFIX-postgres:$POSTGRES_TAG")" >> "$GITHUB_OUTPUT"
           echo "agent=$(missing "$PREFIX-backup-agent:$BACKUP_AGENT_TAG")" >> "$GITHUB_OUTPUT"
+          echo "keycloak=$(missing "$PREFIX-keycloak:$KEYCLOAK_TAG")" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -368,6 +336,16 @@ jobs:
           tags: ${{ env.PREFIX }}-backup-agent:${{ env.BACKUP_AGENT_TAG }}
           cache-from: type=gha,scope=backup-agent
           cache-to: type=gha,scope=backup-agent,mode=max
+
+      - uses: docker/build-push-action@v7
+        if: steps.missing.outputs.keycloak == 'true'
+        with:
+          context: .
+          file: infrastructure/keycloak/Dockerfile
+          push: true
+          tags: ${{ env.PREFIX }}-keycloak:${{ env.KEYCLOAK_TAG }}
+          cache-from: type=gha,scope=keycloak
+          cache-to: type=gha,scope=keycloak,mode=max
 
   # VITE_KEYCLOAK_URL is baked in at build time, so this waits for the repository variable (deploy runbook).
   publish-web:

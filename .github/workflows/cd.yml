@@ -49,7 +49,7 @@ jobs:
       GRAFANA_URL: ${{ vars.GRAFANA_URL }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      # Full history: the Postgres and agent tags are computed at the deployed commit, which a rollback makes older,
+      # Full history: the Postgres, agent and Keycloak tags are computed at the deployed commit, which a rollback makes older,
       # and the revert PR needs the commits since LAST_GOOD_TAG. No stored credentials: pushes use DEPLOY_BOT_TOKEN.
       - uses: actions/checkout@v7
         timeout-minutes: 5
@@ -74,10 +74,16 @@ jobs:
       - name: Check images exist
         timeout-minutes: 3
         run: |
+          exists() { docker buildx imagetools inspect "$1" > /dev/null 2>&1; }
+          # Going back to a commit from before Keycloak had a source tag: CI published it as sha-<commit>.
+          if ! exists "$IMAGE_PREFIX-keycloak:$KEYCLOAK_TAG" && exists "$IMAGE_PREFIX-keycloak:$IMAGE_TAG"; then
+            KEYCLOAK_TAG="$IMAGE_TAG"
+            echo "KEYCLOAK_TAG=$KEYCLOAK_TAG" >> "$GITHUB_ENV"
+          fi
           missing=0
-          for image in "$IMAGE_PREFIX-api:$IMAGE_TAG" "$IMAGE_PREFIX-web:$IMAGE_TAG" "$IMAGE_PREFIX-keycloak:$IMAGE_TAG" \
+          for image in "$IMAGE_PREFIX-api:$IMAGE_TAG" "$IMAGE_PREFIX-web:$IMAGE_TAG" "$IMAGE_PREFIX-keycloak:$KEYCLOAK_TAG" \
                        "$IMAGE_PREFIX-site:$IMAGE_TAG" "$IMAGE_PREFIX-postgres:$POSTGRES_TAG" "$IMAGE_PREFIX-backup-agent:$BACKUP_AGENT_TAG"; do
-            if docker buildx imagetools inspect "$image" > /dev/null 2>&1; then
+            if exists "$image"; then
               echo "Found $image"
             else
               echo "::error title=Image not found::$image does not exist in GHCR. Did CI publish it for this commit?"
@@ -200,8 +206,8 @@ jobs:
           KUPRO_PASSWORD: ${{ secrets.KUPRO_SMOKE_PASSWORD }}
         run: |
           echo "## ↩️ Rolling back to \`$LAST_GOOD_TAG\` (failed: ${{ steps.failed.outputs.step }})" >> "$GITHUB_STEP_SUMMARY"
-          # KEYCLOAK_TAG first: bash expands prefix assignments left to right, so after IMAGE_TAG= it would read the old tag.
-          KEYCLOAK_TAG="$IMAGE_TAG" IMAGE_TAG="$LAST_GOOD_TAG" node scripts/deploy.mjs
+          # KEYCLOAK_TAG, POSTGRES_TAG and BACKUP_AGENT_TAG are still the ones just deployed.
+          IMAGE_TAG="$LAST_GOOD_TAG" node scripts/deploy.mjs
           scripts/deploy-wait.sh "$LAST_GOOD_TAG"
           if [ -z "$KUPRO_USER" ] || [ -z "$KUPRO_PASSWORD" ]; then
             echo "smoke=skipped" >> "$GITHUB_OUTPUT"

@@ -52,8 +52,9 @@ and tested exactly this agent ([its README](../../infrastructure/backup-agent/RE
 6. **Alerting.** The agent exports its health as OTLP metrics to Alloy; Grafana alerts when it is unhealthy or silent
    ([ADR-014](ADR-014-observability.md)). Healthchecks.io heartbeats alert when the agent goes quiet even if the whole VPS,
    Grafana included, is gone.
-7. **Image tags by content.** The Postgres and agent images are tagged with a hash of their sources, so a normal
-   deploy doesn't replace the database container.
+7. **Image tags by content.** The Postgres, agent and Keycloak images are tagged with a hash of their sources, so a normal
+   deploy doesn't replace the database container or interrupt sign-in. Their base images only move when a source does, so
+   Keycloak's is pinned to a digest that Dependabot bumps.
 
 ## Consequences
 

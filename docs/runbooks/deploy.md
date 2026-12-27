@@ -36,7 +36,7 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `API_IMAGE` | | `ghcr.io/<owner>/kupro-api:sha-<commit>` | `api` | Set by CD (`scripts/deploy.mjs`) on every deploy. |
 | `MIGRATIONS_IMAGE` | | same as `API_IMAGE` | `migrations` | Set by CD. Same image, run with `migrate`. |
 | `WEB_IMAGE` | | `ghcr.io/<owner>/kupro-web:sha-<commit>` | `web` | Set by CD. Built with the `KEYCLOAK_PUBLIC_URL` GitHub variable. |
-| `KEYCLOAK_IMAGE` | | `ghcr.io/<owner>/kupro-keycloak:sha-<commit>` | `keycloak` | Set by CD. Keycloak with the Kupro theme and the realm. |
+| `KEYCLOAK_IMAGE` | | `ghcr.io/<owner>/kupro-keycloak:src-<hash>` | `keycloak` | Set by CD, tagged by its sources like `POSTGRES_IMAGE`. Keycloak with the Kupro theme and the realm. |
 | `SITE_IMAGE` | | `ghcr.io/<owner>/kupro-site:sha-<commit>` | `site` | Set by CD. Built with the `SITE_URL` and `APP_URL` GitHub variables. |
 | `POSTGRES_IMAGE` | | `ghcr.io/<owner>/kupro-postgres:src-<hash>` | `postgres` | Set by CD. Tagged by its sources (`scripts/infra-image-tags.sh`), so it only changes, and Postgres only restarts, when `infrastructure/postgres` changed. |
 | `BACKUP_AGENT_IMAGE` | | `ghcr.io/<owner>/kupro-backup-agent:src-<hash>` | `backup-agent` | Set by CD, tagged the same way. |
@@ -141,8 +141,8 @@ needs (`scripts/ci-changes.sh`): a docs-only PR runs none, and a push to main ru
 | Environment `production`, secret | `DEPLOY_BOT_TOKEN` | Fine-grained GitHub token, this repository only: Variables, Contents, Pull requests, Issues and Workflows (read and write; a revert can touch `.github/workflows/`) | Promotes `LAST_GOOD_TAG`, opens the revert PR and the issue. A PR opened with `GITHUB_TOKEN` would not run CI, so it could never merge. Set by the kit's `github`, before the first deploy. Unset: CD fails at Promote and opens no revert PR or issue; the release stays live, so once the token works set `LAST_GOOD_TAG` to it by hand, if its run summary shows smoke and bake ran and passed. Renew it before it expires: `gh secret set DEPLOY_BOT_TOKEN --env production`. |
 | Environment `production`, deployment branches | Selected branches | `main` | Only runs from `main` may deploy. |
 
-Images go to GHCR as `ghcr.io/<owner>/kupro-{api,web,keycloak,site}:sha-<commit>` and `:latest`, plus
-`kupro-{postgres,backup-agent}:src-<hash>`. GHCR packages start private: either make them public, or add a GHCR
+Images go to GHCR as `ghcr.io/<owner>/kupro-{api,web,site}:sha-<commit>` and `:latest`, plus
+`kupro-{postgres,backup-agent,keycloak}:src-<hash>`. GHCR packages start private: either make them public, or add a GHCR
 registry in Dokploy (a GitHub token with `read:packages`) so the VPS can pull.
 
 ## CLI releases
@@ -300,13 +300,13 @@ The backup agent and our Postgres image ([ADR-016](../adr/ADR-016-postgres-backu
    ```
 
 5. After the first deploy: check the console (step 10 above). On a later normal deploy, check that the Postgres
-   container was not recreated (`docker ps` uptime): the image tag only changes with `infrastructure/postgres`, but
-   whether Dokploy's redeploy recreates unchanged containers is not verified yet.
+   container was not recreated (`docker ps` uptime): the image tag only changes with `infrastructure/postgres`, and
+   Dokploy's redeploy leaves unchanged containers running.
 
 ## Every deploy
 
 CI publishes the images, stamped with the commit ([ADR-014](../adr/ADR-014-observability.md) IMP-005). Staging runs
-E2E against them, then `cd.yml` checks the images exist, sets `API_IMAGE`/`MIGRATIONS_IMAGE`/`WEB_IMAGE`/`KEYCLOAK_IMAGE` and the source-tagged `POSTGRES_IMAGE`/`BACKUP_AGENT_IMAGE` in Dokploy,
+E2E against them, then `cd.yml` checks the images exist, sets `API_IMAGE`/`MIGRATIONS_IMAGE`/`WEB_IMAGE`/`SITE_IMAGE` and the source-tagged `POSTGRES_IMAGE`/`BACKUP_AGENT_IMAGE`/`KEYCLOAK_IMAGE` in Dokploy,
 redeploys, streams the Dokploy log, and waits until `/api/v1/status` reports `+<commit>`. Compose runs `migrations`
 and starts `api` only if migrations succeeded. If a deploy fails:
 

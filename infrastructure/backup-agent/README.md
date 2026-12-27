@@ -106,7 +106,7 @@ flowchart LR
 - [scripts/backup-console.ps1](../../scripts/backup-console.ps1) opens the tunnel, reads the access link and opens the browser.
 - [scripts/backup-rehearsal.ps1](../../scripts/backup-rehearsal.ps1) breaks the agent and restores on a local
   production-style stack ([Rehearsals](#rehearsals)).
-- [scripts/infra-image-tags.sh](../../scripts/infra-image-tags.sh) derives the Postgres and agent image tags from their
+- [scripts/infra-image-tags.sh](../../scripts/infra-image-tags.sh) derives the Postgres, agent and Keycloak image tags from their
   sources; CI publishes an image only when its tag is new, and CD deploys those tags, so a normal deploy leaves the
   database container alone.
 - `DatabaseExtensions.MigrateDatabaseAsync` (API) grants `backup_agent` `SELECT` on `__EFMigrationsHistory` after every migrate.
@@ -182,8 +182,8 @@ pg_size_pretty(sum(pg_database_size(datname))) FROM pg_database`).
 - **Retention 35 days** (the DPA draft), not 14.
 - **Grafana metrics** on top of the heartbeats, and agent logs in Loki.
 - **Image tags by content** (`scripts/infra-image-tags.sh`) instead of tags pinned by hand in code.
-- **Go live → restart the stack**, not "Redeploy": whether Dokploy's redeploy recreates unchanged containers isn't
-  verified, and Postgres reads the marker only when it starts.
+- **Go live → restart the stack**, not "Redeploy": Dokploy's redeploy leaves unchanged containers running, and
+  Postgres reads the marker only when it starts.
 - Working-hours guard on manual backups: weekdays 08–17 instead of school hours.
 
 ## Trying it locally
