@@ -326,7 +326,7 @@ and starts `api` only if migrations succeeded. If a deploy fails:
 [ADR-023](../adr/ADR-023-safe-delivery.md) §4, built in [task 039](../../tasks/completed/039-safe-delivery.md) part D. After the
 deploy, `cd.yml`:
 
-1. waits until `/api/v1/status` reports the commit (`scripts/deploy-wait.sh`);
+1. waits until `/api/v1/status` reports the commit and Keycloak serves the realm (`scripts/deploy-wait.sh`);
 2. runs the `@smoke` E2E tests against production as `KUPRO_SMOKE_USER`, in the **Kupro smoke** workspace. The CLI
    half of the agent test is skipped (no CLI binary in CD); its MCP half runs;
 3. bakes for 10 minutes (`scripts/deploy-bake.mjs`): every 30 s it asks Grafana for the API's 5xx rate, the p95 of warm
