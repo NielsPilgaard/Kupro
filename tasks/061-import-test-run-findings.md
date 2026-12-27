@@ -87,7 +87,8 @@ fix what is still wrong.
 - [ ] **B7: the wizard is cramped.** Reduce type size and spacing a little; the owner checks the result.
 
 **Next for §3:** B3 (prototype the grouped States step first), a one-off cleanup of the uploaded files
-(`{workspace}/imports/{import}/source`) of imports undone or finished before B4, B7 (with the owner). On a phone the footer's next-step text still wraps over several lines in
+(`{workspace}/imports/{import}/source`) of imports undone or finished before B4 (or deleted
+just as the API stopped, during an upload), B7 (with the owner). On a phone the footer's next-step text still wraps over several lines in
 `text-md`; B7 is the place to fix it.
 
 **Open from the PR #142 review:**

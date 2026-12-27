@@ -252,6 +252,41 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
     }
 
     [Fact]
+    public async Task Without_object_storage_an_empty_import_is_still_deleted()
+    {
+        var (owner, workspace, _) = await NewWorkspaceAsync("NoStorage");
+        await using var noStorage = Factory.WithWebHostBuilder(b => b.UseSetting("Storage:ServiceUrl", ""));
+        using var bearer = noStorage.CreateClient();
+        bearer.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
+        var url = $"/api/v1/workspaces/{workspace.Slug}/imports";
+        var import = await ReadAsync<ImportResponse>(await bearer.PostAsJsonAsync(url, new CreateImportRequest(SourceKinds.Csv), Json.Options, Ct), HttpStatusCode.Created);
+
+        (await bearer.DeleteAsync($"{url}/{import.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await GetAsync<List<ImportResponse>>(owner, url)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Finish_can_be_tried_again_when_storage_kept_the_file()
+    {
+        var (owner, workspace, _) = await NewWorkspaceAsync("Retry");
+        var url = $"/api/v1/workspaces/{workspace.Slug}/imports";
+        var import = await ReadAsync<ImportResponse>(await owner.PostAsJsonAsync(url, new CreateImportRequest(SourceKinds.Csv), Json.Options, Ct), HttpStatusCode.Created);
+        await ReadAsync<ImportUpload>(await owner.PutAsync($"{url}/{import.Id}/source", new ByteArrayContent(Encoding.UTF8.GetBytes(Csv)), Ct));
+        await using (var refusing = Factory.WithWebHostBuilder(b => b.UseSetting("Storage:SecretKey", "wrong")))
+        {
+            using var bearer = refusing.CreateClient();
+            bearer.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
+            (await bearer.PostAsync($"{url}/{import.Id}/finish", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        }
+
+        (await GetAsync<ImportResponse>(owner, $"{url}/{import.Id}")).State.ShouldBe(ImportState.Active);
+
+        (await owner.PostAsync($"{url}/{import.Id}/finish", null, Ct)).EnsureSuccessStatusCode();
+        (await Factory.Services.GetRequiredService<ObjectStorage>().ListAsync($"{workspace.Id}/imports/{import.Id}", Ct)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Every_import_endpoint_treats_another_workspaces_ids_as_missing()
     {
         var (bob, theirs, _) = await NewWorkspaceAsync("Bobs");

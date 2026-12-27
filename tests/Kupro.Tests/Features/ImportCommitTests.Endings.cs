@@ -5,6 +5,7 @@ using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
@@ -86,6 +87,47 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task Undo_waits_for_a_meeting_proposal_nobody_has_reviewed()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));
+        (await WithImportsAsync(s => s.FinishAsync(import, Ct))).Error.ShouldBeNull();
+        await WithDbAsync(async db =>
+        {
+            var issue = await db.Issues.SingleAsync(Ct);
+            var meeting = new MeetingSession
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = _workspace.Id,
+                ProjectId = issue.ProjectId,
+                Language = "en",
+                StartedById = _owner,
+                AgentId = _owner,
+                StartedAt = DateTimeOffset.UtcNow,
+            };
+            db.Meetings.Add(meeting);
+            db.MeetingProposals.Add(new MeetingProposal
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = _workspace.Id,
+                SessionId = meeting.Id,
+                IssueId = issue.Id,
+                Operation = ProposalOperation.Comment,
+                Value = "Heard",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(Ct);
+        });
+
+        var refused = await WithImportsAsync(s => s.UndoAsync(import, Ct));
+
+        refused.Value!.Undone.ShouldBeFalse();
+        refused.Value.Check.Blockers.Select(b => (b.Kind, b.IssueKey)).ShouldBe([("proposal", "WEB-1")]);
+
+        await WithDbAsync(async db => await db.MeetingProposals.ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, ProposalStatus.Rejected), Ct));
+        (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Undo_keeps_a_placeholder_someone_merged_history_into()
     {
         var source = Source(Item("a", key: "WEB-1", assignee: "u1"));
@@ -117,6 +159,21 @@ public sealed partial class ImportCommitTests
             (await db.WorkspaceImports.CountAsync(Ct)).ShouldBe(0);
             (await db.ImportRuns.CountAsync(Ct)).ShouldBe(0);
         });
+    }
+
+    [Fact]
+    public async Task An_import_whose_issues_were_all_deleted_is_deleted_without_an_undo()
+    {
+        await ReadAsync<ProjectResponse>(await _client.PostAsJsonAsync(Url("projects"), new CreateProjectRequest("OWN", "Ours"), Json.Options, Ct), HttpStatusCode.Created);
+        var source = Source(Item("a", key: "WEB-1"));
+        var import = await ImportedAsync(source, await MappingAsync(source) with { Projects = new Dictionary<string, ProjectTarget> { ["p"] = new("OWN", "Ours", Existing: true) } });
+        (await WithImportsAsync(s => s.GetAsync(import, Ct))).Value!.Deletable.ShouldBeFalse();
+
+        await DeleteIssueAsync((await KeysAsync()).Single());
+
+        await WithDbAsync(async db => (await db.ImportedItems.CountAsync(i => i.EntityKind == ImportedEntityKind.Issue, Ct)).ShouldBe(1, "a re-run needs the row"));
+        (await WithImportsAsync(s => s.GetAsync(import, Ct))).Value!.Deletable.ShouldBeTrue();
+        (await WithImportsAsync(s => s.DeleteAsync(import, Ct))).ShouldBeNull();
     }
 
     [Fact]
