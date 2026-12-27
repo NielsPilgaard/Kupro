@@ -132,6 +132,9 @@ public sealed partial class AttachmentService(
     internal Task StoreImportedAsync(Guid id, string path, string contentType, CancellationToken ct) =>
         storage.UploadFileAsync($"{workspace.RequireWorkspaceId()}/{id}", path, contentType, ct);
 
+    /// <summary>The stored file of an attachment an undone import made; its row is already gone.</summary>
+    internal Task DeleteImportedAsync(Guid id, CancellationToken ct) => storage.DeleteAsync($"{workspace.RequireWorkspaceId()}/{id}", ct);
+
     /// <summary>
     /// The stored files of deleted attachments, whose rows are already gone. One that fails to delete is logged: it only
     /// costs storage, and the delete it belongs to has committed.

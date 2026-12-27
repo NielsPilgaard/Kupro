@@ -136,9 +136,8 @@ const importRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/imports/$importId',
   component: ImportPage,
-  validateSearch: (search: Record<string, unknown>): { tab?: 'runs' | 'conflicts' | 'people'; undo?: boolean; issue?: string; meeting?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { tab?: 'runs' | 'conflicts' | 'people'; issue?: string; meeting?: string } => ({
     ...(search.tab === 'runs' || search.tab === 'conflicts' || search.tab === 'people' ? { tab: search.tab } : {}),
-    ...(search.undo === true ? { undo: true } : {}),
     ...withIssue(search),
   }),
 });

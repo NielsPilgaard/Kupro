@@ -1,13 +1,11 @@
 using System.Net;
 using System.Text;
-using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Kupro.Tests.Features;
 
@@ -214,79 +212,6 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
     }
 
     [Fact]
-    public async Task A_setup_nobody_finishes_is_deleted_with_its_file_and_an_import_with_issues_only_after_undo()
-    {
-        var (client, workspace, _) = await NewWorkspaceAsync("Cleanup");
-        var token = (await NewTokenAsync(client, new CreateApiTokenRequest("laptop", ApiTokenKind.Personal))).Secret;
-        var url = $"/api/v1/workspaces/{workspace.Slug}/imports";
-        var files = Factory.Services.GetRequiredService<ObjectStorage>();
-        async Task<Guid> UploadedAsync()
-        {
-            var id = (await ReadAsync<ImportResponse>(await client.PostAsJsonAsync(url, new CreateImportRequest(SourceKinds.Csv), Json.Options, Ct), HttpStatusCode.Created)).Id;
-            await ReadAsync<ImportUpload>(await client.PutAsync($"{url}/{id}/source", new ByteArrayContent(Encoding.UTF8.GetBytes(Csv)), Ct));
-            return id;
-        }
-
-        var draft = await UploadedAsync();
-        (await files.ListAsync($"{workspace.Id}/imports/{draft}", Ct)).ShouldNotBeEmpty();
-        (await GetAsync<ImportResponse>(client, $"{url}/{draft}")).Deletable.ShouldBeTrue();
-
-        (await client.DeleteAsync($"{url}/{draft}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-
-        (await files.ListAsync($"{workspace.Id}/imports/{draft}", Ct)).ShouldBeEmpty();
-        await ShouldBeProblemAsync(await client.DeleteAsync($"{url}/{draft}", Ct), HttpStatusCode.NotFound, "import_not_found");
-
-        var ran = await UploadedAsync();
-        await ReadAsync<ImportMapping>(await client.PutAsJsonAsync($"{url}/{ran}/mapping", (await GetAsync<ImportMappingResponse>(client, $"{url}/{ran}/mapping")).Mapping, Json.Options, Ct));
-        var run = await ReadAsync<ImportRunResponse>(await client.PostAsync($"{url}/{ran}/runs", null, Ct), HttpStatusCode.Accepted);
-        (await WaitAsync(client, $"{url}/{ran}/runs/{run.Id}")).Run.State.ShouldBe(ImportRunState.Succeeded);
-        (await GetAsync<List<ImportResponse>>(client, url)).Single().Deletable.ShouldBeFalse();
-        await ShouldBeProblemAsync(await client.DeleteAsync($"{url}/{ran}", Ct), HttpStatusCode.Conflict, "import_has_records");
-
-        (await ReadAsync<ImportUndoResult>(await client.PostAsync($"{url}/{ran}/undo", null, Ct))).Undone.ShouldBeTrue();
-        (await files.ListAsync($"{workspace.Id}/imports/{ran}", Ct)).ShouldBeEmpty("an undone import keeps no customer data, the uploaded file included");
-        (await GetAsync<ImportResponse>(client, $"{url}/{ran}")).Deletable.ShouldBeTrue();
-        var (exit, output, error) = await CliAsync(token, workspace.Slug, null, "import", "delete", ran.ToString());
-        exit.ShouldBe(0, output + error);
-        (await GetAsync<List<ImportResponse>>(client, url)).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Without_object_storage_an_empty_import_is_still_deleted()
-    {
-        var (owner, workspace, _) = await NewWorkspaceAsync("NoStorage");
-        await using var noStorage = Factory.WithWebHostBuilder(b => b.UseSetting("Storage:ServiceUrl", ""));
-        using var bearer = noStorage.CreateClient();
-        bearer.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
-        var url = $"/api/v1/workspaces/{workspace.Slug}/imports";
-        var import = await ReadAsync<ImportResponse>(await bearer.PostAsJsonAsync(url, new CreateImportRequest(SourceKinds.Csv), Json.Options, Ct), HttpStatusCode.Created);
-
-        (await bearer.DeleteAsync($"{url}/{import.Id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-
-        (await GetAsync<List<ImportResponse>>(owner, url)).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Finish_can_be_tried_again_when_storage_kept_the_file()
-    {
-        var (owner, workspace, _) = await NewWorkspaceAsync("Retry");
-        var url = $"/api/v1/workspaces/{workspace.Slug}/imports";
-        var import = await ReadAsync<ImportResponse>(await owner.PostAsJsonAsync(url, new CreateImportRequest(SourceKinds.Csv), Json.Options, Ct), HttpStatusCode.Created);
-        await ReadAsync<ImportUpload>(await owner.PutAsync($"{url}/{import.Id}/source", new ByteArrayContent(Encoding.UTF8.GetBytes(Csv)), Ct));
-        await using (var refusing = Factory.WithWebHostBuilder(b => b.UseSetting("Storage:SecretKey", "wrong")))
-        {
-            using var bearer = refusing.CreateClient();
-            bearer.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
-            (await bearer.PostAsync($"{url}/{import.Id}/finish", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
-        }
-
-        (await GetAsync<ImportResponse>(owner, $"{url}/{import.Id}")).State.ShouldBe(ImportState.Active);
-
-        (await owner.PostAsync($"{url}/{import.Id}/finish", null, Ct)).EnsureSuccessStatusCode();
-        (await Factory.Services.GetRequiredService<ObjectStorage>().ListAsync($"{workspace.Id}/imports/{import.Id}", Ct)).ShouldBeEmpty();
-    }
-
-    [Fact]
     public async Task Every_import_endpoint_treats_another_workspaces_ids_as_missing()
     {
         var (bob, theirs, _) = await NewWorkspaceAsync("Bobs");
@@ -322,7 +247,6 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
             (HttpMethod.Get, $"{other}/undo", null),
             (HttpMethod.Post, $"{other}/undo", null),
             (HttpMethod.Post, $"{other}/finish", null),
-            (HttpMethod.Delete, other, null),
         };
 
         foreach (var (method, path, body) in requests)

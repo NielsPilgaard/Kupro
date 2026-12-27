@@ -1139,14 +1139,6 @@
       "finished": "Finished {{date}}",
       "undone": "Undone"
     },
-    "delete": {
-      "label": "Delete import: {{name}}",
-      "title": "Delete this import?",
-      "text": "Its setup, uploaded file, token and runs are deleted. Nothing it created is left in Kupro, so no issues are lost.",
-      "confirm": "Delete import",
-      "done": "Import deleted.",
-      "failed": "Couldn't delete the import. Reload the page and try again."
-    },
     "palette": {
       "importFrom": "Import from…",
       "sync": "Sync import now: {{name}}",
@@ -1454,7 +1446,7 @@
     "noEffort": "Import items with only story points without effort",
     "effortPlanned": "Effort in the plan: {{hours}}",
     "reviewTitle": "Review and import",
-    "reviewLede": "The dry run. Nothing is written until you import, and you can undo the import afterwards.",
+    "reviewLede": "The dry run. Nothing is written until you import, and the import can be undone until you finish the migration.",
     "change": "Change",
     "notChosen": "Not chosen",
     "perPointNotSet": "Hours per story point not set",
@@ -1625,7 +1617,7 @@
     "undone_one": "Undone: {{count}} issue deleted.",
     "undone_other": "Undone: {{count}} issues deleted.",
     "finish": "Finish migration",
-    "finishConfirm": "Finishing stops syncing and deletes the token. Keys, aliases and history stay. The import can't run again after this, but you can still undo it.",
+    "finishConfirm": "Finishing stops syncing and deletes the token. Keys, aliases and history stay. After this, the import can't be undone.",
     "cli": "CLI:"
   },
   "importRuns": {
