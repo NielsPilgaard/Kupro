@@ -67,10 +67,13 @@ fix what is still wrong.
   Epic, Feature, PBI, Bug, Task, Test Case, Technical Debt and more. Group the States step by status name: one choice
   per name sets it for every type, with a per-type override. A larger change to the step: prototype it first
   (AGENTS.md rule 11).
-- [ ] **B4: a draft import can't be discarded.** There is no delete for an import, only undo of a committed one. Add
-  discarding a draft (no commit yet) on REST, CLI and MCP (ADR-001), with a button in the wizard and on the imports
-  list. Decide first: can an import with a running job be discarded (cancel the job), and what happens to its stored
-  token and snapshot.
+- [x] **B4: a draft import can't be discarded.** There was no delete for an import, only undo of a committed one.
+  Built: `DELETE /imports/{id}` and `kupro import delete`, with a button in the wizard, on the imports list and on the
+  import's page; MCP opts out like the other import writes. The rules are in
+  [ADR-019](../docs/adr/ADR-019-import.md) (Re-runs and conflicts). Undo now also works after Finish: the pilot had to
+  start over. Also fixed: the web offered Undo only after a run
+  had succeeded, so an import that failed half-way left issues nobody could remove there; and Undo and Finish left the
+  uploaded CSV or export in storage. Files of imports ended before this fix are still there (see "Next for §3").
 - [x] **B5: no feedback during the dry run.** While the dry run runs, the preview shows nothing. Show its phase and
   progress the way the import's run view does (`Phases`, `ProgressBar`).
   Built: the dry run saves how many items it has read every 2 seconds (`counts.read`) and marks the end of the read
@@ -83,8 +86,9 @@ fix what is still wrong.
   project keys and a failed plan warn.
 - [ ] **B7: the wizard is cramped.** Reduce type size and spacing a little; the owner checks the result.
 
-**Next for §3:** B3 (prototype the grouped States step first), B4 (the owner decides on running jobs and the stored
-token and snapshot), B7 (with the owner). On a phone the footer's next-step text still wraps over several lines in
+**Next for §3:** B3 (prototype the grouped States step first), a one-off cleanup of the uploaded files
+(`{workspace}/imports/{import}/source`) of imports undone or finished before B4 (or deleted
+just as the API stopped, during an upload), B7 (with the owner). On a phone the footer's next-step text still wraps over several lines in
 `text-md`; B7 is the place to fix it.
 
 **Open from the PR #142 review:**
@@ -92,7 +96,7 @@ token and snapshot), B7 (with the owner). On a phone the footer's next-step text
   them. The fix needs a "seen but not imported" list in the snapshot header.
 - An unread item between an Epic and its descendants hides the Epic's mapping or exclusion from them. Holding the
   descendants back conflicts with the delta cursor; it needs its own design.
-- Finish and auto-sync's 30-day idle shutdown ignore items still waiting as not read. Goes with B4.
+- Finish and auto-sync's 30-day idle shutdown ignore items still waiting as not read.
 
 ## 4. QA findings (2026-12-18)
 

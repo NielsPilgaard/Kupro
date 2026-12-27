@@ -162,7 +162,7 @@ internal static class IssueResults
             "relation_exists" or "issue_conflict" or "issue_has_sub_issues" or "issue_has_time" or "issue_in_closed_sprint" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
                 or "no_next_sprint" or "upload_missing" or "meeting_ended" or "meeting_not_live" or "proposal_not_pending"
                 or "proposal_not_applied" or "changed_since_applied" or "meeting_budget_spent" or "meeting_time_limit"
-                or "import_closed" or "import_busy" or "conflict_resolved" or "no_snapshot" or "no_mapping"
+                or "import_closed" or "import_busy" or "import_has_records" or "conflict_resolved" or "no_snapshot" or "no_mapping"
                 or "time_locked" or "day_full" or "time_registration_off" or "ai_connection_rejected"
                 or "key_storage_not_configured" or "ai_budget_spent" or "voice_report_closed"
                 or "feedback_key_revoked" or "feedback_agent_unavailable"

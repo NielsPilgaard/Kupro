@@ -130,7 +130,7 @@ the vendor's own file (Monday's as a PNG, the only form it publishes). Left: the
 - **Email** (EN/DA): first commit finished, any run failed, auto-sync turned off.
 - **Auto-sync**: an hourly scheduler for imports with the flag on; turns itself off after 30 days with no change on
   either side and emails the owner (EN/DA).
-- **Undo** (until Finish): deletes everything the import created, listed per entity in `imported_item`. Warns with the
+- **Undo** (also after Finish): deletes everything the import created, listed per entity in `imported_item`. Warns with the
   list of issues edited in Kupro since. Refused, with the list, while native comments, attachments, relations or child
   issues reference imported issues ([ADR-019](../docs/adr/ADR-019-import.md)). **Finish**: stops auto-sync, deletes
   the token, keeps aliases and history. Tokens are also deleted after 90 days without a run.
@@ -157,14 +157,14 @@ the vendor's own file (Monday's as a PNG, the only form it publishes). Left: the
 ### Surfaces
 
 - REST under `/workspaces/{ws}/imports`: create (source kind, base URL, token or upload), describe, get/put mapping,
-  plan, run, list runs, get report, set auto-sync, replace token, list and resolve conflicts, undo, finish. Owners
+  plan, run, list runs, get report, set auto-sync, replace token, list and resolve conflicts, undo, finish, delete. Owners
   only; agent tokens 403; other workspaces 404.
 - CLI: `kupro import csv <file>`, `kupro import snapshot <file>`, `kupro import kupro <export.zip>`, `kupro import
   create <source> --url <url>` (a server-side connector import; token from stdin or `KUPRO_IMPORT_TOKEN`, never an
   argument), `kupro import list`, `kupro import plan <id>`, `kupro import run <id> [--no-wait]` (also "sync now"),
   `kupro import report <id>`, `kupro import mapping <id> [--set file.json]`, `kupro import sync <id> --auto on|off`,
   `kupro import token <id>` (stdin), `kupro import conflicts <id> [--keep <conflict> | --use-source <conflict>]`,
-  `kupro import undo <id>`, `kupro import finish <id>`. The People step is a mapping file: `kupro import mapping <id>`
+  `kupro import undo <id>`, `kupro import finish <id>`, `kupro import delete <id>`. The People step is a mapping file: `kupro import mapping <id>`
   prints the proposed one. Each connector task adds `kupro import <source> --local`.
 - MCP: one read-only `imports` tool (list, plan, report, conflicts). Tool budget 19 → 20 (ADR-001 IMP-003). Starting
   runs, resolving conflicts and tokens stay off MCP (ADR-019 Who and where); the parity test records the opt-out.

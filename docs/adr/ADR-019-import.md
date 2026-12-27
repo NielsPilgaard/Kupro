@@ -49,7 +49,8 @@ Kupro's shape, show the owner how before writing anything, and never silently lo
   overlap for eventually consistent search APIs). Upserts make the overlap harmless.
 - **Cadence**: "Sync now" (web, CLI), plus an opt-in hourly auto-sync until Finish. Auto-sync turns off after 30
   days without a change on either side, with an email to the owner. No webhooks.
-- **Finish migration** ends the import: auto-sync stops, the stored source token is deleted, and undo is no longer offered.
+- **Finish migration** ends the import: auto-sync stops, the stored source token is deleted, and it
+  can't run again. Undo still works.
 
 ### Pipeline
 
@@ -205,10 +206,15 @@ level, whatever it is called there.
   and the report lists them. The import keeps only the item's source ID and key, not its last title and text, and the
   number is not given to another item.
 - **Undo import** deletes what the import created: issues, comments, attachments, labels and milestones it made, and
-  placeholders nothing else references. Offered until Finish, with a warning listing issues edited in Kupro since.
+  placeholders nothing else references. Offered also after Finish, so a
+  team can start over, with a warning listing issues edited in Kupro since.
   Undo is blocked while records this import didn't create (comments, attachments, relations, child issues made in
-  Kupro or by another import) reference its issues; the refusal lists them, so the owner moves or deletes them first
-  and nothing outside this import is lost.
+  Kupro or by another import, meeting proposals nobody has reviewed) reference its issues; the refusal lists them, so
+  the owner moves, deletes or reviews them first
+  and nothing outside this import is lost. A failed run can be undone too: what it created before it failed is kept.
+- **Delete import** removes the import itself, with its token, stored files, mapping and runs, once nothing it created
+  is left: a setup nobody finished, a run that failed before it created anything, or an undone import. A dry run in
+  progress is stopped; a commit in progress refuses the delete.
 
 ### Who and where
 
@@ -217,8 +223,8 @@ level, whatever it is called there.
   off. Successful later runs only show in the import's history.
 - **Surfaces** ([ADR-001](ADR-001-agent-parity.md)): web wizard and REST do everything; CLI `kupro import ...` does
   everything except the interactive People step, which it takes as a mapping file. MCP gets one read-only `imports`
-  tool (list imports, read plans, run reports and conflicts) so an agent can help triage. Starting a run and handling
-  tokens stay off MCP, so secrets never enter a model's context.
+  tool (list imports, read plans, run reports and conflicts) so an agent can help triage. Starting a run, handling
+  tokens, undoing and deleting stay off MCP, so secrets never enter a model's context.
 - **No size limits**. One import runs at a time per workspace, in its own job queue with capped concurrency across
   workspaces, so a large import can't starve exports or the meeting agent. Throttling follows each source's rate
   limits (`Retry-After`).

@@ -12,6 +12,7 @@ namespace Kupro.Api.Features.Imports;
 /// <summary>An import as the owner sees it. The token itself is never returned; <see cref="HasToken"/> says whether one is kept.</summary>
 /// <param name="Committed">A commit has succeeded at least once: setup is done.</param>
 /// <param name="RecentCommits">The last commits, oldest first, for the list's sparkline without a request per import.</param>
+/// <param name="Deletable">Nothing it created is still here, so it can be deleted. Otherwise it can be undone first.</param>
 /// <param name="People">Everyone the import brought in and how; only on <c>getImport</c>, null on the list.</param>
 public sealed record ImportResponse(
     Guid Id,
@@ -28,6 +29,7 @@ public sealed record ImportResponse(
     ImportRunResponse? LastRun,
     bool Committed,
     IReadOnlyList<ImportRunResponse> RecentCommits,
+    bool Deletable,
     IReadOnlyList<ImportPersonResponse>? People = null);
 
 /// <summary>How a source person came in: matched to a member, invited, or still a placeholder.</summary>
@@ -90,7 +92,7 @@ public sealed partial class ImportService
         return await ResponsesAsync(db, imports, ct);
     }
 
-    /// <summary>Each import with its last run, whether it committed, and its recent commits: three queries for any number of imports.</summary>
+    /// <summary>Each import with its last run, whether it committed or can be deleted, and its recent commits: four queries for any number of imports.</summary>
     private static async Task<IReadOnlyList<ImportResponse>> ResponsesAsync(KuproDbContext db, IReadOnlyList<WorkspaceImport> imports, CancellationToken ct)
     {
         var ids = imports.Select(i => i.Id).ToList();
@@ -105,7 +107,8 @@ public sealed partial class ImportService
             .ToLookup(r => r.ImportId);
         var committed = (await runs.Where(r => r.Kind == ImportRunKind.Commit && r.State == ImportRunState.Succeeded).Select(r => r.ImportId).Distinct().ToListAsync(ct))
             .ToHashSet();
-        return [.. imports.Select(i => Response(i, last.GetValueOrDefault(i.Id), committed.Contains(i.Id), [.. recent[i.Id].OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Select(RunResponse)]))];
+        var kept = (await Kept(db).Where(i => ids.Contains(i.Id)).Select(i => i.Id).ToListAsync(ct)).ToHashSet();
+        return [.. imports.Select(i => Response(i, last.GetValueOrDefault(i.Id), committed.Contains(i.Id), [.. recent[i.Id].OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Select(RunResponse)], !kept.Contains(i.Id)))];
     }
 
     public async Task<IssueResult<ImportResponse>> GetAsync(Guid importId, CancellationToken ct)
@@ -350,9 +353,9 @@ public sealed partial class ImportService
         }
     }
 
-    private static ImportResponse Response(WorkspaceImport i, ImportRun? last, bool committed, IReadOnlyList<ImportRunResponse> recent) =>
+    private static ImportResponse Response(WorkspaceImport i, ImportRun? last, bool committed, IReadOnlyList<ImportRunResponse> recent, bool deletable) =>
         new(i.Id, i.SourceKind, i.BaseUrl, i.State, i.AutoSync, i.EncryptedToken is not null, i.TokenRejectedAt, i.CreatedAt, i.LastRunAt, i.LastChangeAt, i.FinishedAt,
-            last is null ? null : RunResponse(last), committed, recent);
+            last is null ? null : RunResponse(last), committed, recent, deletable);
 
     private static ImportRunResponse RunResponse(ImportRun r) =>
         new(r.Id, r.Kind, r.State, r.Counts is { } json ? JsonSerializer.Deserialize<ImportRunCounts>(json, JsonSerializerOptions.Web) : null, r.Error,

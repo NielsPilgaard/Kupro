@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Kupro.Api.Features.Imports;
 
 /// <summary>
-/// Imports from other trackers (ADR-019): create, upload or connect, map, plan, run, resolve conflicts, undo or
-/// finish. Owners only, and people only: an import keeps a source token and creates members.
+/// Imports from other trackers (ADR-019): create, upload or connect, map, plan, run, resolve conflicts, undo, finish
+/// or delete. Owners only, and people only: an import keeps a source token and creates members.
 /// </summary>
 [ApiController]
 [Route("api/v1/workspaces/{workspace}/imports")]
@@ -200,7 +200,7 @@ public sealed class ImportsController(ImportService imports) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ImportUndoResult>> Undo(Guid id, CancellationToken ct) => this.ToResult(await imports.UndoAsync(id, ct));
 
-    /// <summary>Finish the migration: auto-sync stops and the token is deleted. Aliases and history stay; Undo is gone.</summary>
+    /// <summary>Finish the migration: auto-sync stops and the token is deleted. Aliases and history stay, and it can still be undone.</summary>
     [HttpPost("{id:guid}/finish", Name = "finishImport")]
     [NoAgentSurface(AgentSurface.Mcp, NotOnMcp)]
     [ProducesResponseType<ImportResponse>(StatusCodes.Status200OK)]
@@ -211,6 +211,18 @@ public sealed class ImportsController(ImportService imports) : ControllerBase
         var finished = await imports.FinishAsync(id, ct);
         return finished.Error is { } error ? this.ToProblem(error) : this.ToResult(await imports.GetAsync(id, ct));
     }
+
+    /// <summary>
+    /// Delete an import that left nothing here: a setup you won't finish, one that failed before it created anything, or
+    /// an undone one. Its token, uploaded file and runs go too. Refused while records it created remain: undo it first.
+    /// </summary>
+    [HttpDelete("{id:guid}", Name = "deleteImport")]
+    [NoAgentSurface(AgentSurface.Mcp, NotOnMcp)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct) =>
+        await imports.DeleteAsync(id, ct) is { } error ? this.ToProblem(error) : NoContent();
 
     private async Task<ActionResult<ImportRunResponse>> QueueAsync(Guid id, ImportRunKind kind, CancellationToken ct)
     {

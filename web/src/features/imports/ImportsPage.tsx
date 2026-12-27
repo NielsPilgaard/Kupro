@@ -31,6 +31,7 @@ import { Avatar, Button } from '../../components/ui';
 import { useToast } from '../../components/Toasts';
 import { useDate, useDateTime, useRelativeTime } from '../../lib/format';
 import { PlaceholderRow } from '../members/MembersPage';
+import { DeleteImport, UndoImportLink } from './EndImport';
 import { Chip, Phases, ProjectSummary, SourceMark, Sparkline, TableCard, WarnLine } from './parts';
 import { control, useSourceName } from './sources';
 import { phaseOf, runPhases, sparkBars } from './wizard';
@@ -114,7 +115,7 @@ function ImportRow({ workspace, imp }: { workspace: string; imp: ImportResponse 
         <b className="truncate">{sourceName(imp.sourceKind)}</b>
         <span data-sensitive className="truncate text-sm text-mute">{subtitle(imp)}</span>
       </Link>
-      <div className="flex flex-col gap-0.5 max-[960px]:hidden">
+      <div className="flex flex-col gap-0.5 max-[960px]:hidden min-[1400px]:w-44 min-[1400px]:shrink-0">
         <Chip tone={s.tone} className="self-start">
           {s.text}
         </Chip>
@@ -123,7 +124,7 @@ function ImportRow({ workspace, imp }: { workspace: string; imp: ImportResponse 
       <div className="w-36 max-[960px]:hidden">
         <Sparkline bars={sparkBars(imp.recentCommits)} />
       </div>
-      <div className="flex gap-1 max-[960px]:hidden">
+      <div className="flex justify-end gap-1 max-[960px]:hidden min-[1400px]:w-72 min-[1400px]:shrink-0">
         {imp.state === 'active' && !committed ? (
           <Link
             to="/w/$workspace/imports/$importId/setup"
@@ -136,6 +137,11 @@ function ImportRow({ workspace, imp }: { workspace: string; imp: ImportResponse 
           <Button variant="ghost" className="h-6 px-2 text-sm" onClick={open}>
             {t('imports.report')}
           </Button>
+        )}
+        {imp.deletable ? (
+          <DeleteImport workspace={workspace} imp={imp} icon />
+        ) : (
+          imp.state !== 'undone' && !active(imp.lastRun) && <UndoImportLink workspace={workspace} importId={imp.id} small />
         )}
       </div>
     </li>
@@ -155,7 +161,7 @@ type Tab = 'runs' | 'conflicts' | 'people';
 export function ImportPage() {
   const { t } = useTranslation();
   const { workspace, importId } = useParams({ strict: false }) as { workspace: string; importId: string };
-  const search = useSearch({ strict: false }) as { tab?: Tab };
+  const search = useSearch({ strict: false }) as { tab?: Tab; undo?: boolean };
   const navigate = useNavigate();
   const sourceName = useSourceName();
   const subtitle = useImportSubtitle();
@@ -215,7 +221,7 @@ export function ImportPage() {
             {tab === 'people' && <PeopleTab workspace={workspace} people={imp?.people ?? []} onChange={refreshPeople} />}
           </div>
         </div>
-        {imp && <ConnectionCard workspace={workspace} imp={imp} runs={runs} />}
+        {imp && <ConnectionCard workspace={workspace} imp={imp} runs={runs} undoing={search.undo} />}
       </main>
     </>
   );
@@ -454,16 +460,21 @@ export function PeopleTab({ workspace, people, onChange }: { workspace: string; 
 }
 
 /** The import's side card: source, token, auto-sync and the actions that end it. */
-function ConnectionCard({ workspace, imp, runs }: { workspace: string; imp: ImportResponse; runs?: ImportRunResponse[] }) {
+function ConnectionCard({ workspace, imp, runs, undoing }: { workspace: string; imp: ImportResponse; runs?: ImportRunResponse[]; undoing?: boolean }) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const toast = useToast();
   const date = useDate();
   const sourceName = useSourceName();
   const path = { workspace, id: imp.id };
   const number = new Intl.NumberFormat(i18n.language);
-  const [confirm, setConfirm] = useState<'undo' | 'finish' | null>(null);
+  const [confirm, setConfirm] = useState<'undo' | 'finish' | null>(undoing ? 'undo' : null);
   const [token, setToken] = useState('');
+  // The link's `undo` opens the confirmation once: a reload or Back shouldn't open it again.
+  useEffect(() => {
+    if (undoing) void navigate({ to: '.', search: (s: Record<string, unknown>) => ({ ...s, undo: undefined }), replace: true });
+  }, [undoing, navigate]);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: getImportQueryKey({ path }) });
     void qc.invalidateQueries({ queryKey: listImportRunsQueryKey({ path }) });
@@ -486,9 +497,16 @@ function ConnectionCard({ workspace, imp, runs }: { workspace: string; imp: Impo
     onError: fail,
     onSettled: refresh,
   });
-  const check = useQuery({ ...checkImportUndoOptions({ path }), enabled: confirm === 'undo', staleTime: 0 });
   const live = imp.state === 'active';
   const running = runs?.some(active);
+  // Also after a run that failed or a finish: what the import created is still here.
+  const undoable = imp.state !== 'undone' && !imp.deletable;
+  const check = useQuery({ ...checkImportUndoOptions({ path }), enabled: undoable && !running && confirm === 'undo', staleTime: 0 });
+  const toggleUndo = () => {
+    // A refusal from last time would hide the fresh check.
+    undo.reset();
+    setConfirm(confirm === 'undo' ? null : 'undo');
+  };
   const committed = runs?.some((r) => r.kind === 'commit' && r.state === 'succeeded');
   const dl = 'grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm [&_dt]:text-mute';
   const sideButton = 'w-full justify-start';
@@ -567,22 +585,26 @@ function ConnectionCard({ workspace, imp, runs }: { workspace: string; imp: Impo
               {t('importPage.editMapping')}
             </Link>
           )}
-          <hr className="border-line" />
-          {committed && (
-            <Button className={`${sideButton} text-bad`} disabled={running} onClick={() => setConfirm(confirm === 'undo' ? null : 'undo')} aria-expanded={confirm === 'undo'}>
-              <Undo2 size={14} strokeWidth={1.5} aria-hidden="true" />
-              {t('importPage.undo')}
-            </Button>
-          )}
-          {confirm === 'undo' && (
-            <UndoConfirm
-              check={undo.data && !undo.data.undone ? undo.data.check : check.data}
-              busy={undo.isPending || check.isPending}
-              number={number}
-              onConfirm={() => undo.mutate({ path })}
-              onCancel={() => setConfirm(null)}
-            />
-          )}
+        </>
+      )}
+      {imp.state !== 'undone' && <hr className="border-line" />}
+      {undoable && (
+        <Button className={`${sideButton} text-bad`} disabled={running} onClick={toggleUndo} aria-expanded={confirm === 'undo'}>
+          <Undo2 size={14} strokeWidth={1.5} aria-hidden="true" />
+          {t('importPage.undo')}
+        </Button>
+      )}
+      {undoable && confirm === 'undo' && (
+        <UndoConfirm
+          check={undo.data && !undo.data.undone ? undo.data.check : check.data}
+          busy={undo.isPending || check.isPending}
+          number={number}
+          onConfirm={() => undo.mutate({ path })}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      {live && (
+        <>
           <Button className={sideButton} disabled={running} onClick={() => setConfirm(confirm === 'finish' ? null : 'finish')} aria-expanded={confirm === 'finish'}>
             <Flag size={14} strokeWidth={1.5} aria-hidden="true" />
             {t('importPage.finish')}
@@ -601,6 +623,9 @@ function ConnectionCard({ workspace, imp, runs }: { workspace: string; imp: Impo
             </div>
           )}
         </>
+      )}
+      {imp.deletable && !runs?.some((r) => active(r) && r.kind === 'commit') && (
+        <DeleteImport workspace={workspace} imp={imp} className={sideButton} onDeleted={() => void navigate({ to: '/w/$workspace/imports', params: { workspace } })} />
       )}
       <span className="text-xs text-mute">
         {t('importPage.cli')} <code className="rounded bg-sunk px-1 font-mono">kupro import report {imp.id}</code>
@@ -625,8 +650,14 @@ function UndoConfirm({
   const { t, i18n } = useTranslation();
   const list = (items: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(items);
   const blocked = (check?.blockerCount ?? 0) > 0;
+  // Opened by a link, it can be below the fold: on a phone the card follows the runs.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Not returned: newer browsers answer with a promise, which React would take for a cleanup.
+    ref.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   return (
-    <div role="alertdialog" aria-label={t('importPage.undo')} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
+    <div ref={ref} role="alertdialog" aria-label={t('importPage.undo')} className="flex flex-col gap-2 rounded-r1 bg-sel p-2 text-sm">
       <span>{t('importPage.undoConfirm')}</span>
       {check && check.editedCount > 0 && (
         <WarnLine>{t('importPage.edited', { count: check.editedCount, n: number.format(check.editedCount), keys: list(check.edited) })}</WarnLine>

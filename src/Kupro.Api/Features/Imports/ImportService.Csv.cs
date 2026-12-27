@@ -54,7 +54,11 @@ public sealed partial class ImportService
             return new IssueError("invalid_csv", ex.Message);
         }
 
-        await snapshots.StoreCsvAsync(workspace.RequireWorkspaceId(), importId, path, table, ct);
+        if (await StoredAsync(importId, snapshots.StoreCsvAsync(workspace.RequireWorkspaceId(), importId, path, table, ct)) is { } ended)
+        {
+            return ended;
+        }
+
         return Preview(table, CsvColumns.Propose(table.Headers));
     }
 
@@ -121,8 +125,32 @@ public sealed partial class ImportService
             return new IssueError("invalid_export", ex is SnapshotFormatException ? ex.Message : "This is not a Kupro export ZIP.");
         }
 
-        await snapshots.StoreSourceAsync(workspace.RequireWorkspaceId(), importId, path, "application/zip", ct);
+        if (await StoredAsync(importId, snapshots.StoreSourceAsync(workspace.RequireWorkspaceId(), importId, path, "application/zip", ct)) is { } ended)
+        {
+            return ended;
+        }
+
         return description;
+    }
+
+    /// <summary>
+    /// Waits for an upload, and removes it again if the import ended or was deleted meanwhile: nothing would remove it later.
+    /// </summary>
+    private async Task<IssueError?> StoredAsync(Guid importId, Task upload)
+    {
+        await upload;
+        await using var db = await dbFactory.CreateDbContextAsync(CancellationToken.None);
+
+        // Waits for an undo, finish or delete that holds the row, so its outcome is seen here.
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM imports WHERE id = {importId} FOR SHARE", CancellationToken.None);
+        var import = await db.WorkspaceImports.AsNoTracking().SingleOrDefaultAsync(i => i.Id == importId, CancellationToken.None);
+        if (Unusable(import, importId) is not { } error)
+        {
+            return null;
+        }
+
+        await snapshots.DeleteAsync(workspace.RequireWorkspaceId(), importId, CancellationToken.None);
+        return error;
     }
 
     /// <summary>

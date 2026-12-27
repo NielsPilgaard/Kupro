@@ -32,6 +32,7 @@ import { Button, Kbd } from '../../components/ui';
 import { installCommands, itSetupUrl, localImportCommands, shellHere } from '../../lib/cli';
 import { useDateTime, useHours } from '../../lib/format';
 import { useShortcuts } from '../../lib/shortcuts';
+import { DeleteImport, UndoImportLink } from './EndImport';
 import { Chip, OkLine, Phases, ProgressBar, ProjectSummary, SourceMark, WarnLine } from './parts';
 import { control, sourceOf, sources, useImportName, useSourceName, type ConnectKind, type FileKind, type SourceInfo, type SourceKind, type UrlKind } from './sources';
 import {
@@ -364,11 +365,14 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
       <Topbar
         crumbs={[t('imports.title'), title]}
         actions={
-          planner.savedAt ? (
-            <span className="text-sm text-mute" aria-live="polite">
-              {t('importWizard.saved')}
-            </span>
-          ) : null
+          <>
+            {planner.savedAt && (
+              <span className="text-sm text-mute" aria-live="polite">
+                {t('importWizard.saved')}
+              </span>
+            )}
+            {imp?.deletable && <DeleteImport workspace={workspace} imp={imp} onDeleted={() => void navigate({ to: '/w/$workspace/imports', params: { workspace } })} />}
+          </>
         }
       />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
@@ -813,6 +817,7 @@ function Drafts({ workspace }: { workspace: string }) {
             >
               {t('imports.continueSetup')}
             </Link>
+            {i.deletable && <DeleteImport workspace={workspace} imp={i} icon />}
           </li>
         ))}
       </ul>
@@ -1065,6 +1070,11 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
     if (done) void qc.invalidateQueries({ queryKey: listProjectsQueryKey({ path: { workspace } }) });
   }, [done, qc, workspace]);
 
+  // Whether it can be undone or deleted changes with how the run ended.
+  useEffect(() => {
+    if (done || failed) void qc.invalidateQueries({ queryKey: getImportQueryKey({ path: { workspace, id: importId } }) });
+  }, [done, failed, qc, workspace, importId]);
+
   const issues = run?.counts?.issues ?? 0;
   const phase = run ? phaseOf(run) : 'read';
   const phases = runPhases.map((p) => ({ id: p, label: t(`importRun.phases.${p}`) }));
@@ -1114,6 +1124,11 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
                 <Link to="/w/$workspace/imports/$importId" params={{ workspace, importId }} className="inline-flex h-[var(--control)] items-center rounded-r1 border border-line bg-panel px-3 hover:bg-sel">
                   {t('importRun.open')}
                 </Link>
+                {imp?.deletable ? (
+                  <DeleteImport workspace={workspace} imp={imp} onDeleted={() => void navigate({ to: '/w/$workspace/imports', params: { workspace } })} />
+                ) : (
+                  <UndoImportLink workspace={workspace} importId={importId} />
+                )}
               </div>
             </>
           )}
@@ -1161,6 +1176,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
                       {t('importRun.goTo', { name: firstProject.name })}
                     </Link>
                   )}
+                  {imp && !imp.deletable && <UndoImportLink workspace={workspace} importId={importId} />}
                 </div>
               </div>
             </>
