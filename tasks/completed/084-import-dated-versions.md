@@ -3,7 +3,7 @@ title: 'Task 084: Imported versions with a date become milestones by default'
 description: >-
   ADR-019 says a source version with a date becomes a milestone, but the proposed mapping never sees the versions, so
   the list is always empty for Jira and GitHub. The default is decided when the snapshot is read instead.
-status: 'Todo'
+status: 'Done'
 phase: 1
 depends_on: ['023', '024']
 purpose: 'Implementation spec for task 084.'
@@ -14,11 +14,11 @@ purpose: 'Implementation spec for task 084.'
 ## TL;DR
 
 - **Why**: a team that switches from Jira or GitHub gets a delivery plan without its release dates, although
-  [ADR-019](../docs/adr/ADR-019-import.md) promises them. The plan is what they switch for.
+  [ADR-019](../../docs/adr/ADR-019-import.md) promises them. The plan is what they switch for.
 - **What**: dated versions become milestones unless the mapping says otherwise.
 - **Where**: `Features/Imports/ImportMapping.cs`, `ImportCommit.cs` (the milestones step), `ImportCommit.Plan.cs`,
   `ImportService.Csv.cs`.
-- **Not**: a wizard step to pick versions, undated versions, restructuring the connectors ([089](089-import-source-module.md)).
+- **Not**: a wizard step to pick versions, undated versions, restructuring the connectors ([089](../089-import-source-module.md)).
 
 ## Cause
 
@@ -38,15 +38,27 @@ a snapshot header. Only the Kupro export works, through its own workaround.
 
 ## Acceptance criteria
 
-- [ ] A new Jira import and a new GitHub import through the API, with the proposed mapping, make a milestone of each
+- [x] A new Jira import and a new GitHub import through the API, with the proposed mapping, make a milestone of each
       dated version and none of the undated ones.
-- [ ] The same holds for an uploaded snapshot.
-- [ ] The dry run shows the milestones before anything is written.
-- [ ] A mapping with an empty list makes none.
-- [ ] Running the import again makes no duplicates.
+- [x] The same holds for an uploaded snapshot.
+- [x] The dry run shows the milestones before anything is written.
+- [x] A mapping with an empty list makes none.
+- [x] Running the import again makes no duplicates.
 
 ## Testing
 
 - `ImportCommitTests`: the path the wizard takes (describe, propose, plan, commit) with dated and undated versions, for
   Jira, GitHub and an uploaded snapshot. This is the path no test covers today.
 - Mapping JSON: the field left out, empty and filled survive saving and reading.
+
+## Built (2026-12-27)
+
+The bug was reproduced first: Jira, GitHub and an uploaded snapshot each planned 0 milestones with the proposed mapping.
+
+- `MilestoneVersions` is nullable; null is "every version with a date" (`MappedSource.IsMilestone`), used by the plan and
+  the commit alike. The Jira, GitHub and Kupro export copies are gone: the export's milestones are dated versions too.
+- The default skips versions of a source project the scope leaves out, also when it shares a Kupro project with one that
+  is read. A given list is taken as it stands.
+- The plan has a new `milestones` list (project, name, date; the first 100 by date) next to `milestonesToCreate`. The
+  wizard's Review step shows it as a table, the live plan shows the count, and `kupro import plan` lists them.
+- How to turn it on for an older import: [import-format.md](../../docs/import-format.md#choosing-milestones).

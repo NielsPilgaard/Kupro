@@ -32,9 +32,13 @@ public sealed class MappedSource
     public bool NeedsReview(string status) => !_mapping.States.ContainsKey(status) || _mapping.StatusesToReview.Contains(status);
 
     /// <summary>In a project and of a type the import reads. Whether it is left out with its Epic takes the whole tree (<see cref="EpicTree"/>).</summary>
-    public bool Reads(SourceItem item) =>
-        (_mapping.Scope.Projects.Count == 0 || _mapping.Scope.Projects.Contains(item.Project))
-        && !_mapping.Scope.SkipTypes.Contains(item.Type);
+    public bool Reads(SourceItem item) => ReadsProject(item.Project) && !_mapping.Scope.SkipTypes.Contains(item.Type);
+
+    public bool ReadsProject(string sourceProject) => _mapping.Scope.Projects.Count == 0 || _mapping.Scope.Projects.Contains(sourceProject);
+
+    /// <summary>The mapping's versions or, when it leaves them out, every one with a date in a project the import reads (task 084).</summary>
+    public bool IsMilestone(SourceVersion version) =>
+        version.Date is not null && (_mapping.MilestoneVersions?.Contains(version.Id) ?? ReadsProject(version.Project));
 
     public bool InScope(SourceItem item) => Reads(item) && !(item.Resolved < _cutoff);
 

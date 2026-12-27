@@ -5,6 +5,7 @@ using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
+using Kupro.Import;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -172,6 +173,56 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
         {
             File.Delete(csv);
             File.Delete(mappingFile);
+        }
+    }
+
+    [Fact]
+    public async Task The_cli_plan_lists_the_milestones_and_a_mapping_file_can_turn_them_off_and_on_again()
+    {
+        var (client, workspace, _) = await NewWorkspaceAsync("Milestones");
+        var token = (await NewTokenAsync(client, new CreateApiTokenRequest("laptop", ApiTokenKind.Personal))).Secret;
+        var zip = Path.ChangeExtension(Path.GetTempFileName(), ".zip");
+        var mappingFile = Path.GetTempFileName();
+        try
+        {
+            await using (var file = File.Create(zip))
+            {
+                await FakeConnector.Sample().WriteSnapshotAsync(file, new ReadScope(), null, includeFiles: false, TimeProvider.System, Ct);
+            }
+
+            await RunAsync("import", "snapshot", zip);
+            var id = (await GetAsync<List<ImportResponse>>(client, $"/api/v1/workspaces/{workspace.Slug}/imports")).Single().Id.ToString();
+
+            // Printed and saved back unchanged, the default stays the default.
+            var mapping = System.Text.Json.Nodes.JsonNode.Parse(await RunAsync("import", "mapping", id))!.AsObject();
+            await SaveAsync();
+            (await RunAsync("import", "plan", id)).ShouldContain("2025-04-01");
+
+            mapping["milestoneVersions"] = new System.Text.Json.Nodes.JsonArray();
+            await SaveAsync();
+            (await RunAsync("import", "plan", id)).ShouldNotContain("Milestones");
+
+            mapping.Remove("milestoneVersions");
+            await SaveAsync();
+            (await RunAsync("import", "plan", id)).ShouldContain("2025-04-01");
+
+            async Task SaveAsync()
+            {
+                await File.WriteAllTextAsync(mappingFile, mapping.ToJsonString(), Ct);
+                await RunAsync("import", "mapping", id, "--set", mappingFile);
+            }
+        }
+        finally
+        {
+            File.Delete(zip);
+            File.Delete(mappingFile);
+        }
+
+        async Task<string> RunAsync(params string[] args)
+        {
+            var (exit, output, error) = await CliAsync(token, workspace.Slug, null, args);
+            exit.ShouldBe(0, error);
+            return output;
         }
     }
 

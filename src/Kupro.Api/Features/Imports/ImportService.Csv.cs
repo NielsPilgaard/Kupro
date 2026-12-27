@@ -189,7 +189,7 @@ public sealed partial class ImportService
             }
 
             using var export = await KuproExportConnector.OpenAsync(local, options.Value.MaxExportJsonMegabytes, ct);
-            return ImportMappingDefaults.Propose(await export.DescribeAsync(ct), members) with { MilestoneVersions = export.Milestones() };
+            return ImportMappingDefaults.Propose(await export.DescribeAsync(ct), members);
         }
 
         var described = import.EncryptedToken is not null ? await DescribeAsync(importId, ct) : await DescribeUploadAsync(import, ct);

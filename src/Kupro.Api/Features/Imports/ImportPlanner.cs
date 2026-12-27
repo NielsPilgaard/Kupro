@@ -18,6 +18,10 @@ public sealed record PlanCount(int Count, IReadOnlyList<PlanSample> Samples)
 /// </summary>
 public sealed record PlanProjectEffort(string Project, decimal Hours, IReadOnlyList<CapacityEntry> Capacity);
 
+/// <summary>A source version with a date that becomes a milestone of a project.</summary>
+/// <param name="Project">The Kupro project's key.</param>
+public sealed record ImportMilestone(string Project, string Name, DateOnly Date);
+
 /// <summary>What one <see cref="FoldEnd"/> would do to a four-level source; the wizard shows both side by side.</summary>
 public sealed record FoldCounts(int Reparented, int Promoted, int FoldedTops);
 
@@ -119,6 +123,10 @@ public sealed record ImportPlan
     public int LabelsToCreate { get; init; }
     public int SprintsToCreate { get; init; }
     public int MilestonesToCreate { get; init; }
+
+    /// <summary>The first of the milestones to create, earliest date first; at most 100.</summary>
+    public IReadOnlyList<ImportMilestone> Milestones { get; init; } = [];
+
     public IReadOnlyList<PlanProjectEffort> EffortByProject { get; init; } = [];
 
     /// <summary>Imported items whose shape would differ under the current fold and mapping. They keep the shape they have.</summary>
@@ -151,6 +159,7 @@ internal sealed record ImportedHistory(
 public static class ImportPlanner
 {
     public const int MaxEpics = 500;
+    public const int MaxMilestones = 100;
     private const int MaxSamples = 5;
     private const int HistoryChunk = 2000;
 

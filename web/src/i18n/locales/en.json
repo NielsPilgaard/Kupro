@@ -1350,7 +1350,9 @@
       "effort": "Effort",
       "kuproField": "Kupro field",
       "column": "Column",
-      "sample": "First row"
+      "sample": "First row",
+      "milestone": "Milestone",
+      "date": "Date"
     },
     "projectsTitle": "Projects",
     "projectsLede": "Pick what to import and the key each project gets. Item numbers stay where the source has them.",
@@ -1498,6 +1500,8 @@
     },
     "noWarnings": "Nothing to look at: every item has a place.",
     "examples": "e.g. {{list}}",
+    "moreMilestones_one": "and {{count}} more",
+    "moreMilestones_other": "and {{count}} more",
     "alsoCopied": "Also copied: {{comments}} comments, {{changes}} history entries, {{sprints}} sprints, {{labels}} labels.",
     "worklogs": "{{entries}} worklogs become time entries; {{summed}} stay summed in the issue's details, as they are by someone skipped, or time registration is off.",
     "foldBottom": "Keep the top",
@@ -1541,6 +1545,7 @@
       "invites": "Invites on import",
       "labels": "New labels",
       "sprints": "New sprints",
+      "milestones": "New milestones",
       "effort": "Effort",
       "comments": "Comments",
       "attachments": "Attachments",

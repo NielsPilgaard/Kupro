@@ -368,7 +368,7 @@ public sealed class JiraConnectorTests
         }, ignoreOrder: true);
         mapping.LabelFields.ShouldBe(["components"]);
         mapping.CanceledValues["resolution"].ShouldBe(["Won't Do", "Duplicate"]);
-        mapping.MilestoneVersions.ShouldBe(["20001"]);
+        mapping.MilestoneVersions.ShouldBeNull("every one with a date, decided when the snapshot is read (task 084)");
 
         // Done is Done, unless the resolution says the work was dropped.
         var source = new MappedSource(snapshot.Header, mapping, jira.Now);

@@ -621,9 +621,11 @@ public sealed partial class ImportCommit(
                 delta.Sprints++;
             }
 
-            foreach (var version in await MilestonesToCreateAsync(db, _projects.Keys, ct))
+            var homes = await MilestoneProjectsAsync(db, ct);
+            foreach (var version in await MilestonesToCreateAsync(db, _projects.Keys.Concat(homes.Keys), ct))
             {
-                var milestone = plan.AddImportedMilestone(db, _projects[_source.Project(version.Project).Key], ImportDescription.Cut(version.Name.Trim(), MaxSprintName), version.Date!.Value);
+                var key = _source.Project(version.Project).Key;
+                var milestone = plan.AddImportedMilestone(db, _projects.TryGetValue(key, out var home) ? home : homes[key], MilestoneName(version), version.Date!.Value);
                 Record(db, ImportedKinds.Version, version.Id, ImportedEntityKind.Milestone, milestone.Id);
                 delta.Milestones++;
             }
@@ -664,10 +666,19 @@ public sealed partial class ImportCommit(
         var done = (await db.ImportedItems.AsNoTracking().Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.Version).Select(i => i.SourceId).ToListAsync(ct))
             .ToHashSet(StringComparer.Ordinal);
         var keys = projectKeys.ToHashSet(StringComparer.Ordinal);
-        var versions = _header.Versions.DistinctBy(v => v.Id).ToDictionary(v => v.Id, StringComparer.Ordinal);
-        return [.. _mapping.MilestoneVersions.Where(id => !done.Contains(id)).Select(versions.GetValueOrDefault).OfType<SourceVersion>()
-            .Where(v => v.Date is not null && keys.Contains(_source.Project(v.Project).Key))];
+        return [.. _header.Versions.DistinctBy(v => v.Id)
+            .Where(v => _source.IsMilestone(v) && !done.Contains(v.Id) && keys.Contains(_source.Project(v.Project).Key))
+            .OrderBy(v => v.Date).ThenBy(v => v.Name, StringComparer.Ordinal)];
     }
+
+    /// <summary>
+    /// The projects already there that the source's projects go to. A delta can bring a new version and no item of its
+    /// project, so the run's own targets don't name them all.
+    /// </summary>
+    private async Task<Dictionary<string, Guid>> MilestoneProjectsAsync(KuproDbContext db, CancellationToken ct) =>
+        (await ProjectNeedsAsync(db, [.. _header.Versions.Where(_source.IsMilestone).Select(v => v.Project).Distinct().Select(_source.Project)], ct)).Existing;
+
+    private static string MilestoneName(SourceVersion version) => ImportDescription.Cut(version.Name.Trim(), MaxSprintName);
 
     // ---------------------------------------------------------------- issues
 

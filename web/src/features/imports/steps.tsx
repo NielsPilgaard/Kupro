@@ -1018,6 +1018,7 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
               </tbody>
             </TableCard>
           )}
+          <Milestones plan={plan} />
           {warnings.length > 0 && (
             <div className="flex flex-col gap-1">
               {warnings.map(([key, c]) => (
@@ -1043,6 +1044,38 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
         </>
       )}
     </>
+  );
+}
+
+/** The dates the import puts on the delivery plan (task 084): the source's versions that have one. */
+function Milestones({ plan }: { plan: ImportPlan }) {
+  const { t, i18n } = useTranslation();
+  const date = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const milestones = plan.milestones ?? [];
+  if (!milestones.length) return null;
+  const more = (plan.milestonesToCreate ?? 0) - milestones.length;
+  return (
+    <div className="flex flex-col gap-1">
+      <TableCard>
+        <thead>
+          <tr>
+            <th>{t('importWizard.col.milestone')}</th>
+            <th>{t('importWizard.col.project')}</th>
+            <th className="text-right!">{t('importWizard.col.date')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {milestones.map((m, i) => (
+            <tr key={i}>
+              <td>{m.name}</td>
+              <td className="font-mono">{m.project}</td>
+              <td className="text-right whitespace-nowrap tabular-nums">{date.format(new Date(m.date))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </TableCard>
+      {more > 0 && <span className="text-sm text-mute">{t('importWizard.moreMilestones', { count: more })}</span>}
+    </div>
   );
 }
 

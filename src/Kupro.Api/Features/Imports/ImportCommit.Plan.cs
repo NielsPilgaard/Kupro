@@ -55,7 +55,8 @@ public sealed partial class ImportCommit
             ProjectsMissing = needs.Missing,
             LabelsToCreate = labelsToCreate,
             SprintsToCreate = sprintsToCreate,
-            MilestonesToCreate = milestones,
+            MilestonesToCreate = milestones.Count,
+            Milestones = [.. milestones.Take(ImportPlanner.MaxMilestones).Select(v => new ImportMilestone(_source.Project(v.Project).Key, MilestoneName(v), v.Date!.Value))],
             EffortByProject = effort,
             Worklogs = worklogs.Entries,
             WorklogsSummed = worklogs.Summed,
@@ -110,7 +111,7 @@ public sealed partial class ImportCommit
     }
 
     /// <summary>The commit's own checks on projects, numbers and milestones, without writing.</summary>
-    private async Task<(ProjectNeeds Needs, List<string> KeysTaken, int Milestones)> WorkspaceChecksAsync(SourceRead read, CancellationToken ct)
+    private async Task<(ProjectNeeds Needs, List<string> KeysTaken, List<SourceVersion> Milestones)> WorkspaceChecksAsync(SourceRead read, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var needs = await ProjectNeedsAsync(db, read.Targets, ct);
@@ -123,8 +124,8 @@ public sealed partial class ImportCommit
             keysTaken.AddRange(KeepNumbers(group, used).Pending.Where(r => SourceNumber(r.Key) is not null).Select(r => r.Id));
         }
 
-        var milestones = await MilestonesToCreateAsync(db, read.Targets.Select(t => t.Key), ct);
-        return (needs, keysTaken, milestones.Count);
+        var milestones = await MilestonesToCreateAsync(db, read.Targets.Select(t => t.Key).Concat((await MilestoneProjectsAsync(db, ct)).Keys), ct);
+        return (needs, keysTaken, milestones);
     }
 
     /// <summary>Counts the sprints to create, and gives each a stand-in ID for the comparison.</summary>
