@@ -44,7 +44,7 @@ const chipSymbol: Partial<Record<Tone, ReactNode>> = {
 /** 20 px status chip with a symbol first, so it reads without colour (design guide: status chips). */
 export function Chip({ tone = 'neutral', children, className = '' }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex h-5 shrink-0 items-center gap-1 rounded-r1 px-1.5 text-xs font-semibold ${chipTone[tone]} ${className}`}>
+    <span className={`inline-flex h-5 shrink-0 items-center gap-1 rounded-r1 px-1.5 text-xs font-semibold whitespace-nowrap ${chipTone[tone]} ${className}`}>
       {chipSymbol[tone]}
       {children}
     </span>
@@ -127,11 +127,22 @@ export function Sparkline({ bars }: { bars: SparkBar[] }) {
   );
 }
 
-/** Card holding a data table: header on sunk, rows `--row` high (design guide: data table). */
-export function TableCard({ children }: { children: ReactNode }) {
+/**
+ * With no room for columns each row wraps into a small card, so no control ends up off to the side. The header is then
+ * for screen readers only; a cell whose control needs its name says it in `data-label`.
+ */
+const stacked =
+  '@max-[620px]:block @max-[620px]:[&_thead]:sr-only @max-[620px]:[&_tbody]:block ' +
+  '@max-[620px]:[&_tbody_tr]:flex @max-[620px]:[&_tbody_tr]:flex-wrap @max-[620px]:[&_tbody_tr]:items-center @max-[620px]:[&_tbody_tr]:gap-x-3 @max-[620px]:[&_tbody_tr]:gap-y-1.5 ' +
+  '@max-[620px]:[&_tbody_tr]:border-b @max-[620px]:[&_tbody_tr]:border-line @max-[620px]:[&_tbody_tr]:px-3 @max-[620px]:[&_tbody_tr]:py-2.5 @max-[620px]:[&_tbody_tr:last-child]:border-b-0 ' +
+  '@max-[620px]:[&_td]:h-auto @max-[620px]:[&_td]:border-b-0 @max-[620px]:[&_td]:p-0 @max-[620px]:[&_td:empty]:hidden ' +
+  '@max-[620px]:[&_td[data-label]]:before:mr-1.5 @max-[620px]:[&_td[data-label]]:before:text-sm @max-[620px]:[&_td[data-label]]:before:text-mute @max-[620px]:[&_td[data-label]]:before:content-[attr(data-label)] ';
+
+/** Card holding a data table: header on sunk, rows `--row` high (design guide: data table). `stack` needs a `@container` around it. */
+export function TableCard({ stack = false, children }: { stack?: boolean; children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-r2 border border-line bg-panel">
-      <table className="w-full border-collapse [&_tbody_tr:hover_td]:bg-acc/6 [&_tbody_tr:last-child_td]:border-b-0 [&_td]:h-[var(--row)] [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:align-middle [&_th]:h-[30px] [&_th]:border-b [&_th]:border-line [&_th]:bg-sunk [&_th]:px-3 [&_th]:text-left [&_th]:text-sm [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-mute">
+      <table className={`${stack ? stacked : ''}w-full border-collapse [&_tbody_tr:hover_td]:bg-acc/6 [&_tbody_tr:last-child_td]:border-b-0 [&_td]:h-[var(--row)] [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:align-middle [&_th]:h-[30px] [&_th]:border-b [&_th]:border-line [&_th]:bg-sunk [&_th]:px-3 [&_th]:text-left [&_th]:text-sm [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-mute`}>
         {children}
       </table>
     </div>

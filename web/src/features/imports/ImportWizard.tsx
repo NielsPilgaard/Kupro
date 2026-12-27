@@ -77,6 +77,18 @@ export interface WizardSearch {
   first?: boolean;
 }
 
+/** Main column plus live rail. They stack on the width the wizard has, not the screen's: the sidebar takes its share first. */
+function SplitPane({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container/wizard flex min-h-0 flex-1 flex-col">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] @max-[960px]/wizard:auto-rows-max @max-[960px]/wizard:grid-cols-1 @max-[960px]/wizard:overflow-auto">
+        {children}
+      </div>
+    </div>
+  );
+}
+const railPane = 'flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 @max-[960px]/wizard:border-t @max-[960px]/wizard:border-l-0';
+
 /**
  * `/w/:ws/imports/new` and `/w/:ws/imports/:id/setup` (task 023, prototype 11): guided steps on the left, the live
  * dry run in the rail. `?run=` shows a commit's progress and result instead.
@@ -367,18 +379,18 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
         actions={
           <>
             {planner.savedAt && (
-              <span className="text-sm text-mute" aria-live="polite">
+              <span className="text-sm text-mute max-lg:sr-only" aria-live="polite">
                 {t('importWizard.saved')}
               </span>
             )}
-            {imp?.deletable && <DeleteImport workspace={workspace} imp={imp} onDeleted={() => void navigate({ to: '/w/$workspace/imports', params: { workspace } })} />}
+            {imp?.deletable && <DeleteImport workspace={workspace} imp={imp} compact onDeleted={() => void navigate({ to: '/w/$workspace/imports', params: { workspace } })} />}
           </>
         }
       />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
-        <section aria-label={t('importWizard.setup')} className="flex min-h-0 min-w-0 flex-col">
+      <SplitPane>
+        <section aria-label={t('importWizard.setup')} className="@container/main flex min-h-0 min-w-0 flex-col">
           <Stepper steps={steps} current={step} status={(s) => stepStatus(s, { ...ctx, current: step, reached })} onGo={go} />
-          <div data-sensitive data-clear-corner="" className="@container flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6 max-[900px]:overflow-visible">
+          <div data-sensitive data-clear-corner="" className="@container flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6 @max-[960px]/wizard:overflow-visible">
             {view}
             {(error || described.error) && step === 'source' && (
               <p role="alert" className="text-sm text-bad">
@@ -410,7 +422,7 @@ function Wizard({ workspace, importId, step: wanted }: { workspace: string; impo
           />
         </section>
         <Rail steps={steps} step={step} connected={connected} planner={planner} mapping={mapping} decided={decided} open={open} onGo={go} />
-      </div>
+      </SplitPane>
     </>
   );
 }
@@ -429,9 +441,16 @@ function problemText(e: unknown): string | undefined {
 /** Numbered pills joined by rules; scrolls sideways, never wraps (design guide: stepper). */
 function Stepper({ steps, current, status, onGo }: { steps: StepId[]; current: StepId; status(s: StepId): StepStatus; onGo(s: StepId): void }) {
   const { t } = useTranslation();
+  // The row scrolls sideways when it doesn't fit: keep the current step in the middle of it.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = nav.current;
+    const pill = row?.querySelector<HTMLElement>('[aria-current=step]');
+    if (row && pill) row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2;
+  }, [current, steps.length]);
   return (
-    <nav aria-label={t('importWizard.stepsLabel')} className="shrink-0 overflow-x-auto border-b border-line bg-bg px-4 py-2">
-      <ol className="flex items-center">
+    <nav ref={nav} aria-label={t('importWizard.stepsLabel')} className="relative shrink-0 overflow-x-auto border-b border-line bg-bg px-4 py-2 @max-[1000px]/main:px-2.5">
+      <ol className="flex w-max items-center">
         {steps.map((s, i) => {
           const st = status(s);
           const isCurrent = s === current;
@@ -446,14 +465,14 @@ function Stepper({ steps, current, status, onGo }: { steps: StepId[]; current: S
                 : 'border-line';
           return (
             <li key={s} className="flex shrink-0 items-center">
-              {i > 0 && <span aria-hidden="true" className={`mx-0.5 h-px w-3.5 ${prev === 'done' ? 'bg-ok' : 'bg-line'}`} />}
+              {i > 0 && <span aria-hidden="true" className={`mx-0.5 h-px w-3.5 @max-[1000px]/main:w-1 ${prev === 'done' ? 'bg-ok' : 'bg-line'}`} />}
               <button
                 type="button"
                 disabled={st === 'locked'}
                 aria-current={isCurrent ? 'step' : undefined}
                 aria-label={`${t('importWizard.stepLabel', { n: i + 1, label: t(`importWizard.steps.${s}`) })}${st === 'locked' ? '' : st === 'done' ? t('importWizard.stepDone') : st === 'attn' ? t('importWizard.stepAttn') : ''}`}
                 onClick={() => onGo(s)}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-full pr-2.5 pl-1 whitespace-nowrap hover:enabled:bg-sel hover:enabled:text-ink disabled:opacity-55 ${isCurrent ? 'bg-sel font-semibold text-ink' : st === 'done' || st === 'attn' ? 'text-ink' : 'text-mute'}`}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-full pr-2.5 pl-1 whitespace-nowrap @max-[1000px]/main:pr-1.5 hover:enabled:bg-sel hover:enabled:text-ink disabled:opacity-55 ${isCurrent ? 'bg-sel font-semibold text-ink' : st === 'done' || st === 'attn' ? 'text-ink' : 'text-mute'}`}
               >
                 <span aria-hidden="true" className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] font-mono text-xs font-semibold ${circle}`}>
                   {number}
@@ -545,7 +564,7 @@ function Footer(props: {
   return (
     <div
       data-bottom-bar=""
-      className={`relative flex shrink-0 items-center gap-3 border-t px-5 max-[900px]:sticky max-[900px]:bottom-0 max-[900px]:z-[2] ${tone === 'warn' ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : tone === 'todo' ? 'border-acc bg-panel bg-linear-to-r from-acc/10 to-acc/10 py-4' : 'border-line bg-panel py-3'}`}
+      className={`relative flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 border-t px-5 @max-[960px]/wizard:sticky @max-[960px]/wizard:bottom-0 @max-[960px]/wizard:z-[2] @max-[600px]/main:py-3 ${tone === 'warn' ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : tone === 'todo' ? 'border-acc bg-panel bg-linear-to-r from-acc/10 to-acc/10 py-4' : 'border-line bg-panel py-3'}`}
     >
       <div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5">
         <i className="block h-full bg-acc transition-[width] duration-[var(--dur-2)]" style={{ width: `${(index / steps.length) * 100}%` }} />
@@ -553,14 +572,14 @@ function Footer(props: {
       <Button onClick={props.onBack} disabled={index === 0}>
         {t('importWizard.back')}
       </Button>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 @max-[600px]/main:order-first @max-[600px]/main:basis-full">
         <span className="text-xs text-mute">{t('importWizard.stepOf', { n: index + 1, total: steps.length, label: t(`importWizard.steps.${step}`) })}</span>
         <span data-sensitive={!!tone || undefined} className={`min-w-0 ${tone ? 'text-md font-semibold' : 'text-sm'}`}>{message}</span>
       </div>
-      <span className="text-xs text-mute max-[900px]:hidden">
+      <span className="text-xs text-mute @max-[600px]/main:hidden">
         <Kbd>Ctrl</Kbd> <Kbd>Enter</Kbd>
       </span>
-      <Button key={props.nudge} variant="primary" className={`h-[34px] px-4 ${props.nudge ? 'nudge' : ''}`} disabled={disabled} onClick={props.onNext}>
+      <Button key={props.nudge} variant="primary" className={`ml-auto h-[34px] px-4 ${props.nudge ? 'nudge' : ''}`} disabled={disabled} onClick={props.onNext}>
         {label}
         {!last && <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />}
       </Button>
@@ -604,7 +623,8 @@ function NextLine({ step }: { step?: StepId }) {
   const { t } = useTranslation();
   if (!step) return null;
   return (
-    <span className="block truncate">
+    // Narrow, the button under it already says where it goes.
+    <span className="block truncate @max-[600px]/main:hidden">
       <b>{t('importWizard.next', { label: t(`importWizard.steps.${step}`) })}</b> <span className="text-mute">· {t(`importWizard.hints.${step}`)}</span>
     </span>
   );
@@ -632,7 +652,7 @@ function Rail(props: {
 
   if (!props.connected) {
     return (
-      <aside data-clear-corner="" aria-label={t('importRail.title')} className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0">
+      <aside data-clear-corner="" aria-label={t('importRail.title')} className={railPane}>
         <h2 className="text-lg font-semibold">{t('importRail.title')}</h2>
         <p className="text-mute">{t('importRail.empty')}</p>
         <div className="flex flex-col gap-1 text-sm text-mute">
@@ -676,7 +696,7 @@ function Rail(props: {
       data-clear-corner=""
       aria-label={t('importRail.title')}
       aria-live="polite"
-      className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0"
+      className={railPane}
     >
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-lg font-semibold">{t('importRail.title')}</h2>
@@ -744,6 +764,12 @@ function SourcePicker({
   const { t } = useTranslation();
   const source = sourceOf(kind)!;
   const name = t(`importSource.${kind as SourceKind}.name`);
+  // The form can sit below the fold, under the drafts and cards: picking a source brings it into view.
+  const connect = useRef<HTMLDivElement>(null);
+  const [picks, setPicks] = useState(0);
+  useEffect(() => {
+    if (picks) connect.current?.scrollIntoView({ block: 'nearest' });
+  }, [picks]);
   return (
     <>
       <StepHead title={t('importWizard.sourceTitle')} lede={t('importWizard.sourceLede')} />
@@ -756,7 +782,10 @@ function SourcePicker({
             aria-pressed={s.kind === kind}
             disabled={s.wip}
             title={s.wip ? t('imports.notYet') : undefined}
-            onClick={() => onKind(s.kind)}
+            onClick={() => {
+              onKind(s.kind);
+              setPicks((n) => n + 1);
+            }}
             className="group flex min-w-0 items-center gap-2.5 rounded-r2 border border-line bg-panel p-2.5 text-left hover:enabled:border-acc-ink disabled:cursor-not-allowed disabled:border-dashed disabled:bg-sunk aria-pressed:border-acc-ink aria-pressed:bg-sel aria-pressed:shadow-[inset_0_0_0_1px_var(--acc-ink)]"
           >
             <span>
@@ -770,7 +799,8 @@ function SourcePicker({
           </button>
         ))}
       </div>
-      <div className="flex max-w-[580px] flex-col gap-3.5 rounded-r2 border border-line bg-panel p-4">
+      {/* The margin keeps it clear of the sticky footer. */}
+      <div ref={connect} className="flex max-w-[580px] flex-col gap-3.5 rounded-r2 border border-line bg-panel p-4 @max-[960px]/wizard:scroll-mb-40">
         <div className="flex items-center gap-2">
           <SourceMark kind={kind} large />
           <div className="flex flex-col">
@@ -997,7 +1027,7 @@ function ConnectedSource(props: {
       <StepHead title={t('importWizard.steps.source')} lede={t('importWizard.connectedLede')} />
       <div className="flex flex-wrap items-center gap-3 rounded-r2 border border-line bg-panel p-4">
         <SourceMark kind={props.kind} large />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-[1_1_12rem] flex-col">
           <b className="truncate">
             {t(`importSource.${props.kind as SourceKind}.name`)}
             {props.baseUrl ? ` · ${props.baseUrl.replace(/^https?:\/\//, '')}` : ''}
@@ -1106,7 +1136,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
   return (
     <>
       <Topbar crumbs={[t('imports.title'), imp ? sourceName(imp.sourceKind) : '']} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] max-[900px]:auto-rows-max max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
+      <SplitPane>
         <section className="flex min-h-0 min-w-0 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-6">
           {!done && !failed && (
             <>
@@ -1183,14 +1213,14 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
             </>
           )}
         </section>
-        <aside data-clear-corner="" aria-live="polite" className="flex flex-col gap-3.5 overflow-auto border-l border-line bg-panel p-4 max-[900px]:border-t max-[900px]:border-l-0">
+        <aside data-clear-corner="" aria-live="polite" className={railPane}>
           <h2 className="text-lg font-semibold">{done ? t('importRun.railDone') : failed ? t('importRun.failedTitle') : t('importRun.title')}</h2>
           <div className="flex items-center gap-2">
             <span className="flex-1 text-sm">{done ? t('importRun.doneTitle') : t(`importRun.phases.${phase}`)}</span>
             <span className="font-mono tabular-nums">{number.format(issues)}</span>
           </div>
           <ProgressBar value={done ? 1 : total ? issues / total : 0} />
-          <span className="text-sm text-mute">{done ? t('importRun.railNote') : t('importRun.lede')}</span>
+          {!failed && <span className="text-sm text-mute">{done ? t('importRun.railNote') : t('importRun.lede')}</span>}
           {run?.counts && (
             <dl className="grid grid-cols-[1fr_auto] gap-x-2.5 gap-y-1 text-sm">
               {(['comments', 'attachments', 'timeEntries', 'changes', 'updated', 'renumbered'] as const)
@@ -1204,7 +1234,7 @@ function RunView({ workspace, importId, runId, total, first }: { workspace: stri
             </dl>
           )}
         </aside>
-      </div>
+      </SplitPane>
     </>
   );
 }

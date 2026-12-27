@@ -1264,7 +1264,7 @@
       "columns": "Svar på spørgsmålene om kolonner for at fortsætte."
     },
     "sourceTitle": "Hvor ligger jeres arbejde nu?",
-    "sourceLede": "Vælg en kilde, og forbind. I de næste trin mapper du den, og til højre ser du en prøvekørsel live.",
+    "sourceLede": "Vælg en kilde, og forbind. I de næste trin mapper du den, mens planen viser en prøvekørsel live.",
     "connectTo": "Forbind {{source}}",
     "uploadFrom": "Upload {{source}}",
     "url": "Adresse",
@@ -1425,7 +1425,7 @@
     "unusedTypes_other": "{{count}} typer uden opgaver i kilden",
     "labelFor": "Label for {{name}}",
     "statesTitle": "Status",
-    "statesLede": "Mappet efter statussens kategori, hvor kilden har en. Når du ændrer en række, opdateres planen til højre.",
+    "statesLede": "Mappet efter statussens kategori, hvor kilden har en. Når du ændrer en række, opdateres planen.",
     "stateFor": "Status i Kupro for {{name}}",
     "checkThis": "Tjek denne",
     "peopleTitle": "Personer",

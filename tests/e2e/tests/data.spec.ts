@@ -110,7 +110,7 @@ test('Epics become projects', { tag: ['@flow:epics-import'] }, async ({ page }) 
     ].join('\n'),
   });
   const workspace = await importFile(page, 'Snapshot', { name: 'snapshot.zip', mimeType: 'application/zip', buffer: zip }, async () => {
-    await page.getByRole('button', { name: 'Make all open ones projects' }).click();
+    await page.getByRole('button', { name: 'Turn all open ones into projects' }).click();
     await page.getByRole('row', { name: legacy }).getByRole('combobox').selectOption({ label: 'Leave out' });
   });
 
