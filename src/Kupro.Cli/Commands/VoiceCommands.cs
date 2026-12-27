@@ -48,7 +48,9 @@ internal static class VoiceCommands
                     o.BeforeDisplay, o.ValueDisplay ?? o.Value, Note(o)]);
             if (reading.BudgetSpent == true)
             {
-                await c.Out.MessageAsync("AI hours are used up this month: keyword matching read this, so only clear commands count.");
+                await c.Out.MessageAsync(reading.DailyLimit == true
+                    ? "Kupro's AI limit for today is reached and lifts tomorrow: keyword matching read this, so only clear commands count."
+                    : "AI hours are used up this month: keyword matching read this, so only clear commands count.");
             }
 
             var ready = operations.Where(o => o.NeedsIssue != true).ToList();

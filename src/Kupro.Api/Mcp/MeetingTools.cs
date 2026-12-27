@@ -23,7 +23,7 @@ public sealed partial class KuproTools
         "request_hours (text?: a note): ask Kupro for more hours, from 80 % used (usage.canRequest) | ai: the workspace's AI setup, read-only: what runs " +
         "transcription and proposals, who pays (workspace = its own key, no limit), connection health; never keys. " +
         "say returns extractor=keyword and budgetSpent=true " +
-        "when the hours are used up: only clear commands then become proposals. " +
+        "when the hours are used up: only clear commands then become proposals (dailyLimit=true: only for today, it works again tomorrow). " +
         "Without meeting, say/update use the most recent live meeting and proposals/get the most recent one.")]
     [CoversOperations("startMeeting", "listMeetings", "getMeeting", "getMeetingTranscript", "updateMeeting",
         "addMeetingTranscript", "listMeetingProposals", "getAiStatus", "listAiProviders", "askForAiHours")]

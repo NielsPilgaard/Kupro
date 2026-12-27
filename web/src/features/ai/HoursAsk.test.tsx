@@ -180,6 +180,14 @@ describe('HoursAsk', () => {
     expect(screen.getByRole('button', { name: 'Ask Kupro for more hours' })).toBeTruthy();
   });
 
+  it('on the voice card, hours added while the limit for today is reached say tomorrow, not next month', async () => {
+    fakeApi(usage({ hoursUsed: 12, hoursGranted: 6, spent: true, dailyLimit: true }));
+    show('voice', card);
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('works again tomorrow'));
+    expect(screen.queryByTestId('hours-back')).toBeNull();
+  });
+
   it('on the voice card, a failed refresh does not say the microphone is back from a cached answer', async () => {
     const fetched: string[] = [];
     client.setConfig({

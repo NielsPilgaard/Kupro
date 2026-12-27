@@ -92,7 +92,7 @@ public enum BudgetState
     /// <summary>The workspace used its hours this month.</summary>
     Spent,
 
-    /// <summary>The server-wide daily ceiling is reached: every workspace falls back until tomorrow.</summary>
+    /// <summary>The server-wide daily ceiling is reached: a workspace with hours left falls back until tomorrow.</summary>
     Ceiling,
 }
 
@@ -103,10 +103,12 @@ public enum BudgetState
 /// off and typed text gets keyword proposals.</param>
 /// <param name="HoursGranted">Extra hours Kupro added this month on request (task 043), on top of <paramref name="HoursIncluded"/>.</param>
 /// <param name="Request">This month's request for more hours, in the private beta; null when there is none.</param>
+/// <param name="DailyLimit">With <paramref name="Spent"/>: the server-wide daily ceiling is the reason, so it works again
+/// tomorrow; the workspace still has hours.</param>
 /// <param name="CanRequest">The caller may ask Kupro for more hours now: private beta, Owner or Member, 80 % used, nothing pending.</param>
 public sealed record MeetingUsageResponse(
     double HoursUsed, double HoursIncluded, DateOnly ResetsOn, bool Spent, double HoursGranted = 0, HoursRequestState? Request = null,
-    bool CanRequest = false);
+    bool CanRequest = false, bool DailyLimit = false);
 
 /// <summary>The month's numbers an hours request stores (task 043).</summary>
 public sealed record UsageSnapshot(
@@ -173,7 +175,7 @@ public sealed partial class MeetingBudget(
         return new MeetingUsageResponse(
             (double)Math.Round(spentCents / centsPerHour, 2), (double)Math.Round(budgetCents / centsPerHour - granted, 2),
             period.AddMonths(1), state != BudgetState.Available, granted, request,
-            HoursRequestService.CanAsk(inBeta, workspace.Role, request, spentCents, budgetCents));
+            HoursRequestService.CanAsk(inBeta, workspace.Role, request, spentCents, budgetCents), state == BudgetState.Ceiling);
     }
 
     /// <summary>The month's numbers for an hours request, read inside the asking transaction (task 043).</summary>
@@ -214,7 +216,7 @@ public sealed partial class MeetingBudget(
         db.AiHoursRequests.Where(r => r.Period == period).SumAsync(r => r.GrantedHours, ct);
 
     /// <summary>One utterance's audio, at the rate of the route that transcribed it.</summary>
-    public Task RecordAudioAsync(double seconds, ResolvedAiRoute resolved, CancellationToken ct, AiFeature feature = AiFeature.Meetings)
+    public Task RecordAudioAsync(double seconds, ResolvedAiRoute resolved, AiFeature feature, CancellationToken ct)
     {
         var route = resolved.Route;
         var cents = (decimal)seconds / 60 * (route.EuroPerAudioMinute ?? 0) * 100;
@@ -223,7 +225,7 @@ public sealed partial class MeetingBudget(
     }
 
     /// <summary>One chat call's tokens (meeting extraction, a voice command, a tidy-up), at the rates of the route that made it.</summary>
-    public Task RecordTokensAsync(ModelUsage usage, ResolvedAiRoute resolved, CancellationToken ct, AiFeature feature = AiFeature.Meetings)
+    public Task RecordTokensAsync(ModelUsage usage, ResolvedAiRoute resolved, AiFeature feature, CancellationToken ct)
     {
         var route = resolved.Route;
         var input = route.EuroPerMillionInputTokens ?? 0;
@@ -413,6 +415,12 @@ public sealed partial class MeetingBudget(
         var spent = await db.MeetingUsage.Where(u => u.Period == period && u.PaidBy == AiPaidBy.Kupro)
             .SumAsync(u => u.CostCents, ct);
         var budgetCents = await BudgetCentsAsync(db, ct);
+        if (spent >= budgetCents)
+        {
+            // Before the ceiling: a workspace out of hours isn't helped by tomorrow.
+            return (BudgetState.Spent, spent, budgetCents);
+        }
+
         if (Budget!.DailyCeilingEuro is { } ceiling)
         {
             var today = Today(now);
@@ -423,7 +431,7 @@ public sealed partial class MeetingBudget(
             }
         }
 
-        return (spent >= budgetCents ? BudgetState.Spent : BudgetState.Available, spent, budgetCents);
+        return (BudgetState.Available, spent, budgetCents);
     }
 
     /// <summary>

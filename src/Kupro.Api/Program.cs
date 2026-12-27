@@ -121,6 +121,7 @@ builder.Services.AddSingleton<IAiModels, OpenAiModels>();
 builder.Services.AddSingleton<AiKeys>();
 builder.Services.AddScoped<AiRouter>();
 builder.Services.AddScoped<AiConnectionService>();
+builder.Services.AddScoped<AiCalls>();
 // Voice control (task 036): the voice-commands capability, or keyword matching when nothing serves it.
 builder.Services.AddSingleton<IVoiceInterpreter, OpenAiVoiceInterpreter>();
 builder.Services.AddSingleton<VoiceMetrics>();

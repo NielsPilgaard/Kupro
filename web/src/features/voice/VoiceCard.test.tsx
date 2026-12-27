@@ -168,6 +168,21 @@ describe('VoiceCard', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('at the daily limit, it says the microphone is back tomorrow, not next month', () => {
+    show({ kind: 'blocked', code: 'ai_daily_limit' }, 'sheet');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('AI limit for today is reached');
+    expect(screen.getByRole('alert')).toHaveTextContent('works again tomorrow');
+    expect(screen.getByRole('textbox', { name: 'Or type it' })).toBeInTheDocument();
+  });
+
+  it('a command read at the daily limit says only clear commands work until tomorrow', () => {
+    show(reading([sprint], { extractor: 'keyword', budgetSpent: true, dailyLimit: true }));
+
+    expect(screen.getByText(/only clear commands work until tomorrow/)).toBeInTheDocument();
+    expect(screen.queryByText(/This month/)).not.toBeInTheDocument();
+  });
+
   it('over budget, it says so and typing still works', () => {
     const { onType } = show({ kind: 'blocked', code: 'ai_budget_spent' }, 'sheet');
 

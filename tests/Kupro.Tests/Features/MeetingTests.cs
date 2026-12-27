@@ -11,7 +11,6 @@ using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Kupro.Tests.Infrastructure;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -514,25 +513,6 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
     }
 
     [Fact]
-    public async Task A_failing_model_keeps_the_utterance_and_falls_back_to_keywords()
-    {
-        await using var factory = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
-        {
-            s.AddSingleton<IProposalExtractor, FailingExtractor>();
-            s.PostConfigure<MeetingAgentOptions>(o => o.Extraction = new ModelRoute { Endpoint = "https://llm.test/v1", Model = "m", ApiKey = "k" });
-        }));
-        var meeting = await StartAsync();
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
-
-        var heard = await ReadAsync<TranscriptResult>(await client.PostAsJsonAsync($"{Ws}/meetings/{meeting.Id}/transcript",
-            new TranscriptRequest("KUP-1 is done."), Json.Options, Ct));
-
-        heard.Proposals.ShouldHaveSingleItem().Operation.ShouldBe(ProposalOperation.State);
-        (await GetAsync<List<TranscriptSegmentResponse>>(_client, $"{Ws}/meetings/{meeting.Id}/transcript")).ShouldHaveSingleItem();
-    }
-
-    [Fact]
     public async Task Without_a_budget_there_are_no_limits()
     {
         var meeting = await StartAsync();
@@ -542,12 +522,6 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         heard.Extractor.ShouldBe(ExtractorKind.Keyword, "no model in tests");
         heard.BudgetSpent.ShouldBeFalse();
         (await GetAsync<MeetingSettingsResponse>(_client, $"{Ws}/meeting-settings")).Usage.ShouldBeNull();
-    }
-
-    private sealed class FailingExtractor : IProposalExtractor
-    {
-        public Task<Extraction> ExtractAsync(ExtractionContext context, ModelRoute route, CancellationToken ct) =>
-            throw new HttpRequestException("model vendor unavailable");
     }
 
     private async Task PurgeAsync(DateTimeOffset now)

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -14,7 +13,6 @@ using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Polly.Timeout;
 
 namespace Kupro.Api.Features.Voice;
 
@@ -30,9 +28,7 @@ public sealed partial class VoiceService(
     HeardChanges heardChanges,
     IVoiceInterpreter interpreter,
     ISpeechToText speech,
-    AiRouter router,
-    AiConnectionService connections,
-    MeetingBudget budget,
+    AiCalls ai,
     IOptions<VoiceOptions> options,
     VoiceMetrics metrics,
     TimeProvider clock,
@@ -95,43 +91,24 @@ public sealed partial class VoiceService(
 
     private async Task<IssueResult<string>> TranscribeAsync(Stream wav, string language, bool hinted, CancellationToken ct)
     {
-        if (await router.ResolveAsync(AiCapability.Transcription, language, ct) is not { } route)
+        // Both before the call, so a broken upload or a database error is never taken for the vendor's.
+        var audio = await Wav.ReadAsync(wav, ct);
+        var hint = hinted && options.Value.TranscriptionHint ? await HintAsync(ct) : null;
+        var heard = await ai.RunAsync(AiCapability.Transcription, language, AiFeature.Voice,
+            (route, token) => speech.TranscribeAsync(audio, language, hint, route, token), ct);
+        // Speech has no free fallback, so anything but an answer stops the microphone (ADR-013); typed text still works.
+        return heard.Outcome switch
         {
-            return new IssueError("transcription_unavailable", $"No speech-to-text model is configured for '{language}'.");
-        }
-
-        // A workspace's own key that its vendor refused stops the microphone; Kupro's key is never used instead (ADR-022).
-        if (route.Rejected)
-        {
-            return ConnectionRejected();
-        }
-
-        // Speech has no free fallback, so a spent budget stops the microphone (ADR-013); typed text still works.
-        if (!route.OwnKey && await budget.CheckAsync(ct) != BudgetState.Available)
-        {
-            return new IssueError("ai_budget_spent",
-                "This workspace's AI hours are used up for this month, so the microphone is off until next month. Typing still works.");
-        }
-
-        Transcription transcription;
-        try
-        {
-            transcription = await speech.TranscribeAsync(wav, language, hinted && options.Value.TranscriptionHint ? await HintAsync(ct) : null, route.Route, ct);
-        }
-        catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
-        {
-            await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
-            return ConnectionRejected();
-        }
-        catch (Exception ex) when (IsTransient(ex, ct))
-        {
-            // Kupro's own key refused, or the vendor down: an operator problem, never a 500 for the person.
-            LogTranscriptionFailed(logger, ex);
-            return new IssueError("transcription_unavailable", "Speech-to-text isn't answering right now. Typing still works.");
-        }
-
-        await budget.RecordAudioAsync(transcription.AudioSeconds, route, ct, AiFeature.Voice);
-        return transcription.Text;
+            AiOutcome.Answered => heard.Value!.Text,
+            AiOutcome.NoModel => new IssueError("transcription_unavailable", $"No speech-to-text model is configured for '{language}'."),
+            AiOutcome.KeyRejected => new IssueError("ai_connection_rejected",
+                "The workspace's own AI key was rejected by its provider, so the microphone is off. Replace the key in Settings → AI, or remove the connection to use Kupro's included hours. Typing still works."),
+            AiOutcome.HoursSpent => new IssueError("ai_budget_spent",
+                "This workspace's AI hours are used up for this month, so the microphone is off until next month. Typing still works."),
+            AiOutcome.DailyCeiling => new IssueError(AiCalls.DailyLimitCode,
+                "Kupro's AI limit for today is reached, so the microphone is off until tomorrow. Typing still works."),
+            _ => new IssueError("transcription_unavailable", "Speech-to-text isn't answering right now. Typing still works."),
+        };
     }
 
     /// <summary>The workspace's project keys and people's names, for speech-to-text to spell (task 048 §4).</summary>
@@ -165,32 +142,9 @@ public sealed partial class VoiceService(
     /// <summary>Null when no model can tidy (none set up, refused, over budget or failing) or its answer changed words.</summary>
     private async Task<string?> TidyAsync(string text, string language, CancellationToken ct)
     {
-        if (await router.ResolveAsync(AiCapability.VoiceCommands, language, ct) is not { Rejected: false } route
-            || (!route.OwnKey && await budget.CheckAsync(ct) != BudgetState.Available))
-        {
-            return null;
-        }
-
-        try
-        {
-            var result = await interpreter.TidyAsync(text, language, route.Route, ct);
-            if (result.Usage is { } usage)
-            {
-                await budget.RecordTokensAsync(usage, route, ct, AiFeature.Voice);
-            }
-
-            return OnlySpellingAndPunctuation(text, result.Text) ? result.Text : null;
-        }
-        catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
-        {
-            await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
-            return null;
-        }
-        catch (Exception ex) when (IsTransient(ex, ct))
-        {
-            LogModelFailed(logger, ex);
-            return null;
-        }
+        var tidied = await ai.RunAsync(AiCapability.VoiceCommands, language, AiFeature.Voice,
+            (route, token) => interpreter.TidyAsync(text, language, route, token), ct);
+        return tidied.Value is { } result && OnlySpellingAndPunctuation(text, result.Text) ? result.Text : null;
     }
 
     /// <summary>
@@ -267,7 +221,9 @@ public sealed partial class VoiceService(
             LogRecentFailed(logger, ex);
         }
 
-        var (reading, extractor, spent) = await ReadModelAsync(context, ct);
+        var (reading, extractor, asked) = await ReadModelAsync(context, ct);
+        var daily = asked == AiOutcome.DailyCeiling;
+        var spent = daily || asked == AiOutcome.HoursSpent;
 
         var scope = new HeardScope(project?.Id, project?.Key, workspace.MemberId, current?.Key, context.Issues);
         var operations = new List<VoiceOperation>();
@@ -289,7 +245,7 @@ public sealed partial class VoiceService(
 
         if (operations.Count > 0)
         {
-            return new VoiceInterpretation(VoiceKind.Operations, text, operations, null, null, extractor, spent, null, []);
+            return new VoiceInterpretation(VoiceKind.Operations, text, operations, null, null, extractor, spent, null, [], daily);
         }
 
         if (reading.Kind == VoiceKind.Navigate || reading.Navigate is not null)
@@ -297,7 +253,7 @@ public sealed partial class VoiceService(
             var (target, reason) = await TargetAsync(db, reading.Navigate, current?.Key, project?.Id, project?.Key,
                 projects.Select(p => (p.Id, p.Key, p.Name)).ToList(), people, ct);
             return target is not null
-                ? new VoiceInterpretation(VoiceKind.Navigate, text, [], target, null, extractor, spent, null, [])
+                ? new VoiceInterpretation(VoiceKind.Navigate, text, [], target, null, extractor, spent, null, [], daily)
                 : Nothing(reason);
         }
 
@@ -309,75 +265,55 @@ public sealed partial class VoiceService(
 
         // Not understood: what it came close to, and commands to try that follow it (task 048 §5).
         VoiceInterpretation Nothing(VoiceReason reason) => reason == VoiceReason.NotUnderstood && VoiceReader.NearMiss(context) is var miss
-            ? None(text, reason, extractor, spent) with { Suggestion = miss.Suggestion, Examples = miss.Examples }
-            : None(text, reason, extractor, spent);
+            ? None(text, reason, extractor, spent, daily) with { Suggestion = miss.Suggestion, Examples = miss.Examples }
+            : None(text, reason, extractor, spent, daily);
     }
 
     /// <summary>
     /// The offline reader, then the model (per <see cref="VoiceOptions.Reader"/>) when one serves <c>voice-commands</c>.
     /// Offline only when no model is set up, the workspace's own key was refused (never Kupro's key instead, ADR-022),
-    /// Kupro's budget is spent (ADR-013), or the vendor is failing (ADR-015 IMP-007).
+    /// Kupro's budget is spent (ADR-013), or the vendor is failing (ADR-015 IMP-007). <c>Asked</c> is how the call to the
+    /// model ended, null when it wasn't needed.
     /// </summary>
-    private async Task<(VoiceReading Reading, ExtractorKind Kind, bool Spent)> ReadModelAsync(VoiceContext context, CancellationToken ct)
+    private async Task<(VoiceReading Reading, ExtractorKind Kind, AiOutcome? Asked)> ReadModelAsync(VoiceContext context, CancellationToken ct)
     {
         var offline = await Keywords.InterpretAsync(context, ct);
         var mode = options.Value.Reader;
         if (mode == VoiceReaderMode.Offline || (mode == VoiceReaderMode.OfflineFirst && offline.Kind != VoiceKind.None && !offline.Unsure))
         {
-            return Offline(mode == VoiceReaderMode.Offline ? "mode" : "clear");
+            return Offline(mode == VoiceReaderMode.Offline ? "mode" : "clear", null);
         }
 
         // Why the model is asked: the gap the offline reader should close (task 048).
         var why = mode == VoiceReaderMode.Model ? "mode" : offline.Kind == VoiceKind.None ? "not_understood" : "unsure";
-        if (await router.ResolveAsync(AiCapability.VoiceCommands, context.Language, ct) is not { Rejected: false } route)
+        // The person is holding the button: past the limit, the offline reading now beats a better one in seconds.
+        var answer = await ai.RunAsync(AiCapability.VoiceCommands, context.Language, AiFeature.Voice,
+            (route, token) => interpreter.InterpretAsync(context, route, token), ct, options.Value.ModelTimeout);
+        if (answer.Value is not { } reading)
         {
-            return Offline("no_model");
-        }
-
-        if (!route.OwnKey && await budget.CheckAsync(ct) != BudgetState.Available)
-        {
-            return Offline("budget", spent: true);
-        }
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(options.Value.ModelTimeout);
-        try
-        {
-            var reading = await interpreter.InterpretAsync(context, route.Route, timeout.Token);
-            if (reading.Usage is { } usage)
+            return Offline(answer.Outcome switch
             {
-                await budget.RecordTokensAsync(usage, route, ct, AiFeature.Voice);
-            }
-
-            // A clear command the model missed still works: the offline reader is the floor, not only the fallback.
-            if (reading.Actions.Count == 0 && reading.Navigate is null && offline.Kind != VoiceKind.None)
-            {
-                return Offline(why);
-            }
-
-            metrics.Read("model", why);
-            return (Reconcile(reading, offline), reading.Usage is null ? ExtractorKind.Keyword : ExtractorKind.Model, false);
-        }
-        catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
-        {
-            await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
-            return Offline("refused");
-        }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
-        {
-            // The person is holding the button: the offline reading now beats a better one in seconds.
-            return Offline("timeout");
-        }
-        catch (Exception ex) when (IsTransient(ex, ct))
-        {
-            LogModelFailed(logger, ex);
-            return Offline("failed");
+                AiOutcome.NoModel => "no_model",
+                AiOutcome.KeyRejected => "refused",
+                AiOutcome.HoursSpent or AiOutcome.DailyCeiling => "budget",
+                AiOutcome.TimedOut => "timeout",
+                _ => "failed",
+            }, answer.Outcome);
         }
 
-        (VoiceReading, ExtractorKind, bool) Offline(string reason, bool spent = false)
+        // A clear command the model missed still works: the offline reader is the floor, not only the fallback.
+        if (reading.Actions.Count == 0 && reading.Navigate is null && offline.Kind != VoiceKind.None)
+        {
+            return Offline(why, answer.Outcome);
+        }
+
+        metrics.Read("model", why);
+        return (Reconcile(reading, offline), ExtractorKind.Model, answer.Outcome);
+
+        (VoiceReading, ExtractorKind, AiOutcome?) Offline(string reason, AiOutcome? asked)
         {
             metrics.Read("offline", reason);
-            return (offline, ExtractorKind.Keyword, spent);
+            return (offline, ExtractorKind.Keyword, asked);
         }
     }
 
@@ -612,22 +548,8 @@ public sealed partial class VoiceService(
         return locale == "da" ? "da" : "en";
     }
 
-    private static VoiceInterpretation None(string text, VoiceReason reason, ExtractorKind extractor, bool spent) =>
-        new(VoiceKind.None, text, [], null, reason, extractor, spent, null, []);
-
-    private static bool Refused(HttpRequestException ex) => ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
-
-    private static bool IsTransient(Exception ex, CancellationToken ct) =>
-        ex is HttpRequestException or TimeoutRejectedException || (ex is OperationCanceledException && !ct.IsCancellationRequested);
-
-    private static IssueError ConnectionRejected() => new("ai_connection_rejected",
-        "The workspace's own AI key was rejected by its provider, so the microphone is off. Replace the key in Settings → AI, or remove the connection to use Kupro's included hours. Typing still works.");
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Voice model call failed; fell back to keyword matching")]
-    private static partial void LogModelFailed(ILogger logger, Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Speech-to-text call failed; the microphone is off for this utterance")]
-    private static partial void LogTranscriptionFailed(ILogger logger, Exception exception);
+    private static VoiceInterpretation None(string text, VoiceReason reason, ExtractorKind extractor, bool spent, bool daily = false) =>
+        new(VoiceKind.None, text, [], null, reason, extractor, spent, null, [], daily);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reading recent voice changes failed; the command is read without them")]
     private static partial void LogRecentFailed(ILogger logger, Exception exception);

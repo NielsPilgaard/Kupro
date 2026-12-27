@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Kupro.Api.Features.Ai;
 
 namespace Kupro.Api.Features.Meetings;
 
@@ -42,10 +43,13 @@ public sealed record ExtractedAction(ProposalOperation Operation, string IssueRe
 public sealed record ModelUsage(long InputTokens, long CachedInputTokens, long OutputTokens);
 
 /// <param name="Usage">Null when no model was called (keyword matching), so nothing is metered.</param>
-public sealed record Extraction(IReadOnlyList<ExtractedAction> Actions, ModelUsage? Usage);
+public sealed record Extraction(IReadOnlyList<ExtractedAction> Actions, ModelUsage? Usage) : IMetered
+{
+    ModelUsage? IMetered.Tokens => Usage;
+}
 
 /// <param name="AudioSeconds">Length of the audio sent, which the vendor bills.</param>
-public sealed record Transcription(string Text, double AudioSeconds);
+public sealed record Transcription(string Text, double AudioSeconds) : IMetered;
 
 /// <summary>Reads one utterance with a chat model. Which model, where and with whose key comes from <see cref="Ai.AiRouter"/>.</summary>
 public interface IProposalExtractor
@@ -58,7 +62,7 @@ public interface ISpeechToText
 {
     /// <param name="hint">Words the speaker is likely to say (issue keys, people's names), sent as the vendor's
     /// <c>prompt</c> so they are spelled right; null for none.</param>
-    Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct);
+    Task<Transcription> TranscribeAsync(byte[] wav, string language, string? hint, ModelRoute route, CancellationToken ct);
 }
 
 /// <summary>
@@ -101,6 +105,24 @@ public static class AiHttp
             $"{(int)status} {response.ReasonPhrase ?? status.ToString()} from {response.RequestMessage?.RequestUri?.Host}: {body}",
             null, status);
     }
+
+    /// <summary>A successful response's JSON object; anything else is an <see cref="AiAnswerException"/>.</summary>
+    public static async Task<JsonObject> ReadJsonAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        await EnsureSuccessAsync(response, ct);
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<JsonObject>(ct) ?? throw new FormatException("The response is null.");
+        }
+        catch (Exception ex) when (IsMalformed(ex))
+        {
+            throw new AiAnswerException("The response isn't a JSON object.", inner: ex);
+        }
+    }
+
+    /// <summary>What reading JSON throws when it isn't JSON, or a field is missing, repeated or of the wrong type.</summary>
+    public static bool IsMalformed(Exception ex) =>
+        ex is JsonException or FormatException or InvalidOperationException or ArgumentException or NotSupportedException or NullReferenceException;
 }
 
 /// <summary>
@@ -212,13 +234,9 @@ public sealed class ModelRoute
 /// <summary>Whisper-style <c>/audio/transcriptions</c> (Scaleway, ADR-015).</summary>
 public sealed class OpenAiSpeechToText(IHttpClientFactory clients) : ISpeechToText
 {
-    public async Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct)
+    public async Task<Transcription> TranscribeAsync(byte[] wav, string language, string? hint, ModelRoute route, CancellationToken ct)
     {
-        // Under 2 MB (the endpoint's limit): buffered so its length can be metered before it goes out.
-        using var audio = new MemoryStream();
-        await wav.CopyToAsync(audio, ct);
-        var seconds = Wav.Seconds(audio.GetBuffer().AsSpan(0, (int)audio.Length));
-        audio.Position = 0;
+        var seconds = Wav.Seconds(wav);
 
         // Callers validate en/da already; mapping to constants keeps request input out of the outgoing form.
         var spoken = language switch
@@ -229,7 +247,7 @@ public sealed class OpenAiSpeechToText(IHttpClientFactory clients) : ISpeechToTe
         };
         using var form = new MultipartFormDataContent
         {
-            { new StreamContent(audio) { Headers = { ContentType = new MediaTypeHeaderValue("audio/wav") } }, "file", "utterance.wav" },
+            { new ByteArrayContent(wav) { Headers = { ContentType = new MediaTypeHeaderValue("audio/wav") } }, "file", "utterance.wav" },
             { new StringContent(route.Model!), "model" },
             { new StringContent(spoken), "language" },
             { new StringContent("json"), "response_format" },
@@ -242,9 +260,14 @@ public sealed class OpenAiSpeechToText(IHttpClientFactory clients) : ISpeechToTe
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{route.Endpoint!.TrimEnd('/')}/audio/transcriptions") { Content = form };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
         using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
-        await AiHttp.EnsureSuccessAsync(response, ct);
-        var body = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
-        var text = body?["text"]?.GetValue<string>().Trim() ?? "";
+        var body = await AiHttp.ReadJsonAsync(response, ct);
+        // Null is silence; no text at all isn't a transcription.
+        if (!body.TryGetPropertyValue("text", out var said) || (said?.GetValueKind() ?? JsonValueKind.String) != JsonValueKind.String)
+        {
+            throw new AiAnswerException("The response has no text.", audioSeconds: seconds);
+        }
+
+        var text = said?.GetValue<string>().Trim() ?? "";
         return new Transcription(WhisperNoise.IsNoise(text, hint) ? "" : text, seconds);
     }
 }
@@ -276,6 +299,17 @@ public static class Wav
 {
     /// <summary>The browser's format (16 kHz mono 16-bit, 32,000 bytes a second) when the header can't be read.</summary>
     private const int DefaultByteRate = 32_000;
+
+    /// <summary>
+    /// The whole upload (at most 2 MB, the endpoints' limit), read before the vendor is called: an upload that is too
+    /// large or breaks off is the sender's error, not a failing vendor.
+    /// </summary>
+    public static async Task<byte[]> ReadAsync(Stream upload, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        await upload.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
+    }
 
     public static double Seconds(ReadOnlySpan<byte> wav)
     {
@@ -354,82 +388,9 @@ public sealed class OpenAiProposalExtractor(IHttpClientFactory clients) : IPropo
     public async Task<Extraction> ExtractAsync(ExtractionContext context, ModelRoute route, CancellationToken ct)
     {
         var user = JsonSerializer.Serialize(context, Json);
-        var payload = new JsonObject
-        {
-            ["model"] = route.Model,
-            ["temperature"] = 0,
-            ["max_tokens"] = MaxTokens,
-            ["messages"] = new JsonArray
-            {
-                new JsonObject { ["role"] = "system", ["content"] = Prompt },
-                new JsonObject { ["role"] = "user", ["content"] = user },
-            },
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = "proposals", ["strict"] = true, ["schema"] = Schema.DeepClone() },
-            },
-        };
-        if (!string.IsNullOrWhiteSpace(route.ReasoningEffort))
-        {
-            payload["reasoning_effort"] = route.ReasoningEffort;
-        }
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{route.Endpoint!.TrimEnd('/')}/chat/completions")
-        {
-            Content = JsonContent.Create(payload),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
-        using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
-        await AiHttp.EnsureSuccessAsync(response, ct);
-        var completion = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
-        var content = completion?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
-        var usage = Usage(completion?["usage"], Prompt.Length + user.Length, content?.Length ?? 0);
-        if (content is null || Parse(content)?["actions"] is not JsonArray actions)
-        {
-            return new Extraction([], usage);
-        }
-
-        return new Extraction(actions.OfType<JsonObject>()
-            .Select(a => (Op: Enum.TryParse<ProposalOperation>(a["operation"]?.GetValue<string>(), true, out var op) ? op : (ProposalOperation?)null, A: a))
-            .Where(x => x.Op is not null)
-            .Select(x => new ExtractedAction(
-                x.Op!.Value,
-                x.A["issue"]?.GetValue<string>() ?? "",
-                x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Heard(x.Op!.Value, value) : null,
-                Math.Clamp(x.A["confidence"]?.GetValue<double>() ?? 0, 0, 1),
-                x.A["snippet"]?.GetValue<string>() ?? ""))
-            .ToList(), usage);
-    }
-
-    /// <summary>
-    /// The response's token counts. Without them (not every OpenAI-compatible vendor sends <c>usage</c>), an estimate
-    /// at four characters a token, so the budget still moves.
-    /// </summary>
-    internal static ModelUsage Usage(JsonNode? usage, int promptChars, int outputChars)
-    {
-        long? Read(JsonNode? node) => node is JsonValue value && value.TryGetValue<long>(out var n) ? n : null;
-        var input = Read(usage?["prompt_tokens"]);
-        var output = Read(usage?["completion_tokens"]);
-        var cached = Read(usage?["prompt_tokens_details"]?["cached_tokens"]) ?? 0;
-        return input is null || output is null
-            ? new ModelUsage(promptChars / CharsPerToken, 0, Math.Max(outputChars / CharsPerToken, 1))
-            : new ModelUsage(input.Value, Math.Min(cached, input.Value), output.Value);
-    }
-
-    private const int CharsPerToken = 4;
-
-    /// <summary>Null when the output was cut off at <see cref="MaxTokens"/>: no proposals rather than a failed transcript.</summary>
-    private static JsonNode? Parse(string content)
-    {
-        try
-        {
-            return JsonNode.Parse(content);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        var ask = new ChatRequest("proposals", Prompt, user, Schema, MaxTokens, route.ReasoningEffort);
+        var (actions, usage) = await AiChat.AskAsync(clients, route, ask, answer => AiChat.Actions(answer["actions"]), ct);
+        return new Extraction(actions, usage);
     }
 
     private const string Prompt = """

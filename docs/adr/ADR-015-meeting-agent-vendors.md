@@ -136,8 +136,9 @@ Scaleway for speech, and Mistral, Scaleway-hosted models or syv.ai for the LLM, 
   one run per configuration (± 1–2 cases), and no transcription errors in typed text. Re-run with the IMP-001
   recordings.
 - **IMP-007**: Extractor guards from the spike: `max_tokens` 4,000 (a model padded the schema with whitespace until the
-  timeout when it wanted a number where the schema says string); output cut off at the cap yields no proposals rather
-  than a failed transcript request; a vendor error or timeout keeps the utterance and falls back to keyword matching;
+  timeout when it wanted a number where the schema says string); a vendor error, a
+  timeout or an answer that can't be read (cut off at the cap, not JSON, the wrong types) keeps the utterance and falls
+  back to keyword matching, and one bad action in a list is skipped (task 083);
   the context lists what stays fixed through a meeting (language, type, issues sorted by key, people, sprints) before
   the transcript, so Scaleway's cached-input price applies (38 % of input tokens cached in the spike);
   `reasoning_effort` is per route (decision 4).

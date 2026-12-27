@@ -199,11 +199,13 @@ public sealed record VoiceTarget(VoiceView View, string? Issue, string? Project,
 /// <param name="Navigate">For <c>navigate</c>: where to go.</param>
 /// <param name="Reason">For <c>none</c>: why.</param>
 /// <param name="Extractor">What read it. <c>keyword</c> understands only clear commands.</param>
-/// <param name="BudgetSpent">The workspace's AI hours are used up, so keyword matching was used.</param>
+/// <param name="BudgetSpent">The workspace's AI hours are used up (or the server-wide daily limit is reached), so keyword
+/// matching was used.</param>
 /// <param name="Suggestion">For <c>notUnderstood</c>: the command it came close to, in the language spoken ("markér KCM-1
 /// som færdig"), when a change was heard without its issue or a word was a letter off. Reading it gives that change.</param>
 /// <param name="Examples">For <c>notUnderstood</c>: up to two commands to try that follow what was tried (pages for a
 /// navigation word), with keys from this workspace, preferably the issue on screen. Empty otherwise.</param>
+/// <param name="DailyLimit">With <paramref name="BudgetSpent"/>: the daily limit is the reason, so the model is back tomorrow.</param>
 public sealed record VoiceInterpretation(
     VoiceKind Kind,
     string Text,
@@ -213,7 +215,8 @@ public sealed record VoiceInterpretation(
     ExtractorKind Extractor,
     bool BudgetSpent,
     string? Suggestion,
-    IReadOnlyList<string> Examples);
+    IReadOnlyList<string> Examples,
+    bool DailyLimit = false);
 
 /// <param name="Text">What was said, as transcribed: inserted at the cursor as is.</param>
 /// <param name="Tidied">With <c>tidy</c>: the same words with spelling and punctuation fixed, as a suggestion; null when

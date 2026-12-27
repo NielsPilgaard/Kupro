@@ -559,6 +559,7 @@
       "meter": "{{used}} af {{included}} brugt",
       "resets": "Fælles for hele arbejdsområdet. Nulstilles {{date}}.",
       "spent": "Opbrugt. Hvor Kupros timer bruges, er mikrofonen slået fra, og skrevet tekst tolkes kun ud fra nøgleord. Nulstilles {{date}}.",
+      "today": "Kupros AI-grænse for i dag er nået. Hvor Kupros timer bruges, er mikrofonen slået fra til i morgen, og skrevet tekst tolkes kun ud fra nøgleord.",
       "noBudget": "Ingen timegrænse på denne server.",
       "own": "På arbejdsområdets egen nøgle",
       "audio": "lyd",
@@ -935,6 +936,7 @@
     "micDenied": "Kunne ikke bruge mikrofonen. Tillad den i browseren, og prøv igen.",
     "usage": "≈ {{used}} af {{included}} mødetimer brugt denne måned",
     "budgetSpent": "Mødetimerne er opbrugt frem til {{date}}. Skriv, hvad der blev sagt: tydelige kommandoer bliver stadig til forslag.",
+    "dailyLimit": "Kupros AI-grænse for i dag er nået. Mikrofonen virker igen i morgen. Skriv, hvad der blev sagt: tydelige kommandoer bliver stadig til forslag.",
     "pausedSilence": "Sat på pause: ingen har talt i 10 minutter.",
     "listening": "lytter",
     "hearing": "hører dig",
@@ -1770,9 +1772,12 @@
       "timeOff": "Tidsregistrering er slået fra i dette arbejdsområde. En ejer kan slå den til under Indstillinger."
     },
     "keyword": "Månedens AI-timer er brugt op, så kun tydelige kommandoer virker.",
+    "keywordToday": "Kupros AI-grænse for i dag er nået, så kun tydelige kommandoer virker indtil i morgen.",
     "blocked": {
       "budgetTitle": "Månedens AI-timer er brugt op",
       "budget": "Mikrofonen er slået fra til næste måned. Du kan stadig skrive, og en ejer kan forbinde arbejdsområdets egen AI-nøgle og få ubegrænset tale.",
+      "todayTitle": "Kupros AI-grænse for i dag er nået",
+      "today": "Mikrofonen virker igen i morgen. Du kan stadig skrive.",
       "rejectedTitle": "AI-udbyderen afviste arbejdsområdets nøgle",
       "rejected": "Mikrofonen er slået fra, til en ejer udskifter nøglen i AI-indstillingerne. Kupros inkluderede timer bruges ikke imens. Du kan stadig skrive.",
       "unavailableTitle": "Tale er ikke sat op på denne server",

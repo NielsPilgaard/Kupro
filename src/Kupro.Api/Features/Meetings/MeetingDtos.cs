@@ -83,7 +83,9 @@ public enum ExtractorKind
 /// <param name="Extractor">What turned it into proposals. <c>keyword</c> finds only clear commands.</param>
 /// <param name="BudgetSpent">The workspace's meeting hours are used up (or the server-wide daily limit is reached), so
 /// keyword matching was used.</param>
-public sealed record TranscriptResult(string Text, IReadOnlyList<ProposalResponse> Proposals, ExtractorKind Extractor, bool BudgetSpent);
+/// <param name="DailyLimit">With <paramref name="BudgetSpent"/>: the daily limit is the reason, so the model is back tomorrow.</param>
+public sealed record TranscriptResult(string Text, IReadOnlyList<ProposalResponse> Proposals, ExtractorKind Extractor, bool BudgetSpent,
+    bool DailyLimit = false);
 
 public enum ReviewDecision
 {

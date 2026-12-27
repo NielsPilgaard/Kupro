@@ -168,11 +168,12 @@ public sealed class MeetingBudgetTests(PostgresFixture postgres) : ApiTestBase(p
 
         // B has used 50 of its 100 cents (its audio reached the ceiling, so its text was keyword-matched), but the
         // server spent 152 of 150 today.
-        await ShouldBeProblemAsync(await PostAudioAsync(second, b, inB), HttpStatusCode.Conflict, "meeting_budget_spent");
-        (await SayAsync(second, b, inB, "KUP-1 is done.")).BudgetSpent.ShouldBeTrue();
+        await ShouldBeProblemAsync(await PostAudioAsync(second, b, inB), HttpStatusCode.Conflict, "ai_daily_limit");
+        var typed = await SayAsync(second, b, inB, "KUP-1 is done.");
+        (typed.BudgetSpent, typed.DailyLimit).ShouldBe((true, true));
         var usage = (await SettingsAsync(second, b)).Usage!;
         usage.HoursUsed.ShouldBe(0.5);
-        usage.Spent.ShouldBeTrue();
+        (usage.Spent, usage.DailyLimit).ShouldBe((true, true));
 
         _clock.Now = Copenhagen(2031, 8, 11, 9);
         (await SayAsync(second, b, await StartAsync(second, b), "KUP-1 is done.")).Extractor.ShouldBe(ExtractorKind.Model);
@@ -341,7 +342,7 @@ public sealed class MeetingBudgetTests(PostgresFixture postgres) : ApiTestBase(p
 
     private sealed class TenSecondSpeech : ISpeechToText
     {
-        public Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct) =>
+        public Task<Transcription> TranscribeAsync(byte[] wav, string language, string? hint, ModelRoute route, CancellationToken ct) =>
             Task.FromResult(new Transcription("KUP-1 is done.", 10));
     }
 

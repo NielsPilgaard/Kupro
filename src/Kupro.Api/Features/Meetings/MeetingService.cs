@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
@@ -12,7 +11,6 @@ using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Polly.Timeout;
 
 namespace Kupro.Api.Features.Meetings;
 
@@ -31,12 +29,11 @@ public sealed partial class MeetingService(
     IProposalExtractor extractor,
     ISpeechToText speech,
     AiRouter router,
-    AiConnectionService connections,
+    AiCalls ai,
     MeetingBudget budget,
     RealtimeEvents realtime,
     TimeProvider clock,
-    IOptions<MeetingAgentOptions> options,
-    ILogger<MeetingService> logger)
+    IOptions<MeetingAgentOptions> options)
 {
     public const string AgentName = "meeting-agent";
 
@@ -203,43 +200,25 @@ public sealed partial class MeetingService(
             language = meeting.Language;
         }
 
-        if (await router.ResolveAsync(AiCapability.Transcription, language, ct) is not { } route)
+        // Speech has no free fallback, so anything but an answer stops the microphone (ADR-013); text still works.
+        var audio = await Wav.ReadAsync(wav, ct);
+        var heard = await ai.RunAsync(AiCapability.Transcription, language, AiFeature.Meetings,
+            (route, token) => speech.TranscribeAsync(audio, language, null, route, token), ct);
+        if (heard.Value is not { } transcription)
         {
-            return new IssueError("transcription_unavailable", $"No speech-to-text model is configured for '{language}'.");
+            return heard.Outcome switch
+            {
+                AiOutcome.NoModel => new IssueError("transcription_unavailable", $"No speech-to-text model is configured for '{language}'."),
+                AiOutcome.KeyRejected => new IssueError("ai_connection_rejected",
+                    "The workspace's own AI key was rejected by its provider. Replace it in Settings → AI, or remove the connection to use Kupro's included hours. Typed text still gets proposals from keyword matching."),
+                AiOutcome.HoursSpent => new IssueError("meeting_budget_spent",
+                    "This workspace's meeting hours are used up for this month. Typed text still gets proposals from keyword matching."),
+                AiOutcome.DailyCeiling => new IssueError(AiCalls.DailyLimitCode,
+                    "Kupro's AI limit for today is reached. The microphone works again tomorrow. Typed text still gets proposals from keyword matching."),
+                _ => new IssueError("transcription_unavailable", "Speech-to-text isn't answering right now. Typed text still gets proposals."),
+            };
         }
 
-        // A workspace's own key that its vendor refused stops the microphone; Kupro's key is never used instead (ADR-022).
-        if (route.Rejected)
-        {
-            return ConnectionRejected();
-        }
-
-        // Speech has no free fallback, so a spent budget stops the microphone (ADR-013); text still works.
-        if (!route.OwnKey && await budget.CheckAsync(ct) != BudgetState.Available)
-        {
-            return new IssueError("meeting_budget_spent",
-                "This workspace's meeting hours are used up for this month. Typed text still gets proposals from keyword matching.");
-        }
-
-        Transcription transcription;
-        try
-        {
-            transcription = await speech.TranscribeAsync(wav, language, null, route.Route, ct);
-        }
-        catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
-        {
-            await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
-            return ConnectionRejected();
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TimeoutRejectedException
-            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
-        {
-            // Kupro's own key refused, or the vendor down: an operator problem, never a 500 for the person.
-            LogTranscriptionFailed(logger, ex);
-            return new IssueError("transcription_unavailable", "Speech-to-text isn't answering right now. Typed text still gets proposals.");
-        }
-
-        await budget.RecordAudioAsync(transcription.AudioSeconds, route, ct);
         return string.IsNullOrWhiteSpace(transcription.Text)
             ? new TranscriptResult("", [], ExtractorKind.Keyword, BudgetSpent: false)
             : await AddTranscriptAsync(id, new TranscriptRequest(transcription.Text), ct);
@@ -286,7 +265,12 @@ public sealed partial class MeetingService(
 
         var hints = await HeardChanges.HintsAsync(db, meeting.ProjectId, await ProposalValues.PeopleAsync(db, ct), IssueHintLimit, [], ct);
         var context = new ExtractionContext(meeting.Language, meeting.Type, hints.Issues, hints.People, hints.Sprints, recent, text);
-        var (extracted, model, spent) = await ExtractAsync(context, ct);
+        // Whatever happens to the model, what was said is kept and keyword matching proposes instead (ADR-015 IMP-007); so
+        // too over budget: the feature gets less clever, it never disappears (ADR-013).
+        var answer = await ai.RunAsync(AiCapability.MeetingProposals, meeting.Language, AiFeature.Meetings,
+            (route, token) => extractor.ExtractAsync(context, route, token), ct);
+        var extracted = (answer.Value ?? await Keywords.ExtractAsync(context, ct)).Actions;
+        var model = answer.Model;
         var kind = model is null ? ExtractorKind.Keyword : ExtractorKind.Model;
         var scope = new HeardScope(meeting.ProjectId, projectKey, workspace.MemberId);
         var heard = new List<MeetingProposal>();
@@ -343,7 +327,8 @@ public sealed partial class MeetingService(
 
         await db.SaveChangesAsync(ct);
         await realtime.ChangedAsync(ChangeTopic.Meetings);
-        return new TranscriptResult(text, await ProposalsAsync(db, proposals, ct), kind, spent);
+        return new TranscriptResult(text, await ProposalsAsync(db, proposals, ct), kind,
+            answer.Outcome is AiOutcome.HoursSpent or AiOutcome.DailyCeiling, answer.Outcome == AiOutcome.DailyCeiling);
     }
 
     // ---------------------------------------------------------------- proposals
@@ -869,53 +854,6 @@ public sealed partial class MeetingService(
         };
     }
 
-    /// <summary>
-    /// The model vendor down or too slow must not lose what was said: the utterance is kept and proposals come from
-    /// keyword matching instead (ADR-015 IMP-007). So does a spent AI budget: the feature gets less clever, it never
-    /// disappears (ADR-013). Every model call's tokens are metered.
-    /// </summary>
-    private async Task<(IReadOnlyList<ExtractedAction> Actions, string? Model, bool Spent)> ExtractAsync(
-        ExtractionContext context, CancellationToken ct)
-    {
-        // No model anywhere, or the workspace's own key was refused: keyword matching, never Kupro's key (ADR-022).
-        if (await router.ResolveAsync(AiCapability.MeetingProposals, context.Language, ct) is not { Rejected: false } route)
-        {
-            return ((await Keywords.ExtractAsync(context, ct)).Actions, null, false);
-        }
-
-        if (!route.OwnKey && await budget.CheckAsync(ct) != BudgetState.Available)
-        {
-            return ((await Keywords.ExtractAsync(context, ct)).Actions, null, true);
-        }
-
-        try
-        {
-            var extraction = await extractor.ExtractAsync(context, route.Route, ct);
-            if (extraction.Usage is { } usage)
-            {
-                await budget.RecordTokensAsync(usage, route, ct);
-            }
-
-            return (extraction.Actions, extraction.Usage is null ? null : route.Route.Model, false);
-        }
-        catch (HttpRequestException ex) when (route.OwnKey && Refused(ex))
-        {
-            await connections.RejectAsync(route.ConnectionId!.Value, $"{(int)ex.StatusCode!.Value} {ex.StatusCode}", ct);
-            return ((await Keywords.ExtractAsync(context, ct)).Actions, null, false);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TimeoutRejectedException
-            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
-        {
-            LogExtractorFailed(logger, ex);
-            return ((await Keywords.ExtractAsync(context, ct)).Actions, null, false);
-        }
-    }
-
-    private static bool Refused(HttpRequestException ex) => ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
-
-    private static IssueError ConnectionRejected() => new("ai_connection_rejected",
-        "The workspace's own AI key was rejected by its provider. Replace it in Settings → AI, or remove the connection to use Kupro's included hours. Typed text still gets proposals from keyword matching.");
-
     /// <summary>Ends a meeting live past <see cref="MaxDuration"/>; the hourly job catches the ones nobody talks in.</summary>
     private async Task<IssueError?> TimeLimitAsync(MeetingSession meeting, CancellationToken ct)
     {
@@ -928,12 +866,6 @@ public sealed partial class MeetingService(
         await UpdateAsync(meeting.Id, new UpdateMeetingRequest(State: MeetingState.Ended), ct);
         return new IssueError("meeting_time_limit", $"Meetings end after {MaxDuration.TotalHours:0} hours. Start a new one to keep listening.");
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Proposal extractor failed; fell back to keyword matching")]
-    private static partial void LogExtractorFailed(ILogger logger, Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Speech-to-text call failed; the utterance was dropped")]
-    private static partial void LogTranscriptionFailed(ILogger logger, Exception exception);
 
     /// <summary>The field's current canonical value, for diffs and undo.</summary>
     private static Task<string?> CurrentAsync(KuproDbContext db, Guid issueId, ProposalOperation operation, CancellationToken ct) =>
