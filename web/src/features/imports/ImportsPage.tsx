@@ -502,6 +502,11 @@ function ConnectionCard({ workspace, imp, runs, undoing }: { workspace: string; 
   // Also after a run that failed or a finish: what the import created is still here.
   const undoable = imp.state !== 'undone' && !imp.deletable;
   const check = useQuery({ ...checkImportUndoOptions({ path }), enabled: undoable && !running && confirm === 'undo', staleTime: 0 });
+  const toggleUndo = () => {
+    // A refusal from last time would hide the fresh check.
+    undo.reset();
+    setConfirm(confirm === 'undo' ? null : 'undo');
+  };
   const committed = runs?.some((r) => r.kind === 'commit' && r.state === 'succeeded');
   const dl = 'grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm [&_dt]:text-mute';
   const sideButton = 'w-full justify-start';
@@ -584,7 +589,7 @@ function ConnectionCard({ workspace, imp, runs, undoing }: { workspace: string; 
       )}
       {imp.state !== 'undone' && <hr className="border-line" />}
       {undoable && (
-        <Button className={`${sideButton} text-bad`} disabled={running} onClick={() => setConfirm(confirm === 'undo' ? null : 'undo')} aria-expanded={confirm === 'undo'}>
+        <Button className={`${sideButton} text-bad`} disabled={running} onClick={toggleUndo} aria-expanded={confirm === 'undo'}>
           <Undo2 size={14} strokeWidth={1.5} aria-hidden="true" />
           {t('importPage.undo')}
         </Button>

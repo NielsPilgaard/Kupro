@@ -19582,7 +19582,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "`comment`, `attachment`, `relation`, `child` or `time`."
+            "description": "`comment`, `attachment`, `relation`, `child`, `proposal` or `time`."
           },
           "issueKey": {
             "type": "string"
@@ -19592,7 +19592,7 @@
             "format": "uuid"
           }
         },
-        "description": "A record the import didn't create that points at one of its issues. Undo waits until it is moved or deleted."
+        "description": "A record the import didn't create that points at one of its issues. Undo waits until it is moved or deleted, or a proposal is reviewed."
       },
       "UnfinishedDestination": {
         "enum": [

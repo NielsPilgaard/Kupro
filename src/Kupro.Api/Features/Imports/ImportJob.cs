@@ -95,6 +95,12 @@ public sealed class ImportSnapshots(ObjectStorage storage, IMemoryCache cache)
     public async Task DeleteAsync(Guid workspaceId, Guid importId, CancellationToken ct)
     {
         cache.Remove(CsvKey(workspaceId, importId));
+        if (!Enabled)
+        {
+            // Without storage an import can still be created, and it holds no files.
+            return;
+        }
+
         await Task.WhenAll(
             storage.DeleteAsync(ObjectKey(workspaceId, importId), ct),
             storage.DeleteAsync(SourceKey(workspaceId, importId), ct));

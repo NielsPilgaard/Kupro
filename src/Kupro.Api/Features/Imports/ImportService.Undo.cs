@@ -1,14 +1,15 @@
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Realtime;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kupro.Api.Features.Imports;
 
-/// <summary>A record the import didn't create that points at one of its issues. Undo waits until it is moved or deleted.</summary>
-/// <param name="Kind"><c>comment</c>, <c>attachment</c>, <c>relation</c>, <c>child</c> or <c>time</c>.</param>
+/// <summary>A record the import didn't create that points at one of its issues. Undo waits until it is moved or deleted, or a proposal is reviewed.</summary>
+/// <param name="Kind"><c>comment</c>, <c>attachment</c>, <c>relation</c>, <c>child</c>, <c>proposal</c> or <c>time</c>.</param>
 public sealed record UndoBlocker(string Kind, string IssueKey, Guid Id);
 
 /// <summary>What undoing would lose and what stands in its way. Lists stop at <see cref="ImportService.MaxListed"/>; the counts don't.</summary>
@@ -97,7 +98,7 @@ public sealed partial class ImportService
     public async Task<IssueResult<WorkspaceImport>> FinishAsync(Guid importId, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
             await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -115,16 +116,12 @@ public sealed partial class ImportService
             import.EncryptedToken = null;
             import.FinishedAt = clock.GetUtcNow();
             await db.SaveChangesAsync(ct);
+
+            // Before the commit, as in delete: if storage fails, the import is still active and Finish can be tried again.
+            await snapshots.DeleteAsync(import.WorkspaceId, importId, ct);
             await tx.CommitAsync(ct);
             return (IssueResult<WorkspaceImport>)import;
         });
-
-        if (result.Value is { } finished)
-        {
-            await snapshots.DeleteAsync(finished.WorkspaceId, importId, CancellationToken.None);
-        }
-
-        return result;
     }
 
     /// <summary>
@@ -173,10 +170,22 @@ public sealed partial class ImportService
         return null;
     }
 
-    /// <summary>Imports that can't be deleted: they created something Undo hasn't removed, or are about to.</summary>
+    /// <summary>
+    /// Imports that can't be deleted: something they created is still here, or they are about to create it. A row alone
+    /// doesn't count, because it stays when its issue is deleted. One subquery per kind, so each can use its table's key.
+    /// </summary>
     private static IQueryable<WorkspaceImport> Kept(KuproDbContext db) =>
         db.WorkspaceImports.AsNoTracking().Where(i =>
-            db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind != ImportedEntityKind.None)
+            db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Issue && db.Issues.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Project && db.Projects.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Member && db.Members.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Label && db.Labels.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Milestone && db.Milestones.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Sprint && db.Sprints.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Comment && db.Comments.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Attachment && db.Attachments.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Relation && db.IssueRelations.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.TimeEntry && db.TimeEntries.Any(e => e.Id == r.EntityId))
             || db.ImportRuns.Any(r => r.ImportId == i.Id && r.Kind == ImportRunKind.Commit && (r.State == ImportRunState.Queued || r.State == ImportRunState.Running)));
 
     private static Task<bool> CommittingAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
@@ -226,6 +235,10 @@ public sealed partial class ImportService
             .Join(keyOf, r => r.SourceId, i => i.Id, (r, i) => new BlockerRow { Kind = "relation", IssueKey = i.Key, Id = r.Id });
         var children = keyOf.Where(i => i.ParentId != null && issues.Contains(i.ParentId.Value) && !issues.Contains(i.Id))
             .Select(i => new BlockerRow { Kind = "child", IssueKey = i.Key, Id = i.Id });
+        // Heard in a meeting and not reviewed yet: it would go with its issue. A reviewed one has done its work.
+        var proposals = db.MeetingProposals.AsNoTracking()
+            .Where(p => p.IssueId != null && issues.Contains(p.IssueId.Value) && p.Status == ProposalStatus.Pending)
+            .Join(keyOf, p => p.IssueId, i => i.Id, (p, i) => new BlockerRow { Kind = "proposal", IssueKey = i.Key, Id = p.Id });
         // Time someone logged in Kupro, or an imported entry someone changed since: working-time records (ADR-021).
         var time = db.TimeEntries.AsNoTracking()
             .Where(e => issues.Contains(e.IssueId) && (!Ours(db, importId, ImportedKinds.Worklog).Contains(e.Id)
@@ -239,7 +252,7 @@ public sealed partial class ImportService
 
         var blockers = new List<UndoBlocker>();
         var count = 0;
-        foreach (var query in new[] { comments, files, relations, children, time, deletedTime })
+        foreach (var query in new[] { comments, files, relations, children, proposals, time, deletedTime })
         {
             count += await query.CountAsync(ct);
             blockers.AddRange((await query.OrderBy(b => b.IssueKey).Take(MaxListed - blockers.Count).ToListAsync(ct)).Select(b => new UndoBlocker(b.Kind, b.IssueKey, b.Id)));

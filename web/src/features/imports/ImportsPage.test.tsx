@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { client } from '../../api/client';
 import type { ImportResponse, ImportRunResponse } from '../../api/gen/types.gen';
@@ -21,16 +21,21 @@ const imported = (over: Partial<ImportResponse>) =>
 describe('Cleaning up an import', () => {
   let imp: ImportResponse;
   let runs: ImportRunResponse[];
+  let blockers: { kind: string; issueKey: string; id: string }[];
 
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+    blockers = [];
     // jsdom has no layout, so no scrolling either.
     Element.prototype.scrollIntoView = () => {};
     client.setConfig({
       baseUrl: 'http://test',
       fetch: async (input: RequestInfo | URL) => {
         const path = new URL((input as Request).url).pathname;
-        if (path.endsWith('/imports/i1/undo')) return Response.json({ editedCount: 0, edited: [], blockerCount: 0, blockers: [] });
+        if (path.endsWith('/imports/i1/undo')) {
+          const check = { editedCount: 0, edited: [], blockerCount: blockers.length, blockers };
+          return Response.json((input as Request).method === 'POST' ? { undone: false, check, issues: 0 } : check);
+        }
         if (path.endsWith('/imports/i1/runs')) return Response.json(runs);
         if (path.endsWith('/imports/i1')) return Response.json(imp);
         if (path.endsWith('/imports')) return Response.json([imp]);
@@ -92,5 +97,25 @@ describe('Cleaning up an import', () => {
     expect(await screen.findByRole('button', { name: 'Undo import' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Finish migration' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete import' })).toBeNull();
+  });
+
+  it('checks again when Undo reopens after a refusal', async () => {
+    imp = imported({ deletable: false, committed: true });
+    runs = [run('succeeded')];
+    await open('/w/acme/imports/i1');
+    const confirm = async () => within(await screen.findByRole('alertdialog', { name: 'Undo import' })).getByRole<HTMLButtonElement>('button', { name: 'Undo import' });
+    (await screen.findByRole('button', { name: 'Undo import' })).click();
+    await waitFor(async () => expect((await confirm()).disabled).toBe(false));
+    // A comment comes in after the check, so the undo itself is refused.
+    blockers = [{ kind: 'comment', issueKey: 'WEB-1', id: 'c1' }];
+    (await confirm()).click();
+    expect(await screen.findByText(/Undo is blocked/)).toBeTruthy();
+
+    blockers = [];
+    screen.getByRole('button', { name: 'Cancel' }).click();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    screen.getByRole('button', { name: 'Undo import' }).click();
+    await waitFor(async () => expect((await confirm()).disabled).toBe(false));
+    expect(screen.queryByText(/Undo is blocked/)).toBeNull();
   });
 });

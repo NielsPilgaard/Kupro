@@ -535,7 +535,7 @@ internal static class ImportCommands
                 if (result!.Undone != true)
                 {
                     await Checked(c, result.Check!);
-                    throw new CliException("Undo is blocked: move or delete the records above first.");
+                    throw new CliException("Undo is blocked: move or delete the records above first, and review the meeting proposals.");
                 }
 
                 await c.Out.DoneAsync(result, $"Undone: {result.Issues} issues and what came with them are deleted.");
