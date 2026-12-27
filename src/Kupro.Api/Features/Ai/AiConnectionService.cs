@@ -303,9 +303,10 @@ public sealed partial class AiConnectionService(
             // The message starts with the status and carries the vendor's reason (AiHttp.EnsureSuccessAsync).
             connection.LastError = Truncate(ex.Message);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or TimeoutRejectedException && !ct.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or TimeoutRejectedException or AiAnswerException
+            && !ct.IsCancellationRequested)
         {
-            // Unreachable or slow: not proof the key is wrong. Saved unchecked, and not routed to.
+            // Unreachable, slow or not a model list: not proof the key is wrong. Saved unchecked, and not routed to.
             connection.Status = AiConnectionStatus.Unverified;
             connection.LastError = Truncate(ex.Message);
         }

@@ -10,7 +10,8 @@ namespace Kupro.Api.Features.Ai;
 /// </summary>
 public interface IAiModels
 {
-    /// <summary>Throws <see cref="HttpRequestException"/> with the vendor's status when it refuses the key.</summary>
+    /// <summary>Throws <see cref="HttpRequestException"/> with the vendor's status when it refuses the key, and
+    /// <see cref="AiAnswerException"/> when the answer isn't a JSON object.</summary>
     Task<IReadOnlyList<string>> ListAsync(string baseUrl, string key, CancellationToken ct);
 }
 
@@ -22,10 +23,10 @@ public sealed class OpenAiModels(IHttpClientFactory clients) : IAiModels
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{baseUrl.TrimEnd('/')}/models");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         using var response = await clients.CreateClient(AiHttp.Workspace).SendAsync(request, ct);
-        await AiHttp.EnsureSuccessAsync(response, ct);
-        var body = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
-        return body?["data"] is JsonArray data
-            ? data.Select(m => m?["id"]?.GetValue<string>()).OfType<string>().ToList()
+        var body = await AiHttp.ReadJsonAsync(response, ct);
+        return body["data"] is JsonArray data
+            ? data.OfType<JsonObject>().Select(m => m["id"] is JsonValue id && id.TryGetValue<string>(out var name) ? name : null)
+                .OfType<string>().ToList()
             : [];
     }
 }

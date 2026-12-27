@@ -238,6 +238,22 @@ public sealed class AiCallsTests(PostgresFixture postgres, StorageFixture storag
         (await UsageAsync(ws)).Sum(u => u.AudioSeconds).ShouldBe(seconds, "metered when the vendor took the audio");
     }
 
+    [Theory]
+    [InlineData(Html, "JSON")]
+    [InlineData("[1]", "JSON")]
+    [InlineData("""{"data":["whisper-large-v3",{"id":7},null]}""", "aren't available")]
+    public async Task A_connection_whose_model_list_cannot_be_read_is_saved_unverified_not_a_500(string body, string error)
+    {
+        var (client, ws) = await WorkspaceAsync();
+        _vendor.Answer = (_, _) => Ok(body);
+
+        var saved = await ReadAsync<AiConnectionResponse>(await client.PostAsJsonAsync($"{ws}/ai/connections",
+            new AddAiConnectionRequest(AiProviders.ScalewayId, OwnKey, UseFor: [AiCapability.MeetingProposals]), Json.Options, Ct), HttpStatusCode.Created);
+
+        saved.Status.ShouldBe(AiConnectionStatus.Unverified);
+        saved.LastError.ShouldNotBeNull().ShouldContain(error);
+    }
+
     [Fact]
     public async Task An_upload_that_fails_is_the_senders_error_not_the_vendors()
     {
