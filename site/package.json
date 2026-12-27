@@ -11,15 +11,15 @@
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@fontsource/fragment-mono": "^5.3.1",
-    "astro": "7.4.14"
+    "astro": "7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@joplin/turndown-plugin-gfm": "1.0.71",
-    "knip": "^6.56.2",
+    "@joplin/turndown-plugin-gfm": "1.0.73",
+    "knip": "^6.58.0",
     "turndown": "7.2.5",
     "typescript": "~6.0.3"
   }
