@@ -15,7 +15,7 @@ on:
   workflow_call:
     inputs:
       image_tag:
-        description: "Tag of the published API and Keycloak images (e.g. sha-<commit>). Empty: build them from the checked-out code."
+        description: "Tag of the published API image (e.g. sha-<commit>); Keycloak and Postgres go by their source tags. Empty: build them from the checked-out code."
         type: string
         default: ""
       ref:
@@ -67,7 +67,7 @@ jobs:
         run: |
           prefix="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kupro"
           eval "$(scripts/infra-image-tags.sh)"
-          for pair in "keycloak:${{ inputs.image_tag }}" "postgres:$POSTGRES_TAG"; do
+          for pair in "keycloak:$KEYCLOAK_TAG" "postgres:$POSTGRES_TAG"; do
             docker pull "$prefix-$pair"
             docker tag "$prefix-$pair" "kupro-${pair%%:*}:e2e"
           done

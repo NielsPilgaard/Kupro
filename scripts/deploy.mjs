@@ -6,11 +6,9 @@
 //   DOKPLOY_URL         — e.g. https://dokploy.yourvps.com
 //   DOKPLOY_COMPOSE_ID  — compose ID visible in the Dokploy dashboard URL
 //   IMAGE_TAG           — e.g. sha-abc1234
-//   IMAGE_PREFIX        — e.g. ghcr.io/owner/kupro (images are <prefix>-api, -web and -keycloak)
-//   POSTGRES_TAG, BACKUP_AGENT_TAG — source-hash tags of <prefix>-postgres and -backup-agent (scripts/infra-image-tags.sh)
-// Optional:
-//   KEYCLOAK_TAG        — Keycloak's tag when it differs from IMAGE_TAG: a rollback keeps the newer Keycloak, which
-//                         may have migrated its tables (ADR-023 §3)
+//   IMAGE_PREFIX        — e.g. ghcr.io/owner/kupro (images are <prefix>-api, -web and -site)
+//   POSTGRES_TAG, BACKUP_AGENT_TAG, KEYCLOAK_TAG — source-hash tags of <prefix>-postgres, -backup-agent and -keycloak
+//                         (scripts/infra-image-tags.sh)
 //
 // The Dokploy deployment log (docker pull/compose output) is streamed into this
 // process's output. On failure its error lines become GitHub annotations and the
@@ -19,8 +17,7 @@
 
 import { appendFileSync } from "node:fs";
 
-const { DOKPLOY_API_KEY, DOKPLOY_URL, DOKPLOY_COMPOSE_ID, IMAGE_TAG, IMAGE_PREFIX, POSTGRES_TAG, BACKUP_AGENT_TAG, GITHUB_ACTIONS, GITHUB_STEP_SUMMARY } = process.env;
-const KEYCLOAK_TAG = process.env.KEYCLOAK_TAG || IMAGE_TAG;
+const { DOKPLOY_API_KEY, DOKPLOY_URL, DOKPLOY_COMPOSE_ID, IMAGE_TAG, IMAGE_PREFIX, POSTGRES_TAG, BACKUP_AGENT_TAG, KEYCLOAK_TAG, GITHUB_ACTIONS, GITHUB_STEP_SUMMARY } = process.env;
 
 if (!DOKPLOY_API_KEY) throw new Error("DOKPLOY_API_KEY is not set");
 if (!DOKPLOY_URL) throw new Error("DOKPLOY_URL is not set");
@@ -29,6 +26,7 @@ if (!IMAGE_TAG) throw new Error("IMAGE_TAG is not set");
 if (!IMAGE_PREFIX) throw new Error("IMAGE_PREFIX is not set");
 if (!POSTGRES_TAG) throw new Error("POSTGRES_TAG is not set");
 if (!BACKUP_AGENT_TAG) throw new Error("BACKUP_AGENT_TAG is not set");
+if (!KEYCLOAK_TAG) throw new Error("KEYCLOAK_TAG is not set");
 
 const headers = { "x-api-key": DOKPLOY_API_KEY, "Content-Type": "application/json" };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -59,11 +57,11 @@ async function saveEnvironment(compose) {
         API_IMAGE: `${IMAGE_PREFIX}-api:${IMAGE_TAG}`,
         MIGRATIONS_IMAGE: `${IMAGE_PREFIX}-api:${IMAGE_TAG}`,
         WEB_IMAGE: `${IMAGE_PREFIX}-web:${IMAGE_TAG}`,
-        KEYCLOAK_IMAGE: `${IMAGE_PREFIX}-keycloak:${KEYCLOAK_TAG}`,
         SITE_IMAGE: `${IMAGE_PREFIX}-site:${IMAGE_TAG}`,
-        // Unchanged unless their sources changed, so Compose leaves Postgres and the agent running (ADR-016).
+        // Unchanged unless their sources changed, so Compose leaves these containers running (ADR-016 §7).
         POSTGRES_IMAGE: `${IMAGE_PREFIX}-postgres:${POSTGRES_TAG}`,
         BACKUP_AGENT_IMAGE: `${IMAGE_PREFIX}-backup-agent:${BACKUP_AGENT_TAG}`,
+        KEYCLOAK_IMAGE: `${IMAGE_PREFIX}-keycloak:${KEYCLOAK_TAG}`,
     };
 
     // Replace matching lines in-place to preserve blank lines and ordering.

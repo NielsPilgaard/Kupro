@@ -1,6 +1,8 @@
 # Kupro Keycloak (ADR-005): stock Keycloak plus the kupro login and email theme and the realm.
-# Build context = repo root. Dev users (kupro-users-0.json) stay out; dev and E2E mount them.
-FROM quay.io/keycloak/keycloak:26.8
+# Build context = repo root. Dev users (kupro-users-0.json) stay out; dev and E2E mount them. The image tag is a hash of
+# exactly the files copied here (scripts/infra-image-tags.sh), so keep the two in step.
+# Pinned to a digest: the image is only rebuilt when a source changes, so patches arrive through Dependabot.
+FROM quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 
 # Theme files are served from /resources/<Keycloak version>/, a path that stays the same when only the theme changes.
 # Keycloak's default 30-day max-age would keep old styles in browsers after a deploy.
