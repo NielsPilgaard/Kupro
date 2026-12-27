@@ -194,7 +194,7 @@ function MeetingBody({
           workspace={workspace}
           usage={settings.usage}
           // Used up while listening: the ask sits under the "used up" message in Listen. Paused, it stays here.
-          ask={!settings.usage.spent || !(meeting.state === "live" && meeting.canTranscribe)}
+          ask={!settings.usage.spent || settings.usage.dailyLimit || !(meeting.state === "live" && meeting.canTranscribe)}
         />
       )}
 
@@ -491,9 +491,10 @@ function Listen({
       {meeting.canTranscribe && spent && usage && (
         <>
           <p className="text-xs text-mute">
-            {t("meeting.budgetSpent", { date: date(usage.resetsOn) })}
+            {usage.dailyLimit ? t("meeting.dailyLimit") : t("meeting.budgetSpent", { date: date(usage.resetsOn) })}
           </p>
-          <HoursAsk workspace={workspace} usage={usage} place="meeting" />
+          {/* More hours don't lift the limit for today. */}
+          {!usage.dailyLimit && <HoursAsk workspace={workspace} usage={usage} place="meeting" />}
         </>
       )}
       {mic && canCaptureCallAudio() && (

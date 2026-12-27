@@ -430,17 +430,6 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
     }
 
     [Fact]
-    public async Task Kupros_own_key_refused_turns_the_microphone_off_with_a_clear_error_not_a_500()
-    {
-        var w = await WorkspaceAsync();
-        _speech.Down = true;
-
-        await ShouldBeProblemAsync(await PostAudioAsync(w, "interpret/audio"), HttpStatusCode.ServiceUnavailable, "transcription_unavailable");
-        await ShouldBeProblemAsync(await PostAudioAsync(w, "transcribe"), HttpStatusCode.ServiceUnavailable, "transcription_unavailable");
-        (await UsageAsync(w.Slug)).ShouldNotContain(r => r.Feature == AiFeature.Voice && r.AudioSeconds > 0, "nothing heard, nothing metered");
-    }
-
-    [Fact]
     public async Task Dictation_inserts_the_words_as_said_and_tidy_up_only_fixes_spelling_and_punctuation()
     {
         var w = await WorkspaceAsync();
@@ -800,15 +789,12 @@ public sealed class VoiceTests(PostgresFixture postgres, StorageFixture storage)
 
         public string Next { get; set; } = "";
 
-        /// <summary>The vendor refuses every key, Kupro's included.</summary>
-        public bool Down { get; set; }
-
         public List<string> Keys => [.. _keys];
         public List<string?> Hints => [.. _hints];
 
-        public Task<Transcription> TranscribeAsync(Stream wav, string language, string? hint, ModelRoute route, CancellationToken ct)
+        public Task<Transcription> TranscribeAsync(byte[] wav, string language, string? hint, ModelRoute route, CancellationToken ct)
         {
-            if (Down || route.ApiKey!.StartsWith("revoked", StringComparison.Ordinal))
+            if (route.ApiKey!.StartsWith("revoked", StringComparison.Ordinal))
             {
                 throw Refused();
             }

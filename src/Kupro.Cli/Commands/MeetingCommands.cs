@@ -111,7 +111,9 @@ internal static class MeetingCommands
                 await c.Out.ListAsync(result!.Proposals ?? [], ProposalHeaders, ProposalRow);
                 if (result.BudgetSpent == true)
                 {
-                    await c.Out.MessageAsync("Meeting hours are used up this month: keyword matching made these proposals, so only clear commands count.");
+                    await c.Out.MessageAsync(result.DailyLimit == true
+                        ? "Kupro's AI limit for today is reached and lifts tomorrow: keyword matching made these proposals, so only clear commands count."
+                        : "Meeting hours are used up this month: keyword matching made these proposals, so only clear commands count.");
                 }
             });
     }
@@ -213,7 +215,7 @@ internal static class MeetingCommands
                     ("Full auto", s.FullAutoEnabled == true ? $"on for {string.Join(", ", (s.FullAutoOperations ?? []).Select(x => Cli.Dashed(x.ToString()!)))}" : "off"),
                     ("Transcripts kept", s.TranscriptRetentionDays is 0 or null ? "until the meeting ends" : $"{s.TranscriptRetentionDays} days"),
                     ("Meeting hours", s.Usage is { } u
-                        ? $"{u.HoursUsed?.ToString("0.#", CultureInfo.InvariantCulture)} of {u.HoursIncluded?.ToString("0.#", CultureInfo.InvariantCulture)}{(u.HoursGranted is > 0 ? $" + {u.HoursGranted?.ToString("0.#", CultureInfo.InvariantCulture)} from Kupro" : "")} used, resets {u.ResetsOn}{(u.Spent == true ? " (used up: microphone off, keyword proposals only)" : "")}"
+                        ? $"{u.HoursUsed?.ToString("0.#", CultureInfo.InvariantCulture)} of {u.HoursIncluded?.ToString("0.#", CultureInfo.InvariantCulture)}{(u.HoursGranted is > 0 ? $" + {u.HoursGranted?.ToString("0.#", CultureInfo.InvariantCulture)} from Kupro" : "")} used, resets {u.ResetsOn}{(u.DailyLimit == true ? " (Kupro's limit for today is reached: microphone off and keyword proposals only until tomorrow)" : u.Spent == true ? " (used up: microphone off, keyword proposals only)" : "")}"
                         : "no limit"),
                     // A granted request can run low again: the hint shows whenever asking is open, after the status.
                     ("More hours", string.Join("; ", new[]

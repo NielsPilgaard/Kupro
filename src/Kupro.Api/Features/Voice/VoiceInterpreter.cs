@@ -1,7 +1,7 @@
-using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Meetings;
 using Microsoft.Extensions.Options;
 
@@ -45,10 +45,16 @@ public sealed record HeardTarget(VoiceView View, string Issue, string Project, s
 /// asks the model.
 /// </param>
 public sealed record VoiceReading(VoiceKind Kind, IReadOnlyList<ExtractedAction> Actions, HeardTarget? Navigate, ModelUsage? Usage,
-    bool Unsure = false);
+    bool Unsure = false) : IMetered
+{
+    ModelUsage? IMetered.Tokens => Usage;
+}
 
 /// <param name="Usage">Null when no model was called.</param>
-public sealed record TidyResult(string Text, ModelUsage? Usage);
+public sealed record TidyResult(string Text, ModelUsage? Usage) : IMetered
+{
+    ModelUsage? IMetered.Tokens => Usage;
+}
 
 /// <summary>
 /// Reads push-to-talk utterances and tidies dictation with a chat model (the <c>voice-commands</c> capability, ADR-022).
@@ -125,30 +131,19 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
 
     public async Task<VoiceReading> InterpretAsync(VoiceContext context, ModelRoute route, CancellationToken ct)
     {
-        var (content, usage) = await CompleteAsync(route, Prompt, JsonSerializer.Serialize(context, Json), "voice", Schema, ct);
-        if (Parse(content) is not JsonObject reading)
-        {
-            return new VoiceReading(VoiceKind.None, [], null, usage);
-        }
+        var (reading, usage) = await AiChat.AskAsync(clients, route, Ask("voice", Prompt, JsonSerializer.Serialize(context, Json), Schema, route), Read, ct);
+        return reading with { Usage = usage };
+    }
 
+    private static VoiceReading Read(JsonObject reading)
+    {
         var kind = reading["kind"]?.GetValue<string>() switch
         {
             "operations" => VoiceKind.Operations,
             "navigate" => VoiceKind.Navigate,
             _ => VoiceKind.None,
         };
-        var actions = reading["actions"] is JsonArray list
-            ? list.OfType<JsonObject>()
-                .Select(a => (Op: Enum.TryParse<ProposalOperation>(a["operation"]?.GetValue<string>(), true, out var op) ? op : (ProposalOperation?)null, A: a))
-                .Where(x => x.Op is not null)
-                .Select(x => new ExtractedAction(
-                    x.Op!.Value,
-                    x.A["issue"]?.GetValue<string>() ?? "",
-                    x.A["value"]?.GetValue<string>() is { } value ? ProposalValues.Heard(x.Op!.Value, value) : null,
-                    Math.Clamp(x.A["confidence"]?.GetValue<double>() ?? 0, 0, 1),
-                    x.A["snippet"]?.GetValue<string>() ?? ""))
-                .ToList()
-            : [];
+        var actions = reading["actions"] is { } list ? AiChat.Actions(list) : [];
         HeardTarget? target = null;
         if (reading["navigate"] is JsonObject nav
             && Enum.TryParse<VoiceView>(nav["view"]?.GetValue<string>(), true, out var view))
@@ -157,64 +152,20 @@ public sealed class OpenAiVoiceInterpreter(IHttpClientFactory clients, IOptions<
             target = new HeardTarget(view, Field("issue"), Field("project"), Field("assignee"), Field("sprint"));
         }
 
-        return new VoiceReading(kind, actions, target, usage);
+        return new VoiceReading(kind, actions, target, Usage: null);
     }
 
     public async Task<TidyResult> TidyAsync(string text, string language, ModelRoute route, CancellationToken ct)
     {
         var user = JsonSerializer.Serialize(new { language, text }, Json);
-        var (content, usage) = await CompleteAsync(route, TidyPrompt, user, "tidy", TidySchema, ct);
-        return new TidyResult(Parse(content)?["text"]?.GetValue<string>().Trim() ?? text, usage);
+        var (tidied, usage) = await AiChat.AskAsync(clients, route, Ask("tidy", TidyPrompt, user, TidySchema, route),
+            answer => answer["text"]!.GetValue<string>().Trim(), ct);
+        return new TidyResult(tidied, usage);
     }
 
-    private async Task<(string? Content, ModelUsage Usage)> CompleteAsync(ModelRoute route, string system, string user, string name,
-        JsonNode schema, CancellationToken ct)
-    {
-        var payload = new JsonObject
-        {
-            ["model"] = route.Model,
-            ["temperature"] = 0,
-            ["max_tokens"] = MaxTokens,
-            ["messages"] = new JsonArray
-            {
-                new JsonObject { ["role"] = "system", ["content"] = system },
-                new JsonObject { ["role"] = "user", ["content"] = user },
-            },
-            ["response_format"] = new JsonObject
-            {
-                ["type"] = "json_schema",
-                ["json_schema"] = new JsonObject { ["name"] = name, ["strict"] = true, ["schema"] = schema.DeepClone() },
-            },
-        };
-        if (!string.IsNullOrWhiteSpace(route.ReasoningEffort))
-        {
-            payload["reasoning_effort"] = _reasoningEffort;
-        }
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{route.Endpoint!.TrimEnd('/')}/chat/completions")
-        {
-            Content = JsonContent.Create(payload),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", route.ApiKey);
-        using var response = await AiHttp.Client(clients, route).SendAsync(request, ct);
-        await AiHttp.EnsureSuccessAsync(response, ct);
-        var completion = await response.Content.ReadFromJsonAsync<JsonObject>(ct);
-        var content = completion?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
-        return (content, OpenAiProposalExtractor.Usage(completion?["usage"], system.Length + user.Length, content?.Length ?? 0));
-    }
-
-    /// <summary>Null when the output was cut off or isn't JSON: nothing understood rather than a failed request.</summary>
-    private static JsonNode? Parse(string? content)
-    {
-        try
-        {
-            return content is null ? null : JsonNode.Parse(content);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
+    /// <summary>The voice effort goes only to a route that has one, so the endpoint takes the field.</summary>
+    private ChatRequest Ask(string name, string system, string user, JsonNode schema, ModelRoute route) =>
+        new(name, system, user, schema, MaxTokens, string.IsNullOrWhiteSpace(route.ReasoningEffort) ? null : _reasoningEffort);
 
     private const string Prompt = """
         You are the voice control of an issue tracker. A person pressed a button and said one short thing, in Danish or

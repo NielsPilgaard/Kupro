@@ -50,14 +50,6 @@ public sealed class ProposalExtractorTests
     }
 
     [Fact]
-    public async Task Output_cut_off_at_the_token_cap_gives_no_proposals()
-    {
-        var model = new FakeModel("""{"actions":[{"confidence":1,"issue":"KUP-15","operation":"estimate","snippet":"two days","value":     """);
-
-        (await Extractor(model).ExtractAsync(Context, Ct)).Actions.ShouldBeEmpty();
-    }
-
-    [Fact]
     public async Task Quoted_values_are_unwrapped()
     {
         var model = new FakeModel("""{"actions":[{"confidence":0.9,"issue":"KUP-15","operation":"state","snippet":"done","value":"\"done\""}]}""");

@@ -15354,6 +15354,11 @@
             "type": "boolean",
             "description": "The caller may ask Kupro for more hours now: private beta, Owner or Member, 80 % used, nothing pending.",
             "default": false
+          },
+          "dailyLimit": {
+            "type": "boolean",
+            "description": "With Spent: the server-wide daily ceiling is the reason, so it works again\n    tomorrow; the workspace still has hours.",
+            "default": false
           }
         }
       },
@@ -19504,6 +19509,11 @@
           "budgetSpent": {
             "type": "boolean",
             "description": "The workspace's meeting hours are used up (or the server-wide daily limit is reached), so\n    keyword matching was used."
+          },
+          "dailyLimit": {
+            "type": "boolean",
+            "description": "With BudgetSpent: the daily limit is the reason, so the model is back tomorrow.",
+            "default": false
           }
         },
         "description": "What a transcript chunk produced."
@@ -20264,7 +20274,7 @@
           },
           "budgetSpent": {
             "type": "boolean",
-            "description": "The workspace's AI hours are used up, so keyword matching was used."
+            "description": "The workspace's AI hours are used up (or the server-wide daily limit is reached), so keyword\n    matching was used."
           },
           "suggestion": {
             "type": [
@@ -20279,6 +20289,11 @@
               "type": "string"
             },
             "description": "For `notUnderstood`: up to two commands to try that follow what was tried (pages for a\n    navigation word), with keys from this workspace, preferably the issue on screen. Empty otherwise."
+          },
+          "dailyLimit": {
+            "type": "boolean",
+            "description": "With BudgetSpent: the daily limit is the reason, so the model is back tomorrow.",
+            "default": false
           }
         },
         "description": "What one utterance means. Interpreting changes nothing."

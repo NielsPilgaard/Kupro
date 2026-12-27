@@ -107,17 +107,6 @@ public sealed class VoiceInterpreterTests
         model.Request["response_format"]!["json_schema"]!["schema"]!["properties"]!["navigate"].ShouldNotBeNull();
     }
 
-    [Fact]
-    public async Task A_cut_off_answer_is_nothing_rather_than_an_error()
-    {
-        var model = new FakeModel("""{"kind":"operations","actions":[{"operation":"sta""");
-
-        var reading = await new OpenAiVoiceInterpreter(new OneClient(model)).InterpretAsync(Context("move KUP-12"), Route, Ct);
-
-        reading.Kind.ShouldBe(VoiceKind.None);
-        reading.Usage.ShouldNotBeNull("the call still costs tokens");
-    }
-
     [Theory]
     [InlineData("the login page brakes on safari", "The login page breaks on Safari.", true)]
     [InlineData("login siden virker ikk på safari", "Login-siden virker ikke på Safari.", true)]

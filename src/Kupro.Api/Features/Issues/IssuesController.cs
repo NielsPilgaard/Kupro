@@ -164,7 +164,7 @@ internal static class IssueResults
                 or "proposal_not_applied" or "changed_since_applied" or "meeting_budget_spent" or "meeting_time_limit"
                 or "import_closed" or "import_busy" or "import_has_records" or "conflict_resolved" or "no_snapshot" or "no_mapping"
                 or "time_locked" or "day_full" or "time_registration_off" or "ai_connection_rejected"
-                or "key_storage_not_configured" or "ai_budget_spent" or "voice_report_closed"
+                or "key_storage_not_configured" or "ai_budget_spent" or "ai_daily_limit" or "voice_report_closed"
                 or "feedback_key_revoked" or "feedback_agent_unavailable"
                 or "feedback_notify_exists" or "feedback_notify_full" or "feedback_notify_confirmed"
                 => StatusCodes.Status409Conflict,

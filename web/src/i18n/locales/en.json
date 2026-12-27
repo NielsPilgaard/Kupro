@@ -559,6 +559,7 @@
       "meter": "{{used}} of {{included}} used",
       "resets": "Pooled for the whole workspace. Resets {{date}}.",
       "spent": "Used up. Where Kupro's hours run things, the microphone is off and typed text uses keyword matching. Resets {{date}}.",
+      "today": "Kupro's AI limit for today is reached. Where Kupro's hours run things, the microphone is off and typed text uses keyword matching until tomorrow.",
       "noBudget": "No hour limit on this server.",
       "own": "On the workspace's own key",
       "audio": "of audio",
@@ -935,6 +936,7 @@
     "micDenied": "Couldn’t use the microphone. Allow it in the browser and try again.",
     "usage": "≈ {{used}} of {{included}} meeting hours used this month",
     "budgetSpent": "The meeting hours are used up until {{date}}. Type what was said: clear commands still become proposals.",
+    "dailyLimit": "Kupro’s AI limit for today is reached. The microphone works again tomorrow. Type what was said: clear commands still become proposals.",
     "pausedSilence": "Paused: nobody spoke for 10 minutes.",
     "listening": "listening",
     "hearing": "hearing you",
@@ -1770,9 +1772,12 @@
       "timeOff": "Time registration is off in this workspace. An Owner can turn it on in Settings."
     },
     "keyword": "This month’s AI hours are used up, so only clear commands work.",
+    "keywordToday": "Kupro’s AI limit for today is reached, so only clear commands work until tomorrow.",
     "blocked": {
       "budgetTitle": "This month’s AI hours are used up",
       "budget": "The microphone is off until next month. Typing still works, and an Owner can connect the workspace’s own AI key for unlimited voice.",
+      "todayTitle": "Kupro’s AI limit for today is reached",
+      "today": "The microphone works again tomorrow. Typing still works.",
       "rejectedTitle": "The AI provider rejected the workspace’s key",
       "rejected": "The microphone is off until an Owner replaces the key in the AI settings. Kupro’s included hours aren’t used meanwhile. Typing still works.",
       "unavailableTitle": "Voice isn’t set up on this server",

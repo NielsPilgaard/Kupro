@@ -37,7 +37,10 @@ function useRefresh() {
 function useFailed() {
   const toast = useToast();
   const { t } = useTranslation();
-  return (error: unknown) => toast.error((error as { detail?: string } | null)?.detail ?? t('meeting.failed'));
+  return (error: unknown) => {
+    const { code, detail } = (error ?? {}) as { code?: string; detail?: string };
+    toast.error(code === 'ai_daily_limit' ? t('meeting.dailyLimit') : (detail ?? t('meeting.failed')));
+  };
 }
 
 export const useMeeting = (workspace: string, id: string) => useQuery(getMeetingOptions({ path: { workspace, id } }));
@@ -86,7 +89,7 @@ export function useSay() {
 
 /**
  * One utterance of browser audio (WAV); the server transcribes it and proposes like for text. `onStop` runs when the
- * server won't take more audio: the meeting hours are used up (task 017) or the meeting hit its time limit.
+ * server won't take more audio: the meeting hours are used up (task 017), Kupro's limit for today is reached, or the meeting hit its time limit.
  */
 export function useSendAudio(workspace: string, id: string, onStop: () => void) {
   const refresh = useRefresh();
@@ -96,7 +99,7 @@ export function useSendAudio(workspace: string, id: string, onStop: () => void) 
     onSuccess: refresh,
     onError: (error) => {
       const code = (error as { code?: string } | null)?.code;
-      if (code === 'meeting_budget_spent' || code === 'meeting_time_limit' || code === 'meeting_not_live') {
+      if (code === 'meeting_budget_spent' || code === 'ai_daily_limit' || code === 'meeting_time_limit' || code === 'meeting_not_live') {
         onStop();
         refresh();
       }

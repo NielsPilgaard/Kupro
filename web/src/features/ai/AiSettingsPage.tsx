@@ -151,7 +151,7 @@ function Usage({ workspace, status, usage }: { workspace: string; status: AiStat
               <div className={`h-full ${usage.spent ? 'bg-warn' : 'bg-acc'}`} style={{ width: `${percent}%` }} />
             </div>
             <span className="text-sm text-mute">
-              {usage.spent ? t('ai.usage.spent', { date: date(usage.resetsOn) }) : t('ai.usage.resets', { date: date(usage.resetsOn) })}
+              {usage.dailyLimit ? t('ai.usage.today') : usage.spent ? t('ai.usage.spent', { date: date(usage.resetsOn) }) : t('ai.usage.resets', { date: date(usage.resetsOn) })}
             </span>
             <HoursAsk workspace={workspace} usage={usage} place="settings" />
           </>

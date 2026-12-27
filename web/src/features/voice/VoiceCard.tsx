@@ -265,7 +265,7 @@ function Reading({
           ))}
         </ul>
       )}
-      {reading.budgetSpent && <p className="text-sm text-mute">{t('voice.keyword')}</p>}
+      {reading.budgetSpent && <p className="text-sm text-mute">{t(reading.dailyLimit ? 'voice.keywordToday' : 'voice.keyword')}</p>}
       {ops.length > 0 && onAutoApply && (
         <label className={`flex items-center gap-2 text-sm text-mute ${sheet ? 'min-h-11' : ''}`}>
           <input
@@ -390,7 +390,8 @@ function BudgetSpent({ workspace }: { workspace: string }) {
   const settings = useMeetingSettings(workspace, { fresh: true });
   const usage = settings.data?.usage;
   // Only a fetch that succeeded since the card opened counts: a failed one keeps the cached usage but sets an error.
-  const back = settings.isFetchedAfterMount && settings.isSuccess && !settings.isFetching && usage != null && !usage.spent;
+  const fresh = settings.isFetchedAfterMount && settings.isSuccess && !settings.isFetching;
+  const back = fresh && usage != null && !usage.spent;
   return (
     <>
       {back ? (
@@ -398,7 +399,8 @@ function BudgetSpent({ workspace }: { workspace: string }) {
           {t('voice.blocked.budgetBack')}
         </p>
       ) : (
-        <Blocked code="ai_budget_spent" />
+        // Hours were added, but Kupro's limit for today is reached: tomorrow, not next month.
+        <Blocked code={fresh && usage?.dailyLimit ? 'ai_daily_limit' : 'ai_budget_spent'} />
       )}
       <HoursAsk workspace={workspace} usage={usage} place="voice" />
     </>
