@@ -8,7 +8,6 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Realtime;
-using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +27,7 @@ public sealed partial class MeetingService(
     WorkspaceService workspaces,
     IssueService issues,
     CommentService comments,
+    HeardChanges heardChanges,
     IProposalExtractor extractor,
     ISpeechToText speech,
     AiRouter router,
@@ -284,13 +284,15 @@ public sealed partial class MeetingService(
             CreatedAt = clock.GetUtcNow(),
         };
 
-        var context = await ContextAsync(db, meeting, recent, text, ct);
+        var hints = await HeardChanges.HintsAsync(db, meeting.ProjectId, await ProposalValues.PeopleAsync(db, ct), IssueHintLimit, [], ct);
+        var context = new ExtractionContext(meeting.Language, meeting.Type, hints.Issues, hints.People, hints.Sprints, recent, text);
         var (extracted, model, spent) = await ExtractAsync(context, ct);
         var kind = model is null ? ExtractorKind.Keyword : ExtractorKind.Model;
+        var scope = new HeardScope(meeting.ProjectId, projectKey, workspace.MemberId);
         var heard = new List<MeetingProposal>();
         foreach (var action in extracted.Where(a => a.Operation != ProposalOperation.Title || options.Value.TitleProposals))
         {
-            if (await ProposeAsync(db, meeting, segment, projectKey, action, model, ct) is { } proposal)
+            if (await ProposeAsync(db, meeting, segment, scope, action, model, ct) is { } proposal)
             {
                 heard.Add(proposal);
             }
@@ -627,7 +629,7 @@ public sealed partial class MeetingService(
 
         if (item.Value is { } raw)
         {
-            if (await NormalizeValueAsync(db, meeting, proposal.Operation, raw, ct) is not { } value)
+            if (await HeardChanges.ValueAsync(db, proposal.IssueId, meeting.ProjectId, workspace.MemberId, proposal.Operation, raw, ct) is not { } value)
             {
                 return new IssueError("invalid_value", $"'{raw}' isn't a valid {Camel(proposal.Operation)} value.");
             }
@@ -839,24 +841,11 @@ public sealed partial class MeetingService(
         return union > 0 && x.Intersect(y).Count() * 2 >= union;
     }
 
-    /// <summary>Turns an extracted action into a proposal, or null when its value can't be used.</summary>
+    /// <summary>Turns an extracted action into a proposal, or null when its key or value isn't here or nothing would change.</summary>
     private async Task<MeetingProposal?> ProposeAsync(KuproDbContext db, MeetingSession meeting, TranscriptSegment segment,
-        string projectKey, ExtractedAction action, string? model, CancellationToken ct)
+        HeardScope scope, ExtractedAction action, string? model, CancellationToken ct)
     {
-        if (await NormalizeValueAsync(db, meeting, action.Operation, action.Value, ct) is not { } value)
-        {
-            return null;
-        }
-
-        Guid? issueId = null;
-        List<string> candidates = [];
-        if (action.Operation != ProposalOperation.CreateIssue)
-        {
-            (issueId, candidates) = await ResolveIssueAsync(db, projectKey, action.IssueReference, ct);
-        }
-
-        var before = issueId is { } id ? await CurrentAsync(db, id, action.Operation, ct) : null;
-        if (action.Operation == ProposalOperation.Title && before == value)
+        if ((await heardChanges.ResolveAsync(db, action, scope, ct)).Change is not { } change)
         {
             return null;
         }
@@ -867,28 +856,18 @@ public sealed partial class MeetingService(
             WorkspaceId = meeting.WorkspaceId,
             SessionId = meeting.Id,
             SegmentId = segment.Id,
-            IssueId = issueId,
-            Candidates = candidates,
-            Operation = action.Operation,
-            Value = value,
-            Before = before,
-            Confidence = issueId is null ? Math.Min(action.Confidence, 0.5) : action.Confidence,
+            IssueId = change.IssueId,
+            Candidates = change.Candidates.Select(c => c.Key).ToList(),
+            Operation = change.Operation,
+            Value = change.Value,
+            Before = change.Before,
+            Confidence = change.Confidence,
             Model = model is null ? null : Truncate(model, 200),
             Snippet = Truncate(action.Snippet.Length > 0 ? action.Snippet : segment.Text, 1000),
             Status = ProposalStatus.Pending,
             CreatedAt = clock.GetUtcNow(),
         };
     }
-
-    /// <summary>An exact key wins; otherwise search the project. Several matches become candidates, never a guess.</summary>
-    private Task<(Guid? Id, List<string> Candidates)> ResolveIssueAsync(
-        KuproDbContext db, string projectKey, string reference, CancellationToken ct) =>
-        ProposalValues.ResolveIssueAsync(db, issues, projectKey, reference, ct);
-
-    /// <summary>Canonical value for an operation, or null if it can't be resolved.</summary>
-    private Task<string?> NormalizeValueAsync(KuproDbContext db, MeetingSession meeting, ProposalOperation operation,
-        string? raw, CancellationToken ct) =>
-        ProposalValues.NormalizeAsync(db, meeting.ProjectId, workspace.MemberId, operation, raw, ct);
 
     /// <summary>
     /// The model vendor down or too slow must not lose what was said: the utterance is kept and proposals come from
@@ -956,30 +935,6 @@ public sealed partial class MeetingService(
     [LoggerMessage(Level = LogLevel.Error, Message = "Speech-to-text call failed; the utterance was dropped")]
     private static partial void LogTranscriptionFailed(ILogger logger, Exception exception);
 
-    private static async Task<ExtractionContext> ContextAsync(KuproDbContext db, MeetingSession meeting, IReadOnlyList<string> recent,
-        string utterance, CancellationToken ct)
-    {
-        var active = new[] { IssueState.Backlog, IssueState.Todo, IssueState.InProgress, IssueState.InReview };
-        var hints = await db.Issues.AsNoTracking()
-            .Where(i => i.ProjectId == meeting.ProjectId && active.Contains(i.State))
-            .OrderByDescending(i => i.SprintId != null).ThenByDescending(i => i.UpdatedAt).Take(IssueHintLimit)
-            .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId })
-            .ToListAsync(ct);
-        var people = await PeopleAsync(db, ct);
-        var sprints = await db.Sprints.AsNoTracking()
-            .Where(s => s.ProjectId == meeting.ProjectId && s.State != SprintState.Closed)
-            .OrderBy(s => s.StartDate).Select(s => s.Name).ToListAsync(ct);
-        // Sorted by key, not recency, so an issue updated mid-meeting doesn't reshuffle the cached prompt prefix.
-        return new ExtractionContext(
-            meeting.Language, meeting.Type,
-            hints.OrderBy(h => h.Key, StringComparer.Ordinal)
-                .Select(h => new IssueHint(h.Key, h.Title, Camel(h.State), people.FirstOrDefault(p => p.Id == h.AssigneeId)?.Name)).ToList(),
-            people.Where(p => p.Kind == MemberKind.Human).Select(p => p.Name).ToList(),
-            sprints, recent, utterance);
-    }
-
-    private static Task<List<MemberRef>> PeopleAsync(KuproDbContext db, CancellationToken ct) => ProposalValues.PeopleAsync(db, ct);
-
     /// <summary>The field's current canonical value, for diffs and undo.</summary>
     private static Task<string?> CurrentAsync(KuproDbContext db, Guid issueId, ProposalOperation operation, CancellationToken ct) =>
         ProposalValues.CurrentAsync(db, issueId, operation, ct);
@@ -1044,22 +999,13 @@ public sealed partial class MeetingService(
         var issueIds = proposals.Where(p => p.IssueId is not null).Select(p => p.IssueId!.Value).Distinct().ToList();
         var refs = await db.Issues.AsNoTracking().Where(i => issueIds.Contains(i.Id) || keys.Contains(i.Key))
             .Select(i => new { i.Id, Ref = new IssueRef(i.Key, i.Title, i.Type, i.State) }).ToListAsync(ct);
-        var ids = proposals.SelectMany(p => new[] { p.Value, p.Before })
-            .Select(v => Guid.TryParse(v, out var g) ? g : (Guid?)null).Where(g => g is not null).Select(g => g!.Value).ToList();
+        var ids = ProposalValues.Ids(proposals.SelectMany(p => new[] { p.Value, p.Before }));
         var sprints = await db.Sprints.AsNoTracking().Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
         var reviewerIds = proposals.Where(p => p.ReviewedById is not null).Select(p => p.ReviewedById!.Value);
         var memberIds = ids.Concat(reviewerIds).ToList();
         var members = await MemberRefs.ByIdAsync(db, memberIds, ct);
 
-        string? Display(ProposalOperation op, string? value) => value switch
-        {
-            null => null,
-            _ when op == ProposalOperation.Title => value,
-            "none" => null,
-            _ when op == ProposalOperation.Sprint && Guid.TryParse(value, out var id) => sprints.GetValueOrDefault(id),
-            _ when op == ProposalOperation.Assignee && Guid.TryParse(value, out var id) => members.GetValueOrDefault(id)?.Name,
-            _ => value,
-        };
+        string? Display(ProposalOperation op, string? value) => ProposalValues.Display(op, value, sprints, members);
 
         return proposals.Select(p => new ProposalResponse(
                 p.Id,

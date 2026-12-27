@@ -42,6 +42,7 @@ import {
 import { Button, StatusRing } from "../../components/ui";
 import { useToast } from "../../components/Toasts";
 import { useDate } from "../../lib/format";
+import { projectKeyOf } from "../../lib/issues";
 import { HoursAsk } from "../ai/HoursAsk";
 import {
   canCaptureCallAudio,
@@ -650,7 +651,9 @@ function ProposalItem({
       {editing && (
         <ValueEditor
           workspace={workspace}
-          meeting={meeting}
+          project={
+            proposal.issue ? projectKeyOf(proposal.issue.key) : meeting.project
+          }
           operation={proposal.operation}
           value={value}
           onChange={setValue}
@@ -694,13 +697,14 @@ function ProposalItem({
 
 function ValueEditor({
   workspace,
-  meeting,
+  project,
   operation,
   value,
   onChange,
 }: {
   workspace: string;
-  meeting: MeetingResponse;
+  /** Whose sprints to choose from: the issue's own project. */
+  project: string;
   operation: ProposalOperation;
   value: string;
   onChange(v: string): void;
@@ -710,7 +714,7 @@ function ValueEditor({
   const { data: sprints } = useQuery({
     ...listSprintsOptions({
       path: { workspace },
-      query: { project: meeting.project, state: ["planned", "active"] },
+      query: { project, state: ["planned", "active"] },
     }),
     enabled: operation === "sprint",
   });

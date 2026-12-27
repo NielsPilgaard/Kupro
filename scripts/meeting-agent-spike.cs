@@ -185,7 +185,7 @@ static CaseResult Score(Case c, IReadOnlyList<ExtractedAction> actions, long ms,
         error is null ? null : call.Raw);
 }
 
-// Production resolves a non-key reference by search (MeetingService.ResolveIssueAsync); an exact title or a
+// Production resolves a non-key reference by search (HeardChanges.ResolveAsync); an exact title or a
 // fragment of it stands in for that here.
 static bool IssueMatches(string expected, string actual, Dictionary<string, string> titles)
 {
