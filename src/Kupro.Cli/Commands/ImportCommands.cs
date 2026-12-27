@@ -387,7 +387,7 @@ internal static class ImportCommands
         var id = Id();
         var set = new Option<string?>("--set") { Description = "Save this mapping file (JSON; - for stdin). Without it, prints the mapping in force, or the proposed one." };
         var propose = new Option<bool>("--propose") { Description = "Print the proposed mapping even when one is saved: after changing a CSV's columns, its types and states change too." };
-        return new ApiCommand("mapping", "Print or save the mapping: people, projects, Epics that become projects (epicProjects) or stay out (scope.skipEpics) by the IDs `import plan` lists, types, states, fields and effort.", "getImportMapping", "setImportMapping") { id, set, propose }
+        return new ApiCommand("mapping", "Print or save the mapping: people, projects, Epics that become projects (epicProjects) or stay out (scope.skipEpics) by the IDs `import plan` lists, types, states, fields and effort. Leave milestoneVersions out to make every version with a date a milestone; [] makes none.", "getImportMapping", "setImportMapping") { id, set, propose }
             .Handle(async (c, ct) =>
             {
                 var api = (await c.InWorkspaceAsync(ct)).Imports[c.Get(id)].Mapping;
@@ -616,6 +616,9 @@ internal static class ImportCommands
             await c.Out.ItemAsync(detail, ("Run", run.Id.ToString()), ("State", Cli.Dashed(run.State.ToString()!)), ("Create", Count(plan.Create) ?? "0"),
                 ("Update", Count(plan.Update)), ("Conflicts", Count(plan.Conflicts)), ("Keys taken", Count(plan.KeysTaken)), ("Re-parented", Count(plan.Reparented)),
                 ("Skipped", Count(plan.SkippedByScope)), ("Deleted there", Count(plan.DeletedInSource)), ("Deleted here", Count(plan.DeletedInKupro)), ("Parent deleted here", Count(plan.UnderDeleted)), ("Not read", Count(plan.Unread)), ("Statuses to check", Count(plan.StatusesToReview)),
+                ("Milestones", plan.MilestonesToCreate is > 0
+                    ? $"{plan.MilestonesToCreate}{string.Concat(plan.Milestones?.Select(m => $"\n  {m.Date}  {m.Project}  {m.Name}") ?? [])}"
+                    : null),
                 ("Project keys taken", plan.ProjectKeysTaken is { Count: > 0 } keys ? string.Join(", ", keys) : null),
                 ("Comments", plan.Comments?.ToString(CultureInfo.InvariantCulture)), ("Attachments", plan.Attachments?.ToString(CultureInfo.InvariantCulture)),
                 ("Time entries", plan.Worklogs is > 0 ? plan.Worklogs.Value.ToString(CultureInfo.InvariantCulture) : null),

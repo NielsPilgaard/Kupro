@@ -117,8 +117,11 @@ public sealed record ImportMapping
     /// <summary>Select-type fields that become labels; the rest go in the details block.</summary>
     public IReadOnlyList<string> LabelFields { get; init; } = [];
 
-    /// <summary>Versions that become milestones.</summary>
-    public IReadOnlyList<string> MilestoneVersions { get; init; } = [];
+    /// <summary>
+    /// Versions that become milestones. Left out: every version with a date, decided when the snapshot is planned or
+    /// committed, as a source's description has no versions. A given list wins, and an empty one makes none.
+    /// </summary>
+    public IReadOnlyList<string>? MilestoneVersions { get; init; }
 
     /// <summary>Hours per point. No default: the owner must enter it, and blank imports no effort from points.</summary>
     public decimal? HoursPerPoint { get; init; }
@@ -175,10 +178,10 @@ public static class ImportMappingDefaults
         {
             SourceKinds.AzureDevOps => AzureDevOps(header, mapping),
             SourceKinds.Jira => Jira(header, mapping),
-            SourceKinds.GitHub => GitHub(header, mapping),
             SourceKinds.YouTrack => YouTrack(header, mapping),
             SourceKinds.Monday => Monday(header, mapping),
             SourceKinds.Trello => Trello(header, mapping),
+            // GitHub (task 027) too: Bug → Task + bug, Feature → Feature, closed as not planned or duplicate → Canceled.
             _ => mapping,
         };
     }
@@ -252,18 +255,10 @@ public static class ImportMappingDefaults
     }
 
     /// <summary>
-    /// GitHub (task 027): the generic proposal fits (Bug → Task + bug, Feature → Feature, closed as not planned or
-    /// duplicate → Canceled; the fit makes a parent of sub-issues a Feature). Milestones with a due date become milestones.
-    /// </summary>
-    private static ImportMapping GitHub(SnapshotHeader header, ImportMapping mapping) =>
-        mapping with { MilestoneVersions = [.. header.Versions.Where(v => v.Date is not null).Select(v => v.Id)] };
-
-    /// <summary>
     /// Jira (task 024): New Feature is a Task like Story and Improvement; the fit makes a parent of sub-tasks a Feature. An
     /// Initiative makes four levels, so the top folds by default: Epics stay Epics. Service Management request types are
     /// left out. New statuses named for a backlog are Backlog; statuses in progress named for QA or test are In Review.
-    /// A done item whose resolution is named for dropped work is Canceled. Components become labels, and versions with
-    /// a date milestones.
+    /// A done item whose resolution is named for dropped work is Canceled. Components become labels.
     /// </summary>
     private static ImportMapping Jira(SnapshotHeader header, ImportMapping mapping)
     {
@@ -308,7 +303,6 @@ public static class ImportMappingDefaults
                 && resolution.Options.Where(Cancels).ToList() is { Count: > 0 } canceling
                 ? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [resolution.Id] = canceling }
                 : new Dictionary<string, IReadOnlyList<string>>(),
-            MilestoneVersions = [.. header.Versions.Where(v => v.Date is not null).Select(v => v.Id)],
             Scope = mapping.Scope with { SkipTypes = skip },
         };
     }

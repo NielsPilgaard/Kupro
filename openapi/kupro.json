@@ -13439,11 +13439,14 @@
             "description": "Select-type fields that become labels; the rest go in the details block."
           },
           "milestoneVersions": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "type": "string"
             },
-            "description": "Versions that become milestones."
+            "description": "Versions that become milestones. Left out: every version with a date, decided when the snapshot is planned or\ncommitted, as a source's description has no versions. A given list wins, and an empty one makes none."
           },
           "hoursPerPoint": {
             "type": [
@@ -13498,6 +13501,28 @@
           }
         },
         "description": "The mapping in force, or the one Kupro proposes when none is saved yet."
+      },
+      "ImportMilestone": {
+        "required": [
+          "project",
+          "name",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "The Kupro project's key."
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "A source version with a date that becomes a milestone of a project."
       },
       "ImportPersonOutcome": {
         "enum": [
@@ -13716,6 +13741,13 @@
           "milestonesToCreate": {
             "type": "integer",
             "format": "int32"
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportMilestone"
+            },
+            "description": "The first of the milestones to create, earliest date first; at most 100."
           },
           "effortByProject": {
             "type": "array",

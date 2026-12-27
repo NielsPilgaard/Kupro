@@ -102,9 +102,6 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
         Statuses = States,
     });
 
-    /// <summary>Every milestone with a date: in a move between Kupro workspaces they are all milestones again.</summary>
-    public IReadOnlyList<string> Milestones() => [.. Rows("milestones").Where(m => Str(m, "date") is not null).Select(m => Str(m, "id")!)];
-
     public async IAsyncEnumerable<ISnapshotRecord> ReadAsync(ReadScope scope, string? cursor, [EnumeratorCancellation] CancellationToken ct)
     {
         await Task.Yield();

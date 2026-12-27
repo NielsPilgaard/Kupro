@@ -610,7 +610,7 @@ function NextLine({ step }: { step?: StepId }) {
   );
 }
 
-type RowKey = 'create' | 'update' | 'projects' | 'skipped' | 'reparented' | 'promoted' | 'checklists' | 'placeholders' | 'invites' | 'labels' | 'sprints' | 'effort' | 'comments' | 'attachments' | 'timeEntries';
+type RowKey = 'create' | 'update' | 'projects' | 'skipped' | 'reparented' | 'promoted' | 'checklists' | 'placeholders' | 'invites' | 'labels' | 'sprints' | 'milestones' | 'effort' | 'comments' | 'attachments' | 'timeEntries';
 
 /** The live dry run (design guide: split pane with live rail). */
 function Rail(props: {
@@ -663,6 +663,7 @@ function Rail(props: {
         ['invites', people.invites, undefined],
         ['labels', plan.labelsToCreate ?? 0, previous?.labelsToCreate],
         ['sprints', plan.sprintsToCreate ?? 0, previous?.sprintsToCreate],
+        ...(plan.milestonesToCreate ? [['milestones', plan.milestonesToCreate, previous?.milestonesToCreate] as [RowKey, number, number | undefined]] : []),
         ['effort', plan.effortHours, previous?.effortHours, hours(plan.effortHours)],
         ['comments', plan.comments, previous?.comments],
         ['attachments', plan.attachments, previous?.attachments, `${number.format(plan.attachments)} · ${formatBytes(plan.attachmentBytes, i18n.language)}`],

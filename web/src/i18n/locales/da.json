@@ -1350,7 +1350,9 @@
       "effort": "Estimat",
       "kuproField": "Felt i Kupro",
       "column": "Kolonne",
-      "sample": "Første række"
+      "sample": "Første række",
+      "milestone": "Milepæl",
+      "date": "Dato"
     },
     "projectsTitle": "Projekter",
     "projectsLede": "Vælg, hvad der skal importeres, og hvilken nøgle hvert projekt får. Numrene bevares, hvor kilden har dem.",
@@ -1498,6 +1500,8 @@
     },
     "noWarnings": "Ingen advarsler: alle opgaver har fået en plads.",
     "examples": "fx {{list}}",
+    "moreMilestones_one": "og {{count}} mere",
+    "moreMilestones_other": "og {{count}} flere",
     "alsoCopied": "Kopieres også: {{comments}} kommentarer, {{changes}} historikposter, {{sprints}} sprints, {{labels}} labels.",
     "worklogs": "{{entries}} worklogs bliver til tidsregistreringer. {{summed}} lægges sammen i opgavens detaljer, fordi de er fra en person, der er sprunget over, eller fordi tidsregistrering er slået fra.",
     "foldBottom": "Behold toppen",
@@ -1541,6 +1545,7 @@
       "invites": "Invitationer ved import",
       "labels": "Nye labels",
       "sprints": "Nye sprints",
+      "milestones": "Nye milepæle",
       "effort": "Estimat",
       "comments": "Kommentarer",
       "attachments": "Vedhæftninger",

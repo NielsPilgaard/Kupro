@@ -623,7 +623,7 @@ public sealed partial class ImportCommit(
 
             foreach (var version in await MilestonesToCreateAsync(db, _projects.Keys, ct))
             {
-                var milestone = plan.AddImportedMilestone(db, _projects[_source.Project(version.Project).Key], ImportDescription.Cut(version.Name.Trim(), MaxSprintName), version.Date!.Value);
+                var milestone = plan.AddImportedMilestone(db, _projects[_source.Project(version.Project).Key], MilestoneName(version), version.Date!.Value);
                 Record(db, ImportedKinds.Version, version.Id, ImportedEntityKind.Milestone, milestone.Id);
                 delta.Milestones++;
             }
@@ -664,10 +664,12 @@ public sealed partial class ImportCommit(
         var done = (await db.ImportedItems.AsNoTracking().Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.Version).Select(i => i.SourceId).ToListAsync(ct))
             .ToHashSet(StringComparer.Ordinal);
         var keys = projectKeys.ToHashSet(StringComparer.Ordinal);
-        var versions = _header.Versions.DistinctBy(v => v.Id).ToDictionary(v => v.Id, StringComparer.Ordinal);
-        return [.. _mapping.MilestoneVersions.Where(id => !done.Contains(id)).Select(versions.GetValueOrDefault).OfType<SourceVersion>()
-            .Where(v => v.Date is not null && keys.Contains(_source.Project(v.Project).Key))];
+        return [.. _header.Versions.DistinctBy(v => v.Id)
+            .Where(v => _source.IsMilestone(v) && !done.Contains(v.Id) && keys.Contains(_source.Project(v.Project).Key))
+            .OrderBy(v => v.Date).ThenBy(v => v.Name, StringComparer.Ordinal)];
     }
+
+    private static string MilestoneName(SourceVersion version) => ImportDescription.Cut(version.Name.Trim(), MaxSprintName);
 
     // ---------------------------------------------------------------- issues
 

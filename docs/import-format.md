@@ -71,6 +71,8 @@ files/000001
 - `sprints[].project`: leave it out when a sprint spans projects. Kupro then creates one sprint per project.
 - `projects[].capacity`: headcount steps for the delivery plan, e.g. `[{ "from": "2027-01-01", "people": 3 }]`. Kupro
   keeps the month and sets them on a project the import creates; an existing project keeps its own.
+- `versions[].date`: a version with a date becomes a milestone on the delivery plan; one without a date is named in the
+  issue's "Imported from" block. [Choosing milestones](#choosing-milestones) says how to change that.
 - `counts` and `cursor` are written by Kupro. A script can leave them out.
 - `partial`: `true` when the snapshot holds only what changed since an earlier one. Leave it out for a whole snapshot:
   an item an earlier run imported and this snapshot lacks is then reported as deleted in the source, and left alone.
@@ -119,6 +121,18 @@ files/000001
 Upload it in Settings → Import → Snapshot, or run `kupro import snapshot <file.zip>`. Re-importing a newer
 snapshot of the same source updates the issues it created before. Kupro matches them by source ID, and edits made in
 Kupro since are kept ([ADR-019](adr/ADR-019-import.md#re-runs-and-conflicts)).
+
+### Choosing milestones
+
+`milestoneVersions` in the import's mapping decides which versions become milestones, for every source:
+
+- **Left out** (the default): every version with a date.
+- **A list of version IDs**: only those, and only the ones with a date.
+- **An empty list**: none. Imports whose mapping was saved before this became the default (27 December 2026) have this, so syncing them adds no milestones. To turn
+  the default on, save the mapping without the field: `kupro import mapping <id> > mapping.json`, remove
+  `milestoneVersions`, then `kupro import mapping <id> --set mapping.json`.
+
+The dry run lists the milestones a run will make, and running again never makes one twice.
 
 For a Jira, Azure DevOps, Linear or Trello server Kupro can't reach (behind a VPN), `kupro import <source> --url
 <address> --local` reads it from your machine and uploads the snapshot for you; the source token stays on your machine.

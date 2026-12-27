@@ -179,7 +179,7 @@ public sealed class GitHubConnectorTests
         mapping.Types["8"].Type.ShouldBe(IssueType.Feature);
         mapping.Types[GitHubConnector.PlainIssueType].Type.ShouldBe(IssueType.Task);
         mapping.Projects["100"].Key.ShouldBe("API");
-        mapping.MilestoneVersions.ShouldBe(["900"]);
+        mapping.MilestoneVersions.ShouldBeNull("every one with a date, decided when the snapshot is read (task 084)");
         mapping.People["3"].Action.ShouldBe(PersonAction.Skip, "a bot");
     }
 
