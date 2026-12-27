@@ -1,14 +1,14 @@
 # SPA image (ADR-012 IMP-002). Build context = repo root.
 # Bun tag pinned to "packageManager" in package.json (ADR-003 IMP-005).
 # The feedback widget (task 047), served from /feedback/ so another site installs it with one line.
-FROM oven/bun:1.4.5-alpine AS feedback
+FROM oven/bun:1.5.0-alpine AS feedback
 WORKDIR /app/packages/feedback
 COPY packages/feedback/package.json packages/feedback/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY packages/feedback/ .
 RUN bun run build && gzip -9 -k dist/*.js
 
-FROM oven/bun:1.4.5-alpine AS build
+FROM oven/bun:1.5.0-alpine AS build
 WORKDIR /app/web
 
 COPY web/package.json web/bun.lock ./

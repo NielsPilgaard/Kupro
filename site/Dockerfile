@@ -1,7 +1,7 @@
 # Public site image (ADR-017). Build context = repo root: the site imports web/src/styles/tokens.css and the import
 # sources' marks in web/src/assets/marks/.
 # Bun tag pinned to "packageManager" in site/package.json.
-FROM oven/bun:1.4.5-alpine AS build
+FROM oven/bun:1.5.0-alpine AS build
 WORKDIR /app/site
 
 COPY site/package.json site/bun.lock ./
