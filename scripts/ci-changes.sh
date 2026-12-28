@@ -22,6 +22,8 @@ while IFS= read -r path; do
     # Server code and the Keycloak image: .NET and E2E only. The CLI links neither, and an API change that alters the
     # contract also changes openapi/, which runs everything.
     src/Kupro.Api/* | src/Kupro.ServiceDefaults/* | src/Kupro.AppHost/* | infrastructure/keycloak/*) server=true ;;
+    # .NET and web tests both read these.
+    web/src/features/plan/demand.cases.json) server=true web=true ;;
     web/*) web=true ;;
     # The widget package builds and tests on its own; the web image serves its build at /feedback/, hence E2E.
     packages/feedback/*) feedback=true ;;

@@ -39,8 +39,8 @@ public sealed record UpdateSprintRequest(
 /// <param name="StartDate">First day.</param>
 /// <param name="EndDate">Last day.</param>
 /// <param name="State">Planned, active or closed.</param>
-/// <param name="IssueCount">Issues in the sprint.</param>
-/// <param name="Effort">Total effort of its issues, in hours.</param>
+/// <param name="IssueCount">Issues in the sprint, canceled ones too.</param>
+/// <param name="Effort">Total effort of its issues, in hours. Canceled ones are left out, as in the sprint report.</param>
 /// <param name="DoneEffort">Effort of its done issues, in hours.</param>
 public sealed record SprintResponse(
     Guid Id,
@@ -412,7 +412,7 @@ public sealed class SprintService(
             var row = new SprintReviewIssue(i.Key, i.Title, i.Type, i.State, i.Assignee, i.Effort, i.HasChildren,
                 outcomeOf.TryGetValue(i.Id, out var outcome) ? outcome : null, IssueService.SplitKey(i.SplitData));
             // Reopened after the close: not what the sprint delivered, and the report's numbers are from the ledger anyway.
-            var stillOpen = sprint.State != SprintState.Closed && i.State != IssueState.Done && i.State != IssueState.Canceled;
+            var stillOpen = sprint.State != SprintState.Closed && !IssueRules.IsClosed(i.State);
             if (leftIds.Contains(i.Id) || stillOpen)
             {
                 unfinished.Add(row);
@@ -573,7 +573,7 @@ public sealed class SprintService(
             s.EndDate,
             s.State,
             db.Issues.Count(i => i.SprintId == s.Id),
-            db.Issues.Where(i => i.SprintId == s.Id).Sum(i => i.Effort) ?? 0,
+            db.Issues.Where(i => i.SprintId == s.Id).Where(IssueRules.Counting).Sum(i => i.Effort) ?? 0,
             db.Issues.Where(i => i.SprintId == s.Id && i.State == IssueState.Done).Sum(i => i.Effort) ?? 0));
 
     private static IssueError NotFound(Guid id) => new("sprint_not_found", $"No sprint {id}.");

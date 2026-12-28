@@ -80,7 +80,7 @@ public sealed partial class IssueService(
                     .FirstOrDefault(),
                 Children = db.Issues.Where(c => c.ParentId == i.Id).OrderBy(c => c.Rank)
                     .Select(c => new IssueRef(c.Key, c.Title, c.Type, c.State)).ToList(),
-                ChildEffort = db.Issues.Where(c => c.ParentId == i.Id).Sum(c => c.Effort),
+                ChildEffort = db.Issues.Where(c => c.ParentId == i.Id).Where(IssueRules.Counting).Sum(c => c.Effort),
                 Outgoing = db.IssueRelations.Where(r => r.SourceId == i.Id)
                     .Join(db.Issues, r => r.TargetId, o => o.Id,
                         (r, o) => new { r.Id, r.Type, Other = new IssueRef(o.Key, o.Title, o.Type, o.State) })
@@ -555,7 +555,7 @@ public sealed partial class IssueService(
                 CreatedById = r.CreatorId ?? workspace.MemberId,
                 CreatedAt = now,
                 UpdatedAt = now,
-                CompletedAt = IsClosed(r.State) ? now : null,
+                CompletedAt = IssueRules.IsClosed(r.State) ? now : null,
             };
             foreach (var labelId in r.LabelIds)
             {
@@ -1235,7 +1235,8 @@ public sealed partial class IssueService(
         await db.Database.ExecuteSqlAsync(
             $"SELECT id FROM issues WHERE sprint_id = {sprint.Id} AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR UPDATE", ct);
         var unfinished = await db.Issues.Include(i => i.Labels)
-            .Where(i => i.SprintId == sprint.Id && i.State != IssueState.Done && i.State != IssueState.Canceled)
+            .Where(i => i.SprintId == sprint.Id)
+            .Where(IssueRules.Open)
             .OrderBy(i => i.Number)
             .ToListAsync(ct);
         var unfinishedKeys = unfinished.Select(i => i.Key).ToHashSet();
@@ -1358,7 +1359,7 @@ public sealed partial class IssueService(
             await FeedbackUpdates.SplitAsync(db, original, continuation, ct);
         }
 
-        await feedback.ChangedAsync(db, unfinished.Where(i => IsClosed(i.State)).Select(i => i.Id).Concat(created.Select(i => i.Id)).ToList(), ct);
+        await feedback.ChangedAsync(db, unfinished.Where(i => IssueRules.IsClosed(i.State)).Select(i => i.Id).Concat(created.Select(i => i.Id)).ToList(), ct);
 
         return new AppliedClose(
             totals.OrderBy(t => t.Key).Select(t => new CloseOutcomeTotal(t.Key, t.Value.Count, t.Value.Hours)).ToList(),
@@ -1409,7 +1410,8 @@ public sealed partial class IssueService(
             .ToListAsync(ct);
         var otherIds = blocks.SelectMany(r => new[] { r.SourceId, r.TargetId }).Where(id => !continuationOf.ContainsKey(id)).Distinct().ToList();
         var openOthers = await db.Issues.AsNoTracking()
-            .Where(i => otherIds.Contains(i.Id) && i.State != IssueState.Done && i.State != IssueState.Canceled)
+            .Where(i => otherIds.Contains(i.Id))
+            .Where(IssueRules.Open)
             .ToDictionaryAsync(i => i.Id, i => i.Key, ct);
 
         var touched = new HashSet<string>();
@@ -1495,11 +1497,9 @@ public sealed partial class IssueService(
     /// <summary><c>#2</c> in a bulk create: the third issue of the same request.</summary>
     private static bool IsBatchRef(string parent) => parent.StartsWith('#');
 
-    private static bool IsClosed(IssueState state) => state is IssueState.Done or IssueState.Canceled;
-
     private static void SetState(Issue issue, IssueState state, DateTimeOffset now)
     {
-        issue.CompletedAt = IsClosed(state) ? issue.CompletedAt ?? now : null;
+        issue.CompletedAt = IssueRules.IsClosed(state) ? issue.CompletedAt ?? now : null;
         issue.State = state;
     }
 

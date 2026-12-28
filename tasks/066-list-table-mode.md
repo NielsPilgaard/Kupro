@@ -94,7 +94,7 @@ panel.
 
 ## Testing
 
-- API: roll-ups with canceled children left out, by the rule from [task 085](085-counting-effort.md), so table and
+- API: roll-ups with canceled children left out, by the rule from [task 085](completed/085-counting-effort.md), so table and
   panel agree; tree order across pages, query count per page.
 - Web: keyboard navigation and editing, validation on the cell, read-only for guests; parent grouping with a task
   directly under an epic (under that epic) and a parentless one (under "No feature").

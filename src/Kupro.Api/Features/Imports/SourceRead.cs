@@ -125,7 +125,7 @@ internal sealed class SourceRead
             if (item.Parent is null || entry.Input.Level >= (top ?? int.MinValue))
             {
                 top = entry.Input.Level > (top ?? int.MinValue) ? entry.Input.Level : top;
-                read.EpicInfos[item.Id] = new EpicInfo(item.Key, item.Title, item.Project, source.StatusName(item.Status), source.State(item) is not (IssueState.Done or IssueState.Canceled));
+                read.EpicInfos[item.Id] = new EpicInfo(item.Key, item.Title, item.Project, source.StatusName(item.Status), !IssueRules.IsClosed(source.State(item)));
             }
         }
 
@@ -238,7 +238,7 @@ internal sealed class SourceRead
         return new ListedItem(
             input, item.Project, item.Key, item.Url, source.Reads(item), inScope,
             Review: counting && inScope && source.NeedsReview(item.Status),
-            Line: input.Checklist ? new ChecklistLine(item.Title, source.State(item) is IssueState.Done or IssueState.Canceled) : null,
+            Line: input.Checklist ? new ChecklistLine(item.Title, IssueRules.IsClosed(source.State(item))) : null,
             Hours: counting && inScope ? source.Effort(item) ?? 0 : 0,
             item.Sprint);
     }

@@ -48,6 +48,19 @@ public sealed class IssueTests(PostgresFixture postgres) : ApiTestBase(postgres)
         featureDetail.Effort.ShouldBe(40m);
     }
 
+    [Fact]
+    public async Task The_sum_of_the_children_leaves_canceled_ones_out()
+    {
+        var feature = await CreateAsync(new("KUP", "Login", IssueType.Feature));
+        await CreateAsync(new("KUP", "Done", Parent: feature.Key, Effort: 6, State: IssueState.Done));
+        await CreateAsync(new("KUP", "Dropped", Parent: feature.Key, Effort: 10, State: IssueState.Canceled));
+
+        var detail = await GetIssueAsync(feature.Key);
+
+        detail.ChildEffort.ShouldBe(6m);
+        detail.Children.Count.ShouldBe(2);
+    }
+
     [Theory]
     [InlineData(IssueType.Epic, IssueType.Epic, "invalid_hierarchy")]
     [InlineData(IssueType.Feature, IssueType.Feature, "invalid_hierarchy")]

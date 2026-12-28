@@ -63,10 +63,10 @@ public readonly record struct LedgerState(Guid? SprintId, decimal? Effort, Issue
     public static LedgerState Of(Issue issue) => new(issue.SprintId, issue.Effort, issue.State, issue.AssigneeId);
 
     /// <summary>Canceled issues leave scope; unestimated issues count 0.</summary>
-    public decimal Scope => State == IssueState.Canceled ? 0 : Effort ?? 0;
+    public decimal Scope => IssueRules.Counts(State) ? Effort ?? 0 : 0;
 
     /// <summary>In Review is still remaining; Done and Canceled are not.</summary>
-    public decimal Remaining => State is IssueState.Done or IssueState.Canceled ? 0 : Effort ?? 0;
+    public decimal Remaining => IssueRules.IsClosed(State) ? 0 : Effort ?? 0;
 }
 
 /// <summary>
@@ -204,7 +204,7 @@ public sealed class SprintLedger(WorkspaceContext workspace, TimeProvider clock)
     {
         IssueState.Done => LedgerKind.Completed,
         IssueState.Canceled => LedgerKind.Canceled,
-        _ => from is IssueState.Done or IssueState.Canceled ? LedgerKind.Reopened : null,
+        _ => IssueRules.IsClosed(from) ? LedgerKind.Reopened : null,
     };
 
     private void Add(KuproDbContext db, Guid sprintId, Guid issueId, Guid? assigneeId, LedgerKind kind, decimal scope, decimal remaining) =>

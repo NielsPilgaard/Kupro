@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
@@ -25,6 +26,18 @@ public static class IssueRules
         IssueType.Feature => parent is IssueType.Epic,
         _ => false,
     };
+
+    /// <summary>Finished, one way or the other.</summary>
+    public static bool IsClosed(IssueState state) => state is IssueState.Done or IssueState.Canceled;
+
+    /// <summary>Whether an issue's hours count, in every total: canceled work counts nowhere (ADR-008).</summary>
+    public static bool Counts(IssueState state) => state is not IssueState.Canceled;
+
+    /// <summary>Not <see cref="IsClosed"/>, for a query.</summary>
+    public static readonly Expression<Func<Issue, bool>> Open = i => i.State != IssueState.Done && i.State != IssueState.Canceled;
+
+    /// <summary><see cref="Counts"/>, for a query.</summary>
+    public static readonly Expression<Func<Issue, bool>> Counting = i => i.State != IssueState.Canceled;
 }
 
 /// <summary>Fixed workflow (ADR-008). Stored as its ordinal, so board columns sort naturally.</summary>

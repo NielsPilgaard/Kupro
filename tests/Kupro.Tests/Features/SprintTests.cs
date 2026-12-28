@@ -50,6 +50,23 @@ public sealed class SprintTests(PostgresFixture postgres) : ApiTestBase(postgres
     }
 
     [Fact]
+    public async Task Canceled_work_is_in_neither_the_sprints_total_nor_its_report()
+    {
+        var sprint = await CreateSprintAsync("Sprint 1", 0);
+        await _client.PostAsync($"{Ws}/sprints/{sprint.Id}/start", null, Ct);
+        await CreateIssueAsync(new("SPR", "Done work", State: IssueState.Done, Effort: 40, Sprint: "active"));
+        var dropped = await CreateIssueAsync(new("SPR", "Dropped", Effort: 10, Sprint: "active"));
+        await ReadAsync<IssueDetail>(await _client.PatchAsJsonAsync($"{Ws}/issues/{dropped.Key}", new UpdateIssueRequest(State: IssueState.Canceled), Json.Options, Ct));
+
+        var listed = (await GetAsync<List<SprintResponse>>(_client, $"{Ws}/sprints")).ShouldHaveSingleItem();
+        (listed.DoneEffort, listed.Effort, listed.IssueCount).ShouldBe((40m, 40m, 2));
+
+        var report = await GetAsync<SprintReview>(_client, $"{Ws}/sprints/{sprint.Id}/review");
+        report.Sprint.Effort.ShouldBe(40m);
+        (report.Summary.Completed, report.Summary.Remaining, report.Summary.CompletionPercent).ShouldBe((40m, 0m, 100));
+    }
+
+    [Fact]
     public async Task Only_one_sprint_per_project_is_active()
     {
         var one = await CreateSprintAsync("A", 0);

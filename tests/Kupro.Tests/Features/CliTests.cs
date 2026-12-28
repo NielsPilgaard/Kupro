@@ -104,6 +104,8 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var id = one.GetProperty("id").GetString()!;
         await RunJsonAsync("sprint", "start", id);
         var issue = await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Sprint work", "--sprint", "active", "--effort", "2");
+        await RunJsonAsync("issue", "create", "-p", "CLI", "-t", "Dropped", "--sprint", "active", "--effort", "9", "--state", "canceled");
+        (await RunJsonAsync("sprint", "list", "-p", "CLI"))[0].GetProperty("effort").GetDecimal().ShouldBe(2m, "canceled work counts nowhere");
 
         var closed = await RunJsonAsync("sprint", "close", id);
 
