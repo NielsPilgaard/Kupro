@@ -88,8 +88,8 @@ function useSize(ref: RefObject<HTMLElement | null>, onSize: (el: HTMLElement) =
   }, [ref, onSize]);
 }
 
-/** Toasts and the feedback button clear the footer at its real height: narrow, its message takes rows of its own. */
-const clearFooter = (footer: HTMLElement) => document.documentElement.style.setProperty('--toast-bottom', `calc(${footer.offsetHeight}px + 1rem)`);
+/** Toasts, the feedback button and the thumb voice button clear the footer at its real height: narrow, its message takes rows of its own. */
+const clearFooter = (footer: HTMLElement) => document.documentElement.style.setProperty('--bar-clear', `calc(${footer.offsetHeight}px + 1rem)`);
 
 /** Scrolls the stepper so the current step is in the middle, as far as the row allows. */
 function centreStep(row: HTMLElement) {
@@ -534,7 +534,7 @@ function Footer(props: {
   const { steps, index, blocker, plan, open } = props;
   const bar = useRef<HTMLDivElement>(null);
   useSize(bar, clearFooter);
-  useEffect(() => () => void document.documentElement.style.removeProperty('--toast-bottom'), []);
+  useEffect(() => () => void document.documentElement.style.removeProperty('--bar-clear'), []);
   const step = steps[index]!;
   const nextStep = steps[index + 1];
   const last = step === 'review';

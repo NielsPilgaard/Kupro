@@ -360,9 +360,9 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
   // The thumb button sits where toasts would; they move up above it.
   useEffect(() => {
     if (style !== 'thumb') return;
-    document.documentElement.style.setProperty('--toast-bottom', '6.5rem');
+    document.documentElement.style.setProperty('--voice-clear', '5.5rem');
     return () => {
-      document.documentElement.style.removeProperty('--toast-bottom');
+      document.documentElement.style.removeProperty('--voice-clear');
     };
   }, [style]);
 
@@ -494,7 +494,7 @@ function ThumbButton() {
       aria-label={label}
       title={label}
       // Listening, it sits above the dictation sheet (z-40), so the tap that stops a latched microphone reaches it.
-      className={`fixed right-4 bottom-[max(calc(var(--tabbar)+1rem),env(safe-area-inset-bottom))] grid size-16 touch-none place-items-center rounded-full shadow-float select-none ${
+      className={`fixed right-4 bottom-[max(calc(var(--tabbar)+var(--bar-clear)),env(safe-area-inset-bottom))] grid size-16 touch-none place-items-center rounded-full shadow-float select-none ${
         live ? 'z-50 scale-110 bg-acc text-on-acc ring-4 ring-sel' : 'z-30 bg-acc text-on-acc hover:brightness-110'
       } transition-transform duration-[var(--dur-1)]`}
     >

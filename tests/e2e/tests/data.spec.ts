@@ -154,6 +154,40 @@ test('an import setup continues in another browser', { tag: ['@flow:import-resum
   await context.close();
 });
 
+// The wizard's footer lifts the thumb voice button, and both lift toasts. Leaving setup drops only the footer's part.
+test('the voice button and toasts stay clear of the import footer, and of each other after it', { tag: ['@flow:import-resume'] }, async ({ page }) => {
+  const { workspace } = await signInToProject(page);
+  const authorization = await bearerOf(page);
+  const setVoiceButton = async (voiceButton: string) =>
+    expect((await page.request.patch('/api/v1/me', { headers: { authorization }, data: { voiceButton } })).ok()).toBe(true);
+  /** What --toast-bottom comes to in pixels. */
+  const clearance = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.cssText = 'position:fixed;height:var(--toast-bottom)';
+      const { height } = probe.getBoundingClientRect();
+      probe.remove();
+      return height;
+    });
+  await setVoiceButton('thumb');
+  try {
+    await page.goto(`/w/${workspace}/issues`);
+    await expect.poll(clearance).toBe(104);
+    // Through the app, not a reload: the voice button stays mounted, so nothing sets its part again.
+    await page.getByRole('link', { name: 'Import projects' }).click();
+    await expect(page.getByRole('button', { name: /^CSV file/ })).toBeVisible();
+    const footer = (await page.locator('[data-bottom-bar]').boundingBox())!;
+    const thumb = (await page.getByRole('button', { name: /^Talk to Kupro/ }).boundingBox())!;
+    expect(thumb.y + thumb.height).toBeLessThanOrEqual(footer.y);
+    expect(await clearance()).toBeGreaterThanOrEqual(footer.height + thumb.height);
+    await page.getByRole('link', { name: 'My issues' }).first().click();
+    await expect(page.getByRole('button', { name: /^CSV file/ })).toHaveCount(0);
+    expect(await clearance()).toBe(104);
+  } finally {
+    await setVoiceButton('topBar');
+  }
+});
+
 test('a source that refuses the connection can be reconnected', { tag: ['@flow:import-resume'] }, async ({ page }) => {
   const { workspace } = await signInToProject(page);
   await page.goto(`/w/${workspace}/imports/new`);
