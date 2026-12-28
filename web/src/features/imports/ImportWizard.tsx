@@ -1,7 +1,7 @@
 import { hashKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
@@ -75,6 +75,26 @@ export interface WizardSearch {
   run?: string;
   total?: number;
   first?: boolean;
+}
+
+/** Calls `onSize` with the element once it is there and whenever its size changes. */
+function useSize(ref: RefObject<HTMLElement | null>, onSize: (el: HTMLElement) => void) {
+  useEffect(() => {
+    if (!ref.current || typeof ResizeObserver === 'undefined') return;
+    const el = ref.current;
+    const observer = new ResizeObserver(() => onSize(el));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, onSize]);
+}
+
+/** Toasts and the feedback button clear the footer at its real height: narrow, its message takes rows of its own. */
+const clearFooter = (footer: HTMLElement) => document.documentElement.style.setProperty('--toast-bottom', `calc(${footer.offsetHeight}px + 1rem)`);
+
+/** Scrolls the stepper so the current step is in the middle, as far as the row allows. */
+function centreStep(row: HTMLElement) {
+  const pill = row.querySelector<HTMLElement>('[aria-current=step]');
+  if (pill) row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2;
 }
 
 /** Main column plus live rail. They stack on the width the wizard has, not the screen's: the sidebar takes its share first. */
@@ -444,10 +464,9 @@ function Stepper({ steps, current, status, onGo }: { steps: StepId[]; current: S
   // The row scrolls sideways when it doesn't fit: keep the current step in the middle of it.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
-    const row = nav.current;
-    const pill = row?.querySelector<HTMLElement>('[aria-current=step]');
-    if (row && pill) row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2;
+    if (nav.current) centreStep(nav.current);
   }, [current, steps.length]);
+  useSize(nav, centreStep);
   return (
     <nav ref={nav} aria-label={t('importWizard.stepsLabel')} className="relative shrink-0 overflow-x-auto border-b border-line bg-bg px-4 py-2 @max-[1000px]/main:px-2.5">
       <ol className="flex w-max items-center">
@@ -513,6 +532,9 @@ function Footer(props: {
 }) {
   const { t, i18n } = useTranslation();
   const { steps, index, blocker, plan, open } = props;
+  const bar = useRef<HTMLDivElement>(null);
+  useSize(bar, clearFooter);
+  useEffect(() => () => void document.documentElement.style.removeProperty('--toast-bottom'), []);
   const step = steps[index]!;
   const nextStep = steps[index + 1];
   const last = step === 'review';
@@ -563,6 +585,7 @@ function Footer(props: {
 
   return (
     <div
+      ref={bar}
       data-bottom-bar=""
       className={`relative flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2.5 border-t px-5 @max-[960px]/wizard:sticky @max-[960px]/wizard:bottom-0 @max-[960px]/wizard:z-[2] @max-[600px]/main:py-3 ${tone === 'warn' ? 'border-warn bg-panel bg-linear-to-r from-warn/14 to-warn/14 py-4' : tone === 'todo' ? 'border-acc bg-panel bg-linear-to-r from-acc/10 to-acc/10 py-4' : 'border-line bg-panel py-3'}`}
     >

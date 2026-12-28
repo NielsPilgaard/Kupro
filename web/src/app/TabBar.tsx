@@ -80,7 +80,7 @@ export function TabBar({ workspace }: { workspace: string }) {
     setSheet(null);
   };
 
-  const tab = 'relative flex flex-col items-center justify-center gap-0.5 text-xs whitespace-nowrap text-mute';
+  const tab = 'relative flex flex-col items-center justify-center gap-0.5 px-1 text-xs whitespace-nowrap text-mute';
   const on = 'font-semibold text-acc-ink before:absolute before:inset-x-[30%] before:top-0 before:h-0.5 before:rounded-b-sm before:bg-acc-ink';
   const page = (key: string, label: string) => {
     const { icon: Icon, link } = nav.pages.find((p) => p.key === key)!;

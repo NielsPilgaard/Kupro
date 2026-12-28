@@ -38,7 +38,7 @@ export function DeleteImport({ workspace, imp, icon, compact, className = '', on
         variant={icon ? 'ghost' : 'secondary'}
         className={`${icon ? 'h-6 px-1.5' : ''} ${className}`}
         aria-label={icon ? label : undefined}
-        title={icon ? label : undefined}
+        title={icon || compact ? label : undefined}
         onClick={() => setAsking(true)}
       >
         <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
