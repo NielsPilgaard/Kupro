@@ -5847,6 +5847,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -6065,6 +6075,155 @@
                   "items": {
                     "$ref": "#/components/schemas/IssueSummary"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/issues/{key}/versions/{version}": {
+      "get": {
+        "tags": [
+          "Issues"
+        ],
+        "summary": "An issue's description as it was at a version.",
+        "operationId": "getIssueVersion",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Issue key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "From 1 to the issue's `version`. If its text wasn't kept, the next one that was answers.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueVersionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/issues/{key}/diff": {
+      "get": {
+        "tags": [
+          "Issues"
+        ],
+        "summary": "What changed in an issue's description between two versions, as a unified diff.",
+        "operationId": "diffIssue",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Issue key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The version to start at.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The version to end at; default the current one.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDiffResponse"
                 }
               }
             }
@@ -12205,6 +12364,24 @@
           "notCreator"
         ]
       },
+      "DescriptionEdit": {
+        "required": [
+          "old",
+          "new"
+        ],
+        "type": "object",
+        "properties": {
+          "old": {
+            "type": "string",
+            "description": "Text to replace, exactly as it stands. It must occur once, so include enough around it."
+          },
+          "new": {
+            "type": "string",
+            "description": "What to put there; empty removes the passage."
+          }
+        },
+        "description": "Replaces one passage of a description."
+      },
       "ExportResponse": {
         "required": [
           "id",
@@ -14521,7 +14698,8 @@
           "createdBy",
           "createdAt",
           "updatedAt",
-          "completedAt"
+          "completedAt",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -14649,6 +14827,11 @@
             ],
             "format": "date-time"
           },
+          "version": {
+            "type": "integer",
+            "description": "The description's version: it goes up with every change to the text, and with nothing else. Send\n    it as `ifVersion` when you change the description.",
+            "format": "int32"
+          },
           "splitFrom": {
             "oneOf": [
               {
@@ -14670,6 +14853,41 @@
                 "$ref": "#/components/schemas/IssueRef"
               }
             ]
+          }
+        }
+      },
+      "IssueDiffResponse": {
+        "required": [
+          "key",
+          "from",
+          "to",
+          "currentVersion",
+          "diff"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key."
+          },
+          "from": {
+            "type": "integer",
+            "description": "The older version compared: the one asked for, or the next one kept when that one's text wasn't.",
+            "format": "int32"
+          },
+          "to": {
+            "type": "integer",
+            "description": "The newer version compared, chosen the same way.",
+            "format": "int32"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "description": "The version the issue is at.",
+            "format": "int32"
+          },
+          "diff": {
+            "type": "string",
+            "description": "Unified diff; empty when no line differs."
           }
         }
       },
@@ -14820,7 +15038,8 @@
           "rank",
           "sprintId",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -14904,6 +15123,11 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The description's version: it goes up with every change to the text, and with nothing else.",
+            "format": "int32"
           }
         }
       },
@@ -14972,6 +15196,69 @@
           "changes": {
             "description": "Changes for that issue.",
             "$ref": "#/components/schemas/UpdateIssueRequest"
+          }
+        }
+      },
+      "IssueVersionResponse": {
+        "required": [
+          "key",
+          "version",
+          "currentVersion",
+          "description",
+          "by",
+          "via",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The version this is: the one asked for, or the next one kept when that one's text wasn't.",
+            "format": "int32"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "description": "The version the issue is at.",
+            "format": "int32"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Markdown; null when the issue had no description."
+          },
+          "by": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who wrote it. Null, with `via` and `at`, for a text from before descriptions had versions.",
+                "$ref": "#/components/schemas/MemberRef"
+              }
+            ]
+          },
+          "via": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Surface"
+              }
+            ]
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -19795,7 +20082,7 @@
               "null",
               "string"
             ],
-            "description": "New Markdown description."
+            "description": "New Markdown description, whole. For a small change, `descriptionEdits` costs less."
           },
           "state": {
             "oneOf": [
@@ -19903,6 +20190,24 @@
               "string"
             ],
             "description": "Sprint id, or `active` for the project's active sprint. Clear with `clear: [sprint]`."
+          },
+          "ifVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The `version` you read. Refused with `description_changed`, the current version and a\n    diff if the description has changed since. Send it whenever you replace a description, or you may overwrite someone.",
+            "format": "int32"
+          },
+          "descriptionEdits": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DescriptionEdit"
+            },
+            "description": "Replace passages of the description instead of sending it whole, applied in order."
           }
         },
         "description": "Only the fields you set change. To empty a field, list it in `clear`."

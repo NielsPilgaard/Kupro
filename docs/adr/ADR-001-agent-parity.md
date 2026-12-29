@@ -84,8 +84,8 @@ without a check. Agents also need things humans don't: machine-readable output, 
   adds a read-only `imports` tool (20, [ADR-019](ADR-019-import.md)). Time registration merges `relate_issues` and
   `unrelate_issues` into `relations` and adds `time` (still 20, [ADR-021](ADR-021-time-registration.md)); the optional
   `workspace` parameter has no per-tool description, since the server instructions explain it (IMP-004). Deleting an
-  issue is a tool of its own, `delete_issue`. Responses do have byte limits, which the MCP test holds on a
-  dataset of 1,000 dated epics and 300 tasks: default `get_plan` 10 KB, default `search_issues` 4 KB,
+  issue is a tool of its own, `delete_issue`, and so is reading an old description or a diff, `get_issue_version`.
+  Responses do have byte limits, which the MCP test holds on a dataset of 1,000 dated epics and 300 tasks: default `get_plan` 10 KB, default `search_issues` 4 KB,
   `update_issues` with 100 rows 15 KB, `get_context` 6 KB. MCP list responses are compact rows
   (`McpViews`), with `fields` for the rest; `get_plan` defaults to a summary, and REST to the full view.
 - **IMP-004**: `tools/list` sends `ttlMs: 3600000`, `cacheScope: private`, and sorts tools by name, so the list is

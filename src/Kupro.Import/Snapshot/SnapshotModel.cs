@@ -178,6 +178,7 @@ public sealed record SnapshotCounts
     public int Attachments { get; init; }
     public int Changes { get; init; }
     public int Worklogs { get; init; }
+    public int Descriptions { get; init; }
 }
 
 /// <summary>A Jira project, ADO project, Linear team, Trello or Monday board.</summary>
@@ -416,6 +417,26 @@ public sealed record SourceComment : ISnapshotRecord
     public MarkupKind Markup { get; init; } = MarkupKind.Plain;
     public required DateTimeOffset Created { get; init; }
     public DateTimeOffset? Updated { get; init; }
+}
+
+/// <summary>
+/// One version of an item's description, with who wrote it and when. An item's versions stand together, and the last one
+/// is <see cref="Current"/>: its text is the item's own, so it carries none.
+/// </summary>
+public sealed record SourceDescriptionVersion : ISnapshotRecord
+{
+    public required string Item { get; init; }
+
+    /// <summary>From 1, higher is newer. Gaps are fine.</summary>
+    public required int Number { get; init; }
+
+    public bool Current { get; init; }
+    public string? Author { get; init; }
+    public string? Body { get; init; }
+    public MarkupKind Markup { get; init; } = MarkupKind.Plain;
+
+    /// <summary>When it was written; null when the source doesn't know.</summary>
+    public DateTimeOffset? Created { get; init; }
 }
 
 /// <summary>

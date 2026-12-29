@@ -52,6 +52,32 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task A_stale_description_file_is_refused_with_a_diff_and_versions_can_be_read()
+    {
+        await _owner.PostAsJsonAsync($"/api/v1/workspaces/{_workspace}/issues", new { project = "CLI", title = "Spec", description = "one\ntwo" }, Json.Options, Ct);
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, "one\n2", Ct);
+            (await RunJsonAsync("issue", "update", "CLI-1", "--description-file", file, "--if-version", "1")).GetProperty("version").GetInt32().ShouldBe(2);
+
+            var (exit, _, error) = await RunAsync(json: false, "issue", "update", "CLI-1", "--description-file", file, "--if-version", "1");
+
+            exit.ShouldBe(1);
+            error.ShouldContain("description_changed");
+            error.ShouldContain("-two\n+2");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        (await RunAsync(json: false, "issue", "diff", "CLI-1", "--from", "1")).Out.ShouldContain("-two\n+2");
+        (await RunAsync(json: false, "issue", "diff", "CLI-1", "--from", "2")).Out.ShouldContain("No difference");
+        (await RunJsonAsync("issue", "version", "CLI-1", "1")).GetProperty("description").GetString().ShouldBe("one\ntwo");
+    }
+
+    [Fact]
     public async Task Issue_list_keeps_only_the_fields_asked_for()
     {
         await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Rød grød");

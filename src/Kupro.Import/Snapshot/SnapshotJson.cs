@@ -20,6 +20,7 @@ namespace Kupro.Import.Snapshot;
 [JsonSerializable(typeof(SourceAttachment))]
 [JsonSerializable(typeof(SourceChange))]
 [JsonSerializable(typeof(SourceWorklog))]
+[JsonSerializable(typeof(SourceDescriptionVersion))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(decimal))]
 [JsonSerializable(typeof(string[]))]

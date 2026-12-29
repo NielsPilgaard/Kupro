@@ -239,6 +239,7 @@ public sealed partial class ImportCommit(
         // History last: it hangs off issues, and every issue it can point at exists by now (ADR-019 History).
         await WriteAttachmentsAsync(snapshot, ct);
         await WriteCommentsAsync(snapshot, references, ct);
+        await WriteDescriptionsAsync(snapshot, references, ct);
         if (timeRegistration)
         {
             await WriteWorklogsAsync(snapshot, ct);

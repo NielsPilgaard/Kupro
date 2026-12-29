@@ -34,6 +34,7 @@ const row: IssueSummary = {
   sprintId: null,
   createdAt: '2026-11-01T10:00:00Z',
   updatedAt: '2026-11-01T10:00:00Z',
+  version: 1,
 };
 
 const detail: IssueDetail = {
@@ -177,6 +178,163 @@ describe('IssuePanel', () => {
 
     fireEvent.blur(editor);
     expect(writes).toEqual([]);
+  });
+
+  describe('when someone else changes the description', () => {
+    const theirs = { ...detail, description: 'Their description', version: 2 };
+    const change = { version: 2, from: 1, diff: '--- CORE-1 version 1\n+++ CORE-1 version 2\n@@ -1,1 +1,1 @@\n-The real description\n+Their description\n' };
+    let sent: { description?: string; ifVersion?: number }[];
+    /** The issue as the server has it; a write from another version is refused. */
+    let server: IssueDetail;
+
+    beforeEach(() => {
+      sent = [];
+      server = detail;
+      client.setConfig({
+        fetch: async (input: RequestInfo | URL) => {
+          const request = input as Request;
+          if (request.method === 'PATCH') {
+            const body = (await request.clone().json()) as { description: string; ifVersion: number };
+            sent.push(body);
+            if (body.ifVersion !== server.version) return Response.json({ code: 'description_changed', descriptionChange: change }, { status: 409 });
+            server = { ...server, description: body.description, version: server.version + 1 };
+            return Response.json(server);
+          }
+          return new URL(request.url).pathname.endsWith('/issues/CORE-1') ? Response.json(server) : Response.json([]);
+        },
+      });
+    });
+
+    const write = async (text: string) => {
+      open();
+      await screen.findByText('The real description');
+      fireEvent.keyDown(document.body, { key: 'e' });
+      const editor = await screen.findByRole('textbox', { name: 'Description' });
+      fireEvent.change(editor, { target: { value: text } });
+      return editor;
+    };
+
+    it('keeps the draft, shows what changed, and saves over it only when asked', async () => {
+      const editor = await write('My description');
+      server = theirs;
+      fireEvent.blur(editor);
+
+      const notice = await screen.findByText(i18n.t('issue.conflict.title'));
+      expect(notice.closest('[role=alert]')).toHaveTextContent('+Their description');
+      const kept = screen.getByRole('textbox', { name: 'Description' });
+      expect(kept).toHaveValue('My description');
+      expect(kept.closest('section')).toHaveAttribute('data-unsaved');
+      fireEvent.blur(kept);
+      expect(sent).toEqual([{ description: 'My description', ifVersion: 1 }]);
+
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.conflict.keepMine') }));
+      await waitFor(() => expect(screen.queryByText(i18n.t('issue.conflict.title'))).not.toBeInTheDocument());
+      expect(sent[1]).toEqual({ description: 'My description', ifVersion: 2 });
+      expect(server.description).toBe('My description');
+    });
+
+    it('keeps a draft that is refused after the panel closed', async () => {
+      const editor = await write('My description');
+      server = theirs;
+      fireEvent.blur(editor);
+      cleanup();
+      await waitFor(() => expect(sent).toHaveLength(1));
+      await new Promise((r) => setTimeout(r, 20));
+
+      open();
+      expect(await screen.findByText(i18n.t('issue.conflict.title'))).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('My description');
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.conflict.dropMine') }));
+      expect(await screen.findByText('Their description')).toBeInTheDocument();
+
+      cleanup();
+      open();
+      expect(await screen.findByText('Their description')).toBeInTheDocument();
+      expect(screen.queryByText(i18n.t('issue.conflict.title'))).not.toBeInTheDocument();
+    });
+
+    it('shows a refusal that arrives after the panel was opened again', async () => {
+      const editor = await write('My description');
+      server = theirs;
+      let answer = () => {};
+      const { fetch: real } = client.getConfig();
+      client.setConfig({
+        fetch: async (input: RequestInfo | URL) => {
+          if ((input as Request).method === 'PATCH') await new Promise<void>((resolve) => (answer = resolve));
+          return real!(input);
+        },
+      });
+      fireEvent.blur(editor);
+      cleanup();
+      open();
+      expect(await screen.findByText('Their description')).toBeInTheDocument();
+      answer();
+
+      expect(await screen.findByText(i18n.t('issue.conflict.title'))).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('My description');
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.conflict.dropMine') }));
+      expect(await screen.findByText('Their description')).toBeInTheDocument();
+    });
+
+    it('keeps an emptied description that was refused when opened from a row without its text', async () => {
+      const editor = await write('');
+      server = theirs;
+      fireEvent.blur(editor);
+      await screen.findByText(i18n.t('issue.conflict.title'));
+      cleanup();
+
+      open();
+      await screen.findByText(i18n.t('issue.conflict.title'));
+      expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('');
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.conflict.dropMine') }));
+      expect(await screen.findByText('Their description')).toBeInTheDocument();
+    });
+
+    it('says so in a toast only while the notice is out of sight', async () => {
+      const toast = i18n.t('errors.descriptionChanged', { key: 'CORE-1' });
+      const editor = await write('My description');
+      server = theirs;
+      fireEvent.blur(editor);
+      fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+      expect(await screen.findByText(toast)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+      fireEvent.click(await screen.findByRole('button', { name: i18n.t('issue.conflict.dropMine') }));
+      cleanup();
+
+      server = detail;
+      const again = await write('My description');
+      server = theirs;
+      fireEvent.blur(again);
+      expect(await screen.findByText(i18n.t('issue.conflict.title'))).toBeInTheDocument();
+      expect(screen.queryByText(toast)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('issue.conflict.dropMine') }));
+    });
+
+    it('goes back to the saved text when the draft is discarded', async () => {
+      const editor = await write('My description');
+      server = theirs;
+      fireEvent.blur(editor);
+
+      fireEvent.click(await screen.findByRole('button', { name: i18n.t('issue.conflict.dropMine') }));
+
+      expect(await screen.findByText('Their description')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Description' })).not.toBeInTheDocument();
+      expect(sent).toHaveLength(1);
+    });
+
+    it('does not mistake its own save for someone else’s', async () => {
+      const editor = await write('First');
+      fireEvent.blur(editor);
+      fireEvent.keyDown(document.body, { key: 'e' });
+      const again = await screen.findByRole('textbox', { name: 'Description' });
+      fireEvent.change(again, { target: { value: 'Second' } });
+      fireEvent.blur(again);
+
+      await waitFor(() => expect(sent.map((s) => s.ifVersion)).toEqual([1, 2]));
+      await waitFor(() => expect(server.description).toBe('Second'));
+      expect(screen.queryByText(i18n.t('issue.conflict.title'))).not.toBeInTheDocument();
+    });
   });
 
   it('keeps every field read-only until the detail arrives', async () => {

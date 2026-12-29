@@ -14,7 +14,7 @@ purpose: 'Reference for producing a snapshot Kupro accepts; the JSON Schema is t
 
 - A snapshot is a ZIP: `snapshot.json` (format number, source, projects, people, types, statuses, fields, sprints,
   versions) plus NDJSON parts with one record per line: `items/`, `relations/`, `comments/`, `attachments/`,
-  `changes/`. Optional attachment bytes go under `files/`.
+  `changes/`, `descriptions/`. Optional attachment bytes go under `files/`.
 - Every reference is the source's own ID as a string. Kupro maps them during import; you don't pick Kupro IDs.
 - The exact contract is [import-format.schema.json](import-format.schema.json) (JSON Schema 2020-12). This page
   explains it.
@@ -33,6 +33,7 @@ relations/000001.ndjson
 comments/000001.ndjson
 attachments/000001.ndjson
 changes/000001.ndjson
+descriptions/000001.ndjson
 files/000001
 ```
 
@@ -92,6 +93,7 @@ files/000001
 | `comments/` | a comment | `id`, `item`, `body`, `created` |
 | `attachments/` | an attachment | `id`, `item`, `fileName`, `created` |
 | `changes/` | one field change from history | `id`, `item`, `at`, `field` |
+| `descriptions/` | one version of an item's description | `item`, `number` |
 
 ```json
 {"id":"101","key":"WEB-2","project":"10","type":"story","status":"3","title":"Pay with MobilePay","description":"<p>Card first</p>","descriptionMarkup":"html","parent":"100","assignee":"u1","priority":"High","labels":["payments"],"fields":{"cf_team":"Blue"},"estimateSeconds":21600,"sprint":"s1","created":"2025-03-01T09:00:00Z","updated":"2025-03-03T09:00:00Z","resolved":"2025-03-03T09:00:00Z"}

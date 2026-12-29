@@ -124,6 +124,13 @@
     "parent": "Overordnet",
     "description": "Beskrivelse",
     "descriptionPlaceholder": "Tilføj en beskrivelse (Markdown)…",
+    "conflict": {
+      "title": "Beskrivelsen er blevet ændret, mens du skrev. Din tekst er ikke gemt endnu.",
+      "diff": "Det er ændret, siden du begyndte:",
+      "current": "Den gemte tekst nu:",
+      "keepMine": "Gem min tekst",
+      "dropMine": "Kassér min tekst"
+    },
     "importedFrom": "Importeret fra {{source}}",
     "pageOutline": "Sidens opbygning",
     "children_one": "{{count}} underopgave",
@@ -194,6 +201,7 @@
   },
   "errors": {
     "updateFailed": "{{key}} kunne ikke gemmes. Ændringen er rullet tilbage.",
+    "descriptionChanged": "Beskrivelsen af {{key}} blev ikke gemt: den er blevet ændret, mens du skrev. Din tekst ligger stadig i opgaven.",
     "moveFailed": "{{key}} kunne ikke flyttes. Den er tilbage, hvor den var.",
     "createFailed": "Opgaven kunne ikke oprettes.",
     "issueNotFound": "{{key}} findes ikke, eller du har ikke adgang.",

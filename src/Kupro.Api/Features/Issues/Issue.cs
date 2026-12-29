@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
@@ -84,6 +85,14 @@ public sealed class Issue : ITenantOwned
     /// <summary>Markdown.</summary>
     public string? Description { get; set; }
 
+    /// <summary>Counts the description's changes, from 1. Earlier texts are in <see cref="IssueVersion"/> (task 091).</summary>
+    public int DescriptionVersion { get; set; } = 1;
+
+    /// <summary>Who wrote the current description, from where and when. Null for a text from before descriptions had versions.</summary>
+    public Guid? DescriptionById { get; set; }
+    public Surface? DescriptionVia { get; set; }
+    public DateTimeOffset? DescriptionAt { get; set; }
+
     public IssueState State { get; set; }
     public IssuePriority Priority { get; set; }
     public Guid? AssigneeId { get; set; }
@@ -146,13 +155,16 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.HasOne<Project>().WithMany().HasWorkspaceForeignKey(i => i.ProjectId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Member>().WithMany().HasWorkspaceForeignKey(i => i.AssigneeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Member>().WithMany().HasWorkspaceForeignKey(i => i.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Member>().WithMany().HasWorkspaceForeignKey(i => i.DescriptionById).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Issue>().WithMany().HasWorkspaceForeignKey(i => i.ParentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Sprint>().WithMany().HasWorkspaceForeignKey(i => i.SprintId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(i => i.Labels).WithOne().HasWorkspaceForeignKey(l => l.IssueId).OnDelete(DeleteBehavior.Cascade);
 
         builder.Property(i => i.Key).HasMaxLength(24);
         builder.Property(i => i.Title).HasMaxLength(500);
-        builder.Property(i => i.Description).HasMaxLength(100_000);
+        builder.Property(i => i.Description).HasMaxLength(DescriptionRules.MaxLength);
+        builder.Property(i => i.DescriptionVersion).HasDefaultValue(1);
+        builder.Property(i => i.DescriptionVia).HasConversion<string>().HasMaxLength(8);
         builder.Property(i => i.Type).HasConversion<string>().HasMaxLength(16);
         builder.Property(i => i.State).HasConversion<short>();
         builder.Property(i => i.Priority).HasConversion<short>();

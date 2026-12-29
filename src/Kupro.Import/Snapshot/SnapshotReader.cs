@@ -95,6 +95,10 @@ public sealed class SnapshotReader : IAsyncDisposable
     public IAsyncEnumerable<SourceWorklog> ReadWorklogsAsync(CancellationToken ct = default) =>
         ReadPartAsync(SnapshotParts.Worklogs, SnapshotJson.Default.SourceWorklog, ct);
 
+    /// <summary>Description versions, an item's together; empty for snapshots written before the part existed.</summary>
+    public IAsyncEnumerable<SourceDescriptionVersion> ReadDescriptionsAsync(CancellationToken ct = default) =>
+        ReadPartAsync(SnapshotParts.Descriptions, SnapshotJson.Default.SourceDescriptionVersion, ct);
+
     /// <summary>Opens a file stored in the snapshot (<see cref="SourceAttachment.File"/>); null if it isn't there.</summary>
     public async Task<Stream?> OpenFileAsync(string path, CancellationToken ct = default)
     {

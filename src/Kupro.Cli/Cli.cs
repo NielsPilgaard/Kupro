@@ -4,6 +4,7 @@ using Kupro.Cli.Api;
 using Kupro.Cli.Api.Models;
 using Kupro.Cli.Commands;
 using Microsoft.Kiota.Abstractions;
+using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Serialization.Json;
 
 namespace Kupro.Cli;
@@ -175,6 +176,14 @@ public static class Cli
                 if (problem.AdditionalData.TryGetValue("errors", out var errors) && errors is not null)
                 {
                     await error.WriteLineAsync(errors.ToString(), ct);
+                }
+
+                // description_changed: what the caller didn't see, so it can be merged without another call.
+                if (problem.AdditionalData.TryGetValue("descriptionChange", out var change)
+                    && change is UntypedObject properties)
+                {
+                    string? Text(string name) => properties.GetValue().TryGetValue(name, out var value) && value is UntypedString text ? text.GetValue() : null;
+                    await error.WriteLineAsync(Text("diff") is { Length: > 0 } diff ? diff : Text("description"), ct);
                 }
 
                 return 1;

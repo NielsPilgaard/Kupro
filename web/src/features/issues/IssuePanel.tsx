@@ -1,7 +1,7 @@
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Ban, CalendarDays, ChevronDown, Copy, Hourglass, IterationCw, Link2, Maximize2, Minimize2, OctagonAlert, Search, Tag, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -27,8 +27,9 @@ import { IssueTimeBox } from '../time/IssueTimeBox';
 import { ActivityFeed } from './ActivityFeed';
 import { IssueMenu } from './DeleteIssue';
 import { closesPanel } from './outsidePress';
-import { joinImportBlock, splitImportBlock } from './importBlock';
+import { splitImportBlock } from './importBlock';
 import { ImportBlockView, RichMarkdown } from './RichMarkdown';
+import { useDescriptionDraft } from './useDescriptionDraft';
 
 /** Same as Tailwind's 3xl breakpoint: from here the panel has room for two columns. */
 const largeScreen = '(min-width: 120rem)';
@@ -192,15 +193,8 @@ function IssueBody({
     setTitle(issue.title);
   }
   // Held here, not in Description: a tab switch unmounts Description, and a draft must survive that.
-  // The draft is the body only: an import's block is read-only and goes back on at save.
-  const remoteDescription = splitImportBlock(issue.description ?? '').body;
-  const [description, setDescription] = useState(remoteDescription);
-  // A remote change replaces an untouched draft, so a blur without edits cannot save the old text over it.
-  const [draftBase, setDraftBase] = useState(remoteDescription);
-  if (remoteDescription !== draftBase) {
-    setDraftBase(remoteDescription);
-    if (description === draftBase) setDescription(remoteDescription);
-  }
+  const conflictSection = useRef<HTMLElement>(null);
+  const description = useDescriptionDraft(workspace, issue, conflictSection);
   const [chosenTab, setTab] = useState<Tab>('details');
   // E edits the description, so it has to be the visible tab.
   const tab = editing ? 'details' : chosenTab;
@@ -412,11 +406,10 @@ function IssueBody({
     <Description
       workspace={workspace}
       issue={issue}
-      draft={description}
-      setDraft={setDescription}
+      section={conflictSection}
+      text={description}
       editing={editing}
       setEditing={setEditing}
-      save={save}
     />
   );
   const children = loading ? (
@@ -537,39 +530,52 @@ function Loading() {
 function Description({
   workspace,
   issue,
-  draft: description,
-  setDraft: setDescription,
+  section,
+  text,
   editing,
   setEditing,
-  save,
 }: {
   workspace: string;
   issue: IssueDetail;
-  draft: string;
-  setDraft: Dispatch<SetStateAction<string>>;
+  section: RefObject<HTMLElement | null>;
+  text: ReturnType<typeof useDescriptionDraft>;
   editing: boolean;
   setEditing(v: boolean): void;
-  save(body: UpdateIssueRequest): void;
 }) {
   const { t } = useTranslation();
-  const upload = useMarkdownUpload(workspace, issue.key, setDescription);
+  const { draft, setDraft, conflict } = text;
+  const upload = useMarkdownUpload(workspace, issue.key, setDraft);
   const { body, block } = splitImportBlock(issue.description ?? '');
   return (
     <section
+      ref={section}
       className="flex flex-col gap-2"
       aria-label={t('issue.description')}
-      data-unsaved={joinImportBlock(description, block?.raw) !== (issue.description ?? '') ? '' : undefined}
+      data-unsaved={text.unsaved ? '' : undefined}
     >
-      {editing ? (
+      {conflict && (
+        <div role="alert" className="flex flex-col gap-2 rounded-r2 border border-warn bg-warn/14 p-3 text-sm">
+          <p>{t('issue.conflict.title')}</p>
+          <p className="text-mute">{t(conflict.diff ? 'issue.conflict.diff' : 'issue.conflict.current')}</p>
+          <pre className="max-h-60 overflow-auto rounded-r1 bg-panel px-2.5 py-2 font-mono text-xs whitespace-pre-wrap">{conflict.diff || conflict.description}</pre>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={text.keepMine}>
+              {t('issue.conflict.keepMine')}
+            </Button>
+            <Button onClick={text.dropMine}>{t('issue.conflict.dropMine')}</Button>
+          </div>
+        </div>
+      )}
+      {editing || conflict ? (
         <textarea
-          autoFocus
-          value={description}
+          autoFocus={editing}
+          value={draft}
           aria-label={t('issue.description')}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => setDraft(e.target.value)}
           onBlur={() => {
             setEditing(false);
-            const full = joinImportBlock(description, block?.raw);
-            if (full !== (issue.description ?? '')) save(full ? { description: full } : { clear: ['description'] });
+            // With a conflict open, the person chooses with its buttons.
+            if (text.unsaved && !conflict) text.save();
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {

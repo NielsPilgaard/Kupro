@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225134503_IssueDueDate";
+    public override string LastMigrationId => "20261229210603_IssueVersions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1590,6 +1590,25 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100000)")
                     .HasColumnName("description");
 
+                b.Property<DateTimeOffset?>("DescriptionAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("description_at");
+
+                b.Property<Guid?>("DescriptionById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("description_by_id");
+
+                b.Property<int>("DescriptionVersion")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(1)
+                    .HasColumnName("description_version");
+
+                b.Property<string>("DescriptionVia")
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("description_via");
+
                 b.Property<DateOnly?>("DueDate")
                     .HasColumnType("date")
                     .HasColumnName("due_date");
@@ -1689,6 +1708,9 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("WorkspaceId", "CreatedById")
                     .HasDatabaseName("ix_issues_workspace_id_created_by_id");
+
+                b.HasIndex("WorkspaceId", "DescriptionById")
+                    .HasDatabaseName("ix_issues_workspace_id_description_by_id");
 
                 b.HasIndex("WorkspaceId", "DueDate")
                     .HasDatabaseName("ix_issues_workspace_id_due_date");
@@ -1833,6 +1855,50 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_issue_relations_source_id_target_id_type");
 
                 b.ToTable("issue_relations");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Issues.IssueVersion", b =>
+            {
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("issue_id");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<string>("Body")
+                    .HasMaxLength(100000)
+                    .HasColumnType("character varying(100000)")
+                    .HasColumnName("body");
+
+                b.Property<string>("Via")
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("via");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<DateTimeOffset?>("WrittenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("written_at");
+
+                b.Property<Guid?>("WrittenById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("written_by_id");
+
+                b.HasKey("IssueId", "Number")
+                    .HasName("pk_issue_versions");
+
+                b.HasIndex("WorkspaceId", "IssueId")
+                    .HasDatabaseName("ix_issue_versions_workspace_id_issue_id");
+
+                b.HasIndex("WorkspaceId", "WrittenById")
+                    .HasDatabaseName("ix_issue_versions_workspace_id_written_by_id");
+
+                b.ToTable("issue_versions");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Issues.Label", b =>
@@ -3629,6 +3695,13 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_issues_members_workspace_id_created_by_id");
 
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "DescriptionById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_issues_members_workspace_id_description_by_id");
+
                 b.HasOne("Kupro.Api.Features.Issues.Issue", null)
                     .WithMany()
                     .HasForeignKey("WorkspaceId", "ParentId")
@@ -3706,6 +3779,24 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_issue_relations_issues_workspace_id_target_id");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Issues.IssueVersion", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Issues.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "IssueId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_issue_versions_issues_workspace_id_issue_id");
+
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "WrittenById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_issue_versions_members_workspace_id_written_by_id");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Issues.Label", b =>

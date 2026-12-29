@@ -449,6 +449,19 @@ public sealed class IssueDeleteTests(PostgresFixture postgres, StorageFixture st
     }
 
     [Fact]
+    public async Task A_file_only_an_old_text_without_a_writer_shows_goes_too()
+    {
+        var pasted = await UploadAsync(null);
+        await CreateAsync(_owner, new("KUP", "Pasted into", Description: $"![a](attachment:{pasted})"));
+        await InDbAsync(db => db.Issues.ExecuteUpdateAsync(s => s.SetProperty(i => i.DescriptionById, (Guid?)null), Ct));
+        await UpdateAsync("KUP-1", new UpdateIssueRequest(Description: "No picture"));
+
+        await DeleteAsync(_owner, "KUP-1");
+
+        (await StoredAsync(pasted)).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Naming_someone_elses_loose_file_does_not_delete_it()
     {
         var (member, _) = await JoinAsync(WorkspaceRole.Member);

@@ -51,6 +51,23 @@ same call with `parent: "#0"`, where the number is that item's position. CLI: `k
 Change issues with `update_issues` (CLI: `kupro issue update`, `kupro issue update-many`, `kupro issue close`). Link them
 with `relations` (CLI: `kupro issue relate`, `kupro issue unrelate`). Comment with `comment` (CLI: `kupro issue comment`).
 
+### Changing a description
+
+A description can be the spec someone is building from, and others may be editing it too.
+
+- Read the issue first and note its `version`. Send it back as `ifVersion` with your change (CLI: `--if-version`).
+- Change a part of the text with `descriptionEdits: [{ old, new }]` rather than sending it whole. `old` must be copied
+  exactly and occur once. In the CLI this goes through `kupro issue update-many --file`.
+- The error "description_changed" means someone changed it after you read it. You get the current version and a diff, or the
+  whole current text when there is no diff. Work their change into yours, then send it again with the new version.
+  Never retry without `ifVersion` to get past it, and ask the user when the two changes contradict each other.
+- To see what is new since a version you have read, ask for the diff, not the whole text: `get_issue_version` with
+  `diffFrom` (CLI: `kupro issue diff <key> --from <version>`). `version` gives an old text
+  (CLI: `kupro issue version <key> <version>`).
+  A diff that starts later than you asked leaves out what changed before it: read the whole text then.
+- Old versions keep what you remove. If the user wants a secret or personal details gone, tell them that, and that the
+  secret must be replaced.
+
 Delete an issue only when it should never have existed: a typo, a duplicate, a test. It can't be undone. Work that was
 real but won't be done is canceled instead (`state: canceled`, CLI: `kupro issue close <key> --canceled`). Run
 `delete_issue` with `dryRun` first (CLI: `kupro issue delete <key> --dry-run`), tell the user what goes with it, and

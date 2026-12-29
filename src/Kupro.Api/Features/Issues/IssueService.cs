@@ -129,7 +129,7 @@ public sealed partial class IssueService(
             IssueRef? SplitRef(string kind) => splitKeysOf[s.Id].TryGetValue(kind, out var other) ? splitRefs.Find(r => r.Key == other) : null;
             return new IssueDetail(s.Id, s.Key, row.ProjectKey, s.Type, s.Title, row.Description, s.State, s.Priority,
                 s.Assignee, row.Parent, s.Effort, row.Children.Count > 0 ? row.ChildEffort : null, s.StartDate, s.DueDate,
-                s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt,
+                s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, s.Version,
                 SplitRef(SplitFromKind), SplitRef(SplitIntoKind));
         }).ToList();
     }
@@ -558,6 +558,9 @@ public sealed partial class IssueService(
                 CreatedAt = now,
                 UpdatedAt = now,
                 CompletedAt = IssueRules.IsClosed(r.State) ? now : null,
+                DescriptionById = workspace.MemberId,
+                DescriptionVia = workspace.Surface,
+                DescriptionAt = now,
             };
             foreach (var labelId in r.LabelIds)
             {
@@ -616,6 +619,9 @@ public sealed partial class IssueService(
                 CreatedAt = r.CreatedAt,
                 UpdatedAt = r.UpdatedAt,
                 CompletedAt = r.CompletedAt,
+                DescriptionById = r.CreatedById,
+                DescriptionVia = Surface.Import,
+                DescriptionAt = r.CreatedAt,
             };
             foreach (var labelId in r.LabelIds)
             {
@@ -659,7 +665,7 @@ public sealed partial class IssueService(
             if (c.Fields.Contains(ImportedField.Description))
             {
                 log[ImportedField.Description] = new(null, null); // bodies are not copied into the log
-                issue.Description = c.Description;
+                SetDescription(db, issue, c.Description, c.ActorId, Surface.Import, now);
             }
 
             if (c.Fields.Contains(ImportedField.State))
@@ -844,14 +850,16 @@ public sealed partial class IssueService(
                 issue.Title = title.Trim();
             }
 
-            if (c.Description is not null || clear.Contains(IssueField.Description))
+            var description = await DescriptionAfterAsync(db, issue, c, clear, ct);
+            if (description.Error is { } descriptionError)
             {
-                var description = clear.Contains(IssueField.Description) ? null : c.Description;
-                if (description != issue.Description)
-                {
-                    changes["description"] = new(null, null); // bodies are not copied into the log
-                    issue.Description = description;
-                }
+                return descriptionError with { Detail = where + descriptionError.Detail };
+            }
+
+            if (description.Value != issue.Description)
+            {
+                changes["description"] = new(null, null); // bodies are not copied into the log
+                SetDescription(db, issue, description.Value, workspace.MemberId, workspace.Surface, now);
             }
 
             if (c.Priority is { } priority && priority != issue.Priority)
@@ -1608,7 +1616,8 @@ public sealed partial class IssueService(
             i.Rank,
             i.SprintId,
             i.CreatedAt,
-            i.UpdatedAt);
+            i.UpdatedAt,
+            i.DescriptionVersion);
 
     private static IQueryable<Issue> Paginate(IQueryable<Issue> issues, IssueSort sort, Cursor? c) => sort switch
     {

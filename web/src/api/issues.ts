@@ -178,7 +178,11 @@ export function useUpdateIssue(workspace: string, me?: string, onShown?: () => v
       return { issue: (i) => applyChanges(i, body, refs, me), card: (c) => ({ ...c, ...datesAfter(c, body) }) };
     },
     onShown,
-    onFailed: (vars) => toast.error(t('errors.updateFailed', { key: vars.path.key })),
+    onFailed: (vars, error) => {
+      // Only a description's draft sends the version that can be refused, and it says so itself.
+      if ((error as { code?: string } | null)?.code === 'description_changed') return;
+      toast.error(t('errors.updateFailed', { key: vars.path.key }));
+    },
   });
 }
 
