@@ -18467,6 +18467,35 @@
         },
         "description": "A board whose fields refine the items it holds (a GitHub project), for the owner to pick as the read's board."
       },
+      "SourceBudget": {
+        "required": [
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "format": "double"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "First day of the period.",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last day of the period.",
+            "format": "date"
+          }
+        },
+        "description": "Hours sold for a project, over a period when both days are given (task 058)."
+      },
       "SourceCapacity": {
         "required": [
           "from",
@@ -18747,6 +18776,17 @@
               "$ref": "#/components/schemas/SourceCapacity"
             },
             "description": "Headcount steps for the delivery plan, when the source has them (a Kupro export does)."
+          },
+          "budget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The project's hour budget, when the source has one (a Kupro export does).",
+                "$ref": "#/components/schemas/SourceBudget"
+              }
+            ]
           }
         },
         "description": "A Jira project, ADO project, Linear team, Trello or Monday board."

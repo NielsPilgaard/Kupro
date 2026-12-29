@@ -91,6 +91,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
             Key = Str(p, "key"),
             Name = Str(p, "name") ?? Str(p, "key")!,
             Capacity = Capacity(Str(p, "id")!),
+            Budget = Num(p, "budgetHours") is { } hours ? new SourceBudget { Hours = hours, From = Day(Str(p, "budgetFrom")), To = Day(Str(p, "budgetTo")) } : null,
         })],
         People = People(),
         ItemTypes =

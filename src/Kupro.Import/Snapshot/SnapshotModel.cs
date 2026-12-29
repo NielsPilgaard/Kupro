@@ -199,6 +199,21 @@ public sealed record SourceProject
 
     /// <summary>Headcount steps for the delivery plan, when the source has them (a Kupro export does).</summary>
     public IReadOnlyList<SourceCapacity>? Capacity { get; init; }
+
+    /// <summary>The project's hour budget, when the source has one (a Kupro export does).</summary>
+    public SourceBudget? Budget { get; init; }
+}
+
+/// <summary>Hours sold for a project, over a period when both days are given (task 058).</summary>
+public sealed record SourceBudget
+{
+    public required decimal Hours { get; init; }
+
+    /// <summary>First day of the period.</summary>
+    public DateOnly? From { get; init; }
+
+    /// <summary>Last day of the period.</summary>
+    public DateOnly? To { get; init; }
 }
 
 /// <summary>People on a project from a month on, until the next step.</summary>
