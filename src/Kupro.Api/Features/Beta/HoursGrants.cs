@@ -83,7 +83,8 @@ public sealed class HoursGrants(
         var request = grant.Request;
         // Read before the warnings are cleared: the 100 % warning is the meter's "used up". The request keeps the first
         // times, also when the hours ran out after the ask, so the usage report still counts it. The row lock makes a
-        // warning being written either land before this read or wait until after the clear.
+        // warning being written either land before this read or wait until after the clear, so the row must exist first.
+        await MeetingBudget.EnsureWarningsRowAsync(db, request.WorkspaceId, request.Period, request.Seats, ct);
         await db.Database.ExecuteSqlAsync($"""
             SELECT 1 FROM meeting_usage
             WHERE workspace_id = {request.WorkspaceId} AND period = {request.Period} AND paid_by = 'Kupro' AND feature = 'Meetings'

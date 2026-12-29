@@ -506,6 +506,21 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
     }
 
     [Fact]
+    public async Task A_grant_waits_for_the_meters_first_warning_when_only_voice_has_spent()
+    {
+        _clock.Now = Copenhagen(2033, 10, 20, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        await SpendAsync(ws, 100, AiFeature.Voice, seats: 1);
+        var ranOut = _clock.Now.AddMinutes(-5);
+
+        await WhileMeterWarnsAsync(ws, ranOut, async () =>
+            (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Automatic.ShouldBeTrue());
+
+        (await RequestsAsync(ws)).Single().RanOutAt.ShouldBe(ranOut);
+        (await UsageRowAsync(ws)).Warned100At.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task A_first_request_granted_at_once_still_takes_the_note_without_reopening()
     {
         _clock.Now = Copenhagen(2032, 11, 10, 9);
@@ -799,8 +814,9 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         var period = MeetingBudget.Period(_clock.Now);
         await using var tx = await meter.Database.BeginTransactionAsync(Ct);
         await meter.Database.ExecuteSqlAsync($"""
-            UPDATE meeting_usage SET warned100at = {ranOut}
-            WHERE workspace_id = {workspaceId} AND period = {period} AND paid_by = 'Kupro' AND feature = 'Meetings'
+            INSERT INTO meeting_usage (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents, seats, warned100at)
+            VALUES ({workspaceId}, {period}, 'Kupro', 'Meetings', 0, 0, 0, 0, 1, {ranOut})
+            ON CONFLICT (workspace_id, period, paid_by, feature) DO UPDATE SET warned100at = excluded.warned100at
             """, Ct);
         var granting = grant();
         await Task.Delay(500, Ct);
