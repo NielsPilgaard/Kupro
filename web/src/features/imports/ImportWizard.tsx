@@ -579,7 +579,13 @@ function Footer(props: {
     label = t('importWizard.continueTo', { label: t(`importWizard.steps.${nextStep ?? step}`) });
     disabled ||= !!blocker;
     tone = !blocker ? null : blocker === 'projectKeys' || blocker === 'projectsMissing' ? 'warn' : 'todo';
-    const text = blocker && blockerText(t, blocker, plan);
+    // Two rows at most, however many keys conflict: the Projects step lists them all, and a taller bar would push the thumb voice button off screen.
+    const said = blocker ? blockerText(t, blocker, plan) : '';
+    const text = (
+      <span title={said} className="line-clamp-2">
+        {said}
+      </span>
+    );
     message = tone === 'warn' ? <WarnLine>{text}</WarnLine> : tone === 'todo' ? <TodoLine>{text}</TodoLine> : <NextLine step={nextStep} />;
   }
 

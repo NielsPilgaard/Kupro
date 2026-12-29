@@ -62,7 +62,7 @@ purpose: 'Implementation spec for task 085.'
 - **The rule**: `IssueRules.IsClosed` and `Counts` for code, `Open` and `Counting` for queries (`Features/Issues/Issue.cs`).
   A test checks that each pair agrees for every state. The import's copies use it too; the web has `isClosed` only.
 - **The plan**: `PlanCalculation.Calculate` (rows and today in, plan out), tested in `PlanCalculationTests`. One grouped
-  query reads all tasks where three did before, so the plan makes two queries fewer.
+  query reads all tasks where three did before, so the plan makes up to two queries fewer.
 - **Shared cases**: `web/src/features/plan/demand.cases.json`, read by `demand.test.ts` and `PlanCalculationTests`. A
   change to it runs the .NET and the web jobs in CI.
 - **Speed**: the latency test's tasks now have an epic and a due date, the worst case for the grouped query. On those
