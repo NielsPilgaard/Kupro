@@ -151,7 +151,7 @@ public sealed partial class ImportCommit(
 
     private const int MaxProjectName = 100;
     private const int MaxSprintName = 100;
-    private const int MaxAlias = 512;
+    private const int MaxAlias = IssueKeys.MaxLength;
     private const int MaxDepth = 3;
     private const int MaxAttempts = 3;
 

@@ -324,6 +324,24 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
     private Task<(int Exit, string Out, string Error)> RunAsync(bool json, params string[] args) => RunAsync(json, null, args);
 
+    [Theory]
+    [InlineData("PROJ-1", "proj-1")]
+    [InlineData("#4567", "#4567")]
+    [InlineData("acme/web#89", "acme/web#89")]
+    public async Task Issue_commands_take_an_old_key(string alias, string typed)
+    {
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Imported");
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Other");
+        var workspace = (await GetAsync<List<WorkspaceSummary>>(_owner, "/api/v1/workspaces")).Single(w => w.Slug == _workspace);
+        await AddAliasesAsync(workspace.Id, (alias, "CLI-1"));
+
+        (await RunJsonAsync("issue", "get", typed)).GetProperty("key").GetString().ShouldBe("CLI-1");
+        (await RunJsonAsync("issue", "update", typed, "--state", "todo")).GetProperty("key").GetString().ShouldBe("CLI-1");
+        (await RunJsonAsync("issue", "move", typed, "--after", "CLI-2")).GetProperty("key").GetString().ShouldBe("CLI-1");
+        (await RunJsonAsync("issue", "comment", typed, "Found it")).GetProperty("body").GetString().ShouldBe("Found it");
+        (await RunJsonAsync("issue", "close", typed)).GetProperty("state").GetString().ShouldBe("done");
+    }
+
     [Fact]
     public async Task Agent_logs_time_closes_the_issue_and_reads_its_week_with_the_cli()
     {

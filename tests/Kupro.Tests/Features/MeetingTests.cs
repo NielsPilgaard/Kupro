@@ -531,6 +531,21 @@ public sealed class MeetingTests(PostgresFixture postgres) : ApiTestBase(postgre
         await MeetingService.PurgeExpiredTranscriptsAsync(db, now, Ct);
     }
 
+    [Fact]
+    public async Task The_issue_of_a_proposal_can_be_picked_by_its_old_key()
+    {
+        await AddAliasesAsync(_workspace.Id, ("PROJ-3", "KUP-3"));
+        (await _client.DeleteAsync($"{Ws}/issues/KUP-1", Ct)).EnsureSuccessStatusCode();
+        var meeting = await StartAsync();
+        var proposal = (await SayAsync(meeting, "The login bug is done.")).Proposals.ShouldHaveSingleItem();
+
+        var error = (await ReviewAsync(meeting, new ProposalReview(proposal.Id, ReviewDecision.Approve, Issue: "KUP-1")))[0].Error!;
+        (error.Code, error.Detail.StartsWith("KUP-1 was deleted by", StringComparison.Ordinal)).ShouldBe(("issue_not_found", true));
+
+        var picked = await ReviewAsync(meeting, new ProposalReview(proposal.Id, ReviewDecision.Approve, Issue: "proj-3"));
+        (picked[0].Proposal.Status, picked[0].Proposal.Issue!.Key).ShouldBe((ProposalStatus.Applied, "KUP-3"));
+    }
+
     private async Task<MeetingResponse> StartAsync(MeetingMode? mode = null, string language = "en", HttpClient? client = null) =>
         await ReadAsync<MeetingResponse>(await (client ?? _client).PostAsJsonAsync($"{Ws}/meetings",
             new StartMeetingRequest("KUP", MeetingType.Standup, mode, language), Json.Options, Ct), HttpStatusCode.Created);

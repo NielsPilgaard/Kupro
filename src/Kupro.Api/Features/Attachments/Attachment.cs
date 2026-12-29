@@ -58,7 +58,7 @@ public sealed record CreateAttachmentRequest(
     [Required, StringLength(200, MinimumLength = 1)] string FileName,
     [Required, StringLength(100), RegularExpression(@"^[\w.+-]+/[\w.+-]+$")] string ContentType,
     [Range(1, AttachmentService.MaxSize)] long Size,
-    [StringLength(24)] string? Issue = null);
+    [StringLength(IssueKeys.MaxLength)] string? Issue = null);
 
 /// <param name="Markdown">Ready-to-paste reference: <c>![name](attachment:ID)</c> for images, a link otherwise.</param>
 /// <param name="DownloadUrl">Short-lived URL (5 minutes) for a ready attachment.</param>

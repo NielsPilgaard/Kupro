@@ -170,9 +170,9 @@ public sealed partial class KuproTools(
         var logged = scope.Role >= WorkspaceRole.Member && await time.EnabledAsync(ct) ? await time.ForIssuesAsync(keys, ct) : null;
 
         // A source reference an import kept (#4567, PROJ-1 from Jira) finds its issue too.
-        var found = await issueService.ResolveKeysAsync(keys, ct);
+        var found = await issueService.FindKeysAsync(keys, ct);
         var errors = new List<IssueLookupError>();
-        foreach (var key in keys.Where(k => !found.ContainsKey(k.Trim())).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var key in keys.Where(k => found.Find(k) is null).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var error = await issueService.MissingAsync(key, ct);
             errors.Add(new IssueLookupError(key, error.Code, error.Detail));

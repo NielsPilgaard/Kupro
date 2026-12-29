@@ -46,11 +46,11 @@ public sealed partial class IssueService(
     public async Task<IssueDetail?> GetAsync(string key, CancellationToken ct) =>
         (await GetManyAsync([key], ct)).SingleOrDefault();
 
-    /// <summary>Each of <paramref name="keys"/> that leads to an issue, by its key or an import's alias, with the issue's key.</summary>
-    public async Task<IReadOnlyDictionary<string, string>> ResolveKeysAsync(IEnumerable<string> keys, CancellationToken ct)
+    /// <summary>What <paramref name="keys"/> lead to, by an issue's key or an import's alias.</summary>
+    public async Task<FoundIssues> FindKeysAsync(IEnumerable<string> keys, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        return await IssueKeys.ResolveAsync(db, keys, ct);
+        return await IssueKeys.FindAsync(db, keys, ct);
     }
 
     /// <summary>
@@ -60,9 +60,8 @@ public sealed partial class IssueService(
     public async Task<IReadOnlyList<IssueDetail>> GetManyAsync(IReadOnlyCollection<string> keys, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var resolved = await IssueKeys.ResolveAsync(db, keys, ct);
-        var normalized = keys.Select(k => k.Trim()).Where(resolved.ContainsKey).Select(k => resolved[k]).Distinct().ToList();
-        var summaries = await db.Issues.AsNoTracking().Where(i => normalized.Contains(i.Key)).Select(SummaryOf(db)).ToListAsync(ct);
+        var found = (await IssueKeys.FindAsync(db, keys, ct)).All.Select(i => i.Id).ToList();
+        var summaries = await db.Issues.AsNoTracking().Where(i => found.Contains(i.Id)).Select(SummaryOf(db)).ToListAsync(ct);
         if (summaries.Count == 0)
         {
             return [];
@@ -120,7 +119,7 @@ public sealed partial class IssueService(
         var splitRefs = allSplitKeys.Count == 0 ? [] : await db.Issues.AsNoTracking().Where(i => allSplitKeys.Contains(i.Key))
             .Select(i => new IssueRef(i.Key, i.Title, i.Type, i.State)).ToListAsync(ct);
 
-        return summaries.OrderBy(s => normalized.IndexOf(s.Key)).Select(s =>
+        return summaries.OrderBy(s => found.IndexOf(s.Id)).Select(s =>
         {
             var row = rows[s.Id];
             var relations = row.Outgoing.Select(r => new IssueRelationResponse(r.Id, ViewOf(r.Type, outgoing: true), r.Other))
@@ -155,10 +154,11 @@ public sealed partial class IssueService(
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         // Parameters and q filters both apply (AND).
-        var filtered = Filter(db, db.Issues.AsNoTracking(), query);
+        var parents = await IssueKeys.FindAsync(db, [query.Parent, search.Filters.Parent], ct);
+        var filtered = Filter(db, db.Issues.AsNoTracking(), query, parents);
         if (filtered.Error is null)
         {
-            filtered = Filter(db, filtered.Value!, search.Filters);
+            filtered = Filter(db, filtered.Value!, search.Filters, parents);
         }
 
         if (filtered.Error is null && search.Due is { } due)
@@ -228,7 +228,7 @@ public sealed partial class IssueService(
         return new IssuePage(rows, next(rows[^1]));
     }
 
-    private IssueResult<IQueryable<Issue>> Filter(KuproDbContext db, IQueryable<Issue> issues, IssueQuery query)
+    private IssueResult<IQueryable<Issue>> Filter(KuproDbContext db, IQueryable<Issue> issues, IssueQuery query, FoundIssues parents)
     {
         if (query.Project is { Length: > 0 } projectKeys)
         {
@@ -292,8 +292,9 @@ public sealed partial class IssueService(
 
         if (query.Parent is { } parent)
         {
-            var parentKey = NormalizeKey(parent);
-            issues = issues.Where(i => db.Issues.Any(p => p.Id == i.ParentId && p.Key == parentKey));
+            // No such parent: no children. Never the issues without a parent.
+            var parentId = parents.Find(parent)?.Id ?? Guid.Empty;
+            issues = issues.Where(i => i.ParentId == parentId);
         }
 
         return new IssueResult<IQueryable<Issue>>(issues, null);
@@ -386,10 +387,7 @@ public sealed partial class IssueService(
 
         var projectKeys = requests.Select(r => r.Project.ToUpperInvariant()).Distinct().ToList();
         var projects = await db.Projects.Where(p => projectKeys.Contains(p.Key)).ToDictionaryAsync(p => p.Key, p => p.Id, ct);
-        var parentKeys = requests.Where(r => r.Parent is not null && !IsBatchRef(r.Parent)).Select(r => NormalizeKey(r.Parent!))
-            .Distinct().ToList();
-        var parents = await db.Issues.Where(i => parentKeys.Contains(i.Key))
-            .ToDictionaryAsync(i => i.Key, i => new ParentInfo(i.Id, i.Type), ct);
+        var parents = await IssueKeys.FindAsync(db, requests.Select(r => r.Parent).Where(p => p is not null && !IsBatchRef(p)), ct);
         var assignees = await ResolveAssigneesAsync(db, requests.Select(r => r.Assignee), ct);
 
         var sprintIds = new Guid?[requests.Count];
@@ -406,15 +404,15 @@ public sealed partial class IssueService(
             {
                 if (!int.TryParse(r.Parent.AsSpan(1), out var index) || index < 0 || index >= n)
                 {
-                    return new IssueError("invalid_parent", $"{where}{r.Parent} must point to an earlier issue in this request.");
+                    return new IssueError("invalid_parent", $"{where}{r.Parent} must point to an earlier issue in this request, counted from #0. For an issue that exists, use its Kupro key.");
                 }
 
-                if (Validate.Parent(r.Type, new ParentInfo(Guid.Empty, requests[index].Type)) is { } batchError)
+                if (Validate.Parent(r.Type, requests[index].Type) is { } batchError)
                 {
                     return batchError with { Detail = where + batchError.Detail };
                 }
             }
-            else if (r.Parent is not null && Validate.Parent(r.Type, parents.GetValueOrDefault(NormalizeKey(r.Parent))) is { } parentError)
+            else if (r.Parent is not null && await ParentErrorAsync(db, r.Type, r.Parent, parents, ct) is { } parentError)
             {
                 return parentError with { Detail = where + parentError.Detail };
             }
@@ -463,7 +461,7 @@ public sealed partial class IssueService(
                     r.Assignee is null ? null : assignees[r.Assignee].Id,
                     r.Parent is null ? null
                         : IsBatchRef(r.Parent) ? ids[int.Parse(r.Parent.AsSpan(1), CultureInfo.InvariantCulture)]
-                        : parents[NormalizeKey(r.Parent)].Id,
+                        : parents.Find(r.Parent)!.Id,
                     r.Effort, r.StartDate, r.DueDate, sprintIds[index],
                     await labels.ResolveAsync(db, r.Labels ?? [], ct),
                     creator));
@@ -489,7 +487,7 @@ public sealed partial class IssueService(
             }
             catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
             {
-                refused = Validate.Parent(IssueType.Task, parent: null);
+                refused = new IssueError("invalid_parent", "The parent issue doesn't exist.");
                 return false;
             }
 
@@ -817,11 +815,9 @@ public sealed partial class IssueService(
     private async Task<IssueResult<List<Guid>>> ApplyUpdatesAsync(
         KuproDbContext db, IReadOnlyList<IssueUpdate> updates, CancellationToken ct)
     {
-        var keys = updates.Select(u => NormalizeKey(u.Key)).Distinct().ToList();
-        var issues = await db.Issues.Include(i => i.Labels).Where(i => keys.Contains(i.Key)).ToDictionaryAsync(i => i.Key, ct);
-        var parentKeys = updates.Where(u => u.Changes.Parent is not null).Select(u => NormalizeKey(u.Changes.Parent!)).Distinct().ToList();
-        var parents = await db.Issues.Where(i => parentKeys.Contains(i.Key))
-            .ToDictionaryAsync(i => i.Key, i => new ParentInfo(i.Id, i.Type), ct);
+        var found = await IssueKeys.FindAsync(db, updates.SelectMany(u => new[] { u.Key, u.Changes.Parent }), ct);
+        var ids = updates.Select(u => found.Find(u.Key)?.Id).OfType<Guid>().Distinct().ToList();
+        var issues = await db.Issues.Include(i => i.Labels).Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
         var assignees = await ResolveAssigneesAsync(db, updates.Select(u => u.Changes.Assignee), ct);
         var labelNames = await db.Labels.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Name, ct);
 
@@ -831,9 +827,9 @@ public sealed partial class IssueService(
         {
             var (key, c) = updates[n];
             var where = updates.Count > 1 ? $"items[{n}]: " : "";
-            if (!issues.TryGetValue(NormalizeKey(key), out var issue))
+            if (found.Find(key) is not { } target || !issues.TryGetValue(target.Id, out var issue))
             {
-                var notFound = IssueError.NotFound(key);
+                var notFound = await IssueKeys.MissingAsync(db, key, ct);
                 return notFound with { Detail = where + notFound.Detail };
             }
 
@@ -930,18 +926,17 @@ public sealed partial class IssueService(
             }
             else if (c.Parent is not null)
             {
-                var parentKey = NormalizeKey(c.Parent);
-                if (parentKey == issue.Key)
+                if (found.Find(c.Parent)?.Id == issue.Id)
                 {
                     return new IssueError("invalid_parent", $"{where}An issue can't be its own parent.");
                 }
 
-                if (Validate.Parent(newType, parents.GetValueOrDefault(parentKey)) is { } parentError)
+                if (await ParentErrorAsync(db, newType, c.Parent, found, ct) is { } parentError)
                 {
                     return parentError with { Detail = where + parentError.Detail };
                 }
 
-                newParentId = parents[parentKey].Id;
+                newParentId = found.Find(c.Parent)!.Id;
             }
 
             if (newType != issue.Type)
@@ -949,7 +944,7 @@ public sealed partial class IssueService(
                 if (newParentId is { } pid && c.Parent is null)
                 {
                     var parentType = await db.Issues.Where(p => p.Id == pid).Select(p => p.Type).SingleAsync(ct);
-                    if (Validate.Parent(newType, new ParentInfo(pid, parentType)) is { } parentError)
+                    if (Validate.Parent(newType, parentType) is { } parentError)
                     {
                         return parentError with { Detail = where + parentError.Detail };
                     }
@@ -1013,7 +1008,7 @@ public sealed partial class IssueService(
 
         await db.SaveChangesAsync(ct);
         await feedback.ChangedAsync(db, before.Where(b => b.State.State != b.Issue.State).Select(b => b.Issue.Id).ToList(), ct);
-        return updates.Select(u => issues[NormalizeKey(u.Key)].Id).Distinct().ToList();
+        return ids;
     }
 
     /// <summary>Board move: optional state change plus a position between two neighbours.</summary>
@@ -1038,20 +1033,20 @@ public sealed partial class IssueService(
 
     private async Task<IssueResult<Guid>> ApplyMoveAsync(KuproDbContext db, string key, MoveIssueRequest request, CancellationToken ct)
     {
-        var issue = await db.Issues.SingleOrDefaultAsync(i => i.Key == NormalizeKey(key), ct);
-        if (issue is null)
+        var found = await IssueKeys.FindAsync(db, [key, request.After, request.Before], ct);
+        var ids = found.All.Select(i => i.Id).ToList();
+        var issues = await db.Issues.Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
+        foreach (var asked in new[] { key, request.After, request.Before }.OfType<string>())
         {
-            return IssueError.NotFound(key);
+            if (found.Find(asked) is not { } there || !issues.ContainsKey(there.Id))
+            {
+                return await IssueKeys.MissingAsync(db, asked, ct);
+            }
         }
 
-        var neighbourKeys = new[] { request.After, request.Before }.OfType<string>().Select(NormalizeKey).ToList();
-        var ranks = await db.Issues.Where(i => neighbourKeys.Contains(i.Key)).ToDictionaryAsync(i => i.Key, i => i.Rank, ct);
-        double? after = request.After is null ? null : ranks.GetValueOrDefault(NormalizeKey(request.After), double.NaN);
-        double? before = request.Before is null ? null : ranks.GetValueOrDefault(NormalizeKey(request.Before), double.NaN);
-        if (after is double.NaN || before is double.NaN)
-        {
-            return new IssueError("issue_not_found", "A neighbour issue in after/before doesn't exist.");
-        }
+        var issue = issues[found.Find(key)!.Id];
+        double? after = request.After is null ? null : issues[found.Find(request.After)!.Id].Rank;
+        double? before = request.Before is null ? null : issues[found.Find(request.Before)!.Id].Rank;
 
         var ledgerBefore = LedgerState.Of(issue);
         var now = clock.GetUtcNow();
@@ -1088,29 +1083,31 @@ public sealed partial class IssueService(
         string key, AddRelationRequest request, CancellationToken ct)
     {
         var added = await InWriteAsync(db => ApplyRelationAsync(db, key, request, ct), ct);
-        if (added.Error is null)
+        if (added.Error is { } error)
         {
-            await realtime.ChangedAsync(ChangeTopic.Issue, NormalizeKey(key));
-            await realtime.ChangedAsync(ChangeTopic.Issue, NormalizeKey(request.Target));
+            return error;
         }
 
-        return added;
+        var (self, relation) = added.Value!;
+        await realtime.ChangedAsync(ChangeTopic.Issue, self);
+        await realtime.ChangedAsync(ChangeTopic.Issue, relation.Issue.Key);
+        return relation;
     }
 
-    private async Task<IssueResult<IssueRelationResponse>> ApplyRelationAsync(
+    /// <summary>Adds the relation and returns it with the key of the issue it was added to.</summary>
+    private async Task<IssueResult<AddedRelation>> ApplyRelationAsync(
         KuproDbContext db, string key, AddRelationRequest request, CancellationToken ct)
     {
-        var keys = new[] { NormalizeKey(key), NormalizeKey(request.Target) };
-        var found = await db.Issues.Where(i => keys.Contains(i.Key))
-            .ToDictionaryAsync(i => i.Key, i => new { i.Id, Ref = new IssueRef(i.Key, i.Title, i.Type, i.State) }, ct);
-        if (!found.TryGetValue(keys[0], out var self))
+        var found = await IssueKeys.FindAsync(db, [key, request.Target], ct);
+        if (found.Find(key) is not { } self)
         {
-            return IssueError.NotFound(key);
+            return await IssueKeys.MissingAsync(db, key, ct);
         }
 
-        if (!found.TryGetValue(keys[1], out var other))
+        if (found.Find(request.Target) is not { } other
+            || await db.Issues.Where(i => i.Id == other.Id).Select(i => new IssueRef(i.Key, i.Title, i.Type, i.State)).SingleOrDefaultAsync(ct) is not { } otherRef)
         {
-            return IssueError.NotFound(request.Target);
+            return await IssueKeys.MissingAsync(db, request.Target, ct);
         }
 
         if (self.Id == other.Id)
@@ -1132,7 +1129,7 @@ public sealed partial class IssueService(
                 || (type == RelationType.Relates && r.SourceId == target && r.TargetId == source)), ct);
         if (exists)
         {
-            return new IssueError("relation_exists", $"{keys[0]} already {request.Type} {keys[1]}.");
+            return new IssueError("relation_exists", $"{self.Key} already {request.Type} {other.Key}.");
         }
 
         var relation = new IssueRelation
@@ -1145,14 +1142,14 @@ public sealed partial class IssueService(
             CreatedAt = clock.GetUtcNow(),
         };
         db.IssueRelations.Add(relation);
-        activity.Record(db, self.Id, "relation_added", new { type = request.Type, issue = keys[1] });
+        activity.Record(db, self.Id, "relation_added", new { type = request.Type, issue = other.Key });
         try
         {
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            return new IssueError("relation_exists", $"{keys[0]} already {request.Type} {keys[1]}.");
+            return new IssueError("relation_exists", $"{self.Key} already {request.Type} {other.Key}.");
         }
 
         // A duplicate's reporter hears about the original from now on.
@@ -1161,44 +1158,47 @@ public sealed partial class IssueService(
             await feedback.ChangedAsync(db, [source], ct);
         }
 
-        return new IssueRelationResponse(relation.Id, request.Type, other.Ref);
+        return new AddedRelation(self.Key, new IssueRelationResponse(relation.Id, request.Type, otherRef));
     }
 
     public async Task<IssueError?> RemoveRelationAsync(string key, Guid relationId, CancellationToken ct)
     {
-        var normalized = NormalizeKey(key);
-        var removed = await InWriteAsync(db => ApplyRemoveRelationAsync(db, key, normalized, relationId, ct), ct);
+        var removed = await InWriteAsync(db => ApplyRemoveRelationAsync(db, key, relationId, ct), ct);
         if (removed.Error is not null)
         {
             return removed.Error;
         }
 
-        await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
-        await realtime.ChangedAsync(ChangeTopic.Issue, removed.Value!);
+        foreach (var changed in removed.Value!)
+        {
+            await realtime.ChangedAsync(ChangeTopic.Issue, changed);
+        }
+
         return null;
     }
 
-    /// <summary>Removes the relation and returns the other issue's key.</summary>
-    private async Task<IssueResult<string>> ApplyRemoveRelationAsync(
-        KuproDbContext db, string key, string normalized, Guid relationId, CancellationToken ct)
+    /// <summary>Removes the relation and returns both issues' keys.</summary>
+    private async Task<IssueResult<string[]>> ApplyRemoveRelationAsync(KuproDbContext db, string key, Guid relationId, CancellationToken ct)
     {
-        var issueId = await db.Issues.Where(i => i.Key == normalized).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct);
-        if (issueId is null)
+        var asked = await IssueKeys.FindOneAsync(db, key, ct);
+        if (asked.Error is { } missing)
         {
-            return IssueError.NotFound(key);
+            return missing;
         }
 
+        var issue = asked.Value!;
+        var issueId = issue.Id;
         var relation = await db.IssueRelations
             .Where(r => r.Id == relationId && (r.SourceId == issueId || r.TargetId == issueId))
             .Select(r => new { r.Id, r.Type, r.SourceId, Other = db.Issues.Where(o => o.Id == (r.SourceId == issueId ? r.TargetId : r.SourceId)).Select(o => o.Key).First() })
             .SingleOrDefaultAsync(ct);
         if (relation is null)
         {
-            return new IssueError("relation_not_found", $"{normalized} has no relation {relationId}.");
+            return new IssueError("relation_not_found", $"{issue.Key} has no relation {relationId}.");
         }
 
         await db.IssueRelations.Where(r => r.Id == relationId).ExecuteDeleteAsync(ct);
-        activity.Record(db, issueId.Value, "relation_removed", new { type = relation.Type, issue = relation.Other });
+        activity.Record(db, issueId, "relation_removed", new { type = relation.Type, issue = relation.Other });
         await db.SaveChangesAsync(ct);
         // A former duplicate's reporter hears about its own issue again.
         if (relation.Type == RelationType.Duplicates)
@@ -1206,7 +1206,7 @@ public sealed partial class IssueService(
             await feedback.ChangedAsync(db, [relation.SourceId], ct);
         }
 
-        return relation.Other;
+        return new[] { issue.Key, relation.Other };
     }
 
     // ---------------------------------------------------------------- helpers
@@ -1219,6 +1219,7 @@ public sealed partial class IssueService(
         KuproDbContext db, Sprint sprint, CloseSprintRequest request, Guid? defaultTarget, IReadOnlyCollection<Guid> openSprints, CancellationToken ct)
     {
         var items = new Dictionary<string, CloseSprintItem>();
+        var listed = await IssueKeys.FindAsync(db, (request.Items ?? []).Select(i => i?.Issue), ct);
         foreach (var item in request.Items ?? [])
         {
             // MCP arguments don't pass the controller's validation; numbers also bind to enums.
@@ -1227,7 +1228,8 @@ public sealed partial class IssueService(
                 return new IssueError("invalid_close_item", "Each item needs an issue key and an outcome: carry, split, backlog, cancel or done.");
             }
 
-            if (!items.TryAdd(NormalizeKey(item.Issue), item))
+            // A key that leads nowhere is reported as skipped, as it was written.
+            if (!items.TryAdd(listed.Find(item.Issue)?.Key ?? item.Issue.Trim(), item))
             {
                 return new IssueError("invalid_close_item", $"{item.Issue} is listed twice.");
             }
@@ -1494,7 +1496,11 @@ public sealed partial class IssueService(
             : (id, null);
     }
 
-    private static string NormalizeKey(string key) => key.Trim().ToUpperInvariant();
+    /// <summary>Why an issue can't sit under the one <paramref name="asked"/> leads to, or null when it can.</summary>
+    private static async Task<IssueError?> ParentErrorAsync(KuproDbContext db, IssueType child, string asked, FoundIssues found, CancellationToken ct) =>
+        found.Find(asked) is { } parent
+            ? Validate.Parent(child, parent.Type)
+            : await IssueKeys.MissingAsync(db, asked, ct) with { Code = "invalid_parent" };
 
     /// <summary><c>#2</c> in a bulk create: the third issue of the same request.</summary>
     private static bool IsBatchRef(string parent) => parent.StartsWith('#');
@@ -1619,7 +1625,9 @@ public sealed partial class IssueService(
             .OrderByDescending(i => i.UpdatedAt).ThenByDescending(i => i.Id),
     };
 
-    private sealed record ParentInfo(Guid Id, IssueType Type);
+    /// <param name="Issue">Key of the issue the relation was added to.</param>
+    /// <param name="Relation">The relation, seen from it.</param>
+    private sealed record AddedRelation(string Issue, IssueRelationResponse Relation);
 
     private sealed record SplitLink(string Issue);
 
@@ -1644,12 +1652,11 @@ public sealed partial class IssueService(
 
     private static class Validate
     {
-        public static IssueError? Parent(IssueType child, ParentInfo? parent) =>
-            parent is null ? new IssueError("invalid_parent", "The parent issue doesn't exist.")
-            : IssueRules.CanBeParent(child, parent.Type) ? null
+        public static IssueError? Parent(IssueType child, IssueType parent) =>
+            IssueRules.CanBeParent(child, parent) ? null
             : new IssueError("invalid_hierarchy", child == IssueType.Epic
                 ? "Epics are top level and can't have a parent."
-                : $"A {child} can't sit under a {parent.Type}.");
+                : $"A {child} can't sit under a {parent}.");
     }
 
     /// <summary>Opaque keyset cursor: sort, last row's sort value and id.</summary>

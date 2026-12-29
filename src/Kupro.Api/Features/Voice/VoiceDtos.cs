@@ -118,7 +118,7 @@ public enum VoiceReason
 /// <param name="Language">Spoken language, <c>en</c> or <c>da</c>; default the caller's UI language.</param>
 public sealed record VoiceInterpretRequest(
     [Required, StringLength(1000, MinimumLength = 1)] string Text,
-    [StringLength(24)] string? Issue = null,
+    [StringLength(IssueKeys.MaxLength)] string? Issue = null,
     [StringLength(10)] string? Project = null,
     [AllowedValues("en", "da", null)] string? Language = null);
 
@@ -126,7 +126,7 @@ public sealed record VoiceInterpretRequest(
 public sealed class VoiceAudioQuery
 {
     /// <summary>Key of the issue on screen: what "this one" means.</summary>
-    [FromQuery(Name = "issue"), StringLength(24)]
+    [FromQuery(Name = "issue"), StringLength(IssueKeys.MaxLength)]
     public string? Issue { get; init; }
 
     /// <summary>Key of the project on screen.</summary>

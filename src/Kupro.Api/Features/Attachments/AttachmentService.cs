@@ -29,22 +29,23 @@ public sealed partial class AttachmentService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        Guid? issueId = null;
+        FoundIssue? issue = null;
         if (request.Issue is { } key)
         {
-            var normalized = key.Trim().ToUpperInvariant();
-            issueId = await db.Issues.Where(i => i.Key == normalized).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct);
-            if (issueId is null)
+            var asked = await IssueKeys.FindOneAsync(db, key, ct);
+            if (asked.Error is { } missing)
             {
-                return IssueError.NotFound(normalized);
+                return missing;
             }
+
+            issue = asked.Value;
         }
 
         var attachment = new Attachment
         {
             Id = Guid.CreateVersion7(),
             WorkspaceId = workspace.RequireWorkspaceId(),
-            IssueId = issueId,
+            IssueId = issue?.Id,
             UploadedById = workspace.MemberId,
             FileName = Path.GetFileName(request.FileName.Trim()),
             ContentType = request.ContentType.ToLowerInvariant(),
@@ -58,7 +59,7 @@ public sealed partial class AttachmentService(
         }
         catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
         {
-            return IssueError.NotFound(request.Issue!);
+            return await IssueKeys.MissingAsync(db, issue!.Key, ct);
         }
 
         var expires = clock.GetUtcNow() + UploadWindow;

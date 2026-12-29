@@ -35,6 +35,22 @@ public sealed class SprintCloseTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Close_takes_old_keys_and_an_old_and_new_key_are_the_same_issue()
+    {
+        var (one, _) = await TwoSprintsAsync();
+        var done = await IssueAsync("Done", 5);
+        await AddAliasesAsync(_workspace.Id, ("PROJ-1", done.Key));
+
+        await ShouldBeProblemAsync(await _client.PostAsJsonAsync($"{Ws}/sprints/{one.Id}/close", new CloseSprintRequest(Items:
+            [new("PROJ-1", CloseOutcome.Done), new(done.Key, CloseOutcome.Cancel)]), Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_close_item");
+
+        var closed = await CloseAsync(one.Id, new CloseSprintRequest(Items: [new("proj-1", CloseOutcome.Done), new("PROJ-404", CloseOutcome.Done)]));
+
+        closed.Skipped.ShouldBe(["PROJ-404"]);
+        (await IssueDetailAsync(done.Key)).State.ShouldBe(IssueState.Done);
+    }
+
+    [Fact]
     public async Task Close_applies_a_mixed_plan_and_leaves_every_outcome_where_the_adr_says()
     {
         var (one, two) = await TwoSprintsAsync();

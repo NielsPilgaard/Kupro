@@ -664,6 +664,29 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
         return result.Content.OfType<TextContentBlock>().Single().Text;
     }
 
+    [Fact]
+    public async Task Every_issue_tool_takes_an_old_key()
+    {
+        var workspace = await GetAsync<List<WorkspaceSummary>>(_owner, "/api/v1/workspaces");
+        await using var mcp = await ConnectAsync();
+        await CallAsync(mcp, "create_issues", new()
+        {
+            ["issues"] = new[] { new { project = "MCP", title = "Epic", type = "epic" }, new { project = "MCP", title = "One", type = "task" }, new { project = "MCP", title = "Two", type = "task" } },
+        });
+        await AddAliasesAsync(workspace.Single(w => w.Slug == _workspace).Id, ("PROJ-1", "MCP-1"), ("#4567", "MCP-2"), ("PROJ-3", "MCP-3"));
+
+        (await CallAsync(mcp, "update_issues", new() { ["items"] = new[] { new { key = "#4567", changes = new { state = "todo", parent = "proj-1" } } } }))
+            [0].GetProperty("key").GetString().ShouldBe("MCP-2");
+        await CallAsync(mcp, "comment", new() { ["action"] = "add", ["key"] = "#4567", ["body"] = "Found it" });
+        (await CallAsync(mcp, "relations", new() { ["action"] = "relate", ["key"] = "#4567", ["type"] = "blocks", ["target"] = "PROJ-3" }))
+            .GetProperty("issue").GetProperty("key").GetString().ShouldBe("MCP-3");
+        (await CallAsync(mcp, "create_issues", new() { ["issues"] = new[] { new { project = "MCP", title = "Child", parent = "PROJ-1" } } }))
+            [0].GetProperty("key").GetString().ShouldBe("MCP-4");
+        (await CallAsync(mcp, "search_issues", new() { ["parent"] = "proj-1" })).GetProperty("items").GetArrayLength().ShouldBe(2);
+        (await TextAsync(mcp, "delete_issue", new() { ["key"] = "PROJ-3" })).ShouldContain("deleted");
+        (await GetAsync<IssueDetail>(_owner, $"/api/v1/workspaces/{_workspace}/issues/MCP-2")).Parent!.Key.ShouldBe("MCP-1");
+    }
+
     private async Task<McpClient> ConnectAsync(string? protocolVersion = null, string? token = null)
     {
         var http = Factory.CreateClient();

@@ -82,6 +82,25 @@ public sealed class RealtimeTests(PostgresFixture postgres) : ApiTestBase(postgr
     }
 
     [Fact]
+    public async Task A_change_by_an_old_key_is_announced_with_the_kupro_key()
+    {
+        await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("KUP", "Other"), Json.Options, Ct), HttpStatusCode.Created);
+        await AddAliasesAsync(_workspace.Id, ("PROJ-1", "KUP-1"), ("PROJ-2", "KUP-2"));
+        var browser = await ConnectAsync(KuproApiFactory.CreateJwt(_user));
+        var changes = new ConcurrentQueue<ChangedEvent>();
+        browser.On<ChangedEvent>("Changed", changes.Enqueue);
+        await browser.InvokeAsync<bool>("Join", _workspace.Slug, Ct);
+
+        await _client.PostAsJsonAsync($"{Ws}/issues/proj-1/comments", new CommentRequest("hi"), Json.Options, Ct);
+        var relation = await ReadAsync<IssueRelationResponse>(await _client.PostAsJsonAsync($"{Ws}/issues/PROJ-1/relations",
+            new AddRelationRequest(RelationKind.Blocks, "PROJ-2"), Json.Options, Ct), HttpStatusCode.Created);
+        (await _client.DeleteAsync($"{Ws}/issues/PROJ-1/relations/{relation.Id}", Ct)).EnsureSuccessStatusCode();
+
+        await WaitUntilAsync(() => changes.Count >= 5);
+        changes.Select(c => c.IssueKey).ShouldBe(["KUP-1", "KUP-1", "KUP-2", "KUP-1", "KUP-2"]);
+    }
+
+    [Fact]
     public async Task A_delete_names_the_keys_that_are_gone_and_nothing_else()
     {
         var browser = await ConnectAsync(KuproApiFactory.CreateJwt(_user));

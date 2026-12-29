@@ -143,10 +143,11 @@ public sealed partial class HeardChanges(IssueService issues)
             .OrderByDescending(i => i.SprintId != null).ThenByDescending(i => i.UpdatedAt).Take(issueLimit)
             .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId })
             .ToListAsync(ct);
-        var missing = saidKeys.Where(k => hints.All(h => h.Key != k)).Distinct().ToList();
+        var missing = (await IssueKeys.FindAsync(db, saidKeys.Where(k => !hints.Exists(h => h.Key.Equals(k, StringComparison.OrdinalIgnoreCase))), ct))
+            .All.Where(i => !hints.Exists(h => h.Key == i.Key)).Select(i => i.Id).ToList();
         if (missing.Count > 0)
         {
-            hints.AddRange(await db.Issues.AsNoTracking().Where(i => missing.Contains(i.Key))
+            hints.AddRange(await db.Issues.AsNoTracking().Where(i => missing.Contains(i.Id))
                 .Select(i => new { i.Key, i.Title, i.State, i.AssigneeId }).ToListAsync(ct));
         }
 
@@ -177,15 +178,15 @@ public sealed partial class HeardChanges(IssueService issues)
         if (said.Count > 0)
         {
             // An imported issue also answers to the key it had before.
-            var known = await IssueKeys.ResolveAsync(db, said, ct);
+            var known = await IssueKeys.FindAsync(db, said, ct);
             if (OnlyKey().IsMatch(reference))
             {
-                return known.Count > 0 ? known.Values.ToList() : null;
+                return known.All is { Count: > 0 } all ? all.Select(i => i.Key).ToList() : null;
             }
 
             // Among other words a key only rules out: "the follow-up on KUP-1" is another issue, but "the KUP-99 bug" is
             // none when KUP-99 isn't here. "UTF-8" is no key as long as no project is called UTF.
-            var prefixes = said.Where(k => !known.ContainsKey(k)).Select(k => k[..k.LastIndexOf('-')].ToUpperInvariant()).ToList();
+            var prefixes = said.Where(k => known.Find(k) is null).Select(k => k[..k.LastIndexOf('-')].ToUpperInvariant()).ToList();
             if (prefixes.Count > 0 && await db.Projects.AnyAsync(p => prefixes.Contains(p.Key), ct))
             {
                 return null;

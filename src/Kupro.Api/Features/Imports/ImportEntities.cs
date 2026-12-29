@@ -265,7 +265,7 @@ internal sealed class ImportConfiguration :
         builder.ToTable("issue_aliases");
         builder.HasOne<Issue>().WithMany().HasWorkspaceForeignKey(a => a.IssueId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<WorkspaceImport>().WithMany().HasWorkspaceForeignKey(a => a.ImportId).OnDelete(DeleteBehavior.Cascade);
-        builder.Property(a => a.Alias).HasMaxLength(512);
+        builder.Property(a => a.Alias).HasMaxLength(IssueKeys.MaxLength);
         builder.HasIndex(a => new { a.WorkspaceId, a.Alias }).IsUnique();
         builder.HasIndex(a => new { a.WorkspaceId, a.IssueId });
     }

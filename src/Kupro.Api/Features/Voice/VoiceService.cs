@@ -198,15 +198,15 @@ public sealed partial class VoiceService(
         }
 
         // The screen: a key that isn't in this workspace counts as no issue on screen.
-        var onScreen = issueKey?.Trim().ToUpperInvariant();
-        var current = onScreen is null ? null : await db.Issues.AsNoTracking().Where(i => i.Key == onScreen)
+        var onScreen = (await IssueKeys.FindAsync(db, [issueKey], ct)).Find(issueKey)?.Id;
+        var current = onScreen is null ? null : await db.Issues.AsNoTracking().Where(i => i.Id == onScreen)
             .Select(i => new { i.Id, i.Key, i.Title, i.State, i.AssigneeId, i.ProjectId }).SingleOrDefaultAsync(ct);
         var project = projects.FirstOrDefault(p => p.Id == current?.ProjectId)
                       ?? projects.FirstOrDefault(p => p.Key.Equals(projectKey?.Trim(), StringComparison.OrdinalIgnoreCase));
         var people = await ProposalValues.PeopleAsync(db, ct);
         // Keys that were said are looked up in any project and any state, so the model sees the issue it was told about.
         var hints = await HeardChanges.HintsAsync(db, project?.Id, people, IssueHintLimit,
-            SaidKey().Matches(text).Select(m => m.Value.ToUpperInvariant()).ToList(), ct);
+            SaidKey().Matches(text).Select(m => m.Value).ToList(), ct);
         var context = new VoiceContext(language, projects.Select(p => $"{p.Key}: {p.Name}").ToList(), hints.People, hints.Sprints, hints.Issues,
             project?.Key,
             current is null ? null : new IssueHint(current.Key, current.Title, ProposalValues.Camel(current.State),
@@ -456,9 +456,9 @@ public sealed partial class VoiceService(
         switch (heard.View)
         {
             case VoiceView.Issue:
-                var key = heard.Issue.Length == 0 || HeardChanges.ThisOne().IsMatch(heard.Issue) ? currentKey : heard.Issue.ToUpperInvariant();
-                var found = key is not null && await db.Issues.AnyAsync(i => i.Key == key, ct);
-                return found ? (new VoiceTarget(VoiceView.Issue, key, null, null, null, null), default) : (null, VoiceReason.NotFound);
+                var key = heard.Issue.Length == 0 || HeardChanges.ThisOne().IsMatch(heard.Issue) ? currentKey : heard.Issue;
+                var found = (await IssueKeys.FindAsync(db, [key], ct)).Find(key);
+                return found is not null ? (new VoiceTarget(VoiceView.Issue, found.Key, null, null, null, null), default) : (null, VoiceReason.NotFound);
             case VoiceView.MyIssues:
                 return (new VoiceTarget(VoiceView.MyIssues, null, null, null, null, null), default);
             case VoiceView.List or VoiceView.Board:

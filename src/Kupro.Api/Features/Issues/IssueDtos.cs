@@ -28,7 +28,7 @@ public sealed record CreateIssueRequest(
     IssueState State = IssueState.Backlog,
     IssuePriority Priority = IssuePriority.None,
     [StringLength(40)] string? Assignee = null,
-    [StringLength(24)] string? Parent = null,
+    [StringLength(IssueKeys.MaxLength)] string? Parent = null,
     [Range(0, 100_000)] decimal? Effort = null,
     DateOnly? StartDate = null,
     DateOnly? DueDate = null,
@@ -73,7 +73,7 @@ public sealed record UpdateIssueRequest(
     IssueState? State = null,
     IssuePriority? Priority = null,
     [StringLength(40)] string? Assignee = null,
-    [StringLength(24)] string? Parent = null,
+    [StringLength(IssueKeys.MaxLength)] string? Parent = null,
     [Range(0, 100_000)] decimal? Effort = null,
     DateOnly? StartDate = null,
     DateOnly? DueDate = null,
@@ -85,7 +85,7 @@ public sealed record UpdateIssueRequest(
 
 /// <param name="Key">Issue to update.</param>
 /// <param name="Changes">Changes for that issue.</param>
-public sealed record IssueUpdate([Required, StringLength(24)] string Key, [Required] UpdateIssueRequest Changes);
+public sealed record IssueUpdate([Required, StringLength(IssueKeys.MaxLength)] string Key, [Required] UpdateIssueRequest Changes);
 
 /// <param name="Items">Up to 100 updates, applied all-or-nothing.</param>
 public sealed record UpdateIssuesRequest([Required, MinLength(1), MaxLength(100)] IReadOnlyList<IssueUpdate> Items);
@@ -95,7 +95,7 @@ public sealed record UpdateIssuesRequest([Required, MinLength(1), MaxLength(100)
 /// <param name="After">Key of the issue that should end up directly above.</param>
 /// <param name="Before">Key of the issue that should end up directly below.</param>
 public sealed record MoveIssueRequest(
-    IssueState? State = null, [StringLength(24)] string? After = null, [StringLength(24)] string? Before = null);
+    IssueState? State = null, [StringLength(IssueKeys.MaxLength)] string? After = null, [StringLength(IssueKeys.MaxLength)] string? Before = null);
 
 /// <summary>Relation as seen from one issue.</summary>
 public enum RelationKind
@@ -109,7 +109,7 @@ public enum RelationKind
 
 /// <param name="Type">How this issue relates to the target.</param>
 /// <param name="Target">Key of the other issue.</param>
-public sealed record AddRelationRequest(RelationKind Type, [Required, StringLength(24)] string Target);
+public sealed record AddRelationRequest(RelationKind Type, [Required, StringLength(IssueKeys.MaxLength)] string Target);
 
 public enum IssueSort
 {

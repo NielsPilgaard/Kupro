@@ -26,7 +26,7 @@ internal static class VoiceCommands
             var reading = (await api.Voice.Interpret.PostAsync(new VoiceInterpretRequest
             {
                 Text = string.Join(' ', c.Get(text)!),
-                Issue = c.Get(issue)?.ToUpperInvariant(),
+                Issue = c.Get(issue),
                 Project = c.Get(project)?.ToUpperInvariant(),
                 Language = c.Get(language),
             }, cancellationToken: ct))!;

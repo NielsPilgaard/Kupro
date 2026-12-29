@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
-using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
@@ -96,24 +95,11 @@ public sealed partial class IssueService
         return null;
     }
 
-    /// <summary>The answer for a key that leads nowhere. If the issue was deleted, it says by whom and when.</summary>
+    /// <inheritdoc cref="IssueKeys.MissingAsync"/>
     public async Task<IssueError> MissingAsync(string key, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var normalized = NormalizeKey(key);
-        var trace = await db.IssueDeletions.AsNoTracking().Where(d => d.Key == normalized)
-            .OrderByDescending(d => d.DeletedAt).FirstOrDefaultAsync(ct);
-        if (trace is null)
-        {
-            return IssueError.NotFound(key);
-        }
-
-        var by = (await MemberRefs.ByIdAsync(db, [trace.DeletedById], ct))[trace.DeletedById];
-        return IssueError.NotFound(key) with
-        {
-            Detail = $"{trace.Key} was deleted by {by.Name} on {SprintService.LocalDay(trace.DeletedAt):yyyy-MM-dd}.",
-            Deletion = new IssueDeletionTrace(trace.Key, by, trace.Via, trace.DeletedAt),
-        };
+        return await IssueKeys.MissingAsync(db, key, ct);
     }
 
     private async Task<IssueResult<Deleted>> ApplyDeleteAsync(
@@ -313,9 +299,7 @@ public sealed partial class IssueService
         string.Join(", ", keys.Take(5)) + (keys.Count > 5 ? $" and {keys.Count - 5} more" : "");
 
     private static async Task<Guid?> FindAsync(KuproDbContext db, string key, CancellationToken ct) =>
-        (await IssueKeys.ResolveAsync(db, [key], ct)).Values.SingleOrDefault() is { } found
-            ? await db.Issues.Where(i => i.Key == found).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct)
-            : null;
+        (await IssueKeys.FindAsync(db, [key], ct)).Find(key)?.Id;
 
     [GeneratedRegex(@"attachment:([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")]
     private static partial Regex AttachmentReference();

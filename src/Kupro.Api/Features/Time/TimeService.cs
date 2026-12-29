@@ -58,16 +58,13 @@ public sealed class TimeService(
             return NotAPerson;
         }
 
-        var resolved = await IssueKeys.ResolveAsync(read, [request.Issue], ct);
-        if (!resolved.TryGetValue(request.Issue.Trim(), out var key))
+        var asked = await IssueKeys.FindOneAsync(read, request.Issue, ct);
+        if (asked.Error is { } missing)
         {
-            return IssueError.NotFound(request.Issue);
+            return missing;
         }
 
-        if (await read.Issues.Where(i => i.Key == key).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct) is not { } issueId)
-        {
-            return IssueError.NotFound(key);
-        }
+        var (issueId, key, _) = asked.Value!;
 
         var id = Guid.CreateVersion7();
         var closing = request.State is not null;
@@ -392,16 +389,23 @@ public sealed class TimeService(
     }
 
     /// <summary>Time on an issue: the caller's own, and for Owners the total and each person's share (ADR-021).</summary>
-    public async Task<IssueResult<IssueTime>> ForIssueAsync(string key, CancellationToken ct) =>
-        await ForIssuesAsync([key], ct) is [var time, ..] ? time : IssueError.NotFound(key);
+    public async Task<IssueResult<IssueTime>> ForIssueAsync(string key, CancellationToken ct)
+    {
+        if (await ForIssuesAsync([key], ct) is [var time, ..])
+        {
+            return time;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await IssueKeys.MissingAsync(db, key, ct);
+    }
 
     /// <summary>As <see cref="ForIssueAsync"/> for several issues, with the same queries however many.</summary>
     public async Task<IReadOnlyList<IssueTime>> ForIssuesAsync(IReadOnlyCollection<string> keys, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var resolved = await IssueKeys.ResolveAsync(db, keys, ct);
-        var wanted = resolved.Values.Distinct().ToList();
-        var found = await db.Issues.AsNoTracking().Where(i => wanted.Contains(i.Key))
+        var wanted = (await IssueKeys.FindAsync(db, keys, ct)).All.Select(i => i.Id).ToList();
+        var found = await db.Issues.AsNoTracking().Where(i => wanted.Contains(i.Id))
             .Select(i => new { i.Id, i.Key, i.State }).ToListAsync(ct);
         var ids = found.Select(i => i.Id).ToList();
         var person = await PersonAsync(db, ct);
@@ -417,10 +421,8 @@ public sealed class TimeService(
             ? await db.Members.AsNoTracking().Where(m => memberIds.Contains(m.Id)).Select(MemberRefOf(db)).ToDictionaryAsync(m => m.Id, ct)
             : [];
 
-        return keys.Select(k => resolved.GetValueOrDefault(k.Trim()))
-            .Select(k => found.FirstOrDefault(i => i.Key == k))
+        return wanted.Select(id => found.Find(i => i.Id == id))
             .Where(i => i is not null)
-            .DistinctBy(i => i!.Id)
             .Select(i =>
             {
                 var mine = shares.Where(s => s.IssueId == i!.Id).ToList();

@@ -14,19 +14,20 @@ public sealed class CommentService(
 {
     public async Task<IssueResult<CommentResponse>> AddAsync(string key, CommentRequest request, CancellationToken ct)
     {
-        var normalized = key.Trim().ToUpperInvariant();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var issueId = await db.Issues.Where(i => i.Key == normalized).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct);
-        if (issueId is null)
+        var asked = await IssueKeys.FindOneAsync(db, key, ct);
+        if (asked.Error is { } missing)
         {
-            return IssueError.NotFound(normalized);
+            return missing;
         }
+
+        var issue = asked.Value!;
 
         var comment = new Comment
         {
             Id = Guid.CreateVersion7(),
             WorkspaceId = workspace.RequireWorkspaceId(),
-            IssueId = issueId.Value,
+            IssueId = issue.Id,
             AuthorId = workspace.MemberId,
             Via = workspace.Surface,
             Body = request.Body.Trim(),
@@ -40,10 +41,10 @@ public sealed class CommentService(
         }
         catch (DbUpdateException ex) when (IssueDeletions.IssueIsGone(ex))
         {
-            return IssueError.NotFound(normalized);
+            return await IssueKeys.MissingAsync(db, issue.Key, ct);
         }
 
-        await realtime.ChangedAsync(ChangeTopic.Issue, normalized);
+        await realtime.ChangedAsync(ChangeTopic.Issue, issue.Key);
         return (await GetAsync(db, comment.Id, ct))!;
     }
 
