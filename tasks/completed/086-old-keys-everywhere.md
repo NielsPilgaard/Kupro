@@ -63,9 +63,8 @@ purpose: 'Implementation spec for task 086.'
 
 Choices the spec left open:
 
-- Request fields for an issue key allow 512 characters instead of 24, since a source URL can be an old key.
-- An old key matches as the source wrote it, in all upper case or in all lower case. `Acme/Web#89` typed as `acme/Web#89` isn't
-  found; that would need another index.
+- How long an issue key in a request can be, and which spellings of an old key are found:
+  [ADR-019, Keys](../../docs/adr/ADR-019-import.md#keys).
 - `owner/repo#89` and URLs also work in a path when their slashes are encoded, which the CLI does.
 - An unknown or deleted parent is still `invalid_parent`, now with the key or the deletion in its text.
 - Once an imported issue is deleted, its old key is unknown: the trace of a deletion keeps only the Kupro key.

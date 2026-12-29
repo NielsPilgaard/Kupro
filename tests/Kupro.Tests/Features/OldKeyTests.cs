@@ -124,17 +124,19 @@ public sealed class OldKeyTests(PostgresFixture postgres, StorageFixture storage
             HttpStatusCode.BadRequest, "invalid_parent", gone);
     }
 
-    [Fact]
-    public async Task A_hash_in_a_batch_is_an_item_of_the_batch_and_never_an_old_key()
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task A_hash_in_a_batch_is_an_item_of_the_batch_and_never_an_old_key(string padding)
     {
         var epic = await CreateAsync("Imported epic", IssueType.Epic);
         await AddAliasesAsync(_workspace.Id, ("#0", epic), ("#4567", epic));
 
         var made = await ReadAsync<List<IssueSummary>>(await _client.PostAsJsonAsync($"{Issues}/bulk", new CreateIssuesRequest(
-            [new("KUP", "Epic", IssueType.Epic), new("KUP", "Child", Parent: "#0")]), Json.Options, Ct), HttpStatusCode.Created);
+            [new("KUP", "Epic", IssueType.Epic), new("KUP", "Child", Parent: $"{padding}#0{padding}")]), Json.Options, Ct), HttpStatusCode.Created);
         (await GetAsync<IssueDetail>(_client, $"{Issues}/{made[1].Key}")).Parent!.Key.ShouldBe(made[0].Key);
 
-        var refused = await _client.PostAsJsonAsync(Issues, new CreateIssueRequest("KUP", "Child", Parent: "#4567"), Json.Options, Ct);
+        var refused = await _client.PostAsJsonAsync(Issues, new CreateIssueRequest("KUP", "Child", Parent: $"{padding}#4567{padding}"), Json.Options, Ct);
         (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("use its Kupro key");
         await ShouldBeProblemAsync(refused, HttpStatusCode.BadRequest, "invalid_parent");
     }

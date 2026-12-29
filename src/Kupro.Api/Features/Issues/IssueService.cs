@@ -383,6 +383,8 @@ public sealed partial class IssueService(
     internal async Task<IssueResult<IReadOnlyList<IssueSummary>>> CreateManyAsync(
         IReadOnlyList<CreateIssueRequest> requests, Func<KuproDbContext, IReadOnlyList<Guid>, Task>? alongside, CancellationToken ct, Guid? creator = null)
     {
+        // Key lookups trim, so " #4567" must not slip past IsBatchRef and be found as an old key.
+        requests = [.. requests.Select(r => r with { Parent = r.Parent?.Trim() })];
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var projectKeys = requests.Select(r => r.Project.ToUpperInvariant()).Distinct().ToList();

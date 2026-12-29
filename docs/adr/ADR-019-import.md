@@ -180,6 +180,9 @@ level, whatever it is called there.
   `owner/repo#89`, source URLs, a source key longer than Kupro allows, and a re-run collision (a native
   `PROJ-124` created between runs makes the import take the next free number and record the alias).
 - Every operation that takes an issue key resolves aliases, and so do search, the command palette and later the Git integration.
+  - Request fields for an issue key allow 512 characters, the longest reference an import keeps, since a source URL can be an old key.
+  - A typed old key is tried as typed, in all upper case and in all lower case. An alias the source wrote in mixed case
+    (`Acme/Web#89`) is only found in that exact spelling; anything looser needs another index.
 
 ### History
 
