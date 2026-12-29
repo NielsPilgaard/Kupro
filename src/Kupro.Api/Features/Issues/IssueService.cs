@@ -1218,7 +1218,7 @@ public sealed partial class IssueService(
     internal async Task<IssueResult<AppliedClose>> ApplyCloseAsync(
         KuproDbContext db, Sprint sprint, CloseSprintRequest request, Guid? defaultTarget, IReadOnlyCollection<Guid> openSprints, CancellationToken ct)
     {
-        var items = new Dictionary<string, CloseSprintItem>();
+        var items = new Dictionary<string, CloseSprintItem>(StringComparer.OrdinalIgnoreCase);
         var listed = await IssueKeys.FindAsync(db, (request.Items ?? []).Select(i => i?.Issue), ct);
         foreach (var item in request.Items ?? [])
         {

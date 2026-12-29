@@ -43,6 +43,8 @@ public sealed class SprintCloseTests : ApiTestBase
 
         await ShouldBeProblemAsync(await _client.PostAsJsonAsync($"{Ws}/sprints/{one.Id}/close", new CloseSprintRequest(Items:
             [new("PROJ-1", CloseOutcome.Done), new(done.Key, CloseOutcome.Cancel)]), Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_close_item");
+        await ShouldBeProblemAsync(await _client.PostAsJsonAsync($"{Ws}/sprints/{one.Id}/close", new CloseSprintRequest(Items:
+            [new("spr-99", CloseOutcome.Done), new("SPR-99", CloseOutcome.Done)]), Json.Options, Ct), HttpStatusCode.BadRequest, "invalid_close_item");
 
         var closed = await CloseAsync(one.Id, new CloseSprintRequest(Items: [new("proj-1", CloseOutcome.Done), new("PROJ-404", CloseOutcome.Done)]));
 

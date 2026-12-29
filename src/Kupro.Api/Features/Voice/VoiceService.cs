@@ -186,8 +186,12 @@ public sealed partial class VoiceService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         var projects = await db.Projects.AsNoTracking().OrderBy(p => p.Key).Select(p => new { p.Id, p.Key, p.Name }).ToListAsync(ct);
+        // The screen: a key that isn't in this workspace counts as no issue on screen.
+        var onScreen = (await IssueKeys.FindAsync(db, [issueKey], ct)).Find(issueKey)?.Id;
+        var current = onScreen is null ? null : await db.Issues.AsNoTracking().Where(i => i.Id == onScreen)
+            .Select(i => new { i.Id, i.Key, i.Title, i.State, i.AssigneeId, i.ProjectId }).SingleOrDefaultAsync(ct);
         // "opgave 12" means the project on screen, or the only one.
-        var screenKey = issueKey?.Trim() is { } k && k.LastIndexOf('-') is > 0 and var dash ? k[..dash] : projectKey?.Trim();
+        var screenKey = (current?.Key ?? issueKey?.Trim()) is { } k && k.LastIndexOf('-') is > 0 and var dash ? k[..dash] : projectKey?.Trim();
         var here = projects.Count == 1 ? projects[0].Key
             : projects.FirstOrDefault(p => p.Key.Equals(screenKey, StringComparison.OrdinalIgnoreCase))?.Key;
         text = VoiceReader.NormalizeKeys(text, projects.Select(p => p.Key), here);
@@ -197,10 +201,6 @@ public sealed partial class VoiceService(
             return None(text, VoiceReason.NothingHeard, ExtractorKind.Keyword, spent: false);
         }
 
-        // The screen: a key that isn't in this workspace counts as no issue on screen.
-        var onScreen = (await IssueKeys.FindAsync(db, [issueKey], ct)).Find(issueKey)?.Id;
-        var current = onScreen is null ? null : await db.Issues.AsNoTracking().Where(i => i.Id == onScreen)
-            .Select(i => new { i.Id, i.Key, i.Title, i.State, i.AssigneeId, i.ProjectId }).SingleOrDefaultAsync(ct);
         var project = projects.FirstOrDefault(p => p.Id == current?.ProjectId)
                       ?? projects.FirstOrDefault(p => p.Key.Equals(projectKey?.Trim(), StringComparison.OrdinalIgnoreCase));
         var people = await ProposalValues.PeopleAsync(db, ct);

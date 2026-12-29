@@ -56,6 +56,8 @@ purpose: 'Implementation spec for task 086.'
   error, naming a deletion). Real keys take one query; old keys take two more, however many there are.
 - **Also covered**, beyond the table: the `parent` filter of the issue list, "this one" and said keys in voice, and
   the Owners' copy of a feedback report.
+- **Open views**: an issue panel opened on an old key switches its address to the Kupro key once the issue has loaded, so
+  changes announced under that key reach it.
 - **Tests**: `OldKeyTests` runs every REST operation with the Kupro key, old key, other case, unknown and deleted key, and
   counts the queries of a bulk update. The CLI, MCP, meeting, sprint close and realtime tests each have an old-key case.
 

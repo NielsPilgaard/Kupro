@@ -2,16 +2,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { client } from '../../api/client';
-import { listIssuesQueryKey } from '../../api/gen/@tanstack/react-query.gen';
+import { getIssueQueryKey, listIssuesQueryKey } from '../../api/gen/@tanstack/react-query.gen';
 import type { IssueDetail, IssueSummary } from '../../api/gen/types.gen';
 import { UiProvider } from '../../app/UiContext';
 import { ToastProvider } from '../../components/Toasts';
 import i18n from '../../i18n';
 import { IssuePanel } from './IssuePanel';
 
+const navigate = vi.hoisted(() => vi.fn());
+
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<typeof import('@tanstack/react-router')>()),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
 }));
 
@@ -57,6 +59,7 @@ describe('IssuePanel', () => {
 
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+    navigate.mockClear();
     writes = [];
     failWrites = false;
     const detailResponse = new Promise<IssueDetail | null>((resolve) => (release = resolve));
@@ -70,25 +73,26 @@ describe('IssuePanel', () => {
           return failWrites ? Response.json({ code: 'boom' }, { status: 500 }) : Response.json(detail);
         }
 
-        if (!new URL(request.url).pathname.endsWith('/issues/CORE-1')) return Response.json([]);
+        if (!/\/issues\/(CORE|OLD)-1$/.test(new URL(request.url).pathname)) return Response.json([]);
         const issue = await detailResponse;
         return issue ? Response.json(issue) : Response.json({ code: 'issue_not_found' }, { status: 404 });
       },
     });
   });
 
-  function open(cached: IssueSummary[] = [row], workspace = 'acme') {
+  function open(cached: IssueSummary[] = [row], workspace = 'acme', issueKey = 'CORE-1') {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     if (cached.length) qc.setQueryData(listIssuesQueryKey({ path: { workspace }, query: { limit: 200 } }), { items: cached, nextCursor: null });
     render(
       <QueryClientProvider client={qc}>
         <ToastProvider>
           <UiProvider>
-            <IssuePanel workspace="acme" issueKey="CORE-1" />
+            <IssuePanel workspace="acme" issueKey={issueKey} />
           </UiProvider>
         </ToastProvider>
       </QueryClientProvider>,
     );
+    return qc;
   }
 
   const title = () => screen.queryByLabelText<HTMLTextAreaElement>('Title');
@@ -106,6 +110,25 @@ describe('IssuePanel', () => {
 
     release(detail);
     expect(await screen.findByText('The real description')).toBeInTheDocument();
+  });
+
+  // Task 086: realtime changes are announced under the issue's own key.
+  it('moves a panel opened with an old key to the key the issue has now', async () => {
+    const qc = open([], 'acme', 'OLD-1');
+    release(detail);
+    await screen.findByText('The real description');
+
+    const { replace, search } = navigate.mock.lastCall![0] as { replace: boolean; search(prev: object): object };
+    expect(replace).toBe(true);
+    expect(search({ view: 'list', issue: 'OLD-1' })).toEqual({ view: 'list', issue: 'CORE-1' });
+    expect(qc.getQueryData(getIssueQueryKey({ path: { workspace: 'acme', key: 'CORE-1' } }))).toEqual(detail);
+  });
+
+  it('leaves a panel opened with the key the issue has', async () => {
+    open();
+    release(detail);
+    await screen.findByText('The real description');
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   // Task 068: an outside press must not close the panel over a title whose save hasn't landed.

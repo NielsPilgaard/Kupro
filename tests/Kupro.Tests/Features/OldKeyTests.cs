@@ -165,6 +165,20 @@ public sealed class OldKeyTests(PostgresFixture postgres, StorageFixture storage
     }
 
     [Fact]
+    public async Task A_bare_number_in_voice_is_in_the_project_an_old_key_shows()
+    {
+        await ReadAsync<ProjectResponse>(await _client.PostAsJsonAsync($"{Ws}/projects", new CreateProjectRequest("OPS", "Operations"), Json.Options, Ct),
+            HttpStatusCode.Created);
+        var said = await CreateAsync("Said");
+        await AddAliasesAsync(_workspace.Id, ("PROJ-1", await CreateAsync("Shown")));
+
+        var heard = await ReadAsync<VoiceInterpretation>(await _client.PostAsJsonAsync($"{Ws}/voice/interpret",
+            new VoiceInterpretRequest($"issue {said[4..]} is done", Issue: "PROJ-1"), Json.Options, Ct));
+
+        heard.Operations.ShouldHaveSingleItem().Issue!.Key.ShouldBe(said);
+    }
+
+    [Fact]
     public async Task Another_workspaces_old_key_leads_nowhere()
     {
         await AddAliasesAsync(_workspace.Id, ("PROJ-1", await CreateAsync("Mine")));
@@ -203,7 +217,7 @@ public sealed class OldKeyTests(PostgresFixture postgres, StorageFixture storage
     }
 
     /// <summary>Longer than a Kupro key can be.</summary>
-    private const string LongUrl = "https://acme.atlassian.net/browse/PROJ-3";
+    private const string LongUrl = "https://dev.azure.com/acme/Web%20Shop/_workitems/edit/4568";
 
     private async Task<string> CreateAsync(string title, IssueType type = IssueType.Task) =>
         (await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync(Issues, new CreateIssueRequest("KUP", title, type), Json.Options, Ct), HttpStatusCode.Created)).Key;
