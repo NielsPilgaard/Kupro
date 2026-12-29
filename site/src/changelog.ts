@@ -16,6 +16,31 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-28',
+    en: {
+      title: 'Delete issues for good, and see what is open for a milestone',
+      items: [
+        'Delete a typo, duplicate or test issue for good from the issue panel, with `kupro issue delete` or through an agent. Members delete what they created, Owners anything; logged time or a closed sprint blocks it, and a deleted key is never reused.',
+        'Each milestone on the plan counts the open work due by it, and the count opens the list. Features with overdue tasks are flagged. Search with `due:<=2027-03-01`, `due:none` or a milestone’s name, and `kupro plan` gives the same numbers.',
+        'Imports from Jira, GitHub or a snapshot turn versions with a release date into milestones. You can delete an import that left nothing behind with `kupro import delete` or on the Imports page, and undo an import even after Finish. Azure DevOps items that can’t be read are reported as “Not read” and retried on the next sync.',
+        'Owners can have new feedback reports emailed to addresses of their choice, each report or once a day, under the site’s Notifications tab or with `kupro feedback notifications`. Each address confirms first. “Reports go to” can make a new project, and the install steps can be copied as instructions for your coding agent.',
+        'The feedback screenshot opens faster on long pages and hides personal details instead of blurring them. Reporters can say whether it is a bug or an idea, and how important it is.',
+        'Voice and meetings no longer change an issue for a key that doesn’t exist, “next sprint” means the issue’s own project’s, and an imported issue’s old key works by voice. At the daily AI limit, Kupro says it works again tomorrow. Emails show buttons instead of long links, and the sign-in link is back on phones.',
+      ],
+    },
+    da: {
+      title: 'Slet opgaver for altid, og se hvad der er åbent til en milepæl',
+      items: [
+        'Slet en opgave med en tastefejl, en dublet eller en test for altid fra opgavepanelet, med `kupro issue delete` eller gennem en agent. Medlemmer sletter det, de selv har oprettet, ejere alt. Registreret tid eller et afsluttet sprint forhindrer det, og en slettet nøgle bliver aldrig brugt igen.',
+        'Hver milepæl på planen tæller det åbne arbejde, der skal være færdigt til den, og tallet åbner listen. Features med opgaver over tid bliver markeret. Søg med `due:<=2027-03-01`, `due:none` eller en milepæls navn, og `kupro plan` giver de samme tal.',
+        'Importer fra Jira, GitHub eller et snapshot gør versioner med en udgivelsesdato til milepæle. Du kan slette en import, der ikke har efterladt noget, med `kupro import delete` eller på siden med importer, og fortryde en import, også efter at du har afsluttet den. Elementer fra Azure DevOps, der ikke kan læses, bliver vist som ikke læst, og næste synkronisering prøver igen.',
+        'Ejere kan få nye meldinger sendt til de adresser, de vælger, for hver melding eller én gang om dagen, under sitets fane Notifikationer eller med `kupro feedback notifications`. Hver adresse bekræfter først. "Meldinger går til" kan oprette et nyt projekt, og installationen kan kopieres som instruktioner til din kodeagent.',
+        'Skærmbilledet i feedbackknappen åbner hurtigere på lange sider og skjuler personoplysninger i stedet for at sløre dem. Den, der melder, kan sige, om det er en fejl eller en idé, og hvor vigtigt det er.',
+        'Stemmestyring og møder ændrer ikke længere en opgave ud fra en nøgle, der ikke findes, "næste sprint" betyder opgavens eget projekts, og en importeret opgaves gamle nøgle virker med stemmen. Rammer du den daglige AI-grænse, siger Kupro, at det virker igen i morgen. Mails viser knapper i stedet for lange links, og log ind-linket er tilbage på telefoner.',
+      ],
+    },
+  },
+  {
     date: '2026-12-21',
     en: {
       title: 'A feedback button for your own site',
