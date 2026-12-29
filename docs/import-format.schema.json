@@ -70,6 +70,16 @@
             },
             "required": ["from", "people"]
           }
+        },
+        "budget": {
+          "type": ["object", "null"],
+          "description": "Hour budget; used for a project the import creates.",
+          "properties": {
+            "hours": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000000 },
+            "from": { "type": ["string", "null"], "format": "date", "description": "First day of the period; give both days or neither." },
+            "to": { "type": ["string", "null"], "format": "date", "description": "Last day of the period." }
+          },
+          "required": ["hours"]
         }
       },
       "required": ["id", "name"]

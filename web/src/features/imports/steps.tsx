@@ -131,14 +131,14 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
           {missing.length > 0 && <WarnLine>{t('importWizard.blocked.projectsMissing', { keys: missing.join(', ') })}</WarnLine>}
         </div>
       )}
-      <TableCard>
+      <TableCard stack>
         <thead>
           <tr>
             <th>
               <span className="sr-only">{t('importWizard.col.include')}</span>
             </th>
             <th>{t('importWizard.col.project')}</th>
-            <th className="max-sm:hidden">{t('importWizard.col.process')}</th>
+            <th className="@max-[960px]:hidden">{t('importWizard.col.process')}</th>
             <th>{t('importWizard.col.into')}</th>
             <th>{t('importWizard.col.key')}</th>
           </tr>
@@ -154,7 +154,7 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
             return (
               <Fragment key={p.id}>
                 <tr className={conflict ? 'bg-warn/14' : undefined}>
-                  <td className="w-8">
+                  <td className="w-8 @max-[620px]:w-auto">
                     <input
                       type="checkbox"
                       checked={on}
@@ -163,26 +163,27 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
                       aria-label={t('importWizard.importProject', { name: p.name })}
                     />
                   </td>
-                  <td>
+                  <td className="@max-[620px]:basis-[calc(100%-2rem)]">
                     {under.length > 0 ? (
                       <button
                         type="button"
-                        className="-ml-1 inline-flex items-center gap-1 rounded-r1 px-1 text-left hover:bg-sel max-sm:flex-wrap"
+                        className="-ml-1 inline-flex items-center gap-1 rounded-r1 px-1 text-left hover:bg-sel"
                         aria-expanded={open}
                         onClick={() => setFolded((f) => ({ ...f, [p.id]: open }))}
                       >
                         {open ? <ChevronDown size={14} className="shrink-0" aria-hidden="true" /> : <ChevronRight size={14} className="shrink-0" aria-hidden="true" />}
-                        {p.name}
-                        <span className="text-sm text-mute">{t('importWizard.epicsCount', { count: under.length })}</span>
+                        <span>
+                          {p.name} <span className="text-sm text-mute">{t('importWizard.epicsCount', { count: under.length })}</span>
+                        </span>
                       </button>
                     ) : (
                       p.name
                     )}
                   </td>
-                  <td className="text-mute max-sm:hidden">{p.process ?? ''}</td>
-                  <td>
+                  <td className="text-mute @max-[960px]:hidden">{p.process ?? ''}</td>
+                  <td className="@max-[620px]:flex-1">
                     <select
-                      className={`${control} w-44 ${conflict && tgt.existing ? 'border-warn!' : ''}`}
+                      className={`${control} w-44 @max-[620px]:w-full ${conflict && tgt.existing ? 'border-warn!' : ''}`}
                       value={tgt.existing ? tgt.key : ''}
                       disabled={!on}
                       aria-invalid={conflict && tgt.existing ? true : undefined}
@@ -200,7 +201,7 @@ export function ProjectsStep({ mapping, update, description, projects, plan }: S
                       ))}
                     </select>
                   </td>
-                  <td>
+                  <td data-label={t('importWizard.col.key')}>
                     <input
                       className={`${control} w-24 font-mono ${conflict && !tgt.existing ? 'border-warn!' : ''}`}
                       value={tgt.key}
@@ -288,18 +289,20 @@ function EpicRow({
   return (
     <tr className={conflict ? 'bg-warn/14' : choice === 'project' ? 'bg-acc/6' : undefined}>
       <td />
-      <td>
-        <span className="flex items-center gap-1.5 pl-5 max-sm:flex-col max-sm:items-start max-sm:gap-0.5 max-sm:py-1 max-sm:pl-0">
-          <span className="inline-flex h-4 shrink-0 items-center rounded-r1 border border-line px-1 text-sm font-semibold text-mute">{type ?? t('type.epic')}</span>
-          <span className={out ? 'text-mute line-through' : undefined}>{epic.title}</span>
-          <span className="text-sm text-mute sm:hidden">{facts}</span>
+      <td className="@max-[620px]:basis-full">
+        <span className="flex items-center gap-1.5 pl-5 @max-[960px]:items-start @max-[960px]:py-1 @max-[620px]:py-0">
+          <span className="inline-flex h-4 shrink-0 items-center rounded-r1 border border-line px-1 text-sm font-semibold text-mute @max-[960px]:mt-0.5">{type ?? t('type.epic')}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className={out ? 'text-mute line-through' : undefined}>{epic.title}</span>
+            <span className="text-sm text-mute @min-[960px]:hidden">{facts}</span>
+          </span>
         </span>
       </td>
-      <td className="text-sm whitespace-nowrap text-mute max-sm:hidden">{facts}</td>
-      <td>
-        <span className="flex flex-wrap items-center gap-1.5 py-1">
+      <td className="text-sm whitespace-nowrap text-mute @max-[960px]:hidden">{facts}</td>
+      <td className="@max-[620px]:flex-1 @max-[620px]:pl-5!">
+        <span className="flex flex-wrap items-center gap-1.5 py-1 @max-[620px]:py-0">
           <select
-            className={`${control} w-44 ${conflict && target?.existing ? 'border-warn!' : ''}`}
+            className={`${control} w-44 @max-[620px]:w-full ${conflict && target?.existing ? 'border-warn!' : ''}`}
             value={target?.existing ? `key:${target.key}` : choice}
             aria-label={t('importWizard.intoFor', { name: epic.title })}
             aria-invalid={conflict && target?.existing ? true : undefined}
@@ -320,7 +323,7 @@ function EpicRow({
           </select>
           {target && !target.existing && (
             <input
-              className={`${control} w-44`}
+              className={`${control} w-44 @max-[620px]:w-full`}
               value={target.name}
               maxLength={100}
               aria-label={t('importWizard.nameFor', { name: epic.title })}
@@ -329,7 +332,7 @@ function EpicRow({
           )}
         </span>
       </td>
-      <td>
+      <td data-label={target && t('importWizard.col.key')}>
         {target && (
           <input
             className={`${control} w-24 font-mono ${conflict && !target.existing ? 'border-warn!' : ''}`}
@@ -642,7 +645,7 @@ export function TypesStep({ mapping, update, description }: StepProps) {
     const value = skipped.includes(first) ? 'skip' : (target?.type ?? 'task');
     return (
       <tr key={first}>
-        <td>{type.name}</td>
+        <td className="@max-[620px]:basis-full">{type.name}</td>
         <td className="text-mute">{type.projects.map((p) => projectName(description, p)).join(', ')}</td>
         <td>
           <span className="flex items-center gap-2">
@@ -659,10 +662,14 @@ export function TypesStep({ mapping, update, description }: StepProps) {
               ))}
               <option value="skip">{t('importWizard.skip')}</option>
             </select>
-            {value !== 'skip' && <TypeTag type={value} />}
+            {value !== 'skip' && (
+              <span className="@max-[480px]:hidden">
+                <TypeTag type={value} />
+              </span>
+            )}
           </span>
         </td>
-        <td>
+        <td data-label={t('importWizard.col.label')} className="@max-[620px]:ml-auto">
           <input
             className={`${control} w-32`}
             defaultValue={target?.label ?? ''}
@@ -688,7 +695,7 @@ export function TypesStep({ mapping, update, description }: StepProps) {
   return (
     <>
       <StepHead title={t('importWizard.typesTitle')} lede={t('importWizard.typesLede')} />
-      <TableCard>
+      <TableCard stack>
         {head}
         <tbody>{rows.map(row)}</tbody>
       </TableCard>
@@ -696,7 +703,7 @@ export function TypesStep({ mapping, update, description }: StepProps) {
         <details className="text-sm">
           <summary className="cursor-pointer text-mute">{t('importWizard.unusedTypes', { count: quiet.length })}</summary>
           <div className="mt-2">
-            <TableCard>
+            <TableCard stack>
               {head}
               <tbody>{quiet.map(row)}</tbody>
             </TableCard>
@@ -720,7 +727,7 @@ export function StatesStep({ mapping, update, description }: StepProps) {
   return (
     <>
       <StepHead title={t('importWizard.statesTitle')} lede={t('importWizard.statesLede')} />
-      <TableCard>
+      <TableCard stack>
         <thead>
           <tr>
             <th>{t('importWizard.col.state')}</th>
@@ -734,14 +741,15 @@ export function StatesStep({ mapping, update, description }: StepProps) {
             const value = mapping.states?.[s.id] ?? 'todo';
             return (
               <tr key={s.id}>
-                <td>
+                <td className="@max-[620px]:min-w-0 @max-[620px]:flex-1">
                   {s.name}
                   {s.itemType && <span className="ml-2 text-sm text-mute">{typeName(s.itemType)}</span>}
+                  {s.category && <span className="hidden text-sm text-mute @max-[620px]:block">{s.category}</span>}
                 </td>
-                <td className="text-mute">{projectName(description, s.project)}</td>
-                <td className="text-mute">{s.category ?? ''}</td>
+                <td className="text-mute @max-[620px]:order-last @max-[620px]:basis-full">{projectName(description, s.project)}</td>
+                <td className="text-mute @max-[620px]:hidden">{s.category ?? ''}</td>
                 <td>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 @max-[480px]:flex-wrap">
                     <StatusRing state={value} />
                     <select className={control} value={value} aria-label={t('importWizard.stateFor', { name: s.name })} onChange={(e) => set(s.id, e.target.value as IssueState)}>
                       {states.map((k) => (
@@ -776,7 +784,7 @@ export function PeopleStep({ mapping, update, description, members }: StepProps)
   return (
     <>
       <StepHead title={t('importWizard.peopleTitle')} lede={t('importWizard.peopleLede')} />
-      <TableCard>
+      <TableCard stack>
         <thead>
           <tr>
             <th>{t('importWizard.col.person')}</th>
@@ -791,17 +799,17 @@ export function PeopleStep({ mapping, update, description, members }: StepProps)
             const value = target?.action === 'member' ? `m:${target.memberId}` : (target?.action ?? 'placeholder');
             return (
               <tr key={p.id}>
-                <td>
-                  <span className="flex flex-col py-1">
+                <td className="@max-[620px]:min-w-0 @max-[620px]:flex-1">
+                  <span className="flex flex-col py-1 @max-[620px]:py-0">
                     <span>{p.name}</span>
-                    {p.email && <span className="text-sm text-mute">{p.email}</span>}
+                    {p.email && <span className="text-sm wrap-anywhere text-mute">{p.email}</span>}
                   </span>
                 </td>
                 <td>
                   <Chip tone={matchTone[match]}>{t(`importWizard.match.${match}`)}</Chip>
                 </td>
-                <td>
-                  <select className={`${control} max-w-72`} value={value} aria-label={t('importWizard.personFor', { name: p.name })} onChange={(e) => set(p.id, e.target.value)}>
+                <td className="@max-[620px]:basis-full">
+                  <select className={`${control} w-full max-w-72 min-w-44 @max-[620px]:max-w-none`} value={value} aria-label={t('importWizard.personFor', { name: p.name })} onChange={(e) => set(p.id, e.target.value)}>
                     {humans.map((m) => (
                       <option key={m.id} value={`m:${m.id}`}>
                         {m.name}
@@ -974,11 +982,11 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
   return (
     <>
       <StepHead title={t('importWizard.reviewTitle')} lede={t('importWizard.reviewLede')} />
-      <div className="grid grid-cols-[110px_1fr_auto] items-center gap-x-3 gap-y-1.5 rounded-r2 border border-line bg-panel p-4">
+      <div className="grid grid-cols-[110px_1fr_auto] @max-[480px]:grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 rounded-r2 border border-line bg-panel p-4">
         {rows.map((r) => (
           <span key={r.step} className="contents">
             <span className="font-semibold">{r.label}</span>
-            {r.ok ? <span className="min-w-0 truncate">{r.value}</span> : <WarnLine>{r.value}</WarnLine>}
+            {r.ok ? <span className="min-w-0 wrap-break-word">{r.value}</span> : <WarnLine>{r.value}</WarnLine>}
             <Button variant="ghost" className="h-6 px-2 text-sm" onClick={() => go(r.step)}>
               {t('importWizard.change')}
             </Button>
@@ -987,7 +995,7 @@ export function ReviewStep({ mapping, plan, decided, go, steps, description }: S
       </div>
       {plan && (
         <>
-          <div className="grid grid-cols-4 rounded-r2 border border-line bg-panel max-sm:grid-cols-2">
+          <div className="grid grid-cols-4 rounded-r2 border border-line bg-panel @max-[480px]:grid-cols-2">
             {[
               [n(plan.create.count), t('importWizard.count.issues')],
               [steps.includes('hierarchy') && !decided.fold ? '—' : n(plan.reparented.count), t('importWizard.count.reparented')],
@@ -1123,7 +1131,7 @@ export function CsvColumnsTable({
           {preview.columns.preset ? t('importWizard.csvPreset', { preset: preview.columns.preset }) : t('importWizard.csvGuess')}
         </p>
       )}
-      <TableCard>
+      <TableCard stack>
         <thead>
           <tr>
             <th>{t('importWizard.col.kuproField')}</th>
@@ -1136,10 +1144,10 @@ export function CsvColumnsTable({
             const value = (columns[field] as string | null | undefined) ?? '';
             return (
               <tr key={field}>
-                <td>{t(`importWizard.csvField.${field}`)}</td>
-                <td>
+                <td className="@max-[620px]:w-28">{t(`importWizard.csvField.${field}`)}</td>
+                <td className="@max-[620px]:min-w-0 @max-[620px]:flex-1">
                   <select
-                    className={`${control} max-w-56`}
+                    className={`${control} max-w-56 @max-[620px]:w-full`}
                     value={value}
                     aria-label={t('importWizard.columnFor', { name: t(`importWizard.csvField.${field}`) })}
                     onChange={(e) => onChange({ ...columns, [field]: e.target.value || null })}
@@ -1152,7 +1160,7 @@ export function CsvColumnsTable({
                     ))}
                   </select>
                 </td>
-                <td className="max-w-48 truncate text-sm text-mute">{sample(value)}</td>
+                <td className="max-w-48 truncate text-sm text-mute @max-[620px]:max-w-none @max-[620px]:basis-full">{sample(value)}</td>
               </tr>
             );
           })}

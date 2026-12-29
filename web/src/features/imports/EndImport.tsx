@@ -13,9 +13,9 @@ import { useImportName } from './sources';
 
 /**
  * Deletes an import that left nothing in Kupro (`deletable`), after asking: a setup nobody finishes, or an undone one
- * (task 061 B4). In a list it is an icon.
+ * (task 061 B4). In a list it is an icon; `compact` makes it one in a narrow window.
  */
-export function DeleteImport({ workspace, imp, icon, className = '', onDeleted }: { workspace: string; imp: ImportResponse; icon?: boolean; className?: string; onDeleted?(): void }) {
+export function DeleteImport({ workspace, imp, icon, compact, className = '', onDeleted }: { workspace: string; imp: ImportResponse; icon?: boolean; compact?: boolean; className?: string; onDeleted?(): void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const toast = useToast();
@@ -38,11 +38,11 @@ export function DeleteImport({ workspace, imp, icon, className = '', onDeleted }
         variant={icon ? 'ghost' : 'secondary'}
         className={`${icon ? 'h-6 px-1.5' : ''} ${className}`}
         aria-label={icon ? label : undefined}
-        title={icon ? label : undefined}
+        title={icon || compact ? label : undefined}
         onClick={() => setAsking(true)}
       >
         <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
-        {!icon && t('imports.delete.confirm')}
+        {!icon && <span className={compact ? 'max-lg:sr-only' : undefined}>{t('imports.delete.confirm')}</span>}
       </Button>
       {asking &&
         createPortal(

@@ -80,7 +80,7 @@ export function TabBar({ workspace }: { workspace: string }) {
     setSheet(null);
   };
 
-  const tab = 'relative flex flex-col items-center justify-center gap-0.5 text-xs text-mute';
+  const tab = 'relative flex flex-col items-center justify-center gap-0.5 px-1 text-xs whitespace-nowrap text-mute';
   const on = 'font-semibold text-acc-ink before:absolute before:inset-x-[30%] before:top-0 before:h-0.5 before:rounded-b-sm before:bg-acc-ink';
   const page = (key: string, label: string) => {
     const { icon: Icon, link } = nav.pages.find((p) => p.key === key)!;
@@ -173,7 +173,7 @@ export function TabBar({ workspace }: { workspace: string }) {
       <nav
         aria-label={t('nav.label')}
         data-tabbar=""
-        className="fixed inset-x-0 bottom-0 z-35 grid h-[var(--tabbar)] grid-cols-5 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-35 grid h-[var(--tabbar)] grid-cols-[repeat(5,auto)] border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         {page('myIssues', t('nav.myIssues'))}
         {toggle('projects', t('nav.projects'), LayoutGrid)}

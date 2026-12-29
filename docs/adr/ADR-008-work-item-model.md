@@ -108,10 +108,13 @@ Data the [delivery plan](../delivery-plan.md) needs beyond issues. Kept delibera
 
 Supply per month = people × hours per week × weeks in month. No per-person capacity, absence or holidays in v1.
 
+Canceled work's estimate counts nowhere: not in demand, a budget's planned hours, a sprint's hours or the sum of an issue's
+sub-issues. Time already logged on it stays logged and counts on the budget.
+
 An hour budget caps nothing: work can be planned and logged past it, and the plan shows by how much. It is compared with:
 
 - **Planned**: the estimates on the project's issues, whatever their dates, counted as the plan counts demand. Tasks
-  without a parent are in, canceled issues are out.
+  without a parent are in.
 - **Logged**: everyone's time in the budget's period. Only Owners see it ([ADR-021](ADR-021-time-registration.md)).
 - **Even pace**: the budget's share for the days of the period so far. Only with a period.
 

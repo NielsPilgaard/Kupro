@@ -275,8 +275,9 @@ Patterns for multi-step setup flows and the screens that manage them afterwards.
 ### Split pane with live rail
 
 Main column `minmax(0, 1fr)` plus a 340 px rail on `--panel` with a 1 px `--line` left border. The rail shows the
-result of the choices being made (the import's dry-run plan) and updates in place, with `aria-live="polite"`. Below
-900 px the rail stacks under the main column and the step footer becomes sticky at the bottom.
+result of the choices being made (the import's dry-run plan) and updates in place, with `aria-live="polite"`. When the
+page has less than 960 px beside the sidebar (a container query, not the screen's width), the rail stacks under the main
+column and the step footer becomes sticky at the bottom.
 
 **Key–value with change**: three columns (label, value in mono right-aligned, change since the last edit in mono `xs`
 `--acc-ink`, `+12` / `−3`, empty when unchanged). Counts that wait on a decision show `—`, not 0.
@@ -288,8 +289,8 @@ are open: a `✓` line in `--ok`.
 ### Stepper
 
 A row of numbered steps above the main column, on `--bg` with a `--line` bottom border; scrolls sideways, never
-wraps. Each step is a pill button: a 20 px numbered circle (mono `xs` 600, 1.5 px border) and the label. Steps join
-with a 14 px `--line` rule, `--ok` after a done step.
+wraps, and keeps the current step in view. Each step is a pill button: a 20 px numbered circle (mono `xs` 600, 1.5 px border) and the label. Steps join
+with a 14 px `--line` rule (4 px when the main column is under 1000 px), `--ok` after a done step.
 
 | Step | Circle | Label |
 |---|---|---|
@@ -304,12 +305,14 @@ The accessible name says the status: "Step 3, Hierarchy, needs a decision". Any 
 ### Step footer
 
 Bottom of the main column, `--panel`, `--line` top border, 12 × 20 px padding. Left to right: **Back** (secondary),
-the message block, a `Ctrl Enter` `kbd` hint (hidden below 900 px), then the primary named after where it goes
+the message block, a `Ctrl Enter` `kbd` hint, then the primary named after where it goes
 ("Continue to States →"; on the last step the action itself: "Import 4,812 issues").
 
 - **Message block**: `xs` `--mute` "Step 3 of 9 · Hierarchy", then either "**Next: States** · its hint" or, when the
   step blocks, why: a `!` line ("Pick one of the two options to continue. There is no default."). On the last step,
   the open decisions as links, or "Ready. This is exactly what the import writes."
+- **Narrow** (main column under 600 px): the message gets a row of its own above the buttons; the `kbd` hint and
+  "Next: …" go, as the primary already names the next step.
 - **Blocked**: the primary is disabled and the reason is always visible next to it, never only in a tooltip.
 - **Progress**: a 2 px `--acc` line along the footer's top edge, width = done steps / all steps.
 - **Unblocked**: when a change clears the block, the primary pulses twice (a fading `--acc` ring, 900 ms); none with
@@ -337,6 +340,8 @@ They stay visible so people see what's coming; they can't be picked.
 Inside a `--panel` card (1 px `--line`, `--r2`, clipped). Header row 30 px on `--sunk`, `sm` 600 `--mute`, no
 wrapping. Body rows `--row` high, `--line` between rows, none after the last. Numbers in mono, right-aligned, header
 too. Hover: `--acc` at 6%. Inline controls (selects, checkboxes, key inputs) sit in the cell at full control height.
+A table with inline controls (`TableCard stack`) never scrolls them out of sight: under 620 px of card width each row
+wraps into a small card, and a control that needs its column's name shows it in front.
 
 ### Status chips
 

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using Kupro.Api.Features.Issues;
+using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
 using Kupro.Api.Features.Time;
@@ -197,6 +198,8 @@ public sealed class PerfBudgetTests(PostgresFixture postgres) : ApiTestBase(post
             (await client.PostAsJsonAsync($"{ws}/projects", new CreateProjectRequest(key, key), Json.Options, Ct)).EnsureSuccessStatusCode();
         }
 
+        var planned = DateOnly.FromDateTime(DateTime.UtcNow);
+        (await client.PostAsJsonAsync($"{ws}/milestones", new CreateMilestoneRequest("Launch", planned.AddDays(300)), Json.Options, Ct)).EnsureSuccessStatusCode();
         var states = Enum.GetValues<IssueState>();
         var priorities = Enum.GetValues<IssuePriority>();
         for (var batch = 0; batch < IssueCount / 100; batch++)
@@ -209,6 +212,10 @@ public sealed class PerfBudgetTests(PostgresFixture postgres) : ApiTestBase(post
                 Priority: priorities[i % priorities.Length],
                 Assignee: i % 3 == 0 ? "me" : null,
                 Effort: i % 8,
+                // Tasks under an epic with a due date of their own: the plan has a row for nearly every one.
+                Parent: i % 50 == 0 ? null : $"#{i / 50 * 50}",
+                StartDate: planned.AddDays((batch * 7) % 600),
+                DueDate: planned.AddDays((batch * 7) % 600 + 30 + i),
                 Labels: i % 7 == 0 ? ["bug"] : i % 5 == 0 ? ["ui", "api"] : null)).ToList();
             var response = await client.PostAsJsonAsync($"{ws}/issues/bulk", new CreateIssuesRequest(items), Json.Options, Ct);
             response.StatusCode.ShouldBe(HttpStatusCode.Created);

@@ -36,7 +36,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
-| 85 | [085 One rule for which work counts](085-counting-effort.md) | P1 | 1 | 011, 028, 058, 063 | Todo |
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
@@ -55,7 +54,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 52 | [052 Fallback AI providers (Corti, TensorX, Hetzner GPUs)](052-ai-fallback.md) | P2 | 2 | 035, 048 | Parked until model flakiness becomes a larger problem. TensorX checked; its eval needs a key in `notes/tensorx.env` |
 | 54 | [054 Ask Kupro: answers to questions about Kupro, typed or spoken](054-ask-kupro.md) | P2 | 2 | 036, 048 | Todo: draft, grill before building |
 | 56 | [056 Voice parity: say anything you can click](056-voice-parity.md) | P1 | 2 | 036, 048, 057 | Todo: draft, grill before building |
-| 58 | [058 Project hour budget](058-project-hour-budget.md) | P2 | 1 | 011, 034 | In progress |
 | 67 | [067 Delete a project](067-delete-project.md) | P2 | 1 | 003, 060 | Todo: decide D1 to D4 first |
 | 70 | [070 One sprint across projects, with a project filter](070-sprints-across-projects.md) | P2 | 1 | 010, 028 | Todo: decide D1, then prototypes |
 | 71 | [071 Acceptance criteria on an issue](071-acceptance-criteria.md) | P2 | 1 | 004, 025 | Todo: decide D1 to D3 first |
@@ -73,7 +71,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-27. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call) and 084 (dated versions become milestones) are done. **Pick up next**: 085 (it fixes wrong results in the plan, and comes before 062 and 066); then 023's production run and CSV check; then 058's export import, which is ready to build; 048 (voice
+Checked 2026-12-29. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones) and 085 (one rule for which work counts) and 058 (project hour budget) are done. **Pick up next**: 023's production run and CSV check; then 086 to 088; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 7 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -90,7 +88,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 061 | The 2026-12-16 test run (055's live run with a real organisation is done, 2026-12-20; V2 to V4 not yet confirmed): the dry-run crash (F1) and stepper ticks (F2) fixed. QA (2026-12-18) confirmed people import (V1) and added Q1 to Q3 (§4). B1, B2, B4, B5 and B6 built (unread items reported, hidden and unused types, deleting an import, dry-run progress, footer tone). Left: verify V2 to V4 on the next live run; B3 (prototype first), cleaning up uploads left by imports ended before B4, B7 (with the owner), Q3 (a repro on the real plan) and the PR #142 review's three open points (§3); Q1 and Q2 built | The owner's live run for §2; any agent for §3 |
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
-| 058 | API, CLI, MCP, web (prototype 01, in the plan), tests and docs built. Left: the import of a Kupro export keeps the budget (`KuproExportConnector`, `SnapshotModel`, `ImportCommit`) | Nothing |
 | 032 | P3, and starts only on a production measure | v1 in prod and a trigger from the task |
 | 035 | ADR-022 accepted; everything built and tested, the key-leak tests included; legal review done (2026-12-20) | A second Scaleway account (manual step) for the end-to-end try |
 | 041 | Spec moved out of 040 on 2026-11-30 | Starts when paid plans have a date (ADR-013 OQ-5) |
@@ -104,8 +101,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
-| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2, and 085 |
-| 085 to 088 | Specs written 2026-12-26 from an architecture review that read the code; the bugs are not reproduced yet, so each task starts with a failing test | Nothing |
+| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
+| 086 to 088 | Specs written 2026-12-26 from an architecture review that read the code; the bugs are not reproduced yet, so each task starts with a failing test | Nothing |
 | 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
 | 075 to 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
@@ -162,6 +159,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [082 One module turns heard speech into a proposed change](completed/082-heard-change.md) | 2 | Done |
 | [083 One module for a metered AI call](completed/083-metered-ai-call.md) | 2 | Done |
 | [084 Imported versions with a date become milestones by default](completed/084-import-dated-versions.md) | 1 | Done |
+| [085 One rule for which work counts](completed/085-counting-effort.md) | 1 | Done |
+| [058 Project hour budget](completed/058-project-hour-budget.md) | 1 | Done |
 
 ## Rationale
 

@@ -71,6 +71,9 @@ files/000001
 - `sprints[].project`: leave it out when a sprint spans projects. Kupro then creates one sprint per project.
 - `projects[].capacity`: headcount steps for the delivery plan, e.g. `[{ "from": "2027-01-01", "people": 3 }]`. Kupro
   keeps the month and sets them on a project the import creates; an existing project keeps its own.
+- `projects[].budget`: the project's hour budget, e.g. `{ "hours": 11000, "from": "2027-01-01", "to": "2031-12-31" }`.
+  Give both days or neither. Kupro sets it on a project the import creates, and leaves out one it would refuse (no
+  hours, over 10,000,000, or one day without the other); an existing project keeps its own.
 - `versions[].date`: a version with a date becomes a milestone on the delivery plan; one without a date is named in the
   issue's "Imported from" block. [Choosing milestones](#choosing-milestones) says how to change that.
 - `counts` and `cursor` are written by Kupro. A script can leave them out.

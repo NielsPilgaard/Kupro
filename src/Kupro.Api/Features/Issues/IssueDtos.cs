@@ -219,7 +219,7 @@ public sealed record IssuePage(IReadOnlyList<IssueSummary> Items, string? NextCu
 /// <param name="Issue">The other issue.</param>
 public sealed record IssueRelationResponse(Guid Id, RelationKind Type, IssueRef Issue);
 
-/// <param name="ChildEffort">Sum of the children's effort, shown beside the issue's own estimate.</param>
+/// <param name="ChildEffort">Sum of the children's effort, canceled ones left out, shown beside the issue's own estimate.</param>
 /// <param name="SplitFrom">The issue this one continues, when it came from a split on sprint close.</param>
 /// <param name="ContinuedIn">Where this issue's hours left went, when it was split on sprint close.</param>
 public sealed record IssueDetail(

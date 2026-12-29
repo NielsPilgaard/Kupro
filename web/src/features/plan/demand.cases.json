@@ -1,0 +1,73 @@
+[
+  {
+    "name": "spreads effort evenly over the card's days",
+    "hoursPerWeek": 37,
+    "from": "2027-01-01",
+    "to": "2027-02-01",
+    "projects": [
+      {
+        "cards": [{ "countedEffort": 59, "startDate": "2027-01-01", "dueDate": "2027-02-28" }],
+        "capacity": [],
+        "months": [
+          { "month": "2027-01-01", "demandHours": 31, "supplyHours": 0, "demandPeople": 0.19, "supplyPeople": 0, "gapPeople": 0.19 },
+          { "month": "2027-02-01", "demandHours": 28, "supplyHours": 0, "demandPeople": 0.19, "supplyPeople": 0, "gapPeople": 0.19 }
+        ]
+      }
+    ],
+    "totals": [
+      { "month": "2027-01-01", "demandHours": 31, "supplyHours": 0, "demandPeople": 0.19, "supplyPeople": 0, "gapPeople": 0.19 },
+      { "month": "2027-02-01", "demandHours": 28, "supplyHours": 0, "demandPeople": 0.19, "supplyPeople": 0, "gapPeople": 0.19 }
+    ]
+  },
+  {
+    "name": "turns hours into people, follows the capacity steps and adds the projects up",
+    "hoursPerWeek": 37,
+    "from": "2027-01-01",
+    "to": "2027-02-01",
+    "projects": [
+      {
+        "cards": [{ "countedEffort": 740, "startDate": "2027-01-01", "dueDate": "2027-01-31" }],
+        "capacity": [
+          { "fromMonth": "2027-01-01", "people": 2 },
+          { "fromMonth": "2027-02-01", "people": 3 }
+        ],
+        "months": [
+          { "month": "2027-01-01", "demandHours": 740, "supplyHours": 327.71, "demandPeople": 4.52, "supplyPeople": 2, "gapPeople": 2.52 },
+          { "month": "2027-02-01", "demandHours": 0, "supplyHours": 444, "demandPeople": 0, "supplyPeople": 3, "gapPeople": -3 }
+        ]
+      },
+      {
+        "cards": [{ "countedEffort": 148, "startDate": "2027-02-01", "dueDate": "2027-02-28" }],
+        "capacity": [{ "fromMonth": "2026-06-01", "people": 1 }],
+        "months": [
+          { "month": "2027-01-01", "demandHours": 0, "supplyHours": 163.86, "demandPeople": 0, "supplyPeople": 1, "gapPeople": -1 },
+          { "month": "2027-02-01", "demandHours": 148, "supplyHours": 148, "demandPeople": 1, "supplyPeople": 1, "gapPeople": 0 }
+        ]
+      }
+    ],
+    "totals": [
+      { "month": "2027-01-01", "demandHours": 740, "supplyHours": 491.57, "demandPeople": 4.52, "supplyPeople": 3, "gapPeople": 1.52 },
+      { "month": "2027-02-01", "demandHours": 148, "supplyHours": 592, "demandPeople": 1, "supplyPeople": 4, "gapPeople": -3 }
+    ]
+  },
+  {
+    "name": "leaves out cards without hours, without dates or with the dates reversed, and days outside the horizon",
+    "hoursPerWeek": 35,
+    "from": "2027-02-01",
+    "to": "2027-02-01",
+    "projects": [
+      {
+        "cards": [
+          { "countedEffort": 0, "startDate": "2027-02-01", "dueDate": "2027-02-28" },
+          { "countedEffort": 50, "startDate": null, "dueDate": "2027-02-28" },
+          { "countedEffort": 50, "startDate": "2027-02-01", "dueDate": null },
+          { "countedEffort": 50, "startDate": "2027-02-20", "dueDate": "2027-02-10" },
+          { "countedEffort": 40, "startDate": "2027-01-30", "dueDate": "2027-02-02" }
+        ],
+        "capacity": [{ "fromMonth": "2027-03-01", "people": 5 }],
+        "months": [{ "month": "2027-02-01", "demandHours": 20, "supplyHours": 0, "demandPeople": 0.14, "supplyPeople": 0, "gapPeople": 0.14 }]
+      }
+    ],
+    "totals": [{ "month": "2027-02-01", "demandHours": 20, "supplyHours": 0, "demandPeople": 0.14, "supplyPeople": 0, "gapPeople": 0.14 }]
+  }
+]

@@ -30,7 +30,7 @@ public sealed class TimeService(
 
     public async Task<IssueResult<TimeEntryResponse>> LogAsync(LogTimeRequest request, CancellationToken ct)
     {
-        if (request.State is { } state && state is not (IssueState.Done or IssueState.Canceled))
+        if (request.State is { } state && !IssueRules.IsClosed(state))
         {
             return new IssueError("invalid_state", "Logging time can close the issue as done or canceled, nothing else.");
         }
@@ -286,7 +286,7 @@ public sealed class TimeService(
             return new IssueError("issue_not_found", "The issue was deleted while this was being saved.");
         }
 
-        return (IssueState)state[0] is IssueState.Done or IssueState.Canceled
+        return IssueRules.IsClosed((IssueState)state[0])
             ? new IssueError("time_locked", "The issue is done or canceled, so its time is locked. Reopen it to change time on it.")
             : null;
     }
@@ -426,7 +426,7 @@ public sealed class TimeService(
                 var mine = shares.Where(s => s.IssueId == i!.Id).ToList();
                 return new IssueTime(
                     i!.Key,
-                    i.State is IssueState.Done or IssueState.Canceled,
+                    IssueRules.IsClosed(i.State),
                     mine.Where(s => s.MemberId == person).Sum(s => s.Minutes),
                     owner ? mine.Sum(s => s.Minutes) : null,
                     owner ? mine.OrderByDescending(s => s.Minutes).Select(s => new MemberTime(members[s.MemberId], s.Minutes)).ToList() : null);
@@ -572,7 +572,7 @@ public sealed class TimeService(
                    e.Date,
                    e.Minutes,
                    e.Note,
-                   i.State == IssueState.Done || i.State == IssueState.Canceled,
+                   IssueRules.IsClosed(i.State),
                    e.Via,
                    e.CreatedAt,
                    e.UpdatedAt);

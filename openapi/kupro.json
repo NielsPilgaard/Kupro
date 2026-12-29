@@ -14585,7 +14585,7 @@
               "null",
               "number"
             ],
-            "description": "Sum of the children's effort, shown beside the issue's own estimate.",
+            "description": "Sum of the children's effort, canceled ones left out, shown beside the issue's own estimate.",
             "format": "double"
           },
           "startDate": {
@@ -17430,7 +17430,7 @@
           },
           "countedEffort": {
             "type": "number",
-            "description": "Hours this card adds to demand: an epic's estimate only counts when none of its features\n    is estimated; a feature without its own estimate counts its tasks.",
+            "description": "Hours this card adds to demand: an epic's estimate only counts when none of its features\n    is estimated; a feature without its own estimate counts its tasks. Canceled work counts 0.",
             "format": "double"
           },
           "done": {
@@ -17604,7 +17604,8 @@
             "description": "Features with open tasks whose due date has passed.",
             "format": "int32"
           }
-        }
+        },
+        "description": "What the plan lacks. Canceled cards are left out."
       },
       "PlanMilestone": {
         "required": [
@@ -18466,6 +18467,35 @@
         },
         "description": "A board whose fields refine the items it holds (a GitHub project), for the owner to pick as the read's board."
       },
+      "SourceBudget": {
+        "required": [
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "format": "double"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "First day of the period.",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last day of the period.",
+            "format": "date"
+          }
+        },
+        "description": "Hours sold for a project, over a period when both days are given (task 058)."
+      },
       "SourceCapacity": {
         "required": [
           "from",
@@ -18746,6 +18776,17 @@
               "$ref": "#/components/schemas/SourceCapacity"
             },
             "description": "Headcount steps for the delivery plan, when the source has them (a Kupro export does)."
+          },
+          "budget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The project's hour budget, when the source has one (a Kupro export does).",
+                "$ref": "#/components/schemas/SourceBudget"
+              }
+            ]
           }
         },
         "description": "A Jira project, ADO project, Linear team, Trello or Monday board."
@@ -18904,12 +18945,12 @@
           },
           "issueCount": {
             "type": "integer",
-            "description": "Issues in the sprint.",
+            "description": "Issues in the sprint, canceled ones too.",
             "format": "int32"
           },
           "effort": {
             "type": "number",
-            "description": "Total effort of its issues, in hours.",
+            "description": "Total effort of its issues, in hours. Canceled ones are left out, as in the sprint report.",
             "format": "double"
           },
           "doneEffort": {

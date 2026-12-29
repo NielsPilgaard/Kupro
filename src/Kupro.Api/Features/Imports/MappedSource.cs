@@ -70,6 +70,10 @@ public sealed class MappedSource
     public IReadOnlyList<SourceCapacity> Capacity(string projectKey) =>
         _projects.Values.Where(p => Project(p.Id).Key == projectKey).Select(p => p.Capacity).FirstOrDefault(c => c is { Count: > 0 }) ?? [];
 
+    /// <summary>Hour budget for a project the import creates: the first source project mapped to it that has one.</summary>
+    public SourceBudget? Budget(string projectKey) =>
+        _projects.Values.Where(p => Project(p.Id).Key == projectKey).Select(p => p.Budget).FirstOrDefault(b => b is not null);
+
     /// <summary>The Kupro type a source type ID maps to, for a change in the history.</summary>
     public IssueType TypeOf(string sourceType) =>
         (_mapping.Types.GetValueOrDefault(sourceType) ?? ImportMappingDefaults.ProposeType(_types.GetValueOrDefault(sourceType)?.Name ?? sourceType)).Type;

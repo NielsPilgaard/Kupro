@@ -65,7 +65,7 @@ is the board and sprints ([ADR-008](adr/ADR-008-work-item-model.md)).
 - **Capacity editing**: set people per project from a month onward, right in the row header ("3 from Jan, 5 from Jul").
 - **Hour budget** (optional): a project's fixed number of hours, such as 11,000 over five years, against what is planned
   and logged. What counts: [ADR-008](adr/ADR-008-work-item-model.md) Planning. Set
-  in the project's row ([task 058](../tasks/058-project-hour-budget.md)).
+  in the project's row ([task 058](../tasks/completed/058-project-hour-budget.md)).
 - **Plan health**: flag projects with no dated work in the horizon, cards without effort, cards without dates,
   features with overdue tasks, features where only some open tasks have a date. Only overdue tasks are flagged on the
   feature itself: open work that isn't late yet is normal, and flagging it marked nearly every feature. The API, CLI and

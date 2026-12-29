@@ -447,6 +447,11 @@ public sealed partial class ImportCommit(
                     FromMonth = c.FromMonth,
                     People = c.People,
                 }));
+                if (BudgetOf(target.Key) is { } budget)
+                {
+                    (project.BudgetHours, project.BudgetFrom, project.BudgetTo) = (budget.Hours, budget.From, budget.To);
+                }
+
                 Record(db, ImportedKinds.Project, target.Key, ImportedEntityKind.Project, project.Id);
                 created[target.Key] = project.Id;
                 delta.Projects++;
@@ -474,6 +479,10 @@ public sealed partial class ImportCommit(
         .GroupBy(c => c.FromMonth)
         .Select(g => g.Last())
         .OrderBy(c => c.FromMonth);
+
+    /// <summary>The source's hour budget for a project the import creates, or none when Kupro would refuse it.</summary>
+    private ProjectBudget? BudgetOf(string projectKey) =>
+        _source.Budget(projectKey) is { } b && new ProjectBudget(b.Hours, b.From, b.To) is var budget && ProjectService.BudgetError(budget) is null ? budget : null;
 
     /// <summary>
     /// What each project key the import targets needs (ADR-019 Shape): the project the import made or was pointed at, a
@@ -775,7 +784,7 @@ public sealed partial class ImportCommit(
                 rows.Add(new ImportedIssue(
                     id, _projects[projectKey], numbers[item.Id], key, fitted.Type, values.Title, values.Description, state, values.Priority, assignee, parentId,
                     values.Effort, values.Start, values.Due, values.Sprint, labelIds, creator, item.Created.ToUniversalTime(), item.Updated.ToUniversalTime(),
-                    state is IssueState.Done or IssueState.Canceled ? (item.Resolved ?? item.Updated).ToUniversalTime() : null,
+                    IssueRules.IsClosed(state) ? (item.Resolved ?? item.Updated).ToUniversalTime() : null,
                     item.Creator is { } name && creators[item.Id] is null ? PersonName(name) : null));
 
                 var imported = Record(db, ImportedKinds.Item, item.Id, ImportedEntityKind.Issue, id);

@@ -353,10 +353,18 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
         });
         var id = sprint.GetProperty("id").GetString();
         await CallAsync(mcp, "manage_sprint", new() { ["action"] = "start", ["id"] = id });
-        await CallAsync(mcp, "create_issues", new() { ["issues"] = new object[] { new { project = "MCP", title = "In sprint", sprint = "active" } } });
+        await CallAsync(mcp, "create_issues", new()
+        {
+            ["issues"] = new object[]
+            {
+                new { project = "MCP", title = "In sprint", sprint = "active", effort = 4 },
+                new { project = "MCP", title = "Dropped", sprint = "active", effort = 10, state = "canceled" },
+            },
+        });
 
-        var sprints = await CallAsync(mcp, "list_sprints", new() { ["project"] = "MCP", ["state"] = new[] { "active" } });
-        sprints.EnumerateArray().ShouldHaveSingleItem().GetProperty("issueCount").GetInt32().ShouldBe(1);
+        var active = (await CallAsync(mcp, "list_sprints", new() { ["project"] = "MCP", ["state"] = new[] { "active" } })).EnumerateArray().ShouldHaveSingleItem();
+        active.GetProperty("issueCount").GetInt32().ShouldBe(2);
+        active.GetProperty("effort").GetDecimal().ShouldBe(4m, "canceled work counts nowhere");
 
         var closed = await CallAsync(mcp, "manage_sprint", new() { ["action"] = "close", ["id"] = id, ["moveUnfinishedTo"] = "backlog" });
         closed.GetProperty("moved").GetInt32().ShouldBe(1);

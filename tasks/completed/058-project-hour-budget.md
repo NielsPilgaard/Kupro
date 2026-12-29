@@ -2,8 +2,8 @@
 title: 'Task 058: Project hour budget'
 description: >-
   An optional hour budget per project, such as 11,000 hours over five years, compared with planned and logged hours.
-  API, CLI, MCP and the web UI are built; the budget in the Kupro export import is left.
-status: 'In progress'
+  API, CLI, MCP, the web UI and the budget in the Kupro export import are built.
+status: 'Done'
 phase: 1
 depends_on: ['011', '034']
 purpose: 'Implementation spec for task 058.'
@@ -17,9 +17,9 @@ purpose: 'Implementation spec for task 058.'
   fits.
 - **What**: an optional budget per project: hours, and a first and last day if there is a period. The plan shows it next
   to planned hours, an even pace and, for Owners, logged hours. What counts is in
-  [ADR-008](../docs/adr/ADR-008-work-item-model.md) Planning; who sees logged hours is in
-  [ADR-021](../docs/adr/ADR-021-time-registration.md).
-- **Status**: API, CLI, MCP and web done (2026-12-13). Left: the import of a Kupro export keeps the budget.
+  [ADR-008](../../docs/adr/ADR-008-work-item-model.md) Planning; who sees logged hours is in
+  [ADR-021](../../docs/adr/ADR-021-time-registration.md).
+- **Status**: done. API, CLI, MCP and web 2026-12-13; the Kupro export import keeps the budget 2026-12-29.
 
 ## Scope
 
@@ -31,8 +31,12 @@ purpose: 'Implementation spec for task 058.'
 
 ## Decisions
 
-- **Prototype** (owner, 2026-12-13): [01 In the plan](../prototypes/project-budget/01-in-the-plan.html), over a budgets page
+- **Prototype** (owner, 2026-12-13): [01 In the plan](../../prototypes/project-budget/01-in-the-plan.html), over a budgets page
   and project settings.
+- **Budget in an import** (agent, 2026-12-29): the snapshot format gets `projects[].budget` (hours, from, to), so any
+  source can bring one, not only a Kupro export. Like capacity it is set only on a project the import creates; an
+  existing project keeps its own. A budget Kupro would refuse through the API (no hours, one day without the other) is
+  left off rather than failing the import.
 
 ## Acceptance criteria
 
@@ -42,7 +46,7 @@ purpose: 'Implementation spec for task 058.'
 - [x] CLI and MCP can do what the API can.
 - [x] The owner has picked a prototype, recorded above.
 - [x] The web app sets, changes and removes a budget and shows its use, in English and Danish.
-- [ ] A Kupro export imported into another workspace keeps the budget (the export has it, the import ignores it).
+- [x] A Kupro export imported into another workspace keeps the budget.
 
 ## Out of scope
 

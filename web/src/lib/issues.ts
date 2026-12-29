@@ -6,6 +6,7 @@ export const boardStates: readonly IssueState[] = ['backlog', 'todo', 'inProgres
 export const priorities: readonly IssuePriority[] = ['urgent', 'high', 'medium', 'low', 'none'];
 export const types: readonly IssueType[] = ['task', 'feature', 'epic'];
 
+/** Done or Canceled, as IssueRules.IsClosed on the server. Time on it is locked (ADR-021). */
 export const isClosed = (state: IssueState) => state === 'done' || state === 'canceled';
 
 /** Same ordering the API uses: lower rank first, ties by key number. */
