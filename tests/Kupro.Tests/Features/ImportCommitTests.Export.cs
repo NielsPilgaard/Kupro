@@ -35,6 +35,15 @@ public sealed partial class ImportCommitTests
             await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync(Url("issues"), new CreateIssueRequest("WEB", title), Json.Options, Ct), HttpStatusCode.Created);
         }
 
+        // An import wrote the first text, so its first change keeps it; the two after are one sitting, so the middle one is dropped.
+        var imported = (await IssueAsync("WEB-1")).Description;
+        foreach (var text in new[] { "Second", "Third", "Fourth" })
+        {
+            await EditAsync("WEB-1", new UpdateIssueRequest(Description: text));
+        }
+
+        await EditAsync("WEB-3", new UpdateIssueRequest(Description: "Only its number moves"));
+
         await ReadAsync<IssueSummary>(await _client.PostAsJsonAsync(Url("issues/WEB-4/move"), new MoveIssueRequest(Before: "WEB-3"), Json.Options, Ct));
 
         var zip = Path.GetTempFileName();
@@ -76,6 +85,16 @@ public sealed partial class ImportCommitTests
         (await GetAsync<List<CapacityEntry>>(_client, Url("projects/WEB/capacity"))).ShouldBe(capacity);
         (await GetAsync<ProjectResponse>(_client, Url("projects/WEB"))).Budget.ShouldBe(budget);
         (await GetAsync<ProjectResponse>(_client, Url("projects/OPS"))).Budget.ShouldBeNull("a project without a budget gets none");
+
+        var spec = await IssueAsync("WEB-1");
+        spec.Description!.ShouldStartWith("Fourth");
+        spec.Version.ShouldBe(4);
+        var first = await GetAsync<IssueVersionResponse>(_client, Url("issues/WEB-1/versions/1"));
+        (first.Version, first.Description).ShouldBe((1, imported));
+        (await GetAsync<IssueVersionResponse>(_client, Url("issues/WEB-1/versions/2"))).Version.ShouldBe(4, "the texts in between were dropped before the move");
+        var noted = await IssueAsync("WEB-3");
+        noted.Description!.ShouldStartWith("Only its number moves");
+        noted.Version.ShouldBe(2);
 
         Guid file = default;
         await WithDbAsync(async db =>

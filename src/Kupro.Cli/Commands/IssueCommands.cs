@@ -16,7 +16,7 @@ internal static class IssueCommands
 
     /// <summary>Names of <see cref="IssueSummary"/>'s JSON fields, for <c>--fields</c>.</summary>
     private static readonly string[] RowFields =
-        ["id", "key", "type", "title", "state", "priority", "assignee", "parentKey", "effort", "startDate", "dueDate", "labels", "rank", "sprintId", "createdAt", "updatedAt"];
+        ["id", "key", "type", "title", "state", "priority", "assignee", "parentKey", "effort", "startDate", "dueDate", "labels", "rank", "sprintId", "createdAt", "updatedAt", "version"];
 
     private static readonly JsonSerializerOptions PickedJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -26,6 +26,8 @@ internal static class IssueCommands
         issue.Subcommands.Add(List(search: false));
         issue.Subcommands.Add(List(search: true));
         issue.Subcommands.Add(Get());
+        issue.Subcommands.Add(Diff());
+        issue.Subcommands.Add(Version());
         issue.Subcommands.Add(Create());
         issue.Subcommands.Add(CreateMany());
         issue.Subcommands.Add(Update());
@@ -176,7 +178,43 @@ internal static class IssueCommands
                     ("Children", string.Join("\n" + new string(' ', 11), (i.Children ?? []).Select(ch => $"{ch.Key} [{Cli.Dashed(ch.State.ToString()!)}] {ch.Title}"))),
                     ("Relations", string.Join("\n" + new string(' ', 11), (i.Relations ?? []).Select(r => $"{Cli.Dashed(r.Type.ToString()!)} {r.Issue?.Key} {r.Issue?.Title}"))),
                     ("Created by", i.CreatedBy?.Name),
+                    ("Version", i.Version?.ToString()),
                     ("Description", i.Description is { } d ? "\n" + d : null));
+            });
+    }
+
+    private static Command Diff()
+    {
+        var key = KeyArgument();
+        var from = new Option<int>("--from") { Description = "The version to start at.", Required = true };
+        var to = new Option<int?>("--to") { Description = "The version to end at. Default: the current one." };
+        return new ApiCommand("diff", "Show what changed in an issue's description between two versions.", "diffIssue") { key, from, to }
+            .Handle(async (c, ct) =>
+            {
+                var diff = (await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].Diff.GetAsync(r =>
+                {
+                    r.QueryParameters.From = c.Get(from);
+                    r.QueryParameters.To = c.Get(to);
+                }, ct))!;
+                var text = diff.Diff is { Length: > 0 } changed ? changed.TrimEnd('\n') : $"No difference between version {diff.From} and {diff.To}.";
+                await c.Out.DoneAsync(diff, diff.From == c.Get(from) ? text : $"{text}\nVersion {c.Get(from)}'s text wasn't kept: this starts at {diff.From} and leaves out what changed before it.");
+            });
+    }
+
+    private static Command Version()
+    {
+        var key = KeyArgument();
+        var number = new Argument<int>("number") { Description = "Version number, from `kupro issue get`." };
+        return new ApiCommand("version", "Show an issue's description as it was at a version. If its text wasn't kept, the next one that was.", "getIssueVersion") { key, number }
+            .Handle(async (c, ct) =>
+            {
+                var v = (await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].Versions[c.Get(number)].GetAsync(cancellationToken: ct))!;
+                await c.Out.ItemAsync(v,
+                    ("Key", v.Key),
+                    ("Version", $"{v.Version} (current: {v.CurrentVersion})"),
+                    ("Written by", v.By?.Name),
+                    ("Written", v.At?.ToString("u", System.Globalization.CultureInfo.InvariantCulture)),
+                    ("Description", v.Description is { } d ? "\n" + d : null));
             });
     }
 
@@ -230,8 +268,9 @@ internal static class IssueCommands
         var f = new IssueFieldOptions(forUpdate: true);
         var add = new Option<string[]>("--add-label") { Description = "Add a label; repeatable.", AllowMultipleArgumentsPerToken = true };
         var remove = new Option<string[]>("--remove-label") { Description = "Remove a label; repeatable.", AllowMultipleArgumentsPerToken = true };
+        var ifVersion = new Option<int?>("--if-version") { Description = "The version of the description you read. Refuses, with a diff, if it has changed since." };
         var command = new ApiCommand("update", "Update an issue. Pass `none` to empty assignee, parent, effort or dates.", "updateIssue")
-            { key, title, add, remove };
+            { key, title, add, remove, ifVersion };
         f.AddTo(command);
 
         return command.Handle(async (c, ct) =>
@@ -267,6 +306,7 @@ internal static class IssueCommands
                 RemoveLabels = c.Get(remove) is { Length: > 0 } r ? [.. r] : null,
                 Sprint = Field(f.Sprint, IssueField.Sprint),
                 Clear = clear.Count > 0 ? clear : null,
+                IfVersion = c.Get(ifVersion),
             };
             var updated = await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].PatchAsync(request, cancellationToken: ct);
             await c.Out.DoneAsync(updated!, $"Updated {updated!.Key}.");

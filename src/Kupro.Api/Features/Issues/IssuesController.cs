@@ -2,6 +2,7 @@ using Kupro.Api.Common;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Kupro.Api.Features.Issues;
 
@@ -46,8 +47,31 @@ public sealed class IssuesController(IssueService issues) : ControllerBase
     [WorkspaceRole(WorkspaceRole.Member)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IssueDetail>> Update(string key, UpdateIssueRequest request, CancellationToken ct) =>
         this.ToResult(await issues.UpdateAsync(key, request, ct));
+
+    /// <summary>An issue's description as it was at a version.</summary>
+    /// <param name="key">Issue key.</param>
+    /// <param name="version">From 1 to the issue's <c>version</c>. If its text wasn't kept, the next one that was answers.</param>
+    /// <param name="ct">Cancellation token.</param>
+    [HttpGet("{key}/versions/{version:int}", Name = "getIssueVersion")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IssueVersionResponse>> GetVersion(string key, int version, CancellationToken ct) =>
+        this.ToResult(await issues.GetVersionAsync(key, version, ct));
+
+    /// <summary>What changed in an issue's description between two versions, as a unified diff.</summary>
+    /// <param name="key">Issue key.</param>
+    /// <param name="from">The version to start at.</param>
+    /// <param name="to">The version to end at; default the current one.</param>
+    /// <param name="ct">Cancellation token.</param>
+    [HttpGet("{key}/diff", Name = "diffIssue")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IssueDiffResponse>> Diff(string key, [FromQuery, BindRequired] int from, [FromQuery] int? to = null, CancellationToken ct = default) =>
+        this.ToResult(await issues.DiffAsync(key, from, to, ct));
 
     /// <summary>What deleting an issue would take with it, and what stops it.</summary>
     [HttpGet("{key}/deletion", Name = "getIssueDeletion")]
@@ -80,6 +104,7 @@ public sealed class IssuesController(IssueService issues) : ControllerBase
     [WorkspaceRole(WorkspaceRole.Member)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IReadOnlyList<IssueSummary>>> UpdateMany(UpdateIssuesRequest request, CancellationToken ct) =>
         this.ToResult(await issues.UpdateManyAsync(request.Items, ct));
 
@@ -146,20 +171,25 @@ internal static class IssueResults
             ((ProblemDetails)problem.Value!).Extensions["deletion"] = deletion;
         }
 
+        if (error.DescriptionChange is { } change)
+        {
+            ((ProblemDetails)problem.Value!).Extensions["descriptionChange"] = change;
+        }
+
         return problem;
     }
 
     private static int StatusOf(IssueError error) =>
         error.Code switch
         {
-            "issue_not_found" or "label_not_found" or "relation_not_found" or "sprint_not_found"
+            "issue_not_found" or "version_not_found" or "label_not_found" or "relation_not_found" or "sprint_not_found"
                 or "milestone_not_found" or "comment_not_found" or "attachment_not_found"
                 or "meeting_not_found" or "proposal_not_found" or "export_not_found"
                 or "import_not_found" or "run_not_found" or "conflict_not_found" or "time_entry_not_found"
                 or "ai_connection_not_found" or "ai_route_not_found"
                 or "voice_report_not_found" or "voice_report_no_audio" or "voice_report_no_text"
                 or "feedback_key_not_found" or "feedback_report_not_found" or "feedback_notify_target_not_found" => StatusCodes.Status404NotFound,
-            "relation_exists" or "issue_conflict" or "issue_has_sub_issues" or "issue_has_time" or "issue_in_closed_sprint" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
+            "relation_exists" or "issue_conflict" or "description_changed" or "issue_has_sub_issues" or "issue_has_time" or "issue_in_closed_sprint" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
                 or "no_next_sprint" or "upload_missing" or "meeting_ended" or "meeting_not_live" or "proposal_not_pending"
                 or "proposal_not_applied" or "changed_since_applied" or "meeting_budget_spent" or "meeting_time_limit"
                 or "import_closed" or "import_busy" or "import_has_records" or "conflict_resolved" or "no_snapshot" or "no_mapping"

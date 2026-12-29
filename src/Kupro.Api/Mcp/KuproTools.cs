@@ -149,7 +149,8 @@ public sealed partial class KuproTools(
         "Up to 20 issues by key: description, children, relations, labels, effort. A key that doesn't exist gets an entry " +
         "in `errors` and the rest still return. include=activity adds each issue's history (created, field changes with " +
         "from/to, relations) and comments, oldest first, with who did it and via which surface. With time registration " +
-        "on, time has your minutes per issue (Owners: everyone).")]
+        "on, time has your minutes per issue (Owners: everyone). `version` counts the description's changes: send it as " +
+        "ifVersion when you change the description, and get_issue_version shows what an older one said.")]
     [CoversOperations("getIssue", "listIssueActivity", "getIssueTime")]
     public async Task<IssueLookup> GetIssue(
         [Description("Issue keys, 1-20.")] string[] keys,
@@ -181,6 +182,27 @@ public sealed partial class KuproTools(
         return new IssueLookup(issues, activity, errors.Count > 0 ? errors : null, logged);
     }
 
+    [McpServerTool(Name = "get_issue_version", ReadOnly = true), Description(
+        "An issue's description as it was at `version`, with who wrote it, when and from where. With `diffFrom`, only what " +
+        "changed from that version to `version`, as a unified diff: the cheap way to see what is new since you last read a " +
+        "long description. `version` defaults to the current one, whose number get_issue and update_issues return. When " +
+        "someone rewrites their own text within ten minutes, the text in between isn't kept; the next one kept answers, " +
+        "and the numbers in the result say which. A diff whose `from` is later than you asked leaves out what changed " +
+        "before it, so read the whole text then.")]
+    [CoversOperations("getIssueVersion", "diffIssue")]
+    public async Task<object> GetIssueVersion(
+        [Description("Issue key.")] string key,
+        [Description("From 1 to the issue's version.")] int? version = null,
+        [Description("Return a diff that starts at this version.")] int? diffFrom = null,
+        string? workspace = null,
+        CancellationToken ct = default)
+    {
+        await scope.EnterAsync(workspace, WorkspaceRole.Guest, ct);
+        return diffFrom is { } from
+            ? Unwrap(await issueService.DiffAsync(key, from, version, ct))
+            : Unwrap(await issueService.GetVersionAsync(key, version, ct));
+    }
+
     [McpServerTool(Name = "create_issues"), Description(
         "Create 1-100 issues, all-or-nothing. A task may sit directly under an epic; create parents first and pass " +
         "their key as `parent`. New labels are made.")]
@@ -196,7 +218,11 @@ public sealed partial class KuproTools(
 
     [McpServerTool(Name = "update_issues"), Description(
         "Update 1-100 issues, all-or-nothing. Only fields you set change; list fields in `clear` to empty them. " +
-        "Close an issue with state=done. Labels: `labels` replaces, `addLabels`/`removeLabels` edit.")]
+        "Close an issue with state=done. Labels: `labels` replaces, `addLabels`/`removeLabels` edit. To change part of a " +
+        "description, send descriptionEdits: [{ old, new }], where old is text that occurs once; it costs the changed lines, " +
+        "not the whole text. When you change a description, send the `version` you read as ifVersion. If someone changed it " +
+        "since, you get description_changed with the current version and a diff (or the whole text, when there is none): " +
+        "work their change into yours and send it again with that version. The answer has the new version of each description you changed.")]
     [CoversOperations("updateIssues", "updateIssue")]
     public async Task<IReadOnlyList<IssueRow>> UpdateIssues(
         [Description("Updates: { key, changes }.")] IssueUpdate[] items,
@@ -204,7 +230,7 @@ public sealed partial class KuproTools(
         CancellationToken ct = default)
     {
         await scope.EnterAsync(workspace, WorkspaceRole.Member, ct);
-        return McpViews.Rows(Unwrap(await issueService.UpdateManyAsync(items, ct)));
+        return McpViews.Updated(Unwrap(await issueService.UpdateManyAsync(items, ct)), items);
     }
 
     [McpServerTool(Name = "delete_issue", Destructive = true), Description(
@@ -483,5 +509,6 @@ public sealed partial class KuproTools(
     private static T Unwrap<T>(IssueResult<T> result) =>
         result.Error is { } error ? throw new McpException(Message(error)) : result.Value!;
 
-    private static string Message(IssueError error) => $"{error.Code}: {error.Detail}";
+    private static string Message(IssueError error) =>
+        error.DescriptionChange is { Text.Length: > 0 } change ? $"{error.Code}: {error.Detail}\n\n{change.Text}" : $"{error.Code}: {error.Detail}";
 }

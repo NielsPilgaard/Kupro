@@ -24,6 +24,7 @@ description: >-
 - Sprints per project, issue in ≤ 1 sprint.
 - Relations: blocks / blocked by, relates to, duplicates.
 - Planning: milestones (dated markers) and project capacity (people per project, from a month onward).
+- Every change to a description gets a new version, so a writer can't overwrite one they haven't seen.
 - Deleting an issue is permanent and takes its sub-issues. Time or a closed sprint blocks it; Canceled is the normal way
   to drop work.
 
@@ -66,6 +67,24 @@ dependencies to be first-class. Types make top-level work (epics) easy to find.
 - Projects are not epics. A project is long-lived and owns the key, sprints, capacity and members; time-boxed
   deliverables are epics (Linear projects import as epics, [ADR-019](ADR-019-import.md)).
 
+### Description versions
+
+A description is often the spec an agent builds from, so it must be clear what changed and nobody's edit may be lost
+([task 091](../../tasks/091-reviewable-specs.md)).
+
+- **Only the description counts.** Moving a card or changing a field keeps the version, so neither outdates a review.
+- **`ifVersion` on an update** names the version the writer read. If the text has moved on, the answer is
+  `409 description_changed` with the current version and a diff, or the whole current text when the version read wasn't
+  kept (two sessions of one person within minutes). Without it the last write wins, as before; the web app always sends
+  it, and the skill and the tool descriptions tell agents to.
+- **What is kept**: the text of a version that is replaced, with who wrote it, when and from where. Except when the same
+  person rewrites it on the same surface within ten minutes: that text is dropped to save space. Its number stays used,
+  and asking for it gives the next one kept.
+- **Part of a text**: `descriptionEdits` replaces passages that occur exactly once, so a one-line fix costs one line.
+- Versions go with their issue, and are in the export and the import of one. A text from before versions (2026-12) has
+  no writer.
+- Removing something from a description leaves it in the old version. Only deleting the issue removes it everywhere.
+
 ### Deleting an issue
 
 For typos, duplicates and test issues. Work that was real is set to Canceled, which keeps its history.
@@ -73,10 +92,10 @@ For typos, duplicates and test issues. Work that was real is set to Canceled, wh
 - **Permanent, no trash.** A trash needs a filter on every query, a restore flow and a retention job, and Canceled
   already covers "we may want this back".
 - **What goes**: the issue, everything under it, and their comments, files, relations, activity and sprint ledger rows,
-  all or nothing. The caller has to ask for the sub-issues explicitly, and can name the set they were shown, so one added
-  since isn't lost unseen. An image pasted before the issue was saved belongs to no issue: it goes too when the text's
-  author uploaded it and nothing else shows it. A feedback report's raw copy goes with its issue
-  ([task 047](../../tasks/047-feedback-widget.md)).
+  all or nothing. Old versions of the description go too. The caller has to ask for the sub-issues explicitly, and can
+  name the set they were shown, so one added since isn't lost unseen. An image pasted before the issue was saved belongs
+  to no issue: it goes too when the text's author uploaded it and nothing else shows it. A feedback report's raw copy
+  goes with its issue ([task 047](../../tasks/047-feedback-widget.md)).
 - **What blocks it**, on the issue or anything under it: time that is or was logged
   ([ADR-021](ADR-021-time-registration.md)), and a place in a closed sprint's report
   ([ADR-020](ADR-020-sprint-close-burndown.md)).

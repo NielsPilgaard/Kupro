@@ -21,7 +21,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
 
     /// <summary>The tables this connector reads; the rest of <c>workspace.json</c> is skipped.</summary>
     private static readonly string[] Tables =
-        ["users", "members", "projects", "labels", "issues", "issueRelations", "sprints", "milestones", "projectCapacity", "comments", "activity", "attachments"];
+        ["users", "members", "projects", "labels", "issues", "issueVersions", "issueRelations", "sprints", "milestones", "projectCapacity", "comments", "activity", "attachments"];
 
     /// <summary>Kupro's states, with categories that map each back onto itself.</summary>
     private static readonly SourceStatus[] States =
@@ -132,6 +132,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
 
         var labels = Rows("labels").ToDictionary(l => Str(l, "id")!, l => Str(l, "name")!, StringComparer.Ordinal);
         var items = new HashSet<string>(StringComparer.Ordinal);
+        var descriptions = new Dictionary<string, SourceDescriptionVersion>(StringComparer.Ordinal);
         // In board order: the commit ranks items in the order it reads them. Sorted by offset, not held in memory.
         var ranked = _spool.RowsWithOffsets("issues")
             .Where(r => projects is null || projects.Contains(Str(r.Row, "projectId")!))
@@ -144,6 +145,18 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
             var id = Str(issue, "id")!;
             items.Add(id);
             var created = Time(Str(issue, "createdAt"))!.Value;
+            if (Num(issue, "descriptionVersion") is > 1 and <= int.MaxValue and var version)
+            {
+                descriptions[id] = new SourceDescriptionVersion
+                {
+                    Item = id,
+                    Number = (int)version,
+                    Current = true,
+                    Author = Str(issue, "descriptionById"),
+                    Created = Time(Str(issue, "descriptionAt")),
+                };
+            }
+
             yield return new SourceItem
             {
                 Id = id,
@@ -169,6 +182,34 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
                 Updated = Time(Str(issue, "updatedAt")) ?? created,
                 Resolved = Time(Str(issue, "completedAt")),
             };
+        }
+
+        // An issue's old texts, then its current version. The export has them in issue order.
+        string? describing = null;
+        foreach (var version in Rows("issueVersions").Where(v => descriptions.ContainsKey(Str(v, "issueId")!) && Num(v, "number") is >= 1 and <= int.MaxValue))
+        {
+            var item = Str(version, "issueId")!;
+            if (describing is not null && describing != item && descriptions.Remove(describing, out var current))
+            {
+                yield return current;
+            }
+
+            describing = item;
+            yield return new SourceDescriptionVersion
+            {
+                Item = item,
+                Number = (int)Num(version, "number")!.Value,
+                Author = Str(version, "writtenById"),
+                Body = Str(version, "body"),
+                Markup = MarkupKind.Markdown,
+                Created = Time(Str(version, "writtenAt")),
+            };
+        }
+
+        // The last one, and those whose old texts were all dropped.
+        foreach (var current in descriptions.Values.OrderByDescending(d => d.Item == describing))
+        {
+            yield return current;
         }
 
         foreach (var relation in Rows("issueRelations").Where(r => items.Contains(Str(r, "sourceId")!) && items.Contains(Str(r, "targetId")!)))

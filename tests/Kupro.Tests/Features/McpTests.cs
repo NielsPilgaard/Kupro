@@ -339,6 +339,42 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Agent_edits_part_of_a_description_and_reads_what_someone_else_changed()
+    {
+        await using var mcp = await ConnectAsync();
+        await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"/api/v1/workspaces/{_workspace}/issues",
+            new CreateIssueRequest("MCP", "Spec", Description: "one\ntwo\nthree"), Json.Options, Ct), HttpStatusCode.Created);
+        object Edit(string old, string @new, int version) =>
+            new object[] { new { key = "MCP-1", changes = new { descriptionEdits = new[] { new { old, @new } }, ifVersion = version } } };
+
+        (await CallAsync(mcp, "update_issues", new() { ["items"] = Edit("two", "2", 1) }))[0].GetProperty("version").GetInt32().ShouldBe(2);
+
+        var refused = await mcp.CallToolAsync("update_issues", new Dictionary<string, object?> { ["items"] = Edit("three", "3", 1) }, cancellationToken: Ct);
+        refused.IsError.ShouldBe(true);
+        var text = refused.Content.OfType<TextContentBlock>().Single().Text;
+        text.ShouldContain("description_changed: ");
+        text.ShouldContain("-two\n+2\n");
+
+        // The API's annotations aren't checked here, so the rules say it themselves.
+        object[] malformed = [new { old = "" }, new { old = "", @new = "x" }, new { old = "three" }, new { @new = "x" }];
+        foreach (var edit in malformed)
+        {
+            var bad = await mcp.CallToolAsync("update_issues", new Dictionary<string, object?>
+            {
+                ["items"] = new object[] { new { key = "MCP-1", changes = new { descriptionEdits = new[] { edit } } } },
+            }, cancellationToken: Ct);
+            bad.IsError.ShouldBe(true);
+            bad.Content.OfType<TextContentBlock>().Single().Text.ShouldContain("invalid_description_change: descriptionEdits[0]");
+        }
+
+        (await CallAsync(mcp, "get_issue_version", new() { ["key"] = "MCP-1", ["version"] = 1 })).GetProperty("description").GetString().ShouldBe("one\ntwo\nthree");
+        var diff = await CallAsync(mcp, "get_issue_version", new() { ["key"] = "MCP-1", ["diffFrom"] = 1 });
+        (diff.GetProperty("from").GetInt32(), diff.GetProperty("to").GetInt32()).ShouldBe((1, 2));
+        diff.GetProperty("diff").GetString()!.ShouldContain("-two\n+2\n");
+        (await CallAsync(mcp, "get_issue", new() { ["keys"] = new[] { "MCP-1" } })).GetProperty("issues")[0].GetProperty("version").GetInt32().ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Agent_runs_a_sprint_through_mcp()
     {
         await using var mcp = await ConnectAsync();

@@ -124,6 +124,13 @@
     "parent": "Parent",
     "description": "Description",
     "descriptionPlaceholder": "Add a description (Markdown)…",
+    "conflict": {
+      "title": "Someone changed this description while you were writing. Your text isn't saved yet.",
+      "diff": "What changed since you started:",
+      "current": "The saved text now:",
+      "keepMine": "Save my text",
+      "dropMine": "Discard my text"
+    },
     "importedFrom": "Imported from {{source}}",
     "pageOutline": "Page outline",
     "children_one": "{{count}} sub-issue",
@@ -194,6 +201,7 @@
   },
   "errors": {
     "updateFailed": "Couldn't save {{key}}. Your change was undone.",
+    "descriptionChanged": "The description of {{key}} wasn't saved: someone changed it while you were writing. Your text is kept in the issue.",
     "moveFailed": "Couldn't move {{key}}. It's back where it was.",
     "createFailed": "Couldn't create the issue.",
     "issueNotFound": "{{key}} doesn't exist or you can't see it.",

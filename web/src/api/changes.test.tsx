@@ -62,7 +62,7 @@ const everythingAboutIssues: View[] = [...lists, ...issue, ...sprints, 'plan'];
 
 const row = (key: string, state: IssueState = 'todo'): IssueSummary => ({
   id: key, key, type: 'feature', title: `Title of ${key}`, state, priority: 'none', assignee: null, parentKey: null, effort: 8, startDate: '2027-01-01',
-  dueDate: '2027-01-31', labels: [], rank: 1, sprintId: null, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z',
+  dueDate: '2027-01-31', labels: [], rank: 1, sprintId: null, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z', version: 1,
 });
 const detail = (key: string): IssueDetail => ({
   ...row(key), projectKey: 'KUP', description: null, parent: null, childEffort: null, children: [], relations: [],

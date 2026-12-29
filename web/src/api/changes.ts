@@ -153,7 +153,7 @@ export function applyChange<T>(qc: QueryClient, workspace: string, changes: Chan
 /** A change to one issue that shows at once on every cached copy, rolls back if it fails, and then refetches. */
 export function useIssueChange<TData, TError, TVars extends { path: { workspace: string; key: string } }>(
   options: UseMutationOptions<TData, TError, TVars>,
-  { patch, onShown, onFailed }: { patch(vars: TVars): Patch; onShown?(): void; onFailed(vars: TVars): void },
+  { patch, onShown, onFailed }: { patch(vars: TVars): Patch; onShown?(): void; onFailed(vars: TVars, error: TError): void },
 ) {
   const qc = useQueryClient();
   return useChange<TData, TError, TVars, Snapshot>(
@@ -166,9 +166,9 @@ export function useIssueChange<TData, TError, TVars extends { path: { workspace:
         onShown?.();
         return snap;
       },
-      onError: (_error, vars, snap) => {
+      onError: (error, vars, snap) => {
         restore(qc, snap);
-        onFailed(vars);
+        onFailed(vars, error);
       },
     },
     (vars) => [{ kind: 'issue', key: vars.path.key }],

@@ -196,6 +196,8 @@ public sealed partial class IssueService
         const string Reference = "attachment:";
         var texts = await db.Issues.Where(i => ids.Contains(i.Id) && i.Description!.Contains(Reference)).Select(i => new { Author = i.CreatedById, Text = i.Description! })
             .Concat(db.Comments.Where(c => ids.Contains(c.IssueId) && c.Body.Contains(Reference)).Select(c => new { Author = c.AuthorId, Text = c.Body }))
+            .Concat(db.IssueVersions.Where(v => ids.Contains(v.IssueId) && v.Body!.Contains(Reference))
+                .Join(db.Issues, v => v.IssueId, i => i.Id, (v, i) => new { Author = v.WrittenById ?? i.CreatedById, Text = v.Body! }))
             .ToListAsync(ct);
         var pasted = texts.SelectMany(t => AttachmentReference().Matches(t.Text).Select(m => (Id: Guid.Parse(m.Groups[1].ValueSpan), t.Author))).ToHashSet();
         var pastedIds = pasted.Select(p => p.Id).Distinct().ToList();
@@ -215,6 +217,7 @@ public sealed partial class IssueService
         var references = loose.ConvertAll(id => $"%{Reference}{id}%");
         var elsewhere = await db.Issues.Where(i => !ids.Contains(i.Id) && references.Any(r => EF.Functions.ILike(i.Description!, r))).Select(i => i.Description!)
             .Concat(db.Comments.Where(c => !ids.Contains(c.IssueId) && references.Any(r => EF.Functions.ILike(c.Body, r))).Select(c => c.Body))
+            .Concat(db.IssueVersions.Where(v => !ids.Contains(v.IssueId) && references.Any(r => EF.Functions.ILike(v.Body!, r))).Select(v => v.Body!))
             .ToListAsync(ct);
         return loose.FindAll(id => !elsewhere.Exists(t => t.Contains(Reference + id, StringComparison.OrdinalIgnoreCase)));
     }

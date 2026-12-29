@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Realtime;
 using Kupro.Import.Snapshot;
 using Microsoft.AspNetCore.StaticFiles;
@@ -316,6 +317,64 @@ public sealed partial class ImportCommit
         var body = references.Rewrite(MarkupConverters.ToMarkdown(comment.Body, comment.Markup), comment.Item) ?? EmptyComment;
         const string Note = "\n\n*Cut at import: the original is too long for Kupro.*";
         return body.Length <= CommentRequest.MaxBody ? body : string.Concat(body.AsSpan(0, CommentRequest.MaxBody - Note.Length), Note);
+    }
+
+    // ---------------------------------------------------------------- description versions
+
+    private async Task WriteDescriptionsAsync(SnapshotReader snapshot, ImportReferences references, CancellationToken ct)
+    {
+        // Whole items per batch: an issue that has versions is one an earlier batch or run finished.
+        var batch = new List<SourceDescriptionVersion>();
+        await foreach (var version in snapshot.ReadDescriptionsAsync(ct))
+        {
+            if (IssueOf(version.Item) is null)
+            {
+                continue;
+            }
+
+            if (batch.Count >= DescriptionBatch && batch[^1].Item != version.Item)
+            {
+                await WriteDescriptionBatchAsync(batch, references, ct);
+                batch.Clear();
+            }
+
+            batch.Add(version);
+        }
+
+        if (batch.Count > 0)
+        {
+            await WriteDescriptionBatchAsync(batch, references, ct);
+        }
+    }
+
+    private async Task WriteDescriptionBatchAsync(List<SourceDescriptionVersion> batch, ImportReferences references, CancellationToken ct)
+    {
+        var newPeople = new Dictionary<string, Guid?>(StringComparer.Ordinal);
+        var delta = new ImportRunCounts();
+        await WriteAsync(async db =>
+        {
+            newPeople.Clear();
+            delta = new ImportRunCounts();
+            var actor = await ActorsAsync(db, batch.Select(v => v.Author), newPeople, delta, ct);
+            var histories = batch.GroupBy(v => IssueOf(v.Item)!.Value).Select(g => new ImportedDescriptions(g.Key,
+                [.. g.Select(v => new ImportedDescription(
+                    v.Number, v.Current, v.Current ? null : DescriptionBody(v, references),
+                    v.Author is null ? null : actor(v.Author).Id, v.Created?.ToUniversalTime()))])).ToList();
+            await issues.AddImportedVersionsAsync(db, histories, ct);
+            await SaveCountsAsync(db, delta, ct);
+        }, ct);
+
+        Merge(newPeople);
+        _counts.Add(delta);
+    }
+
+    /// <summary>Descriptions are up to 100,000 characters, so fewer at a time than other records.</summary>
+    private const int DescriptionBatch = 100;
+
+    private static string? DescriptionBody(SourceDescriptionVersion version, ImportReferences references)
+    {
+        var body = references.Rewrite(MarkupConverters.ToMarkdown(version.Body, version.Markup), version.Item);
+        return body is null ? null : ImportDescription.Cut(body, DescriptionRules.MaxLength);
     }
 
     // ---------------------------------------------------------------- worklogs

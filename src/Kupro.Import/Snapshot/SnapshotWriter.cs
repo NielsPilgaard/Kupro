@@ -28,6 +28,7 @@ public sealed class SnapshotWriter : IAsyncDisposable
     private readonly Part _attachments = new(SnapshotParts.Attachments);
     private readonly Part _changes = new(SnapshotParts.Changes);
     private readonly Part _worklogs = new(SnapshotParts.Worklogs);
+    private readonly Part _descriptions = new(SnapshotParts.Descriptions);
     private string? _cursor;
     private int _files;
     private bool _completed;
@@ -83,6 +84,9 @@ public sealed class SnapshotWriter : IAsyncDisposable
             case SourceWorklog worklog:
                 await AppendAsync(_worklogs, worklog, SnapshotJson.Default.SourceWorklog, ct);
                 break;
+            case SourceDescriptionVersion description:
+                await AppendAsync(_descriptions, description, SnapshotJson.Default.SourceDescriptionVersion, ct);
+                break;
             default:
                 throw new ArgumentException($"Unknown snapshot record {record.GetType().Name}.", nameof(record));
         }
@@ -105,7 +109,7 @@ public sealed class SnapshotWriter : IAsyncDisposable
     public async Task CompleteAsync(DateTimeOffset createdAt, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_completed, this);
-        foreach (var part in new[] { _items, _relations, _comments, _attachments, _changes, _worklogs })
+        foreach (var part in new[] { _items, _relations, _comments, _attachments, _changes, _worklogs, _descriptions })
         {
             await FlushAsync(part, ct);
         }
@@ -133,6 +137,7 @@ public sealed class SnapshotWriter : IAsyncDisposable
                 Attachments = _attachments.Count,
                 Changes = _changes.Count,
                 Worklogs = _worklogs.Count,
+                Descriptions = _descriptions.Count,
             },
         };
         await using (var entry = await _zip.CreateEntry(HeaderEntry, CompressionLevel.Optimal).OpenAsync(ct))
@@ -203,5 +208,6 @@ public static class SnapshotParts
     public const string Attachments = "attachments";
     public const string Changes = "changes";
     public const string Worklogs = "worklogs";
+    public const string Descriptions = "descriptions";
     public const string Files = "files";
 }

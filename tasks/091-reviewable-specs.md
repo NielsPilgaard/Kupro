@@ -4,7 +4,7 @@ description: >-
   An issue's description gets versions, its decisions become records with options, a proposal and an outcome, and any
   agent (Claude Code, Codex, pi, the Claude Agent SDK) can read a spec in one call and hand back findings in one call.
   Decisions and findings point at the code they are about, and the Git integration (076, 077) keeps those links alive.
-status: 'Todo'
+status: 'In progress'
 phase: 1
 depends_on: ['004', '006', '008', '020', '076 (part 4)']
 purpose: 'Implementation spec for task 091.'
@@ -22,6 +22,24 @@ purpose: 'Implementation spec for task 091.'
   the skill (`src/Kupro.Cli/Skill/kupro/SKILL.md`), `AgentClients.cs`, `IssuePanel.tsx`.
 - **Not**: Kupro running the review itself. The person's own agent does, since it has the code. So no AI budget, no new
   vendor ([ADR-006](../docs/adr/ADR-006-eu-vendor-policy.md)), and product.md's v1 line on AI stays as it is.
+
+## Built so far / Next
+
+**Built: part 1, versions** (2026-12-29). The rules are in [ADR-008](../docs/adr/ADR-008-work-item-model.md)
+(Description versions); the code is `IssueVersion.cs`, `IssueService.Versions.cs` and `TextDiff.cs`, and
+`useDescriptionDraft.ts` in the web app. Choices made while building:
+
+- `ifVersion` is checked on every update that sends it, also one that doesn't touch the description.
+- When the version a writer had wasn't kept, `description_changed` carries the whole current text and no diff. A diff
+  from the next one kept would hide what changed before it.
+- A version number that never existed is `404 version_not_found`.
+- The refused draft stays in the web app until the person saves or discards it, also after closing the panel. A reload
+  of the page loses it.
+- No list of versions, and the activity feed doesn't show their numbers. The web part's diff view (section 6) will need
+  one of them.
+- The notice in the issue panel counted as a small change to an existing screen, so it had no prototype.
+
+**Next: part 2, decisions** (API, CLI, MCP, skill). Part 3 adds "unless it was reviewed" to `DescriptionRules.IsDropped`.
 
 ## What is missing today
 
@@ -249,7 +267,7 @@ ADR-008 gets versions and decisions, and product.md's v1 scope a row, in the PR 
 ## Acceptance criteria
 
 - [x] D1 to D5 are decided and recorded here.
-- [ ] Two agents edit one description from the same version: the second gets `409` with a diff, and neither edit is
+- [x] Two agents edit one description from the same version: the second gets `409` with a diff, and neither edit is
   lost.
 - [ ] An agent token can propose a decision and can't decide one, on REST, CLI and MCP.
 - [ ] `decision:open` lists the same issues in the web app, the CLI and MCP.
@@ -260,7 +278,7 @@ ADR-008 gets versions and decisions, and product.md's v1 scope a row, in the PR 
 - [ ] A finding with a code reference opens the right lines at the right commit on GitHub and GitLab.
 - [ ] Part 4: a commit naming `KUP-12 D1` shows on that decision, and a push that touches a referenced file marks the
   reference "changed since".
-- [ ] Export and snapshot import keep versions, decisions and findings.
+- [ ] Export and snapshot import keep versions (done), decisions and findings.
 - [ ] **It finds real problems**: six of our specs, each with two planted faults (a wrong claim about the code, a
   missing cost, an untestable criterion). Each agent finds at least 8 of 12, with at most two false findings per spec.
 

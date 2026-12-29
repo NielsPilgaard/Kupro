@@ -40,6 +40,9 @@ public sealed record IssueRow(
     public double? Rank { get; init; }
     public DateTimeOffset? CreatedAt { get; init; }
     public DateTimeOffset? UpdatedAt { get; init; }
+
+    /// <summary>The description's version, after an update that sent one.</summary>
+    public int? Version { get; init; }
 }
 
 public sealed record IssueRowPage(IReadOnlyList<IssueRow> Items, string? NextCursor);
@@ -145,6 +148,10 @@ public static class McpViews
     }
 
     public static IReadOnlyList<IssueRow> Rows(IEnumerable<IssueSummary> issues) => issues.Select(i => Row(i)).ToList();
+
+    /// <summary>Updated issues, with the version of each description the update sent: the next <c>ifVersion</c>.</summary>
+    public static IReadOnlyList<IssueRow> Updated(IReadOnlyList<IssueSummary> issues, IReadOnlyList<IssueUpdate> updates) =>
+        updates.Any(u => u.Changes.ChangesDescription) ? issues.Select(i => Row(i) with { Version = i.Version }).ToList() : Rows(issues);
 
     public static ContextProject Project(ProjectResponse p) => new(p.Key, p.Name, p.Description, p.IssueCount);
 

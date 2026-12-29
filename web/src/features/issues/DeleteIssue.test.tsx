@@ -28,7 +28,7 @@ window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeE
 
 const row = (key: string): IssueSummary => ({
   id: key, key, type: 'task', title: `Title of ${key}`, state: 'todo', priority: 'none', assignee: null, parentKey: null, effort: null, startDate: null,
-  dueDate: null, labels: [], rank: 1, sprintId: null, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z',
+  dueDate: null, labels: [], rank: 1, sprintId: null, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z', version: 1,
 });
 const detail: IssueDetail = {
   ...row('KUP-12'), projectKey: 'KUP', description: null, parent: null, childEffort: null, children: [], relations: [],

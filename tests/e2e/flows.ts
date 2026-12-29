@@ -19,6 +19,7 @@ export const flows: Flow[] = [
   { id: 'sub-issues', area: 'Issues', name: 'Sub-issues' },
   { id: 'relations', area: 'Issues', name: 'Relations' },
   { id: 'issue-delete', area: 'Issues', name: 'Delete an issue and its sub-issues' },
+  { id: 'issue-conflict', area: 'Issues', name: 'Keep your text when someone changed the description meanwhile' },
   { id: 'panel-outside', area: 'Issues', name: 'Close the issue panel by clicking outside it' },
 
   { id: 'list', area: 'Views', name: 'List view' },

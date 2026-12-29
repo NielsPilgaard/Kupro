@@ -24,7 +24,7 @@ public sealed record CreateIssueRequest(
     [Required, StringLength(10)] string Project,
     [Required, StringLength(500, MinimumLength = 1)] string Title,
     IssueType Type = IssueType.Task,
-    [StringLength(100_000)] string? Description = null,
+    [StringLength(DescriptionRules.MaxLength)] string? Description = null,
     IssueState State = IssueState.Backlog,
     IssuePriority Priority = IssuePriority.None,
     [StringLength(40)] string? Assignee = null,
@@ -53,7 +53,7 @@ public enum IssueField
 /// <summary>Only the fields you set change. To empty a field, list it in <c>clear</c>.</summary>
 /// <param name="Title">New title.</param>
 /// <param name="Type">New type; must stay valid for the parent and children.</param>
-/// <param name="Description">New Markdown description.</param>
+/// <param name="Description">New Markdown description, whole. For a small change, <c>descriptionEdits</c> costs less.</param>
 /// <param name="State">New workflow state.</param>
 /// <param name="Priority">New priority.</param>
 /// <param name="Assignee">Member id of a person, or <c>me</c>. Agents can't be assignees.</param>
@@ -66,10 +66,13 @@ public enum IssueField
 /// <param name="RemoveLabels">Label names to remove.</param>
 /// <param name="Sprint">Sprint id, or <c>active</c> for the project's active sprint. Clear with <c>clear: [sprint]</c>.</param>
 /// <param name="Clear">Fields to empty.</param>
+/// <param name="IfVersion">The <c>version</c> you read. Refused with <c>description_changed</c>, the current version and a
+/// diff if the description has changed since. Send it whenever you replace a description, or you may overwrite someone.</param>
+/// <param name="DescriptionEdits">Replace passages of the description instead of sending it whole, applied in order.</param>
 public sealed record UpdateIssueRequest(
     [StringLength(500, MinimumLength = 1)] string? Title = null,
     IssueType? Type = null,
-    [StringLength(100_000)] string? Description = null,
+    [StringLength(DescriptionRules.MaxLength)] string? Description = null,
     IssueState? State = null,
     IssuePriority? Priority = null,
     [StringLength(40)] string? Assignee = null,
@@ -81,7 +84,12 @@ public sealed record UpdateIssueRequest(
     [MaxLength(20)] IReadOnlyList<string>? AddLabels = null,
     [MaxLength(20)] IReadOnlyList<string>? RemoveLabels = null,
     IReadOnlyList<IssueField>? Clear = null,
-    [StringLength(40)] string? Sprint = null);
+    [StringLength(40)] string? Sprint = null,
+    [Range(1, int.MaxValue)] int? IfVersion = null,
+    [MaxLength(DescriptionRules.MaxEdits)] IReadOnlyList<DescriptionEdit>? DescriptionEdits = null)
+{
+    internal bool ChangesDescription => Description is not null || DescriptionEdits is { Count: > 0 } || Clear?.Contains(IssueField.Description) == true;
+}
 
 /// <param name="Key">Issue to update.</param>
 /// <param name="Changes">Changes for that issue.</param>
@@ -192,6 +200,7 @@ public sealed record MemberRef(Guid Id, string Name, MemberKind Kind);
 /// <param name="State">State.</param>
 public sealed record IssueRef(string Key, string Title, IssueType Type, IssueState State);
 
+/// <param name="Version">The description's version: it goes up with every change to the text, and with nothing else.</param>
 public sealed record IssueSummary(
     Guid Id,
     string Key,
@@ -208,7 +217,8 @@ public sealed record IssueSummary(
     double Rank,
     Guid? SprintId,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    int Version);
 
 /// <param name="Items">Issues on this page.</param>
 /// <param name="NextCursor">Pass as <c>cursor</c> for the next page; null on the last page.</param>
@@ -220,6 +230,8 @@ public sealed record IssuePage(IReadOnlyList<IssueSummary> Items, string? NextCu
 public sealed record IssueRelationResponse(Guid Id, RelationKind Type, IssueRef Issue);
 
 /// <param name="ChildEffort">Sum of the children's effort, canceled ones left out, shown beside the issue's own estimate.</param>
+/// <param name="Version">The description's version: it goes up with every change to the text, and with nothing else. Send
+/// it as <c>ifVersion</c> when you change the description.</param>
 /// <param name="SplitFrom">The issue this one continues, when it came from a split on sprint close.</param>
 /// <param name="ContinuedIn">Where this issue's hours left went, when it was split on sprint close.</param>
 public sealed record IssueDetail(
@@ -246,6 +258,7 @@ public sealed record IssueDetail(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CompletedAt,
+    int Version,
     IssueRef? SplitFrom = null,
     IssueRef? ContinuedIn = null);
 
@@ -264,6 +277,10 @@ public sealed record IssueError(string Code, string Detail)
     /// <summary>With <c>issue_not_found</c>: the issue was there, and who deleted it. Sent as the problem's <c>deletion</c>.</summary>
     [JsonIgnore]
     public IssueDeletionTrace? Deletion { get; init; }
+
+    /// <summary>With <c>description_changed</c>: what the writer didn't see. Sent as the problem's <c>descriptionChange</c>.</summary>
+    [JsonIgnore]
+    public DescriptionChange? DescriptionChange { get; init; }
 
     public static IssueError NotFound(string key) => new("issue_not_found", $"No issue {key}.");
 }

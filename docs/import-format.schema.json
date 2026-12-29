@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kupro.dk/schemas/import-format-1.json",
   "title": "Kupro import snapshot, format 1",
-  "description": "Records of a Kupro import snapshot. snapshot.json is a header; each NDJSON part holds one record per line: items/ an item, relations/ a relation, comments/ a comment, attachments/ an attachment, changes/ a change. See docs/import-format.md.",
+  "description": "Records of a Kupro import snapshot. snapshot.json is a header; each NDJSON part holds one record per line: items/ an item, relations/ a relation, comments/ a comment, attachments/ an attachment, changes/ a change, descriptions/ a version of a description. See docs/import-format.md.",
   "$ref": "#/$defs/header",
   "$defs": {
     "id": { "type": "string", "minLength": 1, "description": "The source's own ID. References between records use it." },
@@ -47,7 +47,8 @@
         "comments": { "type": "integer" },
         "attachments": { "type": "integer" },
         "changes": { "type": "integer" },
-        "worklogs": { "type": "integer" }
+        "worklogs": { "type": "integer" },
+        "descriptions": { "type": "integer" }
       }
     },
     "project": {
@@ -271,6 +272,20 @@
         "created": { "$ref": "#/$defs/optionalTime" }
       },
       "required": ["id", "item", "date", "minutes"]
+    },
+    "descriptionVersion": {
+      "type": "object",
+      "description": "One version of an item's description. An item's versions stand together in the part, and one of them is the current one.",
+      "properties": {
+        "item": { "type": "string" },
+        "number": { "type": "integer", "minimum": 1, "description": "Higher is newer. Gaps are fine." },
+        "current": { "type": "boolean", "description": "The item's own description is this version, so leave the body out." },
+        "author": { "type": ["string", "null"] },
+        "body": { "type": ["string", "null"] },
+        "markup": { "$ref": "#/$defs/markup" },
+        "created": { "$ref": "#/$defs/optionalTime" }
+      },
+      "required": ["item", "number"]
     }
   }
 }
