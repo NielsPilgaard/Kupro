@@ -58,11 +58,12 @@ A description can be the spec someone is building from, and others may be editin
 - Read the issue first and note its `version`. Send it back as `ifVersion` with your change (CLI: `--if-version`).
 - Change a part of the text with `descriptionEdits: [{ old, new }]` rather than sending it whole. `old` must be copied
   exactly and occur once. In the CLI this goes through `kupro issue update-many --file`.
-- `description_changed` means someone changed it after you read it. You get the current version and a diff, or the
+- The error "description_changed" means someone changed it after you read it. You get the current version and a diff, or the
   whole current text when there is no diff. Work their change into yours, then send it again with the new version.
   Never retry without `ifVersion` to get past it, and ask the user when the two changes contradict each other.
 - To see what is new since a version you have read, ask for the diff, not the whole text: `get_issue_version` with
-  `diffFrom` (CLI: `kupro issue diff KUP-12 --from 3`). `version` gives an old text (CLI: `kupro issue version KUP-12 3`).
+  `diffFrom` (CLI: `kupro issue diff <key> --from <version>`). `version` gives an old text
+  (CLI: `kupro issue version <key> <version>`).
   A diff that starts later than you asked leaves out what changed before it: read the whole text then.
 - Old versions keep what you remove. If the user wants a secret or personal details gone, tell them that, and that the
   secret must be replaced.

@@ -212,6 +212,17 @@ public sealed partial class MeetingBudget(
             WHERE workspace_id = {workspaceId} AND period = {period} AND paid_by = 'Kupro' AND feature = 'Meetings'
             """, ct);
 
+    /// <summary>
+    /// Makes the row the month's warnings are kept on, if only voice has spent so far. Raw SQL skips the tenant filter,
+    /// so the workspace id is passed explicitly.
+    /// </summary>
+    internal static Task<int> EnsureWarningsRowAsync(KuproDbContext db, Guid workspaceId, DateOnly period, int seats, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync($"""
+            INSERT INTO meeting_usage (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents, seats)
+            VALUES ({workspaceId}, {period}, 'Kupro', 'Meetings', 0, 0, 0, 0, {seats})
+            ON CONFLICT (workspace_id, period, paid_by, feature) DO NOTHING
+            """, ct);
+
     private static Task<int> GrantedHoursAsync(KuproDbContext db, DateOnly period, CancellationToken ct) =>
         db.AiHoursRequests.Where(r => r.Period == period).SumAsync(r => r.GrantedHours, ct);
 
@@ -292,11 +303,7 @@ public sealed partial class MeetingBudget(
         {
             // One budget for meetings and voice: warn on what both spent. The warnings are claimed on the meetings row,
             // so it must exist.
-            await db.Database.ExecuteSqlAsync($"""
-                INSERT INTO meeting_usage (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents, seats)
-                VALUES ({workspaceId}, {period}, {payer}, {nameof(AiFeature.Meetings)}, 0, 0, 0, 0, {seats})
-                ON CONFLICT (workspace_id, period, paid_by, feature) DO NOTHING
-                """, ct);
+            await EnsureWarningsRowAsync(db, workspaceId, period, seats, ct);
         }
 
         if (kupro && Budget is not null)

@@ -182,6 +182,7 @@ public sealed partial class HoursRequestService(
     IOptions<BetaOptions> beta,
     HoursMail mail,
     EmailOutbox outbox,
+    HoursGrants grants,
     TimeProvider clock,
     ILogger<HoursRequestService> logger)
 {
@@ -203,10 +204,10 @@ public sealed partial class HoursRequestService(
         var period = MeetingBudget.Period(now);
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         var viaAgent = workspace.AgentName is not null;
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
         var memberId = workspace.MemberId;
         if (viaAgent)
         {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
             // An agent asks for the person it acts for: their own membership, not the agent's. The agent's member row
             // keeps the role it was made with, so the person's role now decides (a demoted Owner can't ask as a Guest).
             var person = await db.Members.Where(m => m.UserId == workspace.UserId && m.Kind == MemberKind.Human)
@@ -219,17 +220,14 @@ public sealed partial class HoursRequestService(
             memberId = person.Id;
         }
 
-        var (result, emails) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        // One request per workspace and month, and one first request ever: asks from several people serialize on its lock.
+        var result = await grants.RunAsync<AskForHoursResult>(workspaceId, async db =>
         {
-            db.ChangeTracker.Clear();
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            // One request per workspace and month, and one first request ever: asks from several people serialize here.
-            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"hours:" + workspaceId}, 0))", ct);
             var usage = await budget.SnapshotAsync(db, ct);
             var existing = await db.AiHoursRequests.Include(r => r.Askers).SingleOrDefaultAsync(r => r.Period == period, ct);
             if (existing?.Status == HoursRequestStatus.Declined)
             {
-                return (AskForHoursResult.Declined, (List<OutboxMessage>)[]);
+                return new(AskForHoursResult.Declined);
             }
 
             var asked = existing?.Askers.FirstOrDefault(a => a.MemberId == memberId);
@@ -239,14 +237,12 @@ public sealed partial class HoursRequestService(
                 // Asking again only adds or replaces the note. So does a note after a grant (the first request's is at
                 // once), while the hours aren't low again: it doesn't reopen the request.
                 asked.Note = note ?? asked.Note;
-                await db.SaveChangesAsync(ct);
-                await tx.CommitAsync(ct);
-                return (AskForHoursResult.Ok, []);
+                return new(AskForHoursResult.Ok);
             }
 
             if (!low)
             {
-                return (AskForHoursResult.NotLow, []);
+                return new(AskForHoursResult.NotLow);
             }
 
             var target = existing ?? new AiHoursRequest { Id = Guid.CreateVersion7(), WorkspaceId = workspaceId, Period = period };
@@ -295,28 +291,19 @@ public sealed partial class HoursRequestService(
                 if (first && beta.Value.FirstGrantPercent > 0)
                 {
                     automatic = (int)Math.Max(1, Math.Ceiling(usage.HoursIncluded * beta.Value.FirstGrantPercent / 100m));
-                    Grant(db, target, automatic, null, null, now);
                 }
             }
 
-            // The operator's email, and the decision for an automatic grant, are saved with the request (ADR-025).
-            var queued = opening ? await AddEmailsAsync(db, target, automatic, usage.RanOutAt is not null, ct) : [];
-            await db.SaveChangesAsync(ct);
-            if (automatic > 0)
-            {
-                await MeetingBudget.ClearWarningsAsync(db, workspaceId, period, ct);
-            }
-
-            await tx.CommitAsync(ct);
-            return (AskForHoursResult.Ok, queued);
-        });
+            return new(
+                AskForHoursResult.Ok,
+                automatic > 0 ? new HoursToGrant(target, automatic) : null,
+                opening ? () => AddOperatorEmailAsync(db, target, automatic, ct) : null);
+        }, ct);
 
         if (result != AskForHoursResult.Ok)
         {
             return (result, null);
         }
-
-        await outbox.SendAsync(emails);
 
         return (AskForHoursResult.Ok, await StateAsync(ct));
     }
@@ -365,47 +352,17 @@ public sealed partial class HoursRequestService(
         && spentCents >= budgetCents * AskFrom
         && state?.Status is not (HoursRequestStatus.Declined or HoursRequestStatus.Open);
 
-    /// <summary>Adds hours to the month: the request, its grant row and the budget move together.</summary>
-    internal static void Grant(KuproDbContext db, AiHoursRequest request, int hours, Guid? operatorId, string? note, DateTimeOffset now)
-    {
-        // Added to the context first: its key is set, so found through the navigation alone it would be taken for an update.
-        var grant = db.AiHoursGrants.Add(new AiHoursGrant
-        {
-            Id = Guid.CreateVersion7(),
-            RequestId = request.Id,
-            WorkspaceId = request.WorkspaceId,
-            Hours = hours,
-            OperatorId = operatorId,
-            Note = note,
-            At = now,
-        }).Entity;
-        request.Grants.Add(grant);
-        request.GrantedHours += hours;
-        request.Status = HoursRequestStatus.Granted;
-        request.DecidedAt = now;
-        request.Reply = note;
-    }
-
-    private async Task<List<OutboxMessage>> AddEmailsAsync(KuproDbContext db, AiHoursRequest request, int automaticHours, bool ranOut,
+    private async Task<List<OutboxMessage>> AddOperatorEmailAsync(KuproDbContext db, AiHoursRequest request, int automaticHours,
         CancellationToken ct)
     {
-        var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-        var emails = new List<OutboxMessage>();
-        if (beta.Value.OperatorEmail is { Length: > 0 } to)
-        {
-            emails.Add(outbox.Add(db, mail.ToOperator(to, name, request, automaticHours), EmailKinds.HoursRequest));
-        }
-        else
+        if (beta.Value.OperatorEmail is not { Length: > 0 } to)
         {
             LogNoOperatorEmail(logger, workspace.Slug);
+            return [];
         }
 
-        if (automaticHours > 0)
-        {
-            emails.AddRange(await HoursMail.AddDecisionEmailsAsync(db, outbox, mail, request, name, ranOut, ct));
-        }
-
-        return emails;
+        var name = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
+        return [outbox.Add(db, mail.ToOperator(to, name, request, automaticHours), EmailKinds.HoursRequest)];
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Hours request from {Workspace}: no Beta:OperatorEmail, so no email to the operator")]
@@ -463,8 +420,9 @@ public sealed partial class HoursMail(IConfiguration configuration)
     /// with billing access: saved with the decision (ADR-025).
     /// </summary>
     internal static async Task<List<OutboxMessage>> AddDecisionEmailsAsync(KuproDbContext db, EmailOutbox outbox, HoursMail mail,
-        AiHoursRequest request, string workspaceName, bool ranOut, CancellationToken ct)
+        AiHoursRequest request, bool ranOut, CancellationToken ct)
     {
+        var workspaceName = await db.Workspaces.Where(w => w.Id == request.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
         // Called from the operator's cross-tenant service too, so the workspace is filtered here (ADR-009).
         var askers = request.Askers.Select(a => a.MemberId).ToList();
         var ids = await db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
