@@ -468,6 +468,59 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
     }
 
     [Fact]
+    public async Task An_automatic_grant_reaches_the_workspaces_open_pages_at_once()
+    {
+        _clock.Now = Copenhagen(2033, 8, 10, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        await using var browser = await ConnectAsync(_app, owner.DefaultRequestHeaders.Authorization!.Parameter!);
+        var changes = new ConcurrentQueue<ChangedEvent>();
+        browser.On<ChangedEvent>("Changed", changes.Enqueue);
+        (await browser.InvokeAsync<bool>("Join", ws, Ct)).ShouldBeTrue();
+        await SpendAsync(ws, 100);
+
+        (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Automatic.ShouldBeTrue();
+
+        var granted = await NextAsync(changes);
+        (granted.Topic, granted.IssueKey, granted.ActorId).ShouldBe((ChangeTopic.Meetings, null, Guid.Empty));
+    }
+
+    [Fact]
+    public async Task An_automatic_grant_keeps_a_run_out_time_the_meter_writes_while_it_runs()
+    {
+        _clock.Now = Copenhagen(2033, 9, 20, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        var low = _clock.Now.AddHours(-2);
+        await SpendAsync(ws, 85, warned80: low);
+        var ranOut = _clock.Now.AddMinutes(-5);
+
+        await WhileMeterWarnsAsync(ws, ranOut, async () =>
+            (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Automatic.ShouldBeTrue());
+
+        var kept = (await RequestsAsync(ws)).Single();
+        (kept.Status, kept.Reached80At, kept.RanOutAt)
+            .ShouldBe((HoursRequestStatus.Granted, (DateTimeOffset?)low, (DateTimeOffset?)ranOut));
+        var usage = await UsageRowAsync(ws);
+        (usage.Warned80At, usage.Warned100At).ShouldBe((null, null));
+        _email.To(Owner(ws)).ShouldHaveSingleItem().Body.ShouldContain("the microphone works again");
+        _email.To(OperatorEmail).ShouldHaveSingleItem().Body.ShouldContain("Ran out on 20 September.");
+    }
+
+    [Fact]
+    public async Task A_grant_waits_for_the_meters_first_warning_when_only_voice_has_spent()
+    {
+        _clock.Now = Copenhagen(2033, 10, 20, 9);
+        var (owner, ws) = await WorkspaceAsync(_app);
+        await SpendAsync(ws, 100, AiFeature.Voice, seats: 1);
+        var ranOut = _clock.Now.AddMinutes(-5);
+
+        await WhileMeterWarnsAsync(ws, ranOut, async () =>
+            (await ReadAsync<HoursRequestState>(await AskAsync(owner, ws))).Automatic.ShouldBeTrue());
+
+        (await RequestsAsync(ws)).Single().RanOutAt.ShouldBe(ranOut);
+        (await UsageRowAsync(ws)).Warned100At.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task A_first_request_granted_at_once_still_takes_the_note_without_reopening()
     {
         _clock.Now = Copenhagen(2032, 11, 10, 9);
@@ -524,22 +577,8 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         var id = (await RequestsAsync(ws)).Single().Id;
         var ranOut = _clock.Now.AddMinutes(-5);
 
-        // The meter's 100 % warning is written but not committed yet when the operator grants.
-        await using var meter = await DbAsync();
-        var workspaceId = await meter.Workspaces.Where(w => w.Slug == ws).Select(w => w.Id).SingleAsync(Ct);
-        var period = MeetingBudget.Period(_clock.Now);
-        await using (var tx = await meter.Database.BeginTransactionAsync(Ct))
-        {
-            await meter.Database.ExecuteSqlAsync($"""
-                UPDATE meeting_usage SET warned100at = {ranOut}
-                WHERE workspace_id = {workspaceId} AND period = {period} AND paid_by = 'Kupro' AND feature = 'Meetings'
-                """, Ct);
-            var grant = _operator.PostAsJsonAsync($"/api/v1/operator/hours-requests/{id}/grant", new GrantHoursRequest(1), Json.Options, Ct);
-            await Task.Delay(500, Ct);
-            grant.IsCompleted.ShouldBeFalse("the grant waits for the meter's row");
-            await tx.CommitAsync(Ct);
-            await ReadAsync<OperatorHoursRequest>(await grant);
-        }
+        await WhileMeterWarnsAsync(ws, ranOut, async () => await ReadAsync<OperatorHoursRequest>(await _operator.PostAsJsonAsync(
+            $"/api/v1/operator/hours-requests/{id}/grant", new GrantHoursRequest(1), Json.Options, Ct)));
 
         var kept = (await RequestsAsync(ws)).Single();
         (kept.Status, kept.RanOutAt).ShouldBe((HoursRequestStatus.Granted, (DateTimeOffset?)ranOut));
@@ -765,6 +804,25 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
         row.Warned80At = warned80 ?? row.Warned80At;
         row.Warned100At = warned100 ?? row.Warned100At;
         await db.SaveChangesAsync(Ct);
+    }
+
+    /// <summary>Runs <paramref name="grant"/> while the meter's 100 % warning is written but not committed yet: it must wait.</summary>
+    private async Task WhileMeterWarnsAsync(string ws, DateTimeOffset ranOut, Func<Task> grant)
+    {
+        await using var meter = await DbAsync();
+        var workspaceId = await meter.Workspaces.Where(w => w.Slug == ws).Select(w => w.Id).SingleAsync(Ct);
+        var period = MeetingBudget.Period(_clock.Now);
+        await using var tx = await meter.Database.BeginTransactionAsync(Ct);
+        await meter.Database.ExecuteSqlAsync($"""
+            INSERT INTO meeting_usage (workspace_id, period, paid_by, feature, audio_seconds, input_tokens, output_tokens, cost_cents, seats, warned100at)
+            VALUES ({workspaceId}, {period}, 'Kupro', 'Meetings', 0, 0, 0, 0, 1, {ranOut})
+            ON CONFLICT (workspace_id, period, paid_by, feature) DO UPDATE SET warned100at = excluded.warned100at
+            """, Ct);
+        var granting = grant();
+        await Task.Delay(500, Ct);
+        granting.IsCompleted.ShouldBeFalse("the grant waits for the meter's row");
+        await tx.CommitAsync(Ct);
+        await granting;
     }
 
     private async Task<MeetingUsage> UsageRowAsync(string ws)

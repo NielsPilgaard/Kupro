@@ -25,6 +25,7 @@ public static class BetaSetup
         builder.Services.AddScoped<BetaService>();
         builder.Services.AddScoped<OperatorService>();
         builder.Services.AddSingleton<BetaMail>();
+        builder.Services.AddScoped<HoursGrants>();
         builder.Services.AddScoped<HoursRequestService>();
         builder.Services.AddScoped<OperatorHoursService>();
         builder.Services.AddSingleton<HoursMail>();

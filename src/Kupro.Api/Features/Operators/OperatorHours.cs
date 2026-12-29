@@ -168,6 +168,7 @@ public enum HoursDecisionResult
 public sealed class OperatorHoursService(
     IDbContextFactory<KuproDbContext> dbFactory,
     IOptions<MeetingAgentOptions> options,
+    HoursGrants grants,
     EmailOutbox outbox,
     HoursMail mail,
     RealtimeEvents realtime,
@@ -200,22 +201,29 @@ public sealed class OperatorHoursService(
         Guid operatorId, Guid id, GrantHoursRequest grant, CancellationToken ct)
     {
         var note = string.IsNullOrWhiteSpace(grant.Note) ? null : grant.Note.Trim();
-        return await DecideAsync(operatorId, id, (db, request, now) =>
+        if (await WorkspaceIdAsync(id, ct) is not { } workspaceId)
         {
+            return (HoursDecisionResult.NotFound, null);
+        }
+
+        var result = await grants.RunAsync<HoursDecisionResult>(workspaceId, async db =>
+        {
+            var request = await FindAsync(db, id, ct);
             if (request.Status != HoursRequestStatus.Open)
             {
-                return HoursDecisionResult.Decided;
+                return new(HoursDecisionResult.Decided);
             }
 
             if (request.Grants.Count != grant.GrantsSeen)
             {
-                return HoursDecisionResult.Changed;
+                return new(HoursDecisionResult.Changed);
             }
 
-            HoursRequestService.Grant(db, request, grant.Hours, operatorId, note, now);
-            db.OperatorActions.Add(Action(operatorId, OperatorActionKind.GrantHours, request, $"{grant.Hours} h" + (note is null ? "" : $": {note}"), now));
-            return HoursDecisionResult.Ok;
+            db.OperatorActions.Add(Action(operatorId, OperatorActionKind.GrantHours, request,
+                $"{grant.Hours} h" + (note is null ? "" : $": {note}"), clock.GetUtcNow()));
+            return new(HoursDecisionResult.Ok, new HoursToGrant(request, grant.Hours, operatorId, note));
         }, ct);
+        return (result, result == HoursDecisionResult.Ok ? await ItemAsync(id) : null);
     }
 
     /// <summary>Says no for the month, with the reply they read. Only an open request can be declined.</summary>
@@ -223,91 +231,61 @@ public sealed class OperatorHoursService(
         Guid operatorId, Guid id, DeclineHoursRequest decline, CancellationToken ct)
     {
         var note = decline.Note.Trim();
-        return await DecideAsync(operatorId, id, (db, request, now) =>
+        if (await WorkspaceIdAsync(id, ct) is not { } workspaceId)
         {
+            return (HoursDecisionResult.NotFound, null);
+        }
+
+        var now = clock.GetUtcNow();
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var (result, emails) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await HoursGrants.LockAsync(db, workspaceId, ct);
+            var request = await FindAsync(db, id, ct);
             if (request.Status != HoursRequestStatus.Open)
             {
-                return HoursDecisionResult.Decided;
+                return (HoursDecisionResult.Decided, (List<OutboxMessage>)[]);
             }
 
             request.Status = HoursRequestStatus.Declined;
             request.DecidedAt = now;
             request.Reply = note;
             db.OperatorActions.Add(Action(operatorId, OperatorActionKind.DeclineHours, request, note, now));
-            return HoursDecisionResult.Ok;
-        }, ct);
-    }
-
-    private async Task<(HoursDecisionResult Result, OperatorHoursRequest? Request)> DecideAsync(
-        Guid operatorId, Guid id, Func<KuproDbContext, AiHoursRequest, DateTimeOffset, HoursDecisionResult> decide, CancellationToken ct)
-    {
-        var now = clock.GetUtcNow();
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var (result, request, emails) = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
-        {
-            db.ChangeTracker.Clear();
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var workspaceId = await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-                .Where(r => r.Id == id).Select(r => (Guid?)r.WorkspaceId).SingleOrDefaultAsync(ct);
-            if (workspaceId is null)
-            {
-                return (HoursDecisionResult.NotFound, (AiHoursRequest?)null, (List<OutboxMessage>)[]);
-            }
-
-            // The same lock as asking, so a decision and a new ask don't cross.
-            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"hours:" + workspaceId}, 0))", ct);
-            var found = await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-                .Include(r => r.Askers).Include(r => r.Grants).AsSplitQuery().SingleAsync(r => r.Id == id, ct);
-            var decided = decide(db, found, now);
-            if (decided != HoursDecisionResult.Ok)
-            {
-                return (decided, null, []);
-            }
-
-            var wasOut = false;
-            var granted = found.Status == HoursRequestStatus.Granted;
-            if (granted)
-            {
-                // Read before the grant clears the warnings: the 100 % warning is the meter's "used up". The request keeps
-                // the first times, also when the hours ran out after the ask, so the usage report still counts it. The
-                // row lock makes a warning being written either land before this read or wait until after the clear.
-                await db.Database.ExecuteSqlAsync($"""
-                    SELECT 1 FROM meeting_usage
-                    WHERE workspace_id = {found.WorkspaceId} AND period = {found.Period} AND paid_by = 'Kupro' AND feature = 'Meetings'
-                    FOR UPDATE
-                    """, ct);
-                var warned = await db.MeetingUsage.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
-                    .Where(u => u.WorkspaceId == found.WorkspaceId && u.Period == found.Period && u.PaidBy == AiPaidBy.Kupro
-                        && u.Feature == AiFeature.Meetings)
-                    .Select(u => new { u.Warned80At, u.Warned100At }).SingleOrDefaultAsync(ct);
-                wasOut = warned?.Warned100At is not null;
-                found.Reached80At ??= warned?.Warned80At;
-                found.RanOutAt ??= warned?.Warned100At;
-            }
-
             // The emails are saved with the decision (ADR-025).
-            var name = await db.Workspaces.Where(w => w.Id == found.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-            var queued = await HoursMail.AddDecisionEmailsAsync(db, outbox, mail, found, name, wasOut, ct);
+            var queued = await HoursMail.AddDecisionEmailsAsync(db, outbox, mail, request, ranOut: false, ct);
             await db.SaveChangesAsync(ct);
-            if (granted)
-            {
-                await MeetingBudget.ClearWarningsAsync(db, found.WorkspaceId, found.Period, ct);
-            }
-
             await tx.CommitAsync(ct);
-            return (HoursDecisionResult.Ok, found, queued);
+            return (HoursDecisionResult.Ok, queued);
         });
-        if (request is null)
+        if (result != HoursDecisionResult.Ok)
         {
             return (result, null);
         }
 
-        // Committed: the push, the emails and the answer don't depend on the caller staying, and a retried grant would add
-        // hours twice. The workspace's open meeting panels and AI pages show the decision, and a grant's microphone, at
-        // once: before the emails, which are sent one at a time and can wait on a slow mail server.
-        await realtime.MeetingUsageChangedAsync(request.WorkspaceId);
+        // Committed, so neither depends on the caller staying. Open pages show the decision before the emails are sent.
+        await realtime.MeetingUsageChangedAsync(workspaceId);
         await outbox.SendAsync(emails);
-        return (HoursDecisionResult.Ok, (await ItemsAsync(db, [id], CancellationToken.None)).Single());
+        return (result, await ItemAsync(id));
+    }
+
+    private async Task<Guid?> WorkspaceIdAsync(Guid id, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter])
+            .Where(r => r.Id == id).Select(r => (Guid?)r.WorkspaceId).SingleOrDefaultAsync(ct);
+    }
+
+    private static Task<AiHoursRequest> FindAsync(KuproDbContext db, Guid id, CancellationToken ct) =>
+        db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter])
+            .Include(r => r.Askers).Include(r => r.Grants).AsSplitQuery().SingleAsync(r => r.Id == id, ct);
+
+    /// <summary>The answer after a committed decision: it doesn't depend on the caller staying.</summary>
+    private async Task<OperatorHoursRequest> ItemAsync(Guid id)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(CancellationToken.None);
+        return (await ItemsAsync(db, [id], CancellationToken.None)).Single();
     }
 
     private static OperatorAction Action(Guid operatorId, OperatorActionKind kind, AiHoursRequest request, string? note, DateTimeOffset now) => new()
