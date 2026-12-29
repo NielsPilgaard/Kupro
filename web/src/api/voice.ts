@@ -1,4 +1,3 @@
-import type { QueryClient } from "@tanstack/react-query";
 import {
   addComment,
   createIssue,
@@ -18,7 +17,6 @@ import type {
   VoiceOperation,
   VoiceTranscription,
 } from "./gen/types.gen";
-import { isIssueList } from "./issues";
 
 /** Changes applied from voice say so in the activity feed: "via voice" (task 036). */
 const viaVoice = { "X-Kupro-Client": "voice" };
@@ -203,15 +201,4 @@ export async function applyOperation(
         throwOnError: true,
       });
   };
-}
-
-/** Lists, details and feeds show the change. */
-export function refreshIssues(qc: QueryClient) {
-  const op = (q: { queryKey: readonly unknown[] }) =>
-    (q.queryKey[0] as { _id?: string } | undefined)?._id ?? "";
-  void qc.invalidateQueries({
-    predicate: (q) =>
-      isIssueList(q) ||
-      ["getIssue", "listIssueActivity", "listSprints"].includes(op(q)),
-  });
 }

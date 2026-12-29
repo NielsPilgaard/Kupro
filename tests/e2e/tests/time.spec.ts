@@ -86,4 +86,16 @@ test('turn on time registration, log time, close an issue with time, export', { 
   const download = page.waitForEvent('download');
   await page.getByRole('dialog', { name: 'Export time' }).getByRole('button', { name: 'Download' }).click();
   expect((await download).suggestedFilename()).toMatch(/^kupro-time-.*\.csv$/);
+
+  // Time logged with the plan open shows in the project's hour budget at once (task 087). Time has no realtime event.
+  const budget = await page.request.put(`/api/v1/workspaces/${workspace}/projects/${project}/budget`, { headers: { authorization: bearer }, data: { hours: 100 } });
+  expect(budget.ok(), await budget.text()).toBe(true);
+  await page.goto(`/w/${workspace}/plan?project=${project}&issue=${worked}`);
+  await expect(panel.getByLabel('Title')).toHaveValue('Worked on');
+  await expect(page.getByText('2.5h logged').first()).toBeVisible();
+  await page.keyboard.press('t');
+  await dialog.getByLabel('Time spent').fill('30m');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('3h logged').first()).toBeVisible();
 });

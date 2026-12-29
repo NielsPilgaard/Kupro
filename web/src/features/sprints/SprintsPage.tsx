@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type Query } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useChange, type Change } from '../../api/changes';
 import {
   createSprintMutation,
   listProjectsOptions,
@@ -18,10 +19,8 @@ import { today } from '../../lib/time';
 import { Board } from '../issues/Board';
 import { sprintNotice } from './sprintNotice';
 
-const isSprintOrIssueQuery = (q: Query) => {
-  const id = (q.queryKey[0] as { _id?: string } | undefined)?._id;
-  return id === 'listSprints' || id === 'listIssues' || id === 'getSprint';
-};
+/** A list can be searched by sprint, so lists change with it. */
+const sprintChanged = (): Change[] => [{ kind: 'sprint' }, { kind: 'issueLists' }];
 
 /** Sprint board = board filtered by the active sprint, with total and done hours (task 010). */
 export function SprintsPage() {
@@ -142,13 +141,8 @@ function Notice({ workspace, sprints }: { workspace: string; sprints: SprintResp
 
 function useStartSprint() {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const toast = useToast();
-  return useMutation({
-    ...startSprintMutation(),
-    onSuccess: () => void qc.invalidateQueries({ predicate: isSprintOrIssueQuery }),
-    onError: () => toast.error(t('sprint.startFailed')),
-  });
+  return useChange({ ...startSprintMutation(), onError: () => void toast.error(t('sprint.startFailed')) }, sprintChanged);
 }
 
 function Closed({ workspace, sprints }: { workspace: string; sprints: SprintResponse[] }) {
@@ -179,11 +173,9 @@ function Planned({ workspace, project, sprints, canStart }: { workspace: string;
   const { t } = useTranslation();
   const date = useDate();
   const hours = useHours();
-  const qc = useQueryClient();
   const toast = useToast();
-  const refresh = () => void qc.invalidateQueries({ predicate: isSprintOrIssueQuery });
   const start = useStartSprint();
-  const create = useMutation({ ...createSprintMutation(), onSuccess: refresh, onError: () => toast.error(t('sprint.createFailed')) });
+  const create = useChange({ ...createSprintMutation(), onError: () => void toast.error(t('sprint.createFailed')) }, sprintChanged);
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');

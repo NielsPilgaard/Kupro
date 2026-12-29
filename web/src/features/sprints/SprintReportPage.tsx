@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient, type Query } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useChange } from '../../api/changes';
 import {
   closeSprintMutation,
   createSprintMutation,
@@ -19,11 +20,6 @@ import { canSplit, closeItems, closeTotals, defaultPlan, highest, hoursLeftOf, n
 
 const OUTCOMES: CloseOutcome[] = ['carry', 'split', 'backlog', 'cancel', 'done'];
 const SHORTCUTS = ['j', 'k', 'x', 'c', 's', 'b', 'd'] as const;
-
-const isSprintOrIssueQuery = (q: Query) => {
-  const id = (q.queryKey[0] as { _id?: string } | undefined)?._id;
-  return ['listSprints', 'listIssues', 'getSprint', 'getSprintReview', 'getSprintBurndown', 'getIssue', 'listIssueActivity'].includes(id ?? '');
-};
 
 /** The close review while a sprint is active; the same page is the read-only sprint report afterwards (task 028). */
 export function SprintReportPage() {
@@ -224,7 +220,6 @@ function IssueTable({ title, issues, workspace, collapsed = false }: { title: st
 
 function CloseReview({ workspace, review }: { workspace: string; review: SprintReview }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { issue?: string; meeting?: string };
@@ -239,32 +234,35 @@ function CloseReview({ workspace, review }: { workspace: string; review: SprintR
   const [targetId, setTargetId] = useState<string | null>(null);
   const [startNext, setStartNext] = useState(false);
   const target = targets.find((s) => s.id === targetId) ?? targets[0];
-  const refresh = () => void qc.invalidateQueries({ predicate: isSprintOrIssueQuery });
 
-  const close = useMutation({
-    ...closeSprintMutation(),
-    onSuccess: (result) => {
-      toast.info(t('sprintClose.closed', { name: result.sprint.name, count: result.moved }));
-      if (result.splits.length) {
-        toast.info(t('sprintClose.closedSplits', { keys: result.splits.map((s) => s.continuation).join(', ') }));
-      }
+  const close = useChange(
+    {
+      ...closeSprintMutation(),
+      onSuccess: (result) => {
+        toast.info(t('sprintClose.closed', { name: result.sprint.name, count: result.moved }));
+        if (result.splits.length) {
+          toast.info(t('sprintClose.closedSplits', { keys: result.splits.map((s) => s.continuation).join(', ') }));
+        }
 
-      if (result.skipped.length) {
-        toast.info(t('sprintClose.closedSkipped', { keys: result.skipped.join(', ') }));
-      }
-
-      refresh();
+        if (result.skipped.length) {
+          toast.info(t('sprintClose.closedSkipped', { keys: result.skipped.join(', ') }));
+        }
+      },
+      onError: () => void toast.error(t('sprint.closeFailed')),
     },
-    onError: () => toast.error(t('sprint.closeFailed')),
-  });
-  const create = useMutation({
-    ...createSprintMutation(),
-    onSuccess: (created: SprintResponse) => {
-      setTargetId(created.id);
-      refresh();
+    // Every unfinished issue moves or closes, and splits are new.
+    () => [{ kind: 'issue' }],
+  );
+  const create = useChange(
+    {
+      ...createSprintMutation(),
+      onSuccess: (created: SprintResponse) => {
+        setTargetId(created.id);
+      },
+      onError: () => void toast.error(t('sprint.createFailed')),
     },
-    onError: () => toast.error(t('sprint.createFailed')),
-  });
+    () => [{ kind: 'sprint' }],
+  );
 
   const setOutcome = (keys: string[], outcome: CloseOutcome) => {
     setPlans((current) => {

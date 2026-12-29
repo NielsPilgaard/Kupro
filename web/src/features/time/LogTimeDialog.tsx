@@ -48,7 +48,7 @@ function LogTimeForm({ workspace }: { workspace: string }) {
   const days = useDayFormat();
   const message = useTimeError();
   const request = ui.logTime!;
-  const { log } = useTimeWrites(workspace);
+  const { log } = useTimeWrites();
   const [issue, setIssue] = useState(request.issue ?? '');
   const [text, setText] = useState('');
   const now = today();

@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useChange } from '../../api/changes';
 import { setProjectCapacityMutation } from '../../api/gen/@tanstack/react-query.gen';
 import type { CapacityEntry } from '../../api/gen/types.gen';
 import { Button } from '../../components/ui';
@@ -10,19 +10,18 @@ import { useToast } from '../../components/Toasts';
 /** "3 people from Jan · 5 from Jul", edited in place in the row header (docs/delivery-plan.md). */
 export function CapacityEditor({ workspace, projectKey, capacity }: { workspace: string; projectKey: string; capacity: CapacityEntry[] }) {
   const { t, i18n } = useTranslation();
-  const qc = useQueryClient();
   const toast = useToast();
   const [steps, setSteps] = useState<{ month: string; people: string }[] | null>(null);
   const month = new Intl.DateTimeFormat(i18n.language, { month: 'short', year: '2-digit', timeZone: 'UTC' });
   const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
-  const save = useMutation({
-    ...setProjectCapacityMutation(),
-    onSuccess: () => {
-      setSteps(null);
-      void qc.invalidateQueries({ predicate: (q) => (q.queryKey[0] as { _id?: string })._id === 'getPlan' });
+  const save = useChange(
+    {
+      ...setProjectCapacityMutation(),
+      onSuccess: () => setSteps(null),
+      onError: () => void toast.error(t('plan.capacityFailed')),
     },
-    onError: () => toast.error(t('plan.capacityFailed')),
-  });
+    () => [{ kind: 'plan' }],
+  );
 
   const summary = capacity.length
     ? capacity.map((c, i) => t(i === 0 ? 'plan.peopleFrom' : 'plan.moreFrom', { count: c.people, people: number.format(c.people), month: month.format(new Date(c.fromMonth)) })).join(' · ')

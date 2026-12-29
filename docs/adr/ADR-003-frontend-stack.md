@@ -82,6 +82,8 @@ Realtime updates via SignalR client invalidate/patch TanStack Query caches.
 - **IMP-004**: Pin `@hey-api/openapi-ts` to an exact version — it is pre-1.0 and ships breaking changes in minors.
 - **IMP-005**: Bun: commit `bun.lock`, no `package-lock.json`; pin Bun version (`packageManager` field + CI setup + `oven/bun` image tag).
   Bun is build-time only — prod serves static files from nginx ([ADR-012](ADR-012-aspire.md) IMP-002), no Bun runtime in prod.
+- **IMP-006**: `web/src/api/changes.ts` alone decides which queries an issue, sprint, plan, time or meeting change
+  refetches. A mutation reports its change with `useChange`; it doesn't call `invalidateQueries` for them itself.
 
 ## Related Decisions
 

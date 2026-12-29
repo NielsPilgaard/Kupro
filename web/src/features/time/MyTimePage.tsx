@@ -348,7 +348,7 @@ function TimeCell(props: {
   const toast = useToast();
   const message = useTimeError();
   const duration = useDuration();
-  const { log, update, remove } = useTimeWrites(workspace);
+  const { log, update, remove } = useTimeWrites();
   const minutes = entries.reduce((a, e) => a + e.minutes, 0);
   const shown = duration(minutes);
   const [text, setText] = useState(shown);
@@ -454,7 +454,7 @@ function EntryRow({ workspace, entry, editable }: { workspace: string; entry: Ti
   const { t } = useTranslation();
   const toast = useToast();
   const duration = useDuration();
-  const { update, remove } = useTimeWrites(workspace);
+  const { update, remove } = useTimeWrites();
   const [note, setNote] = useState(entry.note ?? '');
   const [minutes, setMinutes] = useState(duration(entry.minutes));
   // An edit elsewhere (the grid cell, another tab) replaces a draft nobody has touched, never one being typed.

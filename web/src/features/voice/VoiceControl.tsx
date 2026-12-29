@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useTranslation } from 'react-i18next';
 import { getMeOptions, getMeQueryKey, getWorkspaceOptions, updateMeMutation } from '../../api/gen/@tanstack/react-query.gen';
 import type { MeResponse, VoiceInterpretation, VoiceReportTrigger, VoiceTarget } from '../../api/gen/types.gen';
-import { applyOperation, interpretAudio, interpretText, refreshIssues, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
+import { applyChange } from '../../api/changes';
+import { applyOperation, interpretAudio, interpretText, transcribe, VoiceError, type VoiceScreen } from '../../api/voice';
 import { sendVoiceReport, type Utterance } from '../../api/voiceReports';
 import { useToast } from '../../components/Toasts';
 import { useUi } from '../../app/UiContext';
@@ -130,12 +131,13 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
       setBusy(true);
       const undos: (() => Promise<void>)[] = [];
       try {
-        for (const s of selections) undos.push(await applyOperation(workspace, s.op, s.key));
+        await applyChange(qc, workspace, [{ kind: 'issue' }], async () => {
+          for (const s of selections) undos.push(await applyOperation(workspace, s.op, s.key));
+        });
       } catch (error) {
         toast.error(t('voice.applyFailed', { detail: error instanceof VoiceError ? error.message : '' }));
       } finally {
         setBusy(false);
-        refreshIssues(qc);
       }
       if (undos.length === 0) return;
       setCard(null);
@@ -156,15 +158,15 @@ export function VoiceProvider({ workspace, children }: { workspace: string; chil
         run: () =>
           void (async () => {
             try {
-              for (const undo of undos.reverse()) await undo();
+              await applyChange(qc, workspace, [{ kind: 'issue' }], async () => {
+                for (const undo of undos.reverse()) await undo();
+              });
               if (kept && applied.current === kept) {
                 keepApplied(kept);
                 toast.info(t('voice.undone'), { label: t('voiceReport.tell'), run: tell });
               } else toast.info(t('voice.undone'));
             } catch {
               toast.error(t('voice.undoFailed'));
-            } finally {
-              refreshIssues(qc);
             }
           })(),
       };

@@ -4,21 +4,17 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type InfiniteData,
-  type Query,
   type QueryClient,
-  type QueryKey,
 } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../components/Toasts';
 import { projectKeyOf } from '../lib/issues';
+import { dropIssues, inWorkspace, listItems, useChange, useIssueChange, type IssueFilters, type IssueList } from './changes';
 import {
   createIssueMutation,
   deleteIssueMutation,
   getIssueOptions,
-  getIssueQueryKey,
-  listIssueActivityQueryKey,
   listIssuesInfiniteOptions,
   listIssuesOptions,
   listMembersOptions,
@@ -31,13 +27,11 @@ import type {
   IssuePage,
   IssueState,
   IssueSummary,
-  ListIssuesData,
   MemberRef,
-  MoveIssueRequest,
   UpdateIssueRequest,
 } from './gen/types.gen';
 
-export type IssueFilters = NonNullable<ListIssuesData['query']>;
+export { listItems, type IssueFilters } from './changes';
 
 /** The API can't read the search: a filter value it doesn't know, or a milestone that is missing or ambiguous. */
 export const isBadSearch = (error: unknown) => (error as { status?: number } | null)?.status === 400;
@@ -144,76 +138,10 @@ export function isAssignable(member: { kind: string; status: string }) {
   return member.kind === 'human' && (member.status === 'active' || member.status === 'placeholder');
 }
 
-export const isIssueList = (q: Query) => (q.queryKey[0] as { _id?: string } | undefined)?._id === 'listIssues';
-
-/** A list searched by a milestone's name (`due:<=milestone:"Workshop"`): it changes when the milestone does. */
-export const isMilestoneSearch = (q: Query) =>
-  isIssueList(q) && /milestone:/i.test((q.queryKey[0] as { query?: { q?: string } }).query?.q ?? '');
-
-/** Issue keys repeat across workspaces, so another workspace's lists must not be read or patched. */
-const inWorkspace = (workspace: string) => (q: Query) =>
-  isIssueList(q) && (q.queryKey[0] as { path?: { workspace?: string } }).path?.workspace === workspace;
-
-/** A cached issue list: one page (`useIssues`) or the loaded pages of an infinite list (`useStateIssues`). */
-export type IssueList = IssuePage | InfiniteData<IssuePage>;
-
-export const listItems = (list: IssueList | undefined): IssueSummary[] =>
-  !list ? [] : 'pages' in list ? list.pages.flatMap((p) => p.items) : list.items;
-
-export function mapList(list: IssueList, map: (items: IssueSummary[]) => IssueSummary[]): IssueList {
-  return 'pages' in list ? { ...list, pages: list.pages.map((p) => ({ ...p, items: map(p.items) })) } : { ...list, items: map(list.items) };
-}
-
-/** Snapshot of the workspace's cached issue lists plus one detail, for rollback. */
-type Snapshot = { lists: [QueryKey, IssueList | undefined][]; detail?: IssueDetail; detailKey: readonly unknown[] };
-
-async function snapshot(qc: QueryClient, workspace: string, key: string): Promise<Snapshot> {
-  const detailKey = getIssueQueryKey({ path: { workspace, key } });
-  const predicate = inWorkspace(workspace);
-  await qc.cancelQueries({ predicate });
-  await qc.cancelQueries({ queryKey: detailKey });
-  return {
-    lists: qc.getQueriesData<IssueList>({ predicate }),
-    detail: qc.getQueryData<IssueDetail>(detailKey),
-    detailKey,
-  };
-}
-
-function restore(qc: QueryClient, snap: Snapshot | undefined) {
-  if (!snap) return;
-  for (const [key, data] of snap.lists) qc.setQueryData(key, data);
-  qc.setQueryData(snap.detailKey, snap.detail);
-}
-
-/** Applies a change to every cached copy of an issue, so the new state appears in the same frame (ADR-003). */
-function patchEverywhere(qc: QueryClient, snap: Snapshot, key: string, patch: (i: IssueSummary) => IssueSummary) {
-  const original = snap.lists.flatMap(([, list]) => listItems(list)).find((i) => i.key === key);
-  const patched = original && patch(original);
-  for (const [queryKey, list] of snap.lists) {
-    if (!list) continue;
-    const filter = (queryKey[0] as { query?: IssueFilters }).query ?? {};
-    qc.setQueryData<IssueList>(queryKey, place(mapList(list, (items) => items.map((i) => (i.key === key ? patch(i) : i))), filter, patched));
-  }
-  // The detail shares every summary field except parentKey, which a patch never changes.
-  if (snap.detail) qc.setQueryData<IssueDetail>(snap.detailKey, { ...snap.detail, ...patch(snap.detail as unknown as IssueSummary) });
-}
-
-/** Filters a state-filtered list can check on a summary; a list with any other filter waits for the refetch instead. */
-const checkable = new Set(['state', 'project', 'sprint', 'sort', 'limit']);
-
-/** A state change moves the issue between state-filtered lists (board columns, list groups) in the same frame. */
-function place(list: IssueList, filter: IssueFilters, issue: IssueSummary | undefined): IssueList {
-  if (!issue || !filter.state) return list;
-  const fits = filter.state.includes(issue.state);
-  const present = listItems(list).some((i) => i.key === issue.key);
-  if (present && !fits) return mapList(list, (items) => items.filter((i) => i.key !== issue.key));
-  if (present || !fits || !Object.keys(filter).every((k) => checkable.has(k))) return list;
-  if (filter.project && !filter.project.includes(projectKeyOf(issue.key))) return list;
-  if (filter.sprint && filter.sprint !== issue.sprintId) return list;
-  // Prepending to the first page is enough: columns and groups sort what they show.
-  return 'pages' in list
-    ? { ...list, pages: list.pages.map((p, i) => (i === 0 ? { ...p, items: [issue, ...p.items] } : p)) }
-    : { ...list, items: [issue, ...list.items] };
+/** An issue's dates after a change, in lists and on the plan. */
+function datesAfter(issue: Pick<IssueSummary, 'startDate' | 'dueDate'>, c: UpdateIssueRequest) {
+  const after = (field: 'startDate' | 'dueDate') => (c.clear?.includes(field) ? null : (c[field] ?? issue[field]));
+  return { startDate: after('startDate'), dueDate: after('dueDate') };
 }
 
 function applyChanges(issue: IssueSummary, c: UpdateIssueRequest, members: MemberRef[] | undefined, me: string | undefined): IssueSummary {
@@ -229,8 +157,7 @@ function applyChanges(issue: IssueSummary, c: UpdateIssueRequest, members: Membe
     state: c.state ?? issue.state,
     priority: c.priority ?? issue.priority,
     effort: clear.has('effort') ? null : (c.effort ?? issue.effort),
-    startDate: clear.has('startDate') ? null : (c.startDate ?? issue.startDate),
-    dueDate: clear.has('dueDate') ? null : (c.dueDate ?? issue.dueDate),
+    ...datesAfter(issue, c),
     assignee: clear.has('assignee')
       ? null
       : assigneeId
@@ -240,78 +167,40 @@ function applyChanges(issue: IssueSummary, c: UpdateIssueRequest, members: Membe
   };
 }
 
-export function useUpdateIssue(workspace: string, me?: string) {
-  const qc = useQueryClient();
+/** `onShown` runs once the change shows on every cached copy, before the server has answered. */
+export function useUpdateIssue(workspace: string, me?: string, onShown?: () => void) {
   const toast = useToast();
   const { t } = useTranslation();
   const { data: members } = useMembers(workspace);
-  const base = updateIssueMutation();
-  return useMutation({
-    ...base,
-    onMutate: async (vars) => {
-      const key = vars.path.key;
-      const snap = await snapshot(qc, workspace, key);
+  return useIssueChange(updateIssueMutation(), {
+    patch: ({ body }) => {
       const refs = members?.map((m) => ({ id: m.id, name: m.name, kind: m.kind }));
-      patchEverywhere(qc, snap, key, (i) => applyChanges(i, vars.body, refs, me));
-      return snap;
+      return { issue: (i) => applyChanges(i, body, refs, me), card: (c) => ({ ...c, ...datesAfter(c, body) }) };
     },
-    onError: (_error, vars, snap) => {
-      restore(qc, snap);
-      toast.error(t('errors.updateFailed', { key: vars.path.key }));
-    },
-    onSettled: (_data, _error, vars) => {
-      void qc.invalidateQueries({ predicate: isIssueList });
-      void qc.invalidateQueries({ queryKey: getIssueQueryKey({ path: { workspace, key: vars.path.key } }) });
-      void qc.invalidateQueries({ queryKey: listIssueActivityQueryKey({ path: { workspace, key: vars.path.key } }) });
-    },
-    meta: { refetchesIssueLists: true },
+    onShown,
+    onFailed: (vars) => toast.error(t('errors.updateFailed', { key: vars.path.key })),
   });
 }
 
 /** Board move: the card lands in its new column and slot immediately; rank uses the server's midpoint rule. */
-export function useMoveIssue(workspace: string) {
-  const qc = useQueryClient();
+export function useMoveIssue() {
   const toast = useToast();
   const { t } = useTranslation();
-  return useMutation({
-    ...moveIssueMutation(),
-    onMutate: async (vars: { path: { workspace: string; key: string }; body: MoveIssueRequest }) => {
-      const snap = await snapshot(qc, workspace, vars.path.key);
-      const rankOf = (key: string | null | undefined) =>
-        key ? snap.lists.flatMap(([, list]) => listItems(list)).find((i) => i.key === key)?.rank : undefined;
-      const a = rankOf(vars.body.after);
-      const b = rankOf(vars.body.before);
-      patchEverywhere(qc, snap, vars.path.key, (i) => ({
-        ...i,
-        state: (vars.body.state ?? i.state) as IssueState,
-        rank: a !== undefined && b !== undefined ? (a + b) / 2 : a !== undefined ? a + 1 : b !== undefined ? b - 1 : i.rank,
-      }));
-      return snap;
-    },
-    onError: (_e, vars, snap) => {
-      restore(qc, snap);
-      toast.error(t('errors.moveFailed', { key: vars.path.key }));
-    },
-    onSettled: () => void qc.invalidateQueries({ predicate: isIssueList }),
-    meta: { refetchesIssueLists: true },
+  return useIssueChange(moveIssueMutation(), {
+    patch: ({ body }) => ({
+      issue: (i, rows) => {
+        const rankOf = (key: string | null | undefined) => (key ? rows.find((r) => r.key === key)?.rank : undefined);
+        const a = rankOf(body.after);
+        const b = rankOf(body.before);
+        return {
+          ...i,
+          state: body.state ?? i.state,
+          rank: a !== undefined && b !== undefined ? (a + b) / 2 : a !== undefined ? a + 1 : b !== undefined ? b - 1 : i.rank,
+        };
+      },
+    }),
+    onFailed: (vars) => toast.error(t('errors.moveFailed', { key: vars.path.key })),
   });
-}
-
-const deletedFrom = ['getPlan', 'listSprints', 'getSprint', 'getSprintReview', 'getSprintBurndown', 'listMeetingProposals'];
-const issueDetails = ['getIssue', 'listIssueActivity'];
-
-/**
- * Deleted issues leave every cached list at once; what else showed them refetches. Their own details only go stale:
- * fetching them again is a 404, which is for whoever opens the key next.
- */
-export function dropIssues(qc: QueryClient, workspace: string, keys: string[]) {
-  const gone = new Set(keys);
-  qc.setQueriesData<IssueList>({ predicate: inWorkspace(workspace) }, (list) => (list ? mapList(list, (items) => items.filter((i) => !gone.has(i.key))) : list));
-  const partsOf = (q: Query) => (q.queryKey[0] ?? {}) as { _id?: string; path?: { key?: string } };
-  const isGone = (q: Query) => issueDetails.includes(partsOf(q)._id ?? '') && gone.has(partsOf(q).path?.key ?? '');
-  void qc.invalidateQueries({ predicate: isGone, refetchType: 'none' });
-  // Any other open issue can have had them as a sub-issue or relation.
-  void qc.invalidateQueries({ predicate: (q) => !isGone(q) && (isIssueList(q) || [...deletedFrom, ...issueDetails].includes(partsOf(q)._id ?? '')) });
 }
 
 /** Closes the issue panel if it still shows one of these. */
@@ -349,17 +238,15 @@ export function useDeleteIssue(workspace: string, openKey: string) {
   });
 }
 
-export function useCreateIssue(workspace: string) {
-  const qc = useQueryClient();
+export function useCreateIssue() {
   const toast = useToast();
   const { t } = useTranslation();
-  return useMutation({
-    ...createIssueMutation(),
-    onSuccess: (issue) => {
-      toast.info(t('issue.created', { key: issue.key }));
-      void qc.invalidateQueries({ predicate: isIssueList });
+  return useChange(
+    {
+      ...createIssueMutation(),
+      onSuccess: (issue) => void toast.info(t('issue.created', { key: issue.key })),
+      onError: () => void toast.error(t('errors.createFailed')),
     },
-    onError: () => toast.error(t('errors.createFailed')),
-    meta: { workspace },
-  });
+    (_vars, issue) => [issue ? { kind: 'issue', key: issue.key } : { kind: 'issueLists' }],
+  );
 }
