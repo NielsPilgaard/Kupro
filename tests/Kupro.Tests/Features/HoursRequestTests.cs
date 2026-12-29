@@ -780,7 +780,7 @@ public sealed class HoursRequestTests(PostgresFixture postgres) : ApiTestBase(po
     {
         await using var db = await DbAsync();
         return await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter]).AsNoTracking()
-            .Include(r => r.Askers).Include(r => r.Grants)
+            .Include(r => r.Askers).Include(r => r.Grants).AsSplitQuery()
             .Where(r => db.Workspaces.Any(w => w.Id == r.WorkspaceId && w.Slug == ws))
             .ToListAsync(Ct);
     }

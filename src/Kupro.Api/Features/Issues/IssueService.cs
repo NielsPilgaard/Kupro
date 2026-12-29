@@ -101,6 +101,8 @@ public sealed partial class IssueService(
                 Splits = db.Activity.Where(a => a.IssueId == i.Id && (a.Kind == SplitFromKind || a.Kind == SplitIntoKind))
                     .OrderBy(a => a.CreatedAt).Select(a => new { a.Kind, a.Data }).ToList(),
             })
+            // Four collections: one query would return children × relations × splits rows for an epic.
+            .AsSplitQuery()
             .ToDictionaryAsync(r => r.Id, ct);
 
         // An issue can be reopened and split again; the latest link wins.
