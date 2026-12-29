@@ -42,9 +42,9 @@ public sealed partial class RealtimeEvents(
     }
 
     /// <summary>
-    /// A change to <paramref name="workspaceId"/>'s meeting usage made outside its routes: the operator granting or
-    /// declining hours (task 043). Open meeting panels and AI pages refetch it, so the microphone comes back at once.
-    /// No member made it, so the actor is empty.
+    /// A change to <paramref name="workspaceId"/>'s meeting usage: extra hours granted, automatically or by
+    /// the operator, or declined (task 043). Open meeting panels and AI pages refetch it, so the microphone comes back at once.
+    /// The decision is Kupro's, not a member's, so the actor is empty.
     /// </summary>
     public Task MeetingUsageChangedAsync(Guid workspaceId) =>
         SendAsync(workspaceId, client => client.Changed(new ChangedEvent(ChangeTopic.Meetings, null, Guid.Empty, Surface.Api)));
