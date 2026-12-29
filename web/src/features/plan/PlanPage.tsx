@@ -1,22 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight, Crosshair, Layers } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useChange } from '../../api/changes';
 import {
-  createIssueMutation,
   createMilestoneMutation,
   getPlanOptions,
-  getPlanQueryKey,
-  updateIssueMutation,
 } from '../../api/gen/@tanstack/react-query.gen';
+import { useCreateIssue, useUpdateIssue } from '../../api/issues';
 import type { IssueType, PlanCard, PlanMonth, PlanProject, PlanResponse } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
 import { useUi } from '../../app/UiContext';
 import { Picker } from '../../components/Picker';
 import { Button, StatusRing } from '../../components/ui';
-import { useToast } from '../../components/Toasts';
 import { useHours } from '../../lib/format';
 import { BudgetEditor } from './BudgetEditor';
 import { CapacityEditor } from './CapacityEditor';
@@ -92,8 +90,6 @@ function buildRows(projects: ProjectView[], focus: string | null, folded: Set<st
 export function PlanPage() {
   const { t } = useTranslation();
   const ui = useUi();
-  const qc = useQueryClient();
-  const toast = useToast();
   const navigate = useNavigate();
   const { workspace } = useParams({ strict: false }) as { workspace: string };
   const search = useSearch({ strict: false }) as { from?: string; to?: string; zoom?: Zoom; project?: string; epic?: string };
@@ -104,7 +100,6 @@ export function PlanPage() {
     to: search.to ? `${search.to}-01` : undefined,
     project: search.project ? search.project.split(',') : undefined,
   };
-  const planKey = getPlanQueryKey({ path: { workspace }, query });
   const { data: plan, isPending } = useQuery({
     ...getPlanOptions({ path: { workspace }, query }),
     // What is overdue changes with the date (UTC, as on the server), also on a plan nobody touches.
@@ -117,35 +112,9 @@ export function PlanPage() {
   const [cell, setCell] = useState<{ row: string; month: string; draft: Omit<Draft, 'startDate' | 'dueDate'> } | null>(null);
   const [folded, setFolded] = useState<Set<string>>(new Set());
 
-  const update = useMutation({
-    ...updateIssueMutation(),
-    onMutate: (vars) => {
-      // Optimistic: the card stays where it was dropped.
-      const previous = qc.getQueryData<PlanResponse>(planKey);
-      if (previous) {
-        qc.setQueryData<PlanResponse>(planKey, {
-          ...previous,
-          projects: previous.projects.map((p) => ({
-            ...p,
-            cards: p.cards.map((c) => (c.key === vars.path.key ? { ...c, startDate: vars.body.startDate ?? c.startDate, dueDate: vars.body.dueDate ?? c.dueDate } : c)),
-          })),
-        });
-      }
-      setOverride(null);
-      return previous;
-    },
-    onError: (_e, vars, previous) => {
-      if (previous) qc.setQueryData(planKey, previous);
-      toast.error(t('errors.updateFailed', { key: vars.path.key }));
-    },
-    onSettled: () => void qc.invalidateQueries({ queryKey: planKey }),
-  });
-  const create = useMutation({
-    ...createIssueMutation(),
-    onSuccess: (issue) => toast.info(t('issue.created', { key: issue.key })),
-    onError: () => toast.error(t('errors.createFailed')),
-    onSettled: () => void qc.invalidateQueries({ queryKey: planKey }),
-  });
+  // The card stays where it was dropped: the drag ends once the plan itself shows the new dates.
+  const update = useUpdateIssue(workspace, undefined, () => setOverride(null));
+  const create = useCreateIssue();
 
   const months = useMemo(() => (plan ? monthsBetween(plan.from, plan.to) : []), [plan]);
   const t2 = useMemo(() => timeline(months.length ? months : ['2027-01-01'], monthWidth), [months, monthWidth]);
@@ -686,16 +655,9 @@ interface ToolbarProps {
 
 function Toolbar({ workspace, plan, epics, focus, onFocus, allFolded, onFoldAll, onHorizon }: ToolbarProps) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
-  const addMilestone = useMutation({
-    ...createMilestoneMutation(),
-    onSuccess: () => {
-      setName('');
-      void qc.invalidateQueries({ predicate: (q) => (q.queryKey[0] as { _id?: string })._id === 'getPlan' });
-    },
-  });
+  const addMilestone = useChange({ ...createMilestoneMutation(), onSuccess: () => setName('') }, () => [{ kind: 'plan' }]);
   if (!plan) return null;
   const field = 'h-7 rounded-r1 border border-line bg-panel px-2 font-mono text-sm';
   const current = epics.find((e) => e.card.key === focus)?.card;

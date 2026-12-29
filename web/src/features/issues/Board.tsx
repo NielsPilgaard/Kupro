@@ -46,7 +46,7 @@ const collisionDetection: CollisionDetection = (args) => {
 export function Board({ workspace, filters }: { workspace: string; filters: IssueFilters }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const move = useMoveIssue(workspace);
+  const move = useMoveIssue();
   const closeWithTime = useCloseWithTime(workspace);
   const [dragging, setDragging] = useState<IssueSummary | null>(null);
   const sensors = useSensors(

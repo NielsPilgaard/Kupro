@@ -27,7 +27,7 @@ export function CreateIssueDialog({ workspace }: { workspace: string }) {
   const params = useParams({ strict: false }) as { project?: string };
   const { data: projects } = useQuery(listProjectsOptions({ path: { workspace } }));
   const { data: members } = useMembers(workspace);
-  const create = useCreateIssue(workspace);
+  const create = useCreateIssue();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
 

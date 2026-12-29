@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useChange, type Change } from '../../api/changes';
 import { deleteProjectBudgetMutation, getWorkspaceOptions, setProjectBudgetMutation } from '../../api/gen/@tanstack/react-query.gen';
 import type { PlanBudget } from '../../api/gen/types.gen';
 import { useToast } from '../../components/Toasts';
@@ -72,23 +73,21 @@ export function BudgetEditor({ workspace, projectKey, budget }: { workspace: str
   );
 }
 
+const planChanged = (): Change[] => [{ kind: 'plan' }];
+
 function BudgetForm({ workspace, projectKey, budget, onClose }: { workspace: string; projectKey: string; budget: PlanBudget | null; onClose(): void }) {
   const { t, i18n } = useTranslation();
-  const qc = useQueryClient();
   const toast = useToast();
   const [total, setTotal] = useState(budget ? new Intl.NumberFormat(i18n.language, { useGrouping: false, maximumFractionDigits: 2 }).format(budget.hours) : '');
   const [from, setFrom] = useState(budget?.from ?? '');
   const [to, setTo] = useState(budget?.to ?? '');
   const [error, setError] = useState<BudgetError | null>(null);
   const done = {
-    onSuccess: () => {
-      onClose();
-      void qc.invalidateQueries({ predicate: (q) => (q.queryKey[0] as { _id?: string })._id === 'getPlan' });
-    },
-    onError: () => toast.error(t('plan.budgetFailed')),
+    onSuccess: onClose,
+    onError: () => void toast.error(t('plan.budgetFailed')),
   };
-  const save = useMutation({ ...setProjectBudgetMutation(), ...done });
-  const remove = useMutation({ ...deleteProjectBudgetMutation(), ...done });
+  const save = useChange({ ...setProjectBudgetMutation(), ...done }, planChanged);
+  const remove = useChange({ ...deleteProjectBudgetMutation(), ...done }, planChanged);
   const path = { workspace, key: projectKey };
   const busy = save.isPending || remove.isPending;
   const field = 'h-7 w-full rounded-r1 border border-line bg-panel px-1.5 font-mono text-xs';

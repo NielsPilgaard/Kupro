@@ -1,14 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMarkdownUpload } from "../../api/attachments";
+import { useChange, type Change } from "../../api/changes";
 import {
   addCommentMutation,
   deleteCommentMutation,
   getMeOptions,
   listIssueActivityOptions,
-  listIssueActivityQueryKey,
   updateCommentMutation,
 } from "../../api/gen/@tanstack/react-query.gen";
 import { listIssueActivity } from "../../api/gen/sdk.gen";
@@ -66,7 +66,6 @@ function Feed({
   issueKey: string;
 }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const toast = useToast();
   const { data: latest } = useQuery(
     listIssueActivityOptions({
@@ -101,18 +100,13 @@ function Feed({
   const myId = members?.find(
     (m) => m.kind === "human" && m.email === me?.email,
   )?.id;
-  const refresh = () =>
-    void qc.invalidateQueries({
-      queryKey: listIssueActivityQueryKey({
-        path: { workspace, key: issueKey },
-      }),
-    });
-  const onError = () => toast.error(t("feed.failed"));
-  const add = useMutation({
-    ...addCommentMutation(),
-    onSuccess: refresh,
-    onError,
-  });
+  const add = useChange(
+    {
+      ...addCommentMutation(),
+      onError: () => void toast.error(t("feed.failed")),
+    },
+    () => [{ kind: "comment", key: issueKey }],
+  );
 
   return (
     <section className="flex flex-col gap-3" aria-label={t("feed.title")}>
@@ -141,7 +135,6 @@ function Feed({
                 issueKey={issueKey}
                 item={item}
                 mine={item.actor.id === myId}
-                onChanged={refresh}
               />
             ) : (
               <EventItem key={item.id} item={item} />
@@ -265,29 +258,20 @@ function CommentItem({
   issueKey,
   item,
   mine,
-  onChanged,
 }: {
   workspace: string;
   issueKey: string;
   item: FeedItem;
   mine: boolean;
-  onChanged(): void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
   const ago = useRelativeTime();
   const [editing, setEditing] = useState(false);
-  const onError = () => toast.error(t("feed.failed"));
-  const update = useMutation({
-    ...updateCommentMutation(),
-    onSuccess: onChanged,
-    onError,
-  });
-  const remove = useMutation({
-    ...deleteCommentMutation(),
-    onSuccess: onChanged,
-    onError,
-  });
+  const onError = () => void toast.error(t("feed.failed"));
+  const changed = (): Change[] => [{ kind: "comment", key: issueKey }];
+  const update = useChange({ ...updateCommentMutation(), onError }, changed);
+  const remove = useChange({ ...deleteCommentMutation(), onError }, changed);
 
   return (
     <li className="flex flex-col gap-1.5 rounded-r2 border border-line bg-panel p-3">

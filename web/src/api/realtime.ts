@@ -1,13 +1,13 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAccessToken } from '../auth/auth';
 import { useToast } from '../components/Toasts';
-import { getIssueQueryKey, getMeOptions, listIssueActivityQueryKey } from './gen/@tanstack/react-query.gen';
+import { dropIssues, replaceIssues, reportEvent, type Change } from './changes';
+import { getIssueQueryKey, getMeOptions } from './gen/@tanstack/react-query.gen';
 import type { IssueDetail, IssueSummary, Surface } from './gen/types.gen';
-import { dropIssues, isIssueList, isMilestoneSearch, mapList, useCloseDeleted, useMembers, type IssueList } from './issues';
-import { isMeetingQuery } from './meetings';
+import { useCloseDeleted, useMembers } from './issues';
 
 /** Server pushes from the workspace hub (task 012); shapes mirror WorkspaceHub.cs. */
 interface IssuesEvent {
@@ -31,8 +31,20 @@ interface ChangedEvent {
 }
 
 const HUB = '/api/v1/realtime';
-const idOf = (q: Query) => (q.queryKey[0] as { _id?: string } | undefined)?._id ?? '';
-const byOperation = (...ids: string[]) => ({ predicate: (q: Query) => ids.includes(idOf(q)) });
+
+function changeOf({ topic, issueKey }: ChangedEvent): Change {
+  switch (topic) {
+    case 'issue':
+      // A relation or a comment. No key: a whole batch changed (an import).
+      return issueKey ? { kind: 'relation', key: issueKey } : { kind: 'issueLists' };
+    case 'sprints':
+      return { kind: 'sprint' };
+    case 'plan':
+      return { kind: 'plan' };
+    case 'meetings':
+      return { kind: 'meeting' };
+  }
+}
 
 /**
  * Keeps the open workspace live: changed issues patch every cached list in place, other changes refetch what they
@@ -57,9 +69,8 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
       const { members, me } = latest.current;
       return members?.some((m) => m.id === actorId && m.kind === 'human' && m.email === me?.email) ?? false;
     };
-    const touched = (key: string, actorId: string, via: Surface) => {
-      void qc.invalidateQueries({ queryKey: getIssueQueryKey({ path: { workspace, key } }) });
-      void qc.invalidateQueries({ queryKey: listIssueActivityQueryKey({ path: { workspace, key } }) });
+    const report = (e: { actorId: string }, changes: Change[]) => reportEvent(qc, workspace, changes, isMe(e.actorId));
+    const tellIfOpen = (key: string, actorId: string, via: Surface) => {
       const { members, openIssue, t, toast } = latest.current;
       const actor = members?.find((m) => m.id === actorId);
       if (key === openIssue && actor && !isMe(actorId)) {
@@ -74,16 +85,9 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
       .build();
 
     connection.on('issues', (e: IssuesEvent) => {
-      const changed = new Map(e.items.map((i) => [i.id, i]));
-      qc.setQueriesData<IssueList>({ predicate: isIssueList }, (list) =>
-        list ? mapList(list, (items) => items.map((i) => changed.get(i.id) ?? i)) : list,
-      );
-      // A change may move issues in or out of filtered lists. Skip only while this tab has an issue mutation pending
-      // (its own refetch follows when it settles); the same user in another tab must still refetch.
-      const ownPending = qc.isMutating({ predicate: (m) => m.meta?.refetchesIssueLists === true }) > 0;
-      if (e.created || !isMe(e.actorId) || !ownPending) void qc.invalidateQueries({ predicate: isIssueList });
-      for (const item of e.items) touched(item.key, e.actorId, e.via);
-      void qc.invalidateQueries(byOperation('getPlan', 'listSprints', 'getSprint', 'getSprintReview', 'getSprintBurndown'));
+      replaceIssues(qc, workspace, e.items);
+      report(e, e.items.map((i) => ({ kind: 'issue', key: i.key })));
+      for (const item of e.items) tellIfOpen(item.key, e.actorId, e.via);
     });
 
     connection.on('issuesDeleted', (e: IssuesDeletedEvent) => {
@@ -100,17 +104,8 @@ export function useRealtime(workspace: string, openIssue: string | undefined) {
     });
 
     connection.on('changed', (e: ChangedEvent) => {
-      if (e.topic === 'issue' && e.issueKey) touched(e.issueKey, e.actorId, e.via);
-      // No key: a whole batch changed (an import), so lists refetch rather than each issue being pushed.
-      if (e.topic === 'issue' && !e.issueKey) void qc.invalidateQueries({ predicate: isIssueList });
-      // Relations feed the plan's dependencies.
-      if (e.topic === 'issue') void qc.invalidateQueries(byOperation('getPlan'));
-      if (e.topic === 'sprints') void qc.invalidateQueries(byOperation('listSprints', 'getSprint', 'getPlan', 'getSprintReview', 'getSprintBurndown'));
-      if (e.topic === 'plan') {
-        void qc.invalidateQueries(byOperation('getPlan', 'listMilestones', 'getProjectCapacity'));
-        void qc.invalidateQueries({ predicate: isMilestoneSearch });
-      }
-      if (e.topic === 'meetings') void qc.invalidateQueries({ predicate: isMeetingQuery });
+      report(e, [changeOf(e)]);
+      if (e.topic === 'issue' && e.issueKey) tellIfOpen(e.issueKey, e.actorId, e.via);
     });
 
     // Events missed while disconnected are gone; refetch everything that is on screen.

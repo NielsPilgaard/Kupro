@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Ban, CalendarDays, ChevronDown, Copy, Hourglass, IterationCw, Link2, Maximize2, Minimize2, OctagonAlert, Search, Tag, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from 'react';
@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   addIssueRelationMutation,
   getIssueQueryKey,
-  listIssueActivityQueryKey,
   listIssuesOptions,
   listLabelsOptions,
   listSprintsOptions,
@@ -15,6 +14,7 @@ import {
 } from '../../api/gen/@tanstack/react-query.gen';
 import type { IssueDetail, IssueType, MemberRef, RelationKind, UpdateIssueRequest } from '../../api/gen/types.gen';
 import { useMarkdownUpload } from '../../api/attachments';
+import { useChange, type Change } from '../../api/changes';
 import { isAssignable, useIssue, useMembers, useUpdateIssue } from '../../api/issues';
 import { useUi, type PalettePage } from '../../app/UiContext';
 import { Highlight, Picker, type PickerOption } from '../../components/Picker';
@@ -809,29 +809,14 @@ const relationErrors: Record<string, string> = {
 
 function Relations({ workspace, issue }: { workspace: string; issue: IssueDetail }) {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const [kind, setKind] = useState<RelationKind>('relates');
   // The key the last add was for, so its error names it even after the box is cleared.
   const [target, setTarget] = useState('');
-  const refresh = () => {
-    void qc.invalidateQueries({
-      queryKey: getIssueQueryKey({ path: { workspace, key: issue.key } }),
-    });
-    void qc.invalidateQueries({
-      queryKey: listIssueActivityQueryKey({
-        path: { workspace, key: issue.key },
-      }),
-    });
-  };
-  const add = useMutation({
-    ...addIssueRelationMutation(),
-    onSuccess: refresh,
-  });
+  /** Both ends show it. */
+  const between = (other: string | undefined): Change[] => [issue.key, ...(other ? [other] : [])].map((key) => ({ kind: 'relation', key }));
+  const add = useChange(addIssueRelationMutation(), ({ body }, added) => between(added?.issue.key ?? body.target));
   const failed = add.error ? (relationErrors[(add.error as { code?: string }).code ?? ''] ?? 'errors.relationFailed') : null;
-  const remove = useMutation({
-    ...removeIssueRelationMutation(),
-    onSettled: refresh,
-  });
+  const remove = useChange(removeIssueRelationMutation(), ({ path }) => between(issue.relations.find((r) => r.id === path.relationId)?.issue.key));
   const related = new Set([issue.key, ...issue.relations.map((r) => r.issue.key)]);
 
   return (
