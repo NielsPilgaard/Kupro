@@ -70,17 +70,17 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
     /// <summary>
     /// A page of an issue's feed, oldest first: the <paramref name="limit"/> newest items, or with <paramref name="before"/>
     /// (the id of the oldest item the caller has) the ones just before it. A full page means there may be more.
-    /// Null if there is no such issue.
     /// </summary>
-    public async Task<IssueResult<IReadOnlyList<FeedItem>>?> GetAsync(string key, Guid? before, int limit, CancellationToken ct)
+    public async Task<IssueResult<IReadOnlyList<FeedItem>>> GetAsync(string key, Guid? before, int limit, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        if ((await IssueKeys.ResolveAsync(db, [key], ct)).Values.SingleOrDefault() is not { } found)
+        var asked = await IssueKeys.FindOneAsync(db, key, ct);
+        if (asked.Error is { } missing)
         {
-            return null;
+            return missing;
         }
 
-        var issueId = await db.Issues.Where(i => i.Key == found).Select(i => i.Id).SingleAsync(ct);
+        var (issueId, found, _) = asked.Value!;
         (DateTimeOffset At, Guid Id)? cursor = null;
         if (before is { } id)
         {
@@ -102,8 +102,7 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<FeedItem>>> GetManyAsync(IReadOnlyCollection<string> keys, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var normalized = (await IssueKeys.ResolveAsync(db, keys, ct)).Values.Distinct().ToList();
-        var issues = await db.Issues.Where(i => normalized.Contains(i.Key)).Select(i => new { i.Id, i.Key }).ToListAsync(ct);
+        var issues = (await IssueKeys.FindAsync(db, keys, ct)).All;
         return await LoadAsync(db, [.. issues.Select(i => (i.Id, i.Key))], null, Limit, ct);
     }
 

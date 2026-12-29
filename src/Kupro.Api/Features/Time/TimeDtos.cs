@@ -10,7 +10,7 @@ namespace Kupro.Api.Features.Time;
 /// <param name="Note">What it went on, plain text.</param>
 /// <param name="State"><c>done</c> or <c>canceled</c>: close the issue in the same save (both or neither); the entry then locks with it.</param>
 public sealed record LogTimeRequest(
-    [Required, StringLength(40, MinimumLength = 1)] string Issue,
+    [Required, StringLength(IssueKeys.MaxLength, MinimumLength = 1)] string Issue,
     [Range(1, TimeLimits.MinutesPerDay)] int Minutes,
     DateOnly? Date = null,
     [StringLength(TimeLimits.MaxNote)] string? Note = null,

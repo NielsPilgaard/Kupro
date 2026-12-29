@@ -65,7 +65,7 @@ Found by reading the code in the architecture review on 2026-12-26. Write a fail
   Among other words, a key of a project here that doesn't exist gives nothing ("the KUP-99 bug"); one that exists is
   searched for with the rest, since "the follow-up on KUP-1" is another issue.
 - **An old key of an imported issue** still works in meetings, now by exact lookup instead of search, and voice gets it
-  too. The rest of old keys is [086](../086-old-keys-everywhere.md).
+  too. The rest of old keys is [086](086-old-keys-everywhere.md).
 - **"This one" in a meeting** has no screen to point at, so a person picks the issue. Before, the words were searched for.
 - **Unchanged** still only covers a rename to the title the issue has, so voice behaves as before.
 - A value edited in the meeting panel is read in the issue's own project too, and the panel lists that project's sprints.

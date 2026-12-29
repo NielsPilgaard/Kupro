@@ -1,7 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using Kupro.Api.Data;
+using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
+using Kupro.Api.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kupro.Tests.Infrastructure;
 
@@ -30,6 +35,37 @@ public abstract class ApiTestBase(
         var response = await client.PostAsJsonAsync("/api/v1/workspaces", new CreateWorkspaceRequest(name, slug), Json.Options, Ct);
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         return (client, (await response.Content.ReadFromJsonAsync<WorkspaceSummary>(Json.Options, Ct))!, user);
+    }
+
+    /// <summary>Gives issues the keys they had in another tracker, as an import leaves them.</summary>
+    protected async Task AddAliasesAsync(Guid workspaceId, params (string Alias, string Key)[] aliases)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<WorkspaceContext>().SetForSystem(workspaceId);
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(Ct);
+        var import = new WorkspaceImport
+        {
+            Id = Guid.CreateVersion7(),
+            WorkspaceId = workspaceId,
+            SourceKind = "jira",
+            CreatedById = await db.Members.OrderBy(m => m.CreatedAt).Select(m => m.Id).FirstAsync(Ct),
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        db.WorkspaceImports.Add(import);
+        foreach (var (alias, key) in aliases)
+        {
+            db.IssueAliases.Add(new IssueAlias
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = workspaceId,
+                ImportId = import.Id,
+                CreatedAt = import.CreatedAt,
+                Alias = alias,
+                IssueId = await db.Issues.Where(i => i.Key == key).Select(i => i.Id).SingleAsync(Ct),
+            });
+        }
+
+        await db.SaveChangesAsync(Ct);
     }
 
     protected static async Task<CreatedApiTokenResponse> NewTokenAsync(HttpClient client, CreateApiTokenRequest request)

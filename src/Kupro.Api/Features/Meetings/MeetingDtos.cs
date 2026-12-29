@@ -104,7 +104,7 @@ public sealed record ProposalReview(
     Guid Id,
     ReviewDecision Decision,
     [StringLength(4000)] string? Value = null,
-    [StringLength(24)] string? Issue = null);
+    [StringLength(IssueKeys.MaxLength)] string? Issue = null);
 
 /// <param name="Items">Decisions, applied in order. To approve all of a ticket's proposals, list them all.</param>
 public sealed record ReviewProposalsRequest([Required, MinLength(1), MaxLength(100)] IReadOnlyList<ProposalReview> Items);

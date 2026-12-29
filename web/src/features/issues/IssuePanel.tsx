@@ -52,6 +52,7 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   const { t } = useTranslation();
   const ui = useUi();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { data, error, isError, isPlaceholderData } = useIssue(workspace, issueKey);
   // Someone deleted it: what is still cached must not look like an issue that can be edited.
   const missing = (error as { code?: string } | null)?.code === 'issue_not_found';
@@ -66,6 +67,14 @@ export function IssuePanel({ workspace, issueKey, meName }: { workspace: string;
   const panel = useRef<HTMLElement>(null);
 
   useEffect(() => setActiveKey(issueKey), [issueKey, setActiveKey]);
+
+  // Opened on an import's old key: changes are announced under the issue's own key, so show it under that.
+  const loaded = issue && !isPlaceholderData ? issue : undefined;
+  useEffect(() => {
+    if (!loaded || loaded.key === issueKey) return;
+    qc.setQueryData(getIssueQueryKey({ path: { workspace, key: loaded.key } }), loaded);
+    void navigate({ to: '.', replace: true, search: (prev: Record<string, unknown>) => ({ ...prev, issue: loaded.key }) });
+  }, [loaded, issueKey, workspace, qc, navigate]);
   useShortcuts({ e: () => setEditing(true) });
 
   const close = () =>

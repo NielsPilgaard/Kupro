@@ -26,7 +26,7 @@ public sealed class CommentsController(CommentService comments, ActivityFeed fee
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<FeedItem>>> Activity(
         string key, [FromQuery] Guid? before, [FromQuery, Range(1, ActivityFeed.Limit)] int limit = ActivityFeed.Limit, CancellationToken ct = default) =>
-        await feed.GetAsync(key, before, limit, ct) is { } page ? this.ToResult(page) : this.ToProblem(IssueError.NotFound(key));
+        this.ToResult(await feed.GetAsync(key, before, limit, ct));
 
     /// <summary>Comment on an issue. Markdown; guests may comment too.</summary>
     [HttpPost("issues/{key}/comments", Name = "addComment")]

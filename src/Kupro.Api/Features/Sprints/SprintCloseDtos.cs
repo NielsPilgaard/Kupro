@@ -36,7 +36,7 @@ public enum CloseOutcome
 /// <param name="HoursLeft">Split only: hours that move on, above 0 and below the issue's effort.</param>
 /// <param name="Target">Carry and split only: sprint for this issue, instead of the request's target.</param>
 public sealed record CloseSprintItem(
-    [Required, StringLength(24)] string Issue,
+    [Required, StringLength(IssueKeys.MaxLength)] string Issue,
     CloseOutcome Outcome,
     decimal? HoursLeft = null,
     Guid? Target = null);

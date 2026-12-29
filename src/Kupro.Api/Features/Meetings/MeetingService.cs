@@ -600,16 +600,21 @@ public sealed partial class MeetingService(
 
         if (item.Issue is { } key)
         {
-            var normalized = key.Trim().ToUpperInvariant();
-            var issueId = await db.Issues.Where(i => i.Key == normalized).Select(i => (Guid?)i.Id).SingleOrDefaultAsync(ct);
-            if (issueId is null || proposal.Operation == ProposalOperation.CreateIssue)
+            var asked = await IssueKeys.FindOneAsync(db, key, ct);
+            if (asked.Error is { } missing)
             {
-                return issueId is null ? IssueError.NotFound(normalized) : new IssueError("invalid_issue", "A new issue has no target issue.");
+                return missing;
             }
 
+            if (proposal.Operation == ProposalOperation.CreateIssue)
+            {
+                return new IssueError("invalid_issue", "A new issue has no target issue.");
+            }
+
+            var issueId = asked.Value!.Id;
             proposal.Edited |= proposal.IssueId != issueId;
             proposal.IssueId = issueId;
-            proposal.Before = await CurrentAsync(db, issueId.Value, proposal.Operation, ct);
+            proposal.Before = await CurrentAsync(db, issueId, proposal.Operation, ct);
         }
 
         if (item.Value is { } raw)

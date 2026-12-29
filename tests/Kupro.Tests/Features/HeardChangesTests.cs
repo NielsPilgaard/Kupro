@@ -1,6 +1,5 @@
 using System.Net;
 using Kupro.Api.Data;
-using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Projects;
@@ -141,28 +140,7 @@ public sealed class HeardChangesTests(PostgresFixture postgres) : ApiTestBase(po
     [InlineData("legacy-7", "legacy-7")]
     public async Task An_imported_issue_answers_to_its_old_key(string alias, string said)
     {
-        await InDbAsync(async (_, db) =>
-        {
-            var import = new WorkspaceImport
-            {
-                Id = Guid.CreateVersion7(),
-                WorkspaceId = _workspace.Id,
-                SourceKind = "jira",
-                CreatedById = _scope.MemberId,
-                CreatedAt = DateTimeOffset.UtcNow,
-            };
-            db.WorkspaceImports.Add(import);
-            db.IssueAliases.Add(new IssueAlias
-            {
-                Id = Guid.CreateVersion7(),
-                WorkspaceId = _workspace.Id,
-                ImportId = import.Id,
-                CreatedAt = import.CreatedAt,
-                Alias = alias,
-                IssueId = await db.Issues.Where(i => i.Key == "KUP-3").Select(i => i.Id).SingleAsync(Ct),
-            });
-            return await db.SaveChangesAsync(Ct);
-        });
+        await AddAliasesAsync(_workspace.Id, (alias, "KUP-3"));
 
         (await HearAsync(ProposalOperation.State, said, "done")).Change!.Issue!.Key.ShouldBe("KUP-3");
     }

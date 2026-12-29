@@ -308,10 +308,16 @@ public sealed partial class FeedbackIntakeService(
             return new IssueError("feedback_web_only", "The reporter's own copy is shown only in the web app, to Owners.");
         }
 
-        var key = issueKey.Trim().ToUpperInvariant();
         await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var asked = await IssueKeys.FindOneAsync(db, issueKey, ct);
+        if (asked.Error is { } missing)
+        {
+            return missing;
+        }
+
+        var issue = asked.Value!;
         var report = await db.FeedbackReports.AsNoTracking()
-            .Where(r => db.Issues.Any(i => i.Id == r.IssueId && i.Key == key))
+            .Where(r => r.IssueId == issue.Id)
             .Select(r => new
             {
                 r.RawDescription,
@@ -326,9 +332,9 @@ public sealed partial class FeedbackIntakeService(
             })
             .SingleOrDefaultAsync(ct);
         return report is null
-            ? new IssueError("feedback_report_not_found", $"{key} didn't come from the feedback widget.")
+            ? new IssueError("feedback_report_not_found", $"{issue.Key} didn't come from the feedback widget.")
             : new FeedbackReportResponse(
-                key,
+                issue.Key,
                 report.RawDescription,
                 report.RawScreenshotId,
                 report.MarkX is { } x && report.MarkY is { } y ? new FeedbackMark(x, y) : null,

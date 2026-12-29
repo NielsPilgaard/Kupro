@@ -153,7 +153,7 @@ internal static class MeetingCommands
                         Id = id,
                         Decision = decision,
                         Value = decision == ReviewDecision.Reject ? null : c.Get(value),
-                        Issue = decision == ReviewDecision.Reject ? null : c.Get(issue)?.ToUpperInvariant(),
+                        Issue = decision == ReviewDecision.Reject ? null : c.Get(issue),
                     }).ToList(),
                 }, cancellationToken: ct) ?? [];
             await c.Out.ListAsync(results, [.. ProposalHeaders, "ERROR"], r => [.. ProposalRow(r.Proposal!), r.Error?.Detail]);
