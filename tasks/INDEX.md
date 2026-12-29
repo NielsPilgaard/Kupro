@@ -45,6 +45,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
+| 91 | [091 Specs an agent can review, with decisions on record](091-reviewable-specs.md) | P1 | 1 | 004, 006, 008, 020, 076 (part 4) | Todo |
 | 86 | [086 An imported issue answers to its old key everywhere](086-old-keys-everywhere.md) | P2 | 1 | 004, 023, 060 | Todo |
 | 87 | [087 One place decides what a change refreshes in the web app](087-web-cache-changes.md) | P2 | 1 | 007, 012, 034 | Todo |
 | 88 | [088 One way to grant AI hours](088-ai-hours-grant.md) | P2 | 1 | 043 | Todo |
@@ -60,7 +61,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 62 | [062 The plan counts remaining work](062-plan-remaining-work.md) | P2 | 1 | 011, 058, 085 | Todo: decide D1 and D2 first |
 | 64 | [064 Export the current list or plan as CSV](064-export-view-csv.md) | P2 | 1 | 009, 011, 016, 066 | Todo: decide D1 first |
 | 75 | [075 Outbound webhooks](075-webhooks.md) | P2 | 1 | 012, 044 | Todo: decide D1 to D4 first |
-| 76 | [076 GitHub integration: issue keys in branches, commits and pull requests](076-github-integration.md) | P2 | 1 | 004, 008, 044 | Todo: decide D1 to D4 first |
+| 76 | [076 GitHub integration: issue keys in branches, commits and pull requests](076-github-integration.md) | P2 | 1 | 004, 008, 044 | Todo |
 | 77 | [077 GitLab integration (gitlab.com and self-managed)](077-gitlab-integration.md) | P2 | 1 | 076 | Todo: after 076 |
 | 74 | [074 Signed Windows CLI releases](074-cli-signing.md) | P3 | 1 | 020 | Todo: waits on buying the signing account |
 | 32 | [032 PgBouncer in Aspire and the compose stack](032-pgbouncer.md) | P3 | 1 | 013 | Todo |
@@ -103,9 +104,12 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
 | 086 to 088 | Specs written 2026-12-26 from an architecture review that read the code; the bugs are not reproduced yet, so each task starts with a failing test | Nothing |
+| 091 | Spec written 2026-12-29, D1 to D5 decided. Four parts, a PR each | Nothing for versions, decisions (API, CLI, MCP, skill) and reviews; the web part needs prototypes and the owner's pick; part 4 waits on 076 |
 | 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
-| 075 to 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
+| 075, 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
+| 076 | D1 to D4 decided 2026-12-29 | Nothing for the build, on GitHub's documented sample payloads; the live run waits on the GitHub App (manual step) |
+| 077 | D1 and D2 decided 2026-12-29 | 076 |
 
 ## Completed
 
@@ -187,6 +191,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
   and control: a sheet-like table, a roadmap for stakeholders, and "what's open for the next milestone". The delivery
   plan is the differentiator, and these make it usable for them. 062 and 064 are P2: useful, but the sheet can be
   dropped without them.
+- **091 is P1**: teams that build with AI put most of the work into the task, so a spec has to be reviewable by their
+  agents and its decisions have to be trusted. Its first part also fixes two writers silently overwriting a description.
 - **075 to 077 are P2**: the Git integration is in [product.md](../docs/product.md)'s Integrations, and webhooks are
   the layer it and the helpdesks build on (075 D1 moves them into v1). **078 is P3**: helpdesks extend 047's loop,
   but no v1 customer depends on them.
