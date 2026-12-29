@@ -5,6 +5,7 @@ using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Plan;
+using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
@@ -26,6 +27,8 @@ public sealed partial class ImportCommitTests
         await ReadAsync<CommentResponse>(await _client.PostAsJsonAsync(Url("issues/WEB-1/comments"), new CommentRequest("Written in Kupro"), Json.Options, Ct), HttpStatusCode.Created);
         List<CapacityEntry> capacity = [new(new DateOnly(2027, 1, 1), 3), new(new DateOnly(2027, 7, 1), 5.5m)];
         await ReadAsync<List<CapacityEntry>>(await _client.PutAsJsonAsync(Url("projects/WEB/capacity"), new SetCapacityRequest(capacity), Json.Options, Ct));
+        var budget = new ProjectBudget(11_000.5m, new DateOnly(2027, 1, 1), new DateOnly(2031, 12, 31));
+        await ReadAsync<ProjectBudget>(await _client.PutAsJsonAsync(Url("projects/WEB/budget"), budget, Json.Options, Ct));
         var before = await IssueAsync("WEB-2");
         foreach (var title in new[] { "Third", "Fourth" })
         {
@@ -71,6 +74,8 @@ public sealed partial class ImportCommitTests
         moved.CreatedAt.ShouldBe(before.CreatedAt);
         (await IssueAsync("OPS-1")).Title.ShouldBe("Rotate keys");
         (await GetAsync<List<CapacityEntry>>(_client, Url("projects/WEB/capacity"))).ShouldBe(capacity);
+        (await GetAsync<ProjectResponse>(_client, Url("projects/WEB"))).Budget.ShouldBe(budget);
+        (await GetAsync<ProjectResponse>(_client, Url("projects/OPS"))).Budget.ShouldBeNull("a project without a budget gets none");
 
         Guid file = default;
         await WithDbAsync(async db =>
@@ -91,5 +96,42 @@ public sealed partial class ImportCommitTests
 
         var feed = await GetAsync<List<Kupro.Api.Features.Activity.FeedItem>>(_client, Url("issues/WEB-2/activity"));
         feed.ShouldContain(f => f.Changes.Any(c => c.Field == "priority" && c.To == "urgent"), "the history made in Kupro comes along");
+    }
+
+    [Fact]
+    public async Task A_source_budget_lands_on_a_project_the_import_creates_unless_Kupro_would_refuse_it()
+    {
+        var description = Description() with
+        {
+            Projects =
+            [
+                new SourceProject { Id = "p", Key = "WEB", Name = "Web", Budget = new SourceBudget { Hours = 400, From = new DateOnly(2027, 1, 1), To = new DateOnly(2027, 12, 31) } },
+                new SourceProject { Id = "q", Key = "APP", Name = "App", Budget = new SourceBudget { Hours = 400, From = new DateOnly(2027, 1, 1) } },
+                new SourceProject { Id = "r", Key = "OPS", Name = "Ops", Budget = new SourceBudget { Hours = 0 } },
+            ],
+        };
+        var source = new FakeConnector(description);
+        source.Records.AddRange([Item("a", key: "WEB-1"), Item("b", key: "APP-1", project: "q"), Item("c", key: "OPS-1", project: "r")]);
+
+        await ImportedAsync(source);
+
+        (await GetAsync<ProjectResponse>(_client, Url("projects/WEB"))).Budget.ShouldBe(new ProjectBudget(400, new DateOnly(2027, 1, 1), new DateOnly(2027, 12, 31)));
+        (await GetAsync<ProjectResponse>(_client, Url("projects/APP"))).Budget.ShouldBeNull("a period needs both days");
+        (await GetAsync<ProjectResponse>(_client, Url("projects/OPS"))).Budget.ShouldBeNull("a budget needs hours");
+    }
+
+    [Fact]
+    public async Task An_existing_project_keeps_its_own_budget()
+    {
+        await ReadAsync<ProjectResponse>(await _client.PostAsJsonAsync(Url("projects"), new CreateProjectRequest("WEB", "Web"), Json.Options, Ct), HttpStatusCode.Created);
+        var own = new ProjectBudget(50);
+        await ReadAsync<ProjectBudget>(await _client.PutAsJsonAsync(Url("projects/WEB/budget"), own, Json.Options, Ct));
+        var description = Description() with { Projects = [new SourceProject { Id = "p", Key = "WEB", Name = "Web", Budget = new SourceBudget { Hours = 400 } }] };
+        var source = new FakeConnector(description);
+        source.Records.Add(Item("a", key: "WEB-1"));
+
+        await ImportedAsync(source, await MappingAsync(source) with { Projects = new Dictionary<string, ProjectTarget> { ["p"] = new("WEB", "Web", Existing: true) } });
+
+        (await GetAsync<ProjectResponse>(_client, Url("projects/WEB"))).Budget.ShouldBe(own);
     }
 }
