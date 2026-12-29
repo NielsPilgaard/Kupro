@@ -31,12 +31,23 @@ public static class DatabaseExtensions
     {
         // Scoped (not pooled) factory: contexts take the request's WorkspaceContext for the tenant filter.
         builder.Services.AddScoped<WorkspaceContext>();
+
+        // Production only logs these query warnings; dev and tests fail on them, so no new query adds one unseen.
+        var strict = !builder.Environment.IsProduction();
         builder.Services.AddDbContextFactory<KuproDbContext>(
             options => options
                 .UseNpgsql(WithSearchSettings(builder.Configuration.GetConnectionString(ConnectionName)))
                 .UseSnakeCaseNamingConvention()
-                // False alarm: an NpgsqlTsVector (Issue.SearchVector) is enumerable, but a scalar to Postgres.
-                .ConfigureWarnings(w => w.Ignore(CoreEventId.AccidentalScalarCollection)),
+                .ConfigureWarnings(w =>
+                {
+                    // False alarm: an NpgsqlTsVector (Issue.SearchVector) is enumerable, but a scalar to Postgres.
+                    w.Ignore(CoreEventId.AccidentalScalarCollection);
+                    if (strict)
+                    {
+                        w.Throw(CoreEventId.RowLimitingOperationWithoutOrderByWarning,
+                            RelationalEventId.MultipleCollectionIncludeWarning);
+                    }
+                }),
             ServiceLifetime.Scoped);
 
         // Adds the Npgsql health check, retries and OpenTelemetry on top of our own registration.

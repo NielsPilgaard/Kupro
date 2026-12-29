@@ -257,7 +257,7 @@ public sealed class OperatorHoursService(
             // The same lock as asking, so a decision and a new ask don't cross.
             await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"hours:" + workspaceId}, 0))", ct);
             var found = await db.AiHoursRequests.IgnoreQueryFilters([KuproDbContext.TenantFilter])
-                .Include(r => r.Askers).Include(r => r.Grants).SingleAsync(r => r.Id == id, ct);
+                .Include(r => r.Askers).Include(r => r.Grants).AsSplitQuery().SingleAsync(r => r.Id == id, ct);
             var decided = decide(db, found, now);
             if (decided != HoursDecisionResult.Ok)
             {

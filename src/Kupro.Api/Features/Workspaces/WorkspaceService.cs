@@ -381,12 +381,8 @@ public sealed partial class WorkspaceService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         return await db.Members.AsNoTracking()
-            .OrderBy(m => m.Status).ThenBy(m => m.Kind).ThenBy(m => m.CreatedAt)
-            .Select(m => new
-            {
-                Member = m,
-                User = db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.DisplayName, u.Email }).FirstOrDefault(),
-            })
+            .LeftJoin(db.Users, m => m.UserId, u => (Guid?)u.Id, (m, u) => new { Member = m, User = u })
+            .OrderBy(x => x.Member.Status).ThenBy(x => x.Member.Kind).ThenBy(x => x.Member.CreatedAt)
             .Select(x => new MemberResponse(
                 x.Member.Id,
                 x.Member.Kind,
