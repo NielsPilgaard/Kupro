@@ -775,7 +775,7 @@ public sealed partial class ImportCommit(
                 rows.Add(new ImportedIssue(
                     id, _projects[projectKey], numbers[item.Id], key, fitted.Type, values.Title, values.Description, state, values.Priority, assignee, parentId,
                     values.Effort, values.Start, values.Due, values.Sprint, labelIds, creator, item.Created.ToUniversalTime(), item.Updated.ToUniversalTime(),
-                    state is IssueState.Done or IssueState.Canceled ? (item.Resolved ?? item.Updated).ToUniversalTime() : null,
+                    IssueRules.IsClosed(state) ? (item.Resolved ?? item.Updated).ToUniversalTime() : null,
                     item.Creator is { } name && creators[item.Id] is null ? PersonName(name) : null));
 
                 var imported = Record(db, ImportedKinds.Item, item.Id, ImportedEntityKind.Issue, id);

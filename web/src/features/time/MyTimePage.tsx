@@ -5,11 +5,11 @@ import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listMyTimeOptions, listProjectsOptions } from '../../api/gen/@tanstack/react-query.gen';
 import type { IssueRef, TimeEntryResponse } from '../../api/gen/types.gen';
-import { closed, useTimeError, useTimeRegistration, useTimeWrites } from '../../api/time';
+import { useTimeError, useTimeRegistration, useTimeWrites } from '../../api/time';
 import { Topbar } from '../../app/AppShell';
 import { useToast } from '../../components/Toasts';
 import { Button, Kbd, StatusRing } from '../../components/ui';
-import { projectKeyOf } from '../../lib/issues';
+import { isClosed, projectKeyOf } from '../../lib/issues';
 import { addDays, isoWeek, mondayOf, parseDuration, today, useDayFormat, useDuration, weekDays } from '../../lib/time';
 import { IssueSearch } from './IssueSearch';
 
@@ -70,7 +70,7 @@ export function MyTimePage() {
   const sel = selected && rows.has(selected.key) && week.includes(selected.date) ? selected : null;
 
   const addRow = (issue: IssueRef) => {
-    setAdded((a) => ({ ...a, [monday]: [...(a[monday] ?? []), { issue, projectKey: projectKeyOf(issue.key), locked: closed(issue.state) }] }));
+    setAdded((a) => ({ ...a, [monday]: [...(a[monday] ?? []), { issue, projectKey: projectKeyOf(issue.key), locked: isClosed(issue.state) }] }));
     const date = thisWeek ? now : week[0];
     setSelected({ key: issue.key, date });
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`input[data-key="${issue.key}"][data-day="${date}"]`)?.focus());

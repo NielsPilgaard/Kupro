@@ -713,7 +713,7 @@
     "active": "active",
     "noneActive": "No active sprint. Plan one below and start it.",
     "hours": "{{done}} of {{total}} done",
-    "hoursHint": "Effort of done issues out of all issues in the sprint",
+    "hoursHint": "Effort of done issues out of all issues in the sprint. Canceled ones are left out",
     "close": "Close sprint",
     "noNext": "Plan a sprint first",
     "backlog": "the backlog",

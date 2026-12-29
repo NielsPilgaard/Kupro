@@ -33,7 +33,7 @@ purpose: 'Implementation spec for task 062.'
 
 ## Scope
 
-- Demand: Done issues count 0. [Task 085](085-counting-effort.md) already leaves Canceled ones out and gives the plan one
+- Demand: Done issues count 0. [Task 085](completed/085-counting-effort.md) already leaves Canceled ones out and gives the plan one
   calculation to change. The no-double-counting rules stay
   ([ADR-008](../docs/adr/ADR-008-work-item-model.md)).
 - Cards: the effort label shows "40 of 120 h left" when some work is done.

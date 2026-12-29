@@ -38,7 +38,7 @@ export function peopleSaid({ demandPeople, supplyPeople }: Pick<PlanMonth, 'dema
 }
 
 /**
- * Per-month demand and supply for one project. Mirror of PlanService.Month on the server, so the band can update live
+ * Per-month demand and supply for one project. Mirror of PlanCalculation.Month on the server, so the band can update live
  * while a card is dragged (each card's counted effort spread evenly over its days).
  */
 export function monthsFor(

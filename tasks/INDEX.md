@@ -36,7 +36,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 27 | [027 Import from GitHub Issues, Monday and YouTrack](027-import-github-monday-youtrack.md) | P2 | 1 | 023 | In progress |
 | 35 | [035 Workspace AI connections (bring your own key)](035-ai-connections.md) | P1 | 2 | 015, 017, 018 | In progress |
 | 48 | [048 Voice understanding: semantic reading, measured on a Danish and English corpus](048-voice-understanding.md) | P1 | 2 | 036 | In progress |
-| 85 | [085 One rule for which work counts](085-counting-effort.md) | P1 | 1 | 011, 028, 058, 063 | Todo |
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
@@ -73,7 +72,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-27. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call) and 084 (dated versions become milestones) are done. **Pick up next**: 085 (it fixes wrong results in the plan, and comes before 062 and 066); then 023's production run and CSV check; then 058's export import, which is ready to build; 048 (voice
+Checked 2026-12-28. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones) and 085 (one rule for which work counts) are done. **Pick up next**: 023's production run and CSV check; then 058's export import, which is ready to build; then 086 to 088; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 7 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -104,8 +103,8 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 069 | Owner decided a centred dialog (2026-12-18); one prototype to confirm size | Any agent for the prototype; the owner's pick |
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
-| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2, and 085 |
-| 085 to 088 | Specs written 2026-12-26 from an architecture review that read the code; the bugs are not reproduced yet, so each task starts with a failing test | Nothing |
+| 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
+| 086 to 088 | Specs written 2026-12-26 from an architecture review that read the code; the bugs are not reproduced yet, so each task starts with a failing test | Nothing |
 | 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
 | 075 to 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |
@@ -162,6 +161,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [082 One module turns heard speech into a proposed change](completed/082-heard-change.md) | 2 | Done |
 | [083 One module for a metered AI call](completed/083-metered-ai-call.md) | 2 | Done |
 | [084 Imported versions with a date become milestones by default](completed/084-import-dated-versions.md) | 1 | Done |
+| [085 One rule for which work counts](completed/085-counting-effort.md) | 1 | Done |
 
 ## Rationale
 

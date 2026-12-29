@@ -152,12 +152,23 @@ public sealed class PlanTests(PostgresFixture postgres) : ApiTestBase(postgres, 
     }
 
     [Fact]
-    public void Even_pace_stays_inside_the_budget()
+    public async Task Canceling_takes_hours_out_of_demand()
     {
-        var (from, to) = (new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 10));
-        PlanService.PaceHours(100, from, to, from.AddDays(-1)).ShouldBe(0m);
-        PlanService.PaceHours(100, from, to, from).ShouldBe(10m);
-        PlanService.PaceHours(100, from, to, to.AddDays(30)).ShouldBe(100m);
+        var end = new DateOnly(2027, 1, 31);
+        var created = await CreateAsync(
+            new("ATL", "Estimated", IssueType.Feature, Effort: 60, StartDate: Jan, DueDate: end),
+            new("ATL", "Estimated by its tasks", IssueType.Feature, StartDate: Jan, DueDate: end),
+            new("ATL", "Kept", Parent: "#1", Effort: 10),
+            new("ATL", "Dropped", Parent: "#1", Effort: 30),
+            new("BOR", "Another project's", Parent: "#1", Effort: 5));
+        async Task<decimal> DemandAsync() => (await PlanAsync("?from=2027-01-01&to=2027-01-01&project=ATL")).Totals[0].DemandHours;
+        (await DemandAsync()).ShouldBe(105m);
+
+        await SetStateAsync(created[3].Key, IssueState.Canceled);
+        (await DemandAsync()).ShouldBe(75m);
+
+        await SetStateAsync(created[0].Key, IssueState.Canceled);
+        (await DemandAsync()).ShouldBe(15m);
     }
 
     [Fact]

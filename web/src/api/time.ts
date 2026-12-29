@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type Query } from '@tanstack/rea
 import { useTranslation } from 'react-i18next';
 import { useUi } from '../app/UiContext';
 import { useToast } from '../components/Toasts';
+import { isClosed } from '../lib/issues';
 import { isIssueList } from './issues';
 import type { IssueState } from './gen/types.gen';
 import {
@@ -14,9 +15,6 @@ import {
   logTimeMutation,
   updateTimeEntryMutation,
 } from './gen/@tanstack/react-query.gen';
-
-/** Done or Canceled: time on it is locked (ADR-021). */
-export const closed = (state: IssueState) => state === 'done' || state === 'canceled';
 
 /** Time registration is on for the workspace, and the caller can log time: guests have no entries (ADR-021). */
 export function useTimeRegistration(workspace: string) {
@@ -78,7 +76,7 @@ export function useCloseWithTime(workspace: string) {
   const qc = useQueryClient();
   const ui = useUi();
   return async (key: string, state: IssueState, proceed: () => void, onSaved?: () => void) => {
-    if (!closed(state)) return proceed();
+    if (!isClosed(state)) return proceed();
     try {
       // Fetched, not read from the hook: a close before the workspace has loaded must still ask.
       const info = await qc.fetchQuery({ ...getWorkspaceOptions({ path: { workspace } }), queryKey: getWorkspaceQueryKey({ path: { workspace } }), staleTime: 60_000 });

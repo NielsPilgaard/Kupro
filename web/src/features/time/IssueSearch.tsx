@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listIssuesOptions } from '../../api/gen/@tanstack/react-query.gen';
 import type { IssueSummary } from '../../api/gen/types.gen';
-import { closed } from '../../api/time';
+import { isClosed } from '../../lib/issues';
 import { StatusRing } from '../../components/ui';
 
 /** Pick an issue: open ones you touched lately, or a server search from two characters (the palette's search). */
@@ -50,17 +50,17 @@ export function IssueSearch({
       />
       <ul role="listbox" aria-label={t('time.log.issue')} className="flex max-h-48 flex-col overflow-auto rounded-r1 border border-line">
         {items.map((i) => (
-          <li key={i.key} role="option" aria-selected={value === i.key} aria-disabled={closed(i.state)}>
+          <li key={i.key} role="option" aria-selected={value === i.key} aria-disabled={isClosed(i.state)}>
             <button
               type="button"
-              disabled={closed(i.state)}
+              disabled={isClosed(i.state)}
               onClick={() => onPick(i)}
               className={`flex h-8 w-full items-center gap-2 px-2 text-left hover:bg-sel disabled:opacity-50 ${value === i.key ? 'bg-sel font-semibold' : ''}`}
             >
               <StatusRing state={i.state} />
               <span className="font-mono text-sm text-mute">{i.key}</span>
               <span data-sensitive className="truncate">{i.title}</span>
-              {closed(i.state) && <span className="ml-auto text-xs text-mute">{t('time.locked')}</span>}
+              {isClosed(i.state) && <span className="ml-auto text-xs text-mute">{t('time.locked')}</span>}
             </button>
           </li>
         ))}
