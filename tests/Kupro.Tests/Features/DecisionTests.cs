@@ -1,4 +1,6 @@
+using System.Data.Common;
 using System.Net;
+using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Issues;
@@ -6,6 +8,9 @@ using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kupro.Tests.Features;
 
@@ -164,6 +169,54 @@ public sealed class DecisionTests(PostgresFixture postgres) : ApiTestBase(postgr
 
         await ReadAsync<DecisionResponse>(await _client.DeleteAsync($"{Ws}/issues/KUP-1/decisions/D1/outcome", Ct));
         (await SearchAsync("decision:open")).ShouldBe(["KUP-1", "KUP-2"]);
+    }
+
+    [Theory]
+    [InlineData("updated")]
+    [InlineData("created")]
+    [InlineData("priority")]
+    [InlineData("rank")]
+    [InlineData("relevance")]
+    public async Task Search_pages_through_every_issue_whose_decision_has_the_text(string sort)
+    {
+        await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("KUP", "Third"), Json.Options, Ct), HttpStatusCode.Created);
+        foreach (var key in new[] { "KUP-2", "KUP-1", "KUP-3" })
+        {
+            await ProposeAsync(key, [Cache(), Cache("Which queue?")]);
+        }
+
+        var found = new List<string>();
+        string? cursor = null;
+        do
+        {
+            var page = await GetAsync<IssuePage>(_client, $"{Ws}/issues?q=redis&sort={sort}&limit=1{(cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}")}");
+            found.AddRange(page.Items.Select(i => i.Key));
+            cursor = page.NextCursor;
+        }
+        while (cursor is not null && found.Count < 5);
+
+        found.Order(StringComparer.Ordinal).ShouldBe(["KUP-1", "KUP-2", "KUP-3"]);
+    }
+
+    [Fact]
+    public async Task A_write_whose_answer_got_lost_happens_once()
+    {
+        await using var app = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.ConfigureDbContext<KuproDbContext>(o => o.AddInterceptors(new LoseTheAnswer()))));
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", (await NewTokenAsync(_client, new("mine", ApiTokenKind.Personal, null, null, _workspace.Slug))).Secret);
+
+        await ProposeAsync("KUP-1", [Cache()], client);
+        (await DecisionAsync("KUP-1")).Number.ShouldBe("D1");
+        (await ReadAsync<DecisionResponse>(await DecideRawAsync("D1", new("Fewer parts", "A"), client))).State.ShouldBe(DecisionState.Decided);
+        (await ReadAsync<DecisionResponse>(await client.DeleteAsync($"{Ws}/issues/KUP-1/decisions/D1/outcome", Ct))).Earlier.Count.ShouldBe(1);
+    }
+
+    /// <summary>Commits every change to a decision, and then fails as if the answer never came.</summary>
+    private sealed class LoseTheAnswer : DbTransactionInterceptor
+    {
+        public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken = default) =>
+            eventData.Context!.ChangeTracker.Entries<Decision>().Any() ? throw new TimeoutException("The connection was lost.") : Task.CompletedTask;
     }
 
     [Fact]

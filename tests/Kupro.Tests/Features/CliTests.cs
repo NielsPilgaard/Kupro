@@ -100,6 +100,12 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
         (await RunAsync(json: false, "issue", "update", "CLI-1", "--state", "in-progress")).Out.ShouldContain("1 open decision: kupro issue decision list CLI-1");
         (await RunAsync(json: false, "issue", "move", "CLI-1", "--state", "in-progress")).Out.ShouldContain("1 open decision: kupro issue decision list CLI-1");
+        var moved = await RunJsonAsync("issue", "move", "CLI-1", "--state", "in-progress");
+        (moved.GetProperty("key").GetString(), moved.GetProperty("openDecisions").GetInt32()).ShouldBe(("CLI-1", 1));
+        (await RunJsonAsync("issue", "move", "CLI-1", "--state", "todo")).TryGetProperty("openDecisions", out _).ShouldBeFalse();
+        var unread = await RunAsync(json: false, null, new FailTheRead(Factory.Server.CreateHandler()), "issue", "move", "CLI-1", "--state", "in-progress");
+        (unread.Exit, unread.Out.Trim()).ShouldBe((0, "Moved CLI-1 to in-progress."));
+        unread.Error.ShouldContain("its open decisions couldn't be read");
         (await RunAsync(json: false, "issue", "delete", "CLI-1", "--dry-run")).Out.ShouldMatch(@"Decisions\W+1");
         (await RunJsonAsync("issue", "search", "decision:open")).GetProperty("items").GetArrayLength().ShouldBe(1);
         var (exit, _, error) = await RunAsync(json: false, "issue", "decision", "decide", "CLI-1", "D1", "--option", "A", "--reason", "Simple");
@@ -109,10 +115,10 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         _token = (await NewTokenAsync(_owner, new("mine", ApiTokenKind.Personal, null, null, _workspace))).Secret;
         (await RunAsync(json: false, "issue", "decision", "decide", "CLI-1", "D1", "--option", "a", "--reason", "Simple", "--if-version", "1")).Out.ShouldContain("Decided CLI-1 D1: Postgres");
         var list = (await RunAsync(json: false, "issue", "decision", "list", "CLI-1")).Out;
-        list.ShouldContain("CLI-1 D1 [decided] Where?");
+        list.ShouldContain("CLI-1 D1 [decided, version 1] Where?");
         list.ShouldContain("Costs: One more part");
         list.ShouldContain("Outcome: A: Postgres. Simple");
-        (await RunAsync(json: false, "issue", "get", "CLI-1")).Out.ShouldContain("D1 [decided] Where? -> Postgres");
+        (await RunAsync(json: false, "issue", "get", "CLI-1")).Out.ShouldContain("D1 [decided] Where? -> Postgres. Simple");
         (await RunAsync(json: false, "issue", "activity", "CLI-1")).Out.ShouldContain("decided D1: Postgres");
         (await RunJsonAsync("issue", "decision", "reopen", "CLI-1", "D1")).GetProperty("state").GetString().ShouldBe("open");
     }
@@ -493,12 +499,24 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         refused.Error.ShouldContain("kupro issue close CLI-1 --canceled");
     }
 
-    private async Task<(int Exit, string Out, string Error)> RunAsync(bool json, TextReader? stdin, params string[] args)
+    /// <summary>The server answers a write and then can't be reached for the read after it.</summary>
+    private sealed class FailTheRead(HttpMessageHandler server) : DelegatingHandler(server)
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.EndsWith("/issues/CLI-1", StringComparison.Ordinal)
+                ? throw new HttpRequestException("The connection was lost.")
+                : base.SendAsync(request, cancellationToken);
+    }
+
+    private Task<(int Exit, string Out, string Error)> RunAsync(bool json, TextReader? stdin, params string[] args) =>
+        RunAsync(json, stdin, Factory.Server.CreateHandler(), args);
+
+    private async Task<(int Exit, string Out, string Error)> RunAsync(bool json, TextReader? stdin, HttpMessageHandler server, params string[] args)
     {
         var stdout = new StringWriter();
         var stderr = new StringWriter();
         var config = new CliConfig { InMemory = true, Url = "http://localhost", Token = _token, Workspace = _workspace };
-        CliApp.Runtime.Value = new CliRuntime(config, stdout, stderr, Factory.Server.CreateHandler(), json, stdin);
+        CliApp.Runtime.Value = new CliRuntime(config, stdout, stderr, server, json, stdin);
         var parse = CliApp.BuildRoot().Parse(args);
         var exit = await parse.InvokeAsync(new System.CommandLine.InvocationConfiguration { Error = stderr, Output = stdout }, Ct);
         return (exit, stdout.ToString(), stderr.ToString());

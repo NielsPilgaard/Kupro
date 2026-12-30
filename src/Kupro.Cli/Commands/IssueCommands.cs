@@ -157,6 +157,14 @@ internal static class IssueCommands
         return page.ToJsonString(PickedJson);
     }
 
+    /// <summary>The moved issue as JSON with how many decisions are open on it, named as in the MCP answer.</summary>
+    private static async Task<string> WithOpenDecisionsAsync(IssueSummary moved, int open)
+    {
+        var json = JsonNode.Parse(await KiotaJsonSerializer.SerializeAsStringAsync(moved))!.AsObject();
+        json["openDecisions"] = open;
+        return json.ToJsonString(PickedJson);
+    }
+
     private static Command Get()
     {
         var key = KeyArgument();
@@ -179,7 +187,7 @@ internal static class IssueCommands
                     ("Children", string.Join("\n" + new string(' ', 11), (i.Children ?? []).Select(ch => $"{ch.Key} [{Cli.Dashed(ch.State.ToString()!)}] {ch.Title}"))),
                     ("Relations", string.Join("\n" + new string(' ', 11), (i.Relations ?? []).Select(r => $"{Cli.Dashed(r.Type.ToString()!)} {r.Issue?.Key} {r.Issue?.Title}"))),
                     ("Decisions", string.Join("\n" + new string(' ', 11), (i.Decisions ?? []).Select(d =>
-                        $"{d.Number} [{Cli.Dashed(d.State.ToString()!)}] {d.Question}{(d.Outcome is { } outcome ? $" -> {outcome}" : "")}"))),
+                        $"{d.Number} [{Cli.Dashed(d.State.ToString()!)}] {d.Question}{(d.Outcome is { } outcome ? $" -> {outcome}. {d.Reason}" : "")}"))),
                     ("Created by", i.CreatedBy?.Name),
                     ("Version", i.Version?.ToString()),
                     ("Description", i.Description is { } d ? "\n" + d : null));
@@ -312,7 +320,7 @@ internal static class IssueCommands
                 IfVersion = c.Get(ifVersion),
             };
             var updated = await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].PatchAsync(request, cancellationToken: ct);
-            var open = request.State == IssueState.InProgress ? OpenDecisions(updated!) : "";
+            var open = request.State == IssueState.InProgress ? OpenNotice(CountOpen(updated!), updated!.Key) : "";
             await c.Out.DoneAsync(updated!, $"Updated {updated!.Key}.{open}");
         });
     }
@@ -341,9 +349,30 @@ internal static class IssueCommands
                 var issue = (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)];
                 var moved = await issue.Move.PostAsync(
                     new MoveIssueRequest { State = c.Get(state), After = c.Get(after), Before = c.Get(before) }, cancellationToken: ct);
-                var open = c.Get(state) == IssueState.InProgress && !c.Out.Json ? OpenDecisions((await issue.GetAsync(cancellationToken: ct))!) : "";
-                await c.Out.DoneAsync(moved!, $"Moved {moved!.Key} to {Cli.Dashed(moved.State.ToString()!)}.{open}");
+                var open = c.Get(state) == IssueState.InProgress ? await OpenAfterMoveAsync(moved!.Key!, () => issue.GetAsync(cancellationToken: ct), ct) : 0;
+                if (c.Out.Json && open > 0)
+                {
+                    await c.Out.Writer.WriteLineAsync((await WithOpenDecisionsAsync(moved!, open)).AsMemory(), ct);
+                    return;
+                }
+
+                await c.Out.DoneAsync(moved!, $"Moved {moved!.Key} to {Cli.Dashed(moved.State.ToString()!)}.{OpenNotice(open, moved.Key)}");
             });
+    }
+
+    /// <summary>How many decisions are open on an issue that has moved. The move is done, so a failure here is only a warning.</summary>
+    private static async Task<int> OpenAfterMoveAsync(string key, Func<Task<IssueDetail?>> read, CancellationToken ct)
+    {
+        try
+        {
+            return CountOpen((await read())!);
+        }
+        catch (Exception e) when (e is ApiException or HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            await (Cli.Runtime.Value?.Error ?? Console.Error).WriteLineAsync(
+                $"warning: {key} was moved, but its open decisions couldn't be read. See them with: kupro issue decision list {key}".AsMemory(), ct);
+            return 0;
+        }
     }
 
     private static Command Close()
@@ -411,9 +440,10 @@ internal static class IssueCommands
     }
 
     /// <summary>What to read before starting on an issue: nothing stops the start (ADR-008).</summary>
-    private static string OpenDecisions(IssueDetail issue) =>
-        (issue.Decisions ?? []).Count(d => d.State == DecisionState.Open) is > 0 and var open
-            ? $" {Count(open, "open decision")}: kupro issue decision list {issue.Key}" : "";
+    private static string OpenNotice(int open, string? key) =>
+        open > 0 ? $" {Count(open, "open decision")}: kupro issue decision list {key}" : "";
+
+    private static int CountOpen(IssueDetail issue) => (issue.Decisions ?? []).Count(d => d.State == DecisionState.Open);
 
     private static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 

@@ -101,7 +101,7 @@ internal static class DecisionCommands
     {
         var lines = new List<string>
         {
-            $"{d.Key} {d.Number} [{State(d)}] {d.Question}",
+            $"{d.Key} {d.Number} [{State(d)}, version {d.Version}] {d.Question}",
             $"  Why it matters: {d.WhyItMatters}",
         };
         foreach (var o in d.Options ?? [])

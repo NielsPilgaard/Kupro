@@ -15,7 +15,8 @@ public sealed partial class ImportCommit
     {
         // Whole items per batch: an issue that has decisions is one an earlier batch or run finished.
         var batch = new List<SourceDecision>();
-        var replacements = new List<(SourceDecision New, SourceDecisionRef Old)>();
+        var seen = new HashSet<SourceDecisionRef>();
+        var replacements = new Dictionary<SourceDecisionRef, (SourceDecision New, SourceDecisionRef Old)>();
         var leftOut = 0;
         await foreach (var decision in snapshot.ReadDecisionsAsync(ct))
         {
@@ -25,7 +26,8 @@ public sealed partial class ImportCommit
             }
 
             // A folded checklist item's D1 would be a second D1 on the issue that holds it.
-            if (_fit.HolderOf(decision.Item) != decision.Item || ReadDecision(decision, references, _ => Guid.Empty) is null)
+            var self = new SourceDecisionRef { Item = decision.Item, Number = decision.Number };
+            if (_fit.HolderOf(decision.Item) != decision.Item || ReadDecision(decision, references, _ => Guid.Empty) is null || !seen.Add(self))
             {
                 leftOut++;
                 continue;
@@ -38,9 +40,9 @@ public sealed partial class ImportCommit
             }
 
             batch.Add(decision);
-            if (decision.Replaces is { } replaced && IssueOf(replaced.Item) is not null)
+            if (decision.Replaces is { } replaced && _fit.HolderOf(replaced.Item) == replaced.Item && IssueOf(replaced.Item) is not null)
             {
-                replacements.Add((decision, replaced));
+                replacements.Add(self, (decision, replaced));
             }
         }
 
@@ -53,9 +55,25 @@ public sealed partial class ImportCommit
         _counts.DecisionsLeftOut = leftOut;
 
         // Last, since a decision can replace one on an issue that comes later in the snapshot.
-        foreach (var links in replacements.Chunk(DecisionBatch))
+        foreach (var links in replacements.Where(r => !ReplacesItself(r.Key)).Select(r => r.Value).Chunk(DecisionBatch))
         {
             await WriteAsync(db => LinkReplacedAsync(db, links, ct), ct);
+        }
+
+        bool ReplacesItself(SourceDecisionRef start)
+        {
+            var passed = new HashSet<SourceDecisionRef>();
+            var at = start;
+            while (replacements.TryGetValue(at, out var link) && passed.Add(at))
+            {
+                at = link.Old;
+                if (at == start)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 
@@ -67,11 +85,13 @@ public sealed partial class ImportCommit
         {
             newPeople.Clear();
             delta = new ImportRunCounts();
-            var people = batch.SelectMany(d => d.Earlier.Append(d.Outcome).OfType<SourceDecisionOutcome>()
+            // First, so a re-run doesn't ask who wrote decisions it won't write.
+            var free = await DecisionService.LockWithoutDecisionsAsync(db, [.. batch.Select(d => IssueOf(d.Item)!.Value)], ct);
+            var fresh = batch.Where(d => free.Contains(IssueOf(d.Item)!.Value)).ToList();
+            var people = fresh.SelectMany(d => d.Earlier.Append(d.Outcome).OfType<SourceDecisionOutcome>()
                 .SelectMany(o => new[] { o.Author, o.ReopenedBy }).Append(d.Author));
             var actor = await ActorsAsync(db, people, newPeople, delta, ct);
-            var read = batch.Select(d => ReadDecision(d, references, id => actor(id).Id)).OfType<ImportedDecision>().ToList();
-            await decisions.AddImportedAsync(db, read, ct);
+            decisions.AddImported(db, [.. fresh.Select(d => ReadDecision(d, references, id => actor(id).Id)).OfType<ImportedDecision>()]);
             await SaveCountsAsync(db, delta, ct);
         }, ct);
 
@@ -148,8 +168,8 @@ public sealed partial class ImportCommit
     }
 
     /// <summary>
-    /// Links imported decisions to the ones they replace. Only to an older one, so a snapshot can't make two replace each
-    /// other.
+    /// Links imported decisions to the ones they replace. Never to a newer one. Times can be equal, since some sources keep
+    /// whole seconds; the caller has dropped the links that go round.
     /// </summary>
     private async Task LinkReplacedAsync(KuproDbContext db, (SourceDecision New, SourceDecisionRef Old)[] links, CancellationToken ct)
     {
@@ -160,7 +180,8 @@ public sealed partial class ImportCommit
         {
             if (found.TryGetValue((IssueOf(source.Item)!.Value, source.Number), out var decision)
                 && found.TryGetValue((IssueOf(old.Item)!.Value, old.Number), out var replaced)
-                && (replaced.CreatedAt < decision.CreatedAt || (replaced.IssueId == decision.IssueId && replaced.CreatedAt == decision.CreatedAt && replaced.Number < decision.Number)))
+                && (replaced.CreatedAt < decision.CreatedAt
+                    || (replaced.CreatedAt == decision.CreatedAt && (replaced.IssueId != decision.IssueId || replaced.Number < decision.Number))))
             {
                 decision.ReplacesId = replaced.Id;
             }

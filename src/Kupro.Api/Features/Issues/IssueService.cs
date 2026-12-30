@@ -197,7 +197,14 @@ public sealed partial class IssueService(
         {
             // The tsquery is built inside each lambda: as a local it would be evaluated on the client and fail.
             var key = text.Trim().ToUpperInvariant();
-            var inDecisions = await DecisionService.FindIssuesAsync(db, text, RankedMatches, ct);
+            // Looked up first: a subquery inside the OR below would stop it from using its indexes. After the other filters,
+            // and cut the way the page itself is, so no issue on the page is missing.
+            var about = DecisionService.IssuesAbout(db, text);
+            var withDecision = issues.Where(i => about.Contains(i.Id));
+            var inDecisions = await (sort == IssueSort.Relevance
+                    ? withDecision.OrderByDescending(i => i.UpdatedAt).ThenByDescending(i => i.Id).Take(RankedMatches)
+                    : Paginate(withDecision, sort, cursor).Take(query.Limit + 1))
+                .Select(i => i.Id).ToListAsync(ct);
             issues = issues.Where(i => EF.Property<NpgsqlTsVector>(i, IssueConfiguration.SearchVector)
                     .Matches(EF.Functions.WebSearchToTsQuery("english", text).Or(EF.Functions.WebSearchToTsQuery("danish", text)))
                 || EF.Functions.TrigramsAreWordSimilar(text, i.Title)

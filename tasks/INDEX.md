@@ -66,6 +66,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 78 | [078 Helpdesk integrations: Herodesk, then Zendesk](078-helpdesk-integrations.md) | P3 | 1 | 047, 075 | Todo: decide D1 to D3; contact Herodesk |
 | 89 | [089 One module per import source](089-import-source-module.md) | P3 | 1 | 023, 084 | Todo: start with the next new import source |
 | 90 | [090 One batch writer for the import](090-import-batch-writer.md) | P3 | 1 | 023 | Todo: start when ImportCommit needs other work |
+| 93 | [093 EF rules as attributes on the entity](093-ef-attributes.md) | P3 | 1 | 091 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
@@ -102,6 +103,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
 | 092 | Spec written 2026-12-30, cause and fix measured | Nothing |
+| 093 | Spec written 2026-12-30; `Decision.cs` shows the pattern | Nothing |
 | 091 | Parts 1 and 2 of 4, description versions and decisions (API, CLI, MCP, skill), built 2026-12-29 | Nothing for reviews; the web part needs prototypes and the owner's pick; part 4 waits on 076 |
 | 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |

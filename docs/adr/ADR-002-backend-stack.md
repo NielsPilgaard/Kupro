@@ -63,6 +63,9 @@ framework overhead is negligible next to query design.
 
 - **IMP-001**: IDs: `Guid` v7 (time-ordered) as PK; per-project sequence number for `KEY-123`.
 - **IMP-002**: Integration tests use Testcontainers Postgres — no in-memory provider.
+- **IMP-003**: EF rules are attributes on the entity (`[MaxLength]`, `[Index]`, `[Table]`, `[Precision]`) wherever an
+  attribute exists. `IEntityTypeConfiguration` holds only what attributes can't express: workspace foreign keys,
+  conversions, filtered or GIN indexes, computed columns. Older entities move in [task 093](../../tasks/093-ef-attributes.md).
 
 ## Related Decisions
 

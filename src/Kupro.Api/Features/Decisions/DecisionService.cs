@@ -5,6 +5,7 @@ using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Realtime;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -81,12 +82,12 @@ public sealed class DecisionService(
         return db.Decisions.Where(d => db.Decisions.Any(r => r.ReplacesId == d.Id && r.DecidedAt != null) ? replaced : d.DecidedAt == null ? open : decided);
     }
 
-    /// <summary>The issues with a decision that has <paramref name="text"/> in its question, options or reasons, newest first.</summary>
-    internal static async Task<List<Guid>> FindIssuesAsync(KuproDbContext db, string text, int limit, CancellationToken ct) =>
-        await db.Decisions.AsNoTracking()
+    /// <summary>Ids of the issues with a decision that has <paramref name="text"/> in its question, options or reasons.</summary>
+    internal static IQueryable<Guid> IssuesAbout(KuproDbContext db, string text) =>
+        db.Decisions
             .Where(d => EF.Property<NpgsqlTsVector>(d, DecisionConfiguration.SearchVector)
                 .Matches(EF.Functions.WebSearchToTsQuery("english", text).Or(EF.Functions.WebSearchToTsQuery("danish", text))))
-            .GroupBy(d => d.IssueId).OrderByDescending(g => g.Max(d => d.CreatedAt)).Take(limit).Select(g => g.Key).ToListAsync(ct);
+            .Select(d => d.IssueId);
 
     // ---------------------------------------------------------------- writes
 
@@ -231,16 +232,26 @@ public sealed class DecisionService(
         }, ct);
 
     /// <summary>
-    /// The decisions an import brings, for issues that have none: one that has got them from an earlier run, or someone
-    /// has started here since. Added to the caller's context, so they commit with the import's batch.
+    /// The issues an import may bring decisions to: those without any. One that has some got them from an earlier run, or
+    /// someone has started here since. Locks them, as a proposal does, so nobody can start before the caller commits.
     /// </summary>
-    internal async Task AddImportedAsync(KuproDbContext db, IReadOnlyList<ImportedDecision> decisions, CancellationToken ct)
+    internal static async Task<HashSet<Guid>> LockWithoutDecisionsAsync(KuproDbContext db, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
     {
-        var ids = decisions.Select(d => d.Decision.IssueId).Distinct().ToList();
-        var taken = await db.Decisions.Where(d => ids.Contains(d.IssueId)).Select(d => d.IssueId).Distinct().ToListAsync(ct);
-        foreach (var (decision, earlier) in decisions
-            .Where(d => !taken.Contains(d.Decision.IssueId))
-            .DistinctBy(d => (d.Decision.IssueId, d.Decision.Number)))
+        var ids = issueIds.Distinct().ToArray();
+        var free = (await db.Database.SqlQuery<Guid>(
+            $"SELECT id FROM issues WHERE id = ANY({ids}) AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR NO KEY UPDATE").ToListAsync(ct)).ToHashSet();
+        // A statement of its own, after the lock: it sees what a proposal committed while this waited.
+        free.ExceptWith(await db.Decisions.Where(d => ids.Contains(d.IssueId)).Select(d => d.IssueId).Distinct().ToListAsync(ct));
+        return free;
+    }
+
+    /// <summary>
+    /// Adds an import's decisions to the caller's context, so they commit with its batch. Only for issues from
+    /// <see cref="LockWithoutDecisionsAsync"/>.
+    /// </summary>
+    internal void AddImported(KuproDbContext db, IReadOnlyList<ImportedDecision> decisions)
+    {
+        foreach (var (decision, earlier) in decisions)
         {
             decision.WorkspaceId = workspace.RequireWorkspaceId();
             db.Decisions.Add(decision);
@@ -349,17 +360,21 @@ public sealed class DecisionService(
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         IssueResult<IReadOnlyList<Guid>> result = default;
+        // The attempt's activity entry. If it is stored, the commit went through and only its answer was lost: running the
+        // write again would propose twice, or refuse to decide what it just decided.
+        Guid? written = null;
         try
         {
-            await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            await db.Database.CreateExecutionStrategy().ExecuteAsync<object?, bool>(null, async (_, _, _) =>
             {
                 db.ChangeTracker.Clear();
+                written = null;
                 await using var tx = await db.Database.BeginTransactionAsync(ct);
                 var asked = await IssueKeys.FindOneAsync(db, key, ct);
                 if (asked.Error is { } missing)
                 {
                     result = missing;
-                    return;
+                    return false;
                 }
 
                 var issue = asked.Value!;
@@ -368,16 +383,19 @@ public sealed class DecisionService(
                 if (locked.Count == 0)
                 {
                     result = await IssueKeys.MissingAsync(db, issue.Key, ct);
-                    return;
+                    return false;
                 }
 
                 result = await write(db, issue);
                 if (result.Error is null)
                 {
+                    written = db.ChangeTracker.Entries<ActivityEntry>().Select(e => (Guid?)e.Entity.Id).FirstOrDefault();
                     await db.SaveChangesAsync(ct);
                     await tx.CommitAsync(ct);
                 }
-            });
+
+                return true;
+            }, async (_, _, _) => new ExecutionResult<bool>(written is { } id && await db.Activity.AnyAsync(a => a.Id == id, ct), true), ct);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
