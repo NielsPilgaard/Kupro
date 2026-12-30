@@ -21,7 +21,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
 
     /// <summary>The tables this connector reads; the rest of <c>workspace.json</c> is skipped.</summary>
     private static readonly string[] Tables =
-        ["users", "members", "projects", "labels", "issues", "issueVersions", "issueRelations", "sprints", "milestones", "projectCapacity", "comments", "activity", "attachments"];
+        ["users", "members", "projects", "labels", "issues", "issueVersions", "decisions", "earlierOutcomes", "issueRelations", "sprints", "milestones", "projectCapacity", "comments", "activity", "attachments"];
 
     /// <summary>Kupro's states, with categories that map each back onto itself.</summary>
     private static readonly SourceStatus[] States =
@@ -212,6 +212,11 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
             yield return current;
         }
 
+        foreach (var decision in Decisions(items))
+        {
+            yield return decision;
+        }
+
         foreach (var relation in Rows("issueRelations").Where(r => items.Contains(Str(r, "sourceId")!) && items.Contains(Str(r, "targetId")!)))
         {
             yield return new SourceRelation
@@ -297,6 +302,61 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
                 return new SourcePerson { Id = Str(m, "id")!, Name = name, Email = email };
             }),
         ];
+    }
+
+    /// <summary>The decisions on the issues being read. The export has them in issue order.</summary>
+    private IEnumerable<SourceDecision> Decisions(HashSet<string> items)
+    {
+        var numbers = Rows("decisions").ToDictionary(
+            d => Str(d, "id")!, d => new SourceDecisionRef { Item = Str(d, "issueId")!, Number = (int)Num(d, "number")!.Value }, StringComparer.Ordinal);
+        var earlier = Rows("earlierOutcomes").ToLookup(o => Str(o, "decisionId")!, o => new SourceDecisionOutcome
+        {
+            Option = Str(o, "option"),
+            Text = Str(o, "text") ?? "",
+            Reason = Str(o, "reason") ?? "",
+            Author = Str(o, "decidedById"),
+            Created = Time(Str(o, "decidedAt"))!.Value,
+            ReopenedBy = Str(o, "reopenedById"),
+            Reopened = Time(Str(o, "reopenedAt")),
+        }, StringComparer.Ordinal);
+
+        foreach (var decision in Rows("decisions").Where(d => items.Contains(Str(d, "issueId")!)))
+        {
+            var id = Str(decision, "id")!;
+            yield return new SourceDecision
+            {
+                Item = numbers[id].Item,
+                Number = numbers[id].Number,
+                Question = Str(decision, "question") ?? "",
+                WhyItMatters = Str(decision, "whyItMatters") ?? "",
+                Options = [.. List(decision, "options").Select(o => new SourceDecisionOption
+                {
+                    Title = Str(o, "title") ?? "", Gives = Str(o, "gives") ?? "", Costs = Str(o, "costs") ?? "",
+                })],
+                ProposedOption = Str(decision, "proposedOption") ?? "",
+                ProposalReason = Str(decision, "proposalReason") ?? "",
+                RevisitIf = Str(decision, "revisitIf"),
+                Code = [.. List(decision, "code").Select(c => new SourceCodeReference
+                {
+                    Repo = Str(c, "repo") ?? "", Commit = Str(c, "commit") ?? "", Path = Str(c, "path") ?? "", Lines = Str(c, "lines"),
+                })],
+                Replaces = Str(decision, "replacesId") is { } replaced ? numbers.GetValueOrDefault(replaced) : null,
+                Author = Str(decision, "createdById"),
+                Created = Time(Str(decision, "createdAt"))!.Value,
+                Outcome = Time(Str(decision, "decidedAt")) is not { } at ? null : new SourceDecisionOutcome
+                {
+                    Option = Str(decision, "outcomeOption"),
+                    Text = Str(decision, "outcomeText") ?? "",
+                    Reason = Str(decision, "outcomeReason") ?? "",
+                    Author = Str(decision, "decidedById"),
+                    Created = at,
+                },
+                Earlier = [.. earlier[id]],
+            };
+        }
+
+        static IEnumerable<JsonElement> List(JsonElement row, string name) =>
+            row.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray() : [];
     }
 
     /// <summary>One <c>updated</c> entry's field changes, in the names a snapshot uses.</summary>

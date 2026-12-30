@@ -182,14 +182,15 @@ internal static class IssueResults
     private static int StatusOf(IssueError error) =>
         error.Code switch
         {
-            "issue_not_found" or "version_not_found" or "label_not_found" or "relation_not_found" or "sprint_not_found"
+            "issue_not_found" or "version_not_found" or "decision_not_found" or "label_not_found" or "relation_not_found" or "sprint_not_found"
                 or "milestone_not_found" or "comment_not_found" or "attachment_not_found"
                 or "meeting_not_found" or "proposal_not_found" or "export_not_found"
                 or "import_not_found" or "run_not_found" or "conflict_not_found" or "time_entry_not_found"
                 or "ai_connection_not_found" or "ai_route_not_found"
                 or "voice_report_not_found" or "voice_report_no_audio" or "voice_report_no_text"
                 or "feedback_key_not_found" or "feedback_report_not_found" or "feedback_notify_target_not_found" => StatusCodes.Status404NotFound,
-            "relation_exists" or "issue_conflict" or "description_changed" or "issue_has_sub_issues" or "issue_has_time" or "issue_in_closed_sprint" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
+            "relation_exists" or "issue_conflict" or "description_changed" or "decision_changed" or "decision_decided" or "decision_not_decided" or "decision_replaced"
+                or "issue_has_sub_issues" or "issue_has_time" or "issue_in_closed_sprint" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
                 or "no_next_sprint" or "upload_missing" or "meeting_ended" or "meeting_not_live" or "proposal_not_pending"
                 or "proposal_not_applied" or "changed_since_applied" or "meeting_budget_spent" or "meeting_time_limit"
                 or "import_closed" or "import_busy" or "import_has_records" or "conflict_resolved" or "no_snapshot" or "no_mapping"
@@ -198,7 +199,7 @@ internal static class IssueResults
                 or "feedback_key_revoked" or "feedback_agent_unavailable"
                 or "feedback_notify_exists" or "feedback_notify_full" or "feedback_notify_confirmed"
                 => StatusCodes.Status409Conflict,
-            "not_issue_creator" or "not_comment_author" or "not_uploader" or "full_auto_disabled" or "not_your_entry" or "insufficient_role" or "not_a_person"
+            "not_issue_creator" or "not_comment_author" or "not_uploader" or "full_auto_disabled" or "not_your_entry" or "insufficient_role" or "not_a_person" or "decision_not_human"
                 or "voice_reports_off"
                 => StatusCodes.Status403Forbidden,
             "voice_report_limit" or "feedback_notify_limit" => StatusCodes.Status429TooManyRequests,

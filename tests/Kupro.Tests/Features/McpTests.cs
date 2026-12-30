@@ -375,6 +375,69 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Agent_proposes_a_decision_and_its_owner_decides_through_mcp()
+    {
+        await using var agent = await ConnectAsync();
+        await using var person = await ConnectAsync(token: (await NewTokenAsync(_owner, new("mine", ApiTokenKind.Personal, null, null, _workspace))).Secret);
+        await CallAsync(agent, "create_issues", new() { ["issues"] = new object[] { new { project = "MCP", title = "Spec" } } });
+        object Option(string title) => new { title, gives = "Something", costs = "Something else" };
+
+        var proposed = await CallAsync(agent, "decisions", new()
+        {
+            ["action"] = "propose",
+            ["key"] = "MCP-1",
+            ["items"] = new object[] { new { question = "Where?", whyItMatters = "Hard to move.", options = new[] { Option("Postgres"), Option("Redis") }, proposal = new { option = "A", reason = "Simple" } } },
+        });
+        (proposed[0].GetProperty("number").GetString(), proposed[0].GetProperty("state").GetString()).ShouldBe(("D1", "open"));
+
+        // The API's annotations aren't checked here, so the rules say it themselves.
+        await RefusedAsync(agent, new() { ["action"] = "propose", ["key"] = "MCP-1", ["items"] = new object[] { new { question = "Where?" } } }, "invalid_decision: ");
+        await RefusedAsync(agent, new() { ["action"] = "decide", ["key"] = "MCP-1" }, "invalid_arguments: ");
+
+        (await CallAsync(agent, "search_issues", new() { ["query"] = "decision:open" })).GetProperty("items")[0].GetProperty("key").GetString().ShouldBe("MCP-1");
+        var started = await CallAsync(agent, "update_issues", new() { ["items"] = new object[] { new { key = "MCP-1", changes = new { state = "inProgress" } } } });
+        started[0].GetProperty("openDecisions").GetInt32().ShouldBe(1);
+
+        Dictionary<string, object?> decide = new() { ["action"] = "decide", ["key"] = "MCP-1", ["decision"] = "D1", ["option"] = "B", ["reason"] = "Fast", ["ifVersion"] = 1 };
+        await RefusedAsync(agent, decide, "decision_not_human: ");
+        await RefusedAsync(person, new() { ["action"] = "update", ["key"] = "MCP-1", ["decision"] = "D1", ["changes"] = new { question = "Which?" }, ["ifVersion"] = 7 }, "decision_changed: ");
+        (await CallAsync(person, "decisions", decide)).GetProperty("outcome").GetString().ShouldBe("Redis");
+
+        var issue = (await CallAsync(agent, "get_issue", new() { ["keys"] = new[] { "MCP-1" } })).GetProperty("issues")[0].GetProperty("decisions")[0];
+        (issue.GetProperty("outcome").GetString(), issue.GetProperty("reason").GetString()).ShouldBe(("Redis", "Fast"));
+        issue.TryGetProperty("options", out _).ShouldBeFalse();
+        var full = (await CallAsync(agent, "get_issue", new() { ["keys"] = new[] { "MCP-1" }, ["include"] = new[] { "decisions" } })).GetProperty("decisions").GetProperty("MCP-1")[0];
+        full.GetProperty("options").GetArrayLength().ShouldBe(2);
+        full.GetProperty("outcome").GetProperty("via").GetString().ShouldBe("mcp");
+
+        async Task RefusedAsync(McpClient mcp, Dictionary<string, object?> args, string message)
+        {
+            var refused = await mcp.CallToolAsync("decisions", args, cancellationToken: Ct);
+            refused.IsError.ShouldBe(true);
+            refused.Content.OfType<TextContentBlock>().Single().Text.ShouldContain(message);
+        }
+    }
+
+    /// <summary>A builder reads the spec with what was decided; the options cost nothing until asked for (ADR-001 IMP-003).</summary>
+    [Fact]
+    public async Task Ten_decisions_add_little_to_a_large_spec()
+    {
+        await using var mcp = await ConnectAsync();
+        var spec = new string('x', 31_000);
+        await ReadAsync<IssueDetail>(await _owner.PostAsJsonAsync($"/api/v1/workspaces/{_workspace}/issues", new CreateIssueRequest("MCP", "Spec", Description: spec), Json.Options, Ct), HttpStatusCode.Created);
+        object Option() => new { title = "An option", gives = new string('g', 300), costs = new string('c', 300) };
+        await CallAsync(mcp, "decisions", new()
+        {
+            ["action"] = "propose",
+            ["key"] = "MCP-1",
+            ["items"] = Enumerable.Range(0, 10).Select(n => new { question = $"What about question number {n}?", whyItMatters = "Hard to move.", options = new[] { Option(), Option(), Option() }, proposal = new { option = "A", reason = "Simple" } }).ToArray(),
+        });
+
+        (await TextAsync(mcp, "get_issue", new() { ["keys"] = new[] { "MCP-1" } })).Length.ShouldBeInRange(spec.Length, spec.Length + 3_000);
+        (await TextAsync(mcp, "get_issue", new() { ["keys"] = new[] { "MCP-1" }, ["include"] = new[] { "decisions" } })).Length.ShouldBeLessThan(spec.Length + 30_000);
+    }
+
+    [Fact]
     public async Task Agent_runs_a_sprint_through_mcp()
     {
         await using var mcp = await ConnectAsync();

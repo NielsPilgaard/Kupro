@@ -41,6 +41,7 @@ public sealed partial class IssueService
             tree.Count - 1,
             await db.Comments.CountAsync(c => ids.Contains(c.IssueId), ct),
             await db.Attachments.CountAsync(a => a.IssueId != null && ids.Contains(a.IssueId.Value) && (seesOwnerOnly || !a.OwnerOnly), ct) + pasted.Count,
+            await db.Decisions.CountAsync(d => ids.Contains(d.IssueId), ct),
             blockers.Count,
             [.. blockers.Take(MaxDeletionBlockers)],
             VersionOf(tree));

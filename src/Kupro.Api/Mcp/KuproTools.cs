@@ -3,6 +3,7 @@ using Kupro.Api.Common;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Meetings;
 using Kupro.Api.Features.Plan;
@@ -30,6 +31,7 @@ public sealed partial class KuproTools(
     SprintService sprints,
     PlanService plan,
     CommentService comments,
+    DecisionService decisionService,
     ActivityFeed feed,
     AttachmentService attachments,
     UserService users,
@@ -107,7 +109,9 @@ public sealed partial class KuproTools(
         "Find issues by text and filters. `query` takes free text (typo tolerant) plus filters, e.g. " +
         "`drag epics type:feature state:todo,inProgress assignee:me sprint:current label:bug`. Filters combine with AND; " +
         "list values combine with OR. Due dates: `due:<=2027-01-31` (also <, >=, >), `due:none`, or a milestone's date with " +
-        "`due:<=milestone:\"Workshop\"`; add the open states to see what is still left for it. Returns up to `limit` compact " +
+        "`due:<=milestone:\"Workshop\"`; add the open states to see what is still left for it. `decision:open` finds issues with a " +
+        "decision that waits for a person (also decided, replaced), and text searches the decisions' questions, options and " +
+        "reasons too: look there before you propose something that was rejected before. Returns up to `limit` compact " +
         "rows (best match first when searching) and a nextCursor.")]
     [CoversOperations("listIssues")]
     public async Task<IssueRowPage> SearchIssues(
@@ -149,12 +153,15 @@ public sealed partial class KuproTools(
         "Up to 20 issues by key: description, children, relations, labels, effort. A key that doesn't exist gets an entry " +
         "in `errors` and the rest still return. include=activity adds each issue's history (created, field changes with " +
         "from/to, relations) and comments, oldest first, with who did it and via which surface. With time registration " +
-        "on, time has your minutes per issue (Owners: everyone). `version` counts the description's changes: send it as " +
+        "on, time has your minutes per issue (Owners: everyone). `decisions` on an issue has the question, outcome and reason of " +
+        "each decision: build on the decided ones, and stop and ask the user when an open one affects your work. " +
+        "include=decisions returns them in full instead: options with what each gives and costs, the proposal, code " +
+        "references and earlier outcomes. `version` counts the description's changes: send it as " +
         "ifVersion when you change the description, and get_issue_version shows what an older one said.")]
-    [CoversOperations("getIssue", "listIssueActivity", "getIssueTime")]
+    [CoversOperations("getIssue", "listIssueActivity", "getIssueTime", "listDecisions")]
     public async Task<IssueLookup> GetIssue(
         [Description("Issue keys, 1-20.")] string[] keys,
-        [Description("activity: also history and comments.")] IssueInclude[]? include = null,
+        [Description("activity: also history and comments. decisions: decisions with their options.")] IssueInclude[]? include = null,
         string? workspace = null,
         CancellationToken ct = default)
     {
@@ -166,6 +173,12 @@ public sealed partial class KuproTools(
         await scope.EnterAsync(workspace, WorkspaceRole.Guest, ct);
         var issues = await issueService.GetManyAsync(keys, ct);
         var activity = include?.Contains(IssueInclude.Activity) == true ? await feed.GetManyAsync(keys, ct) : null;
+
+        var decisions = include?.Contains(IssueInclude.Decisions) == true ? await decisionService.GetManyAsync(keys, ct) : null;
+        if (decisions is not null)
+        {
+            issues = [.. issues.Select(i => i with { Decisions = null })];
+        }
 
         // Guests have no time (ADR-021), and a workspace without time registration shows none.
         var logged = scope.Role >= WorkspaceRole.Member && await time.EnabledAsync(ct) ? await time.ForIssuesAsync(keys, ct) : null;
@@ -179,7 +192,7 @@ public sealed partial class KuproTools(
             errors.Add(new IssueLookupError(key, error.Code, error.Detail));
         }
 
-        return new IssueLookup(issues, activity, errors.Count > 0 ? errors : null, logged);
+        return new IssueLookup(issues, activity, errors.Count > 0 ? errors : null, logged, decisions);
     }
 
     [McpServerTool(Name = "get_issue_version", ReadOnly = true), Description(
@@ -222,7 +235,8 @@ public sealed partial class KuproTools(
         "description, send descriptionEdits: [{ old, new }], where old is text that occurs once; it costs the changed lines, " +
         "not the whole text. When you change a description, send the `version` you read as ifVersion. If someone changed it " +
         "since, you get description_changed with the current version and a diff (or the whole text, when there is none): " +
-        "work their change into yours and send it again with that version. The answer has the new version of each description you changed.")]
+        "work their change into yours and send it again with that version. The answer has the new version of each description you changed. When you move an " +
+        "issue to inProgress, openDecisions counts the decisions on it that wait for a person: read them and ask before you build.")]
     [CoversOperations("updateIssues", "updateIssue")]
     public async Task<IReadOnlyList<IssueRow>> UpdateIssues(
         [Description("Updates: { key, changes }.")] IssueUpdate[] items,
@@ -230,13 +244,16 @@ public sealed partial class KuproTools(
         CancellationToken ct = default)
     {
         await scope.EnterAsync(workspace, WorkspaceRole.Member, ct);
-        return McpViews.Updated(Unwrap(await issueService.UpdateManyAsync(items, ct)), items);
+        var updated = Unwrap(await issueService.UpdateManyAsync(items, ct));
+        var started = items.Any(i => i.Changes.State == IssueState.InProgress)
+            ? updated.Where(i => i.State == IssueState.InProgress).Select(i => i.Key).ToList() : [];
+        return McpViews.Updated(updated, items, await decisionService.OpenCountsAsync(started, ct));
     }
 
     [McpServerTool(Name = "delete_issue", Destructive = true), Description(
-        "Delete an issue for good, with its comments, files, relations and history: for typos, duplicates and test issues. " +
+        "Delete an issue for good, with its comments, files, decisions, relations and history: for typos, duplicates and test issues. " +
         "There is no undo, so work that was real gets state=canceled (update_issues) instead. Run with dryRun first: it " +
-        "returns what goes (sub-issues, comments, files) and the blockers, each with the issue it is on: time (logged on " +
+        "returns what goes (sub-issues, comments, files, decisions) and the blockers, each with the issue it is on: time (logged on " +
         "it now or before), closedSprint (part of a closed sprint's report) or notCreator (you didn't create it). Tell the " +
         "user what goes before deleting, and pass the dry run's version. Members delete what they created, Owners anything, an agent only what it created " +
         "itself. A deleted key answers who deleted it and is never used again.")]
@@ -455,6 +472,48 @@ public sealed partial class KuproTools(
             "edit" when id is { } e && !string.IsNullOrWhiteSpace(body) => Unwrap(await comments.UpdateAsync(e, new CommentRequest(body), ct)),
             "delete" when id is { } d => await comments.DeleteAsync(d, ct) is { } error ? throw new McpException(Message(error)) : "deleted",
             _ => throw new McpException("invalid_arguments: add needs key and body; edit needs id and body; delete needs id."),
+        };
+    }
+
+    [McpServerTool(Name = "decisions"), Description(
+        "Decisions on an issue: a question with options, a proposal, and the outcome a person picks. Read them with get_issue. " +
+        "propose: add open decisions (items), all or nothing. Record one only when a competent colleague could have picked " +
+        "differently, and search earlier decisions first. Say what each option gives and costs this system, not a general " +
+        "truth. To overturn a decided one, propose a new one with replaces. " +
+        "update: change one (decision, changes). New options or a new question reopen a decided one; send all the options, " +
+        "with proposal. " +
+        "decide: record the outcome (decision, reason, and option or text). Only a person decides: ask the user first, and " +
+        "record what they said, never your own pick. Send the decision's version as ifVersion, so the outcome belongs to the " +
+        "options they saw. An agent token gets decision_not_human. " +
+        "reopen: take an outcome back when the user asks; it is kept as an earlier one. " +
+        "A code reference is { repo, commit, path, lines }: repo from git remote get-url origin, commit the full hash of a " +
+        "pushed commit.")]
+    [CoversOperations("proposeDecisions", "updateDecision", "decide", "reopenDecision")]
+    public async Task<object> Decisions(
+        DecisionAction action,
+        [Description("Issue key.")] string key,
+        [Description("Decisions to add, 1-20 (propose).")] ProposeDecisionRequest[]? items = null,
+        [Description("The decision's number, e.g. D1 (update, decide, reopen).")] string? decision = null,
+        [Description("Only the fields you set change (update).")] UpdateDecisionRequest? changes = null,
+        [Description("Letter of the option picked (decide).")] string? option = null,
+        [Description("An outcome that is none of the options (decide).")] string? text = null,
+        [Description("Why, in the person's words (decide).")] string? reason = null,
+        [Description("The decision's version you read; for decide, the one the person saw (update, decide).")] int? ifVersion = null,
+        string? workspace = null,
+        CancellationToken ct = default)
+    {
+        await scope.EnterAsync(workspace, WorkspaceRole.Member, ct);
+        return action switch
+        {
+            DecisionAction.Propose when items is not null =>
+                Unwrap(await decisionService.ProposeAsync(key, items, ct)).Select(McpViews.Decision).ToList(),
+            DecisionAction.Update when decision is not null && changes is not null =>
+                McpViews.Decision(Unwrap(await decisionService.UpdateAsync(key, decision, changes with { IfVersion = changes.IfVersion ?? ifVersion }, ct))),
+            DecisionAction.Decide when decision is not null && reason is not null =>
+                McpViews.Decision(Unwrap(await decisionService.DecideAsync(key, decision, new DecideRequest(reason, option, text, ifVersion), ct))),
+            DecisionAction.Reopen when decision is not null =>
+                McpViews.Decision(Unwrap(await decisionService.ReopenAsync(key, decision, ct))),
+            _ => throw new McpException("invalid_arguments: propose needs items; update needs decision and changes; decide needs decision, reason and option or text; reopen needs decision."),
         };
     }
 

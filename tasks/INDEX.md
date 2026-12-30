@@ -39,13 +39,14 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
+| 92 | [092 Fast search in large workspaces again](092-search-large-workspaces.md) | P1 | 1 | 009, 023 | Todo |
 | 79 | [079 Feedback notifications: hear about new reports](079-feedback-notifications.md) | P1 | 1 | 047 | In progress |
 | 80 | [080 Persona pages: one landing page per kind of customer](080-persona-pages.md) | P2 | 1 | 053 | In progress |
 | 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
 | 66 | [066 Table mode for the issue list](066-list-table-mode.md) | P1 | 1 | 004, 007 | Todo: prototypes first |
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
-| 91 | [091 Specs an agent can review, with decisions on record](091-reviewable-specs.md) | P1 | 1 | 004, 006, 008, 020, 076 (part 4) | In progress: versions built |
+| 91 | [091 Specs an agent can review, with decisions on record](091-reviewable-specs.md) | P1 | 1 | 004, 006, 008, 020, 076 (part 4) | In progress: versions and decisions built |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 81 | [081 Deploys without downtime](081-no-downtime-deploys.md) | P2 | 1 | 039 | Todo: shallow draft, settle its open questions first |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
@@ -65,11 +66,12 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 78 | [078 Helpdesk integrations: Herodesk, then Zendesk](078-helpdesk-integrations.md) | P3 | 1 | 047, 075 | Todo: decide D1 to D3; contact Herodesk |
 | 89 | [089 One module per import source](089-import-source-module.md) | P3 | 1 | 023, 084 | Todo: start with the next new import source |
 | 90 | [090 One batch writer for the import](090-import-batch-writer.md) | P3 | 1 | 023 | Todo: start when ImportCommit needs other work |
+| 93 | [093 EF rules as attributes on the entity](093-ef-attributes.md) | P3 | 1 | 091 | Todo |
 | 41 | [041 Trial lifecycle and free-access end](041-trial-lifecycle.md) | P3 | 1 | 040 | Todo |
 
 ## What an agent can pick up
 
-Checked 2026-12-29. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones), 085 (one rule for which work counts), 058 (project hour budget), 086 (old keys everywhere), 087 (one place decides what a change refreshes) and 088 (one way to grant AI hours) are done. **Pick up next**: 023's production run and CSV check; then 091's decisions (part 2), then its reviews (API, CLI, MCP, skill); 048 (voice
+Checked 2026-12-29. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones), 085 (one rule for which work counts), 058 (project hour budget), 086 (old keys everywhere), 087 (one place decides what a change refreshes) and 088 (one way to grant AI hours) are done. **Pick up next**: 023's production run and CSV check; then 092 (search in large workspaces, small: the cause is known and the fix is measured); then 091's reviews (part 3: API, CLI, MCP, skill), or its web prototypes (section 6); 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 7 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -100,7 +102,9 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
-| 091 | Part 1 of 4, description versions, built 2026-12-29 | Nothing for decisions (API, CLI, MCP, skill), then reviews; the web part needs prototypes and the owner's pick; part 4 waits on 076 |
+| 092 | Spec written 2026-12-30, cause and fix measured | Nothing |
+| 093 | Spec written 2026-12-30; `Decision.cs` shows the pattern | Nothing |
+| 091 | Parts 1 and 2 of 4, description versions and decisions (API, CLI, MCP, skill), built 2026-12-29 | Nothing for reviews; the web part needs prototypes and the owner's pick; part 4 waits on 076 |
 | 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
 | 075, 078 | Drafts written 2026-12-22 (integrations), each with proposals for its open questions | The owner's decisions; for 078 also the answer from Herodesk about its API |

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
@@ -527,6 +528,132 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
     // ---------------------------------------------------------------- fixtures
 
     /// <summary>The sample with an inline image, a mention, a link to another source issue, and more history.</summary>
+    [Fact]
+    public async Task Imported_decisions_that_break_the_rules_or_repeat_a_number_are_left_out()
+    {
+        var source = Source(Item("1", "WEB-1"));
+        source.Records.AddRange([Decision(1), Decision(2, replaces: ("1", 1)), Decision(2), Decision(3, options: 1), Decision(5_000),
+            Decision(4) with { Code = [null!] }, Decision(5) with { Options = [null!, null!] }, Decision(6) with { Outcome = new SourceDecisionOutcome { Text = "", Reason = "", Created = Created } }]);
+
+        var run = await CommitAsync(source);
+
+        run.State.ShouldBe(ImportRunState.Succeeded, run.Error);
+        Counts(run).DecisionsLeftOut.ShouldBe(6);
+        (await IssueAsync("WEB-1")).Decisions!.Select(d => (d.Number, d.State, d.ReplacedBy)).ShouldBe(
+            [("D1", DecisionState.Replaced, "WEB-1 D2"), ("D2", DecisionState.Decided, null)]);
+    }
+
+    [Fact]
+    public async Task Imported_decisions_replace_one_made_in_the_same_second_but_never_each_other()
+    {
+        var source = Source(Item("1", "WEB-1"), Item("2", "WEB-2"), Item("3", "WEB-3"), Item("4", "WEB-4"));
+        // 2 replaces 1. 3 and 4 replace each other, which can't be right.
+        source.Records.AddRange([Decision(1), Decision(1, "2", replaces: ("1", 1)), Decision(1, "3", replaces: ("4", 1)), Decision(1, "4", replaces: ("3", 1))]);
+
+        (await CommitAsync(source)).State.ShouldBe(ImportRunState.Succeeded);
+
+        (await IssueAsync("WEB-1")).Decisions!.Single().ReplacedBy.ShouldBe("WEB-2 D1");
+        foreach (var key in new[] { "WEB-2", "WEB-3", "WEB-4" })
+        {
+            (await IssueAsync(key)).Decisions!.Single().State.ShouldBe(DecisionState.Decided, key);
+        }
+    }
+
+    [Fact]
+    public async Task An_imported_decision_that_replaces_one_on_a_folded_checklist_item_leaves_the_holders_alone()
+    {
+        var description = Description();
+        var source = new FakeConnector(description with { ItemTypes = [.. description.ItemTypes, new SourceItemType { Id = "check", Name = "Checklist item" }] });
+        source.Records.AddRange(
+        [
+            Item("card", key: "WEB-1"), Item("c1", key: null, type: "check", parent: "card", title: "Step one"), Item("2", "WEB-2"),
+            Decision(1, "card"), Decision(1, "c1"), Decision(1, "2", replaces: ("c1", 1)) with { Created = Created.AddDays(1) },
+        ]);
+
+        var run = await CommitAsync(source);
+
+        Counts(run).DecisionsLeftOut.ShouldBe(1);
+        (await IssueAsync("WEB-1")).Decisions!.Single().State.ShouldBe(DecisionState.Decided);
+    }
+
+    [Fact]
+    public async Task A_rerun_does_not_need_the_authors_of_decisions_it_already_has()
+    {
+        var member = Guid.CreateVersion7();
+        await WithDbAsync(async db =>
+        {
+            db.Members.Add(new Member { Id = member, WorkspaceId = _workspace.Id, DisplayName = "Sofie", Kind = MemberKind.Human, Status = MemberStatus.Placeholder });
+            await db.SaveChangesAsync(Ct);
+        });
+        var source = Source(Item("1", "WEB-1"));
+        source.Records.AddRange([new SourcePerson { Id = "u1", Name = "Sofie" }, Decision(1) with { Author = "u1" }]);
+        var import = await AddImportAsync(source, await MappingAsync(source) with { People = new Dictionary<string, PersonTarget> { ["u1"] = new(PersonAction.Member, member) } });
+        (await RunAsync(import, ImportRunKind.Commit)).State.ShouldBe(ImportRunState.Succeeded);
+        await WithDbAsync(db => db.Members.Where(m => m.Id == member).ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, MemberStatus.Deactivated), Ct));
+
+        var again = await RunAsync(import, ImportRunKind.Commit);
+
+        again.State.ShouldBe(ImportRunState.Succeeded, again.Error);
+    }
+
+    [Fact]
+    public async Task An_import_leaves_an_issue_alone_when_someone_proposes_on_it_meanwhile()
+    {
+        var import = await ImportedAsync(Source(Item("1", "WEB-1")));
+        var source = Source(Item("1", "WEB-1"));
+        source.Records.Add(Decision(2));
+        await StoreAsync(import, source, false, null);
+
+        var run = Guid.Empty;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            var issue = await db.Database.SqlQuery<Guid>($"""SELECT id AS "Value" FROM issues WHERE key = 'WEB-1' AND workspace_id = {_workspace.Id} FOR NO KEY UPDATE""").SingleAsync(Ct);
+            db.Decisions.Add(new Decision
+            {
+                Id = Guid.CreateVersion7(),
+                WorkspaceId = _workspace.Id,
+                IssueId = issue,
+                Number = 1,
+                Question = "Ours?",
+                WhyItMatters = "It is.",
+                Options = [new("A", "a", "a"), new("B", "b", "b")],
+                ProposedOption = "A",
+                ProposalReason = "Ours",
+                CreatedById = _owner,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(Ct);
+            run = await QueueAsync(import, ImportRunKind.Commit);
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (await db.Database.SqlQuery<int>(
+                $"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))""").SingleAsync(Ct) == 0)
+            {
+                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "the import waits for the proposal");
+                await Task.Delay(20, Ct);
+            }
+
+            await tx.CommitAsync(Ct);
+        }));
+
+        (await WaitForAsync(run)).State.ShouldBe(ImportRunState.Succeeded);
+        (await IssueAsync("WEB-1")).Decisions!.Single().Question.ShouldBe("Ours?");
+    }
+
+    private static SourceDecision Decision(int number, string item = "1", int options = 2, (string Item, int Number)? replaces = null) => new()
+    {
+        Item = item,
+        Number = number,
+        Question = $"Question {number}",
+        WhyItMatters = "It is hard to move.",
+        Options = [.. Enumerable.Range(1, options).Select(n => new SourceDecisionOption { Title = $"Option {n}", Gives = "Speed", Costs = "Memory" })],
+        ProposedOption = "A",
+        ProposalReason = "Fewer parts",
+        Replaces = replaces is var (on, old) ? new SourceDecisionRef { Item = on, Number = old } : null,
+        Created = Created,
+        Outcome = new SourceDecisionOutcome { Option = "A", Text = "Option 1", Reason = "Fast", Created = Created },
+    };
+
     private static FakeConnector History()
     {
         var source = FakeConnector.Sample();

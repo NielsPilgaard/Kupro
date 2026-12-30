@@ -179,6 +179,7 @@ public sealed record SnapshotCounts
     public int Changes { get; init; }
     public int Worklogs { get; init; }
     public int Descriptions { get; init; }
+    public int Decisions { get; init; }
 }
 
 /// <summary>A Jira project, ADO project, Linear team, Trello or Monday board.</summary>
@@ -437,6 +438,76 @@ public sealed record SourceDescriptionVersion : ISnapshotRecord
 
     /// <summary>When it was written; null when the source doesn't know.</summary>
     public DateTimeOffset? Created { get; init; }
+}
+
+/// <summary>A decision on an item: a question with options, a proposal and maybe an outcome. An item's decisions stand together.</summary>
+public sealed record SourceDecision : ISnapshotRecord
+{
+    public required string Item { get; init; }
+
+    /// <summary>From 1 per item. Gaps are fine.</summary>
+    public required int Number { get; init; }
+
+    public required string Question { get; init; }
+    public required string WhyItMatters { get; init; }
+
+    /// <summary>Two to ten.</summary>
+    public required IReadOnlyList<SourceDecisionOption> Options { get; init; }
+
+    /// <summary>Letter of the proposed option: A is the first.</summary>
+    public required string ProposedOption { get; init; }
+    public required string ProposalReason { get; init; }
+    public string? RevisitIf { get; init; }
+    public IReadOnlyList<SourceCodeReference> Code { get; init; } = [];
+
+    /// <summary>The older decision this one takes the place of once it is decided.</summary>
+    public SourceDecisionRef? Replaces { get; init; }
+
+    public string? Author { get; init; }
+    public required DateTimeOffset Created { get; init; }
+
+    /// <summary>Null while open.</summary>
+    public SourceDecisionOutcome? Outcome { get; init; }
+
+    /// <summary>Outcomes from before it was reopened, oldest first.</summary>
+    public IReadOnlyList<SourceDecisionOutcome> Earlier { get; init; } = [];
+}
+
+public sealed record SourceDecisionOption
+{
+    public required string Title { get; init; }
+    public required string Gives { get; init; }
+    public required string Costs { get; init; }
+}
+
+public sealed record SourceDecisionRef
+{
+    public required string Item { get; init; }
+    public required int Number { get; init; }
+}
+
+public sealed record SourceCodeReference
+{
+    public required string Repo { get; init; }
+    public required string Commit { get; init; }
+    public required string Path { get; init; }
+    public string? Lines { get; init; }
+}
+
+public sealed record SourceDecisionOutcome
+{
+    /// <summary>The picked option's letter; null for an outcome in words.</summary>
+    public string? Option { get; init; }
+
+    /// <summary>The picked option's title, or the words.</summary>
+    public required string Text { get; init; }
+    public required string Reason { get; init; }
+    public string? Author { get; init; }
+    public required DateTimeOffset Created { get; init; }
+
+    /// <summary>Who took it back and when, for an earlier outcome.</summary>
+    public string? ReopenedBy { get; init; }
+    public DateTimeOffset? Reopened { get; init; }
 }
 
 /// <summary>

@@ -234,6 +234,11 @@ public sealed class SnapshotTests
     [InlineData(typeof(SourceChange), "change")]
     [InlineData(typeof(SourceWorklog), "worklog")]
     [InlineData(typeof(SourceDescriptionVersion), "descriptionVersion")]
+    [InlineData(typeof(SourceDecision), "decision")]
+    [InlineData(typeof(SourceDecisionOption), "decisionOption")]
+    [InlineData(typeof(SourceDecisionRef), "decisionRef")]
+    [InlineData(typeof(SourceDecisionOutcome), "decisionOutcome")]
+    [InlineData(typeof(SourceCodeReference), "codeReference")]
     public void Public_schema_matches_the_model(Type type, string definition)
     {
         var model = SnapshotJson.Default.Options.GetJsonSchemaAsNode(type);

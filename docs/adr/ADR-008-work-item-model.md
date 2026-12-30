@@ -9,7 +9,7 @@ superseded_by: ''
 description: >-
   Defines issues: fixed types (Epic, Feature, Task) with a strict hierarchy, a fixed workflow, effort in hours,
   dates, relations and per-project sprints, plus planning data (milestones, project capacity). Bug is a label; only
-  people can be assignees. What deleting an issue takes, what blocks it and who may. No custom fields or workflows in v1.
+  people can be assignees. Decisions on an issue: agents propose, people decide. What deleting an issue takes, what blocks it and who may. No custom fields or workflows in v1.
 ---
 
 # ADR-008: Work Item Model
@@ -25,6 +25,7 @@ description: >-
 - Relations: blocks / blocked by, relates to, duplicates.
 - Planning: milestones (dated markers) and project capacity (people per project, from a month onward).
 - Every change to a description gets a new version, so a writer can't overwrite one they haven't seen.
+- Decisions are records on an issue: options, a proposal, an outcome. Agents propose, only people decide.
 - Deleting an issue is permanent and takes its sub-issues. Time or a closed sprint blocks it; Canceled is the normal way
   to drop work.
 
@@ -85,6 +86,25 @@ A description is often the spec an agent builds from, so it must be clear what c
   no writer.
 - Removing something from a description leaves it in the old version. Only deleting the issue removes it everywhere.
 
+### Decisions
+
+A builder acts on "decided", so that word must be trustworthy ([task 091](../../tasks/091-reviewable-specs.md) D1, D2, D4).
+
+- **A record, not text**: a question, why it matters, two to ten options with what each gives and costs, a proposal with
+  its reason, and maybe code references and what would change the answer. Numbered `D1` per issue, never reused, cited as
+  `KUP-12 D1`. A decision can't be deleted on its own; decide a mistaken one in words, or replace it.
+- **Only a person decides or reopens.** An agent member proposes and gets `decision_not_human` for the rest. On a decided
+  one it can change the code references and nothing else. An agent signed in as a person records what that person said;
+  the outcome keeps the surface ("via MCP"). Guests read.
+- **An outcome belongs to its options.** A new question or new options reopen a decided one and give it a new `version`;
+  `ifVersion` refuses an outcome for options the person didn't see. Outcomes from before a reopening are kept.
+- **Open, decided, replaced** follow from the outcomes and aren't stored. A decision that `replaces` another does so once it
+  is decided, and stops when it is reopened or its issue is deleted. So a proposal can't overturn anything.
+- **Nothing is blocked.** An issue shows its open decisions, and starting work through MCP or the CLI (`issue update`, `issue move`) says how many there are.
+- **Code references** hold the remote's web address, without credentials, a full commit hash, a path and lines. Kupro never
+  reads or stores the code. It links to GitHub and GitLab, also self-managed ones on a `github.` or `gitlab.` host.
+- Decisions go with their issue, and are in search, the export and the import of one.
+
 ### Deleting an issue
 
 For typos, duplicates and test issues. Work that was real is set to Canceled, which keeps its history.
@@ -92,7 +112,7 @@ For typos, duplicates and test issues. Work that was real is set to Canceled, wh
 - **Permanent, no trash.** A trash needs a filter on every query, a restore flow and a retention job, and Canceled
   already covers "we may want this back".
 - **What goes**: the issue, everything under it, and their comments, files, relations, activity and sprint ledger rows,
-  all or nothing. Old versions of the description go too. The caller has to ask for the sub-issues explicitly, and can
+  all or nothing. Old versions of the description and its decisions go too. The caller has to ask for the sub-issues explicitly, and can
   name the set they were shown, so one added since isn't lost unseen. An image pasted before the issue was saved belongs
   to no issue: it goes too when the text's author uploaded it and nothing else shows it. A feedback report's raw copy
   goes with its issue ([task 047](../../tasks/047-feedback-widget.md)).

@@ -1,6 +1,7 @@
 using System.Net;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
@@ -43,6 +44,25 @@ public sealed partial class ImportCommitTests
         }
 
         await EditAsync("WEB-3", new UpdateIssueRequest(Description: "Only its number moves"));
+
+        // A reopened decision that is open again, and one on another issue that replaces a decided one.
+        ProposeDecisionRequest Question(string question) => new(question, "It is hard to move.",
+            [new("Postgres", "One thing to run", "Slower"), new("Redis", "Fast", "One more thing to run")], new("A", "Fewer parts"));
+        async Task DecisionAsync(string path, object request, HttpMethod method, HttpStatusCode status = HttpStatusCode.OK)
+        {
+            using var message = new HttpRequestMessage(method, Url(path)) { Content = JsonContent.Create(request, options: Json.Options) };
+            var response = await _client.SendAsync(message, Ct);
+            response.StatusCode.ShouldBe(status, await response.Content.ReadAsStringAsync(Ct));
+        }
+
+        await DecisionAsync("issues/WEB-3/decisions", new ProposeDecisionsRequest(
+            [Question("Where does it live?") with { RevisitIf = "It gets slow", Code = [new("https://github.com/acme/app", new string('a', 40), "a.cs", "1-2")] }, Question("Which queue?")]),
+            HttpMethod.Post, HttpStatusCode.Created);
+        await DecisionAsync("issues/WEB-3/decisions/D1/outcome", new DecideRequest("Fewer parts", "A"), HttpMethod.Put);
+        await DecisionAsync("issues/WEB-3/decisions/D2/outcome", new DecideRequest("For now", Text: "No queue"), HttpMethod.Put);
+        await DecisionAsync("issues/WEB-3/decisions/D2/outcome", new { }, HttpMethod.Delete);
+        await DecisionAsync("issues/WEB-1/decisions", new ProposeDecisionsRequest([Question("Still there?") with { Replaces = "WEB-3 D1" }]), HttpMethod.Post, HttpStatusCode.Created);
+        await DecisionAsync("issues/WEB-1/decisions/D1/outcome", new DecideRequest("It got slow", "B"), HttpMethod.Put);
 
         await ReadAsync<IssueSummary>(await _client.PostAsJsonAsync(Url("issues/WEB-4/move"), new MoveIssueRequest(Before: "WEB-3"), Json.Options, Ct));
 
@@ -95,6 +115,13 @@ public sealed partial class ImportCommitTests
         var noted = await IssueAsync("WEB-3");
         noted.Description!.ShouldStartWith("Only its number moves");
         noted.Version.ShouldBe(2);
+
+        var decisions = await GetAsync<List<DecisionResponse>>(_client, Url("issues/WEB-3/decisions"));
+        decisions.Select(d => (d.Number, d.State, d.Question, d.ReplacedBy)).ShouldBe(
+            [("D1", DecisionState.Replaced, "Where does it live?", "WEB-1 D1"), ("D2", DecisionState.Open, "Which queue?", null)]);
+        (decisions[0].Outcome!.Text, decisions[0].Outcome!.Reason, decisions[0].RevisitIf, decisions[0].Code.Single().Lines).ShouldBe(("Postgres", "Fewer parts", "It gets slow", "1-2"));
+        decisions[1].Earlier.ShouldHaveSingleItem().Outcome.Text.ShouldBe("No queue");
+        (await GetAsync<List<DecisionResponse>>(_client, Url("issues/WEB-1/decisions"))).Single().Outcome!.Option.ShouldBe("B");
 
         Guid file = default;
         await WithDbAsync(async db =>

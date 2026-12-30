@@ -48,7 +48,7 @@ describe('Deleting an issue', () => {
     await i18n.changeLanguage('en');
     navigate.mockClear();
     handlers.clear();
-    check = { key: 'KUP-12', subIssues: 3, comments: 2, files: 1, blockerCount: 0, blockers: [], version: 'v1' };
+    check = { key: 'KUP-12', subIssues: 3, comments: 2, files: 1, decisions: 1, blockerCount: 0, blockers: [], version: 'v1' };
     role = 'member';
     deleted = [];
     patched = [];
@@ -114,7 +114,7 @@ describe('Deleting an issue', () => {
     const dialog = await ask();
 
     expect(await screen.findByRole('heading', { name: "Delete KUP-12 and its 3 sub-issues? This can't be undone." })).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('Also deleted: 2 comments, 1 file.');
+    expect(dialog).toHaveTextContent('Also deleted: 2 comments, 1 file, 1 decision.');
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     expect(deleted).toEqual([]);
 

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.AspNetCore.Mvc;
@@ -144,7 +145,8 @@ public sealed class IssueQuery
     /// Search: free text (typo tolerant, English and Danish stemming) plus filters such as
     /// <c>type:epic state:todo,inProgress assignee:me sprint:current label:bug project:KUP parent:KUP-1</c>.
     /// <c>due:</c> takes &lt;=, &lt;, &gt;= or &gt; with a date (<c>due:&lt;=2027-01-31</c>) or a milestone
-    /// (<c>due:&lt;=milestone:"Workshop"</c>), or <c>none</c>.
+    /// (<c>due:&lt;=milestone:"Workshop"</c>), or <c>none</c>. <c>decision:open</c> finds issues with a decision that waits
+    /// for a person; text also searches the decisions' questions, options and reasons.
     /// Combines with the other parameters by AND.
     /// </summary>
     [FromQuery(Name = "q"), StringLength(500)]
@@ -234,6 +236,7 @@ public sealed record IssueRelationResponse(Guid Id, RelationKind Type, IssueRef 
 /// it as <c>ifVersion</c> when you change the description.</param>
 /// <param name="SplitFrom">The issue this one continues, when it came from a split on sprint close.</param>
 /// <param name="ContinuedIn">Where this issue's hours left went, when it was split on sprint close.</param>
+/// <param name="Decisions">Its decisions, with the outcome and the reason but not the options; null when it has none.</param>
 public sealed record IssueDetail(
     Guid Id,
     string Key,
@@ -260,7 +263,8 @@ public sealed record IssueDetail(
     DateTimeOffset? CompletedAt,
     int Version,
     IssueRef? SplitFrom = null,
-    IssueRef? ContinuedIn = null);
+    IssueRef? ContinuedIn = null,
+    IReadOnlyList<DecisionBrief>? Decisions = null);
 
 /// <param name="Name">Label name (lowercase).</param>
 /// <param name="Color">Display colour.</param>

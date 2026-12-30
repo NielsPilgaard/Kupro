@@ -39,7 +39,32 @@ purpose: 'Implementation spec for task 091.'
   one of them.
 - The notice in the issue panel counted as a small change to an existing screen, so it had no prototype.
 
-**Next: part 2, decisions** (API, CLI, MCP, skill). Part 3 adds "unless it was reviewed" to `DescriptionRules.IsDropped`.
+**Built: part 2, decisions in the API, CLI, MCP and skill** (2026-12-29). The rules are in
+[ADR-008](../docs/adr/ADR-008-work-item-model.md) (Decisions); the code is `Features/Decisions/`, `DecisionCommands.cs` and
+the `decisions` tool. Choices made while building:
+
+- **Agents and decided ones**: an agent token can't reopen a decision or change what a decided one says, only its code
+  references. Section 2 reopens a decided one when its options change, and that would let an agent undo a person's pick.
+- **A new question reopens too**, not only new options: otherwise "decided: yes" could end up under another question.
+- **Replacing is done by the new decision** (`replaces`), when a person decides it. The state follows from that, so
+  reopening the new one puts the old one in force again.
+- **A decision has its own `version`**, and `ifVersion` on deciding refuses options the person didn't see.
+- **Guests read** decisions and can't propose or decide, as with every other change to an issue except comments.
+- No delete. A mistaken decision is decided in words or replaced.
+- "Issue moved to In Progress, N open" is in `update_issues`, `kupro issue update` and `kupro issue move`. The REST answer has the decisions of
+  one issue (`getIssue`, `updateIssue`), not a count on the bulk update.
+- Repository URLs are stored without credentials, since a remote often has a token in it.
+- An import brings decisions only to an issue that has none yet. It leaves out one that breaks the rules, or that sat on a
+  checklist item folded into its parent, and its report counts them.
+- The check before deleting an issue counts its decisions, since they go too.
+- Deleting an issue deletes files pasted into its text unless other text shows them, and a decision's text isn't checked for
+  that. Nothing can paste a file into a decision yet; the web part must add it if it does.
+- The activity feed got four lines (proposed, changed, decided, reopened): a small change to an existing screen, so no
+  prototype. The web app shows no decisions elsewhere yet, and `KUP-12 D1` is not yet a link in Markdown. Both belong to
+  the web part (section 6).
+
+**Next: part 3, reviews** (with pi in `kupro install mcp`), or the prototypes for section 6. Part 3 adds "unless it was
+reviewed" to `DescriptionRules.IsDropped`, and the blocking findings to the count on In Progress (D4).
 
 ## What is missing today
 
@@ -269,8 +294,8 @@ ADR-008 gets versions and decisions, and product.md's v1 scope a row, in the PR 
 - [x] D1 to D5 are decided and recorded here.
 - [x] Two agents edit one description from the same version: the second gets `409` with a diff, and neither edit is
   lost.
-- [ ] An agent token can propose a decision and can't decide one, on REST, CLI and MCP.
-- [ ] `decision:open` lists the same issues in the web app, the CLI and MCP.
+- [x] An agent token can propose a decision and can't decide one, on REST, CLI and MCP.
+- [x] `decision:open` lists the same issues in the web app, the CLI and MCP.
 - [ ] Claude Code, Codex and pi each review the same spec and submit findings, with nothing set up beyond
   `kupro install mcp`, over MCP and over the CLI.
 - [ ] A Claude Agent SDK script does the same with an agent token and no terminal.
@@ -278,7 +303,7 @@ ADR-008 gets versions and decisions, and product.md's v1 scope a row, in the PR 
 - [ ] A finding with a code reference opens the right lines at the right commit on GitHub and GitLab.
 - [ ] Part 4: a commit naming `KUP-12 D1` shows on that decision, and a push that touches a referenced file marks the
   reference "changed since".
-- [ ] Export and snapshot import keep versions (done), decisions and findings.
+- [ ] Export and snapshot import keep versions (done), decisions (done) and findings.
 - [ ] **It finds real problems**: six of our specs, each with two planted faults (a wrong claim about the code, a
   missing cost, an untestable criterion). Each agent finds at least 8 of 12, with at most two false findings per spec.
 

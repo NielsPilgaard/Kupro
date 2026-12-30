@@ -43,7 +43,8 @@ Search before you create, so you don't add a duplicate: `search_issues` (CLI: `k
 
 Search takes filters such as `state:todo,inProgress assignee:me due:<=2027-01-31`. `due:` works with `<=`, `<`, `>=`, `>`
 and a date, with `due:none`, and with a milestone's date: `due:<=milestone:"Workshop"`. When two milestones share the name,
-the error lists their dates; search by the date instead. Double a quote inside a name: `"Workshop ""A"""`. In a shell, quote the whole query, since `<` and `>` redirect.
+the error lists their dates; search by the date instead. `decision:open` finds issues with a decision that waits for a
+person. Double a quote inside a name: `"Workshop ""A"""`. In a shell, quote the whole query, since `<` and `>` redirect.
 
 Create an epic and its children in one `create_issues` call, all-or-nothing. A child points at an earlier item in the
 same call with `parent: "#0"`, where the number is that item's position. CLI: `kupro issue create-many --file`.
@@ -67,6 +68,45 @@ A description can be the spec someone is building from, and others may be editin
   A diff that starts later than you asked leaves out what changed before it: read the whole text then.
 - Old versions keep what you remove. If the user wants a secret or personal details gone, tell them that, and that the
   secret must be replaced.
+
+### Decisions
+
+A decision is a question on an issue with options, a proposal and, once a person has picked, an outcome with a reason. It is
+cited as `KUP-12 D1` in commits, code and other specs. Keep decisions in these records, not as text in the description,
+where an edit can turn "proposed" into "decided" without anyone noticing.
+
+**Building from an issue.** `get_issue` lists each decision's question, outcome and reason (CLI: `kupro issue get`).
+
+- Build on the decided ones. A replaced one no longer holds: read the one in `replacedBy`.
+- An open decision that affects your work stops it: show the user the options and ask.
+- When the build forces a choice the spec didn't foresee, propose a decision for it and ask, rather than picking silently.
+
+**Proposing.** Use `decisions` with `action: propose` (CLI: `kupro issue decision propose <key> --file <path>`).
+
+- Record a decision only when a competent colleague could have picked differently. One option is not a decision.
+- Search earlier decisions first, with the thing you are about to propose: `search_issues` also finds the options that were
+  rejected. `get_issue` with `include: ["decisions"]` shows why (CLI: `kupro issue decision list <key>`).
+- One question per decision, and say what goes wrong with the wrong pick (`whyItMatters`).
+- `gives` and `costs` say what the option does to this system: "a second place to discuss an issue", never a general truth
+  such as "more complex".
+- Propose the option you would pick, with the reason. Add `revisitIf` when you can name what would change the answer.
+- Back a claim about code with a reference in `code`: `repo` from `git remote get-url origin`, `commit` the full hash from
+  `git rev-parse` of a commit that is pushed, `path`, and `lines` such as `10-20`.
+- To overturn a decided one, propose a new decision with `replaces: "KUP-12 D1"`. The old one holds until a person decides
+  the new one.
+
+**Deciding.** Only a person decides. When the user has told you their pick, record it with `action: decide`
+(CLI: `kupro issue decision decide <key> <decision> --option <letter> --reason <why>`).
+
+- Ask first, and show all the options. Never record your own pick, and never take silence or "go on" as an answer.
+- Use the user's reason. If they gave none, ask for it. An answer that is none of the options goes in `text`.
+- Send the decision's `version` as `ifVersion` (CLI: `--if-version`). The error "decision_changed" means the question or the
+  options have changed since: show them the new ones.
+- The error "decision_not_human" means you are signed in as an agent: ask the user to decide in their own client.
+- Changing the question or the options with `action: update` (CLI: `kupro issue decision update`) reopens a decided one, and
+  `action: reopen` (CLI: `kupro issue decision reopen`) takes an outcome back. Do either only when the user asks.
+
+### Deleting an issue
 
 Delete an issue only when it should never have existed: a typo, a duplicate, a test. It can't be undone. Work that was
 real but won't be done is canceled instead (`state: canceled`, CLI: `kupro issue close <key> --canceled`). Run

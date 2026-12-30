@@ -161,6 +161,10 @@ internal static class CommentCommands
         FeedItemKind.Comment => $"commented ({i.Id}){(i.EditedAt is null ? "" : " [edited]")}:\n{i.Body}",
         FeedItemKind.Created => "created the issue",
         FeedItemKind.RelationAdded => string.Join("; ", (i.Changes ?? []).Select(ch => $"added {Cli.Dashed(ch.Field!)} {ch.To}")),
+        FeedItemKind.DecisionProposed => string.Join("; ", (i.Changes ?? []).Select(ch => $"proposed decision {ch.Field}: {ch.To}")),
+        FeedItemKind.DecisionChanged => string.Join("; ", (i.Changes ?? []).Select(ch => $"changed decision {ch.Field}: {ch.To}")),
+        FeedItemKind.DecisionDecided => string.Join("; ", (i.Changes ?? []).Select(ch => $"decided {ch.Field}: {ch.To}")),
+        FeedItemKind.DecisionReopened => string.Join("; ", (i.Changes ?? []).Select(ch => $"reopened decision {ch.Field}: {ch.To}")),
         FeedItemKind.RelationRemoved => string.Join("; ", (i.Changes ?? []).Select(ch => $"removed {Cli.Dashed(ch.Field!)} {ch.From}")),
         _ => string.Join("; ", (i.Changes ?? []).Select(ch => ch.Field == "description"
             ? "changed description"

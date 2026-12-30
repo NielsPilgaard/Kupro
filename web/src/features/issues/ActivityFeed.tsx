@@ -192,6 +192,11 @@ function EventItem({ item }: { item: FeedItem }) {
           relation: t(`relation.${c.field as RelationKind}`).toLowerCase(),
           key: c.from,
         });
+      case "decisionProposed":
+      case "decisionChanged":
+      case "decisionDecided":
+      case "decisionReopened":
+        return t(`feed.${item.kind}`, { name, number: c.field, text: c.to });
       case "sourceChanged":
         // The source's own field name and values, as it showed them.
         return t("feed.sourceChanged", {

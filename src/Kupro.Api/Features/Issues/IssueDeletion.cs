@@ -56,11 +56,12 @@ public sealed record DeletionBlocker(DeletionBlockerKind Kind, string IssueKey);
 /// <param name="SubIssues">Issues under it, at any depth. They are deleted too.</param>
 /// <param name="Comments">Comments on it and its sub-issues.</param>
 /// <param name="Files">Files on it and its sub-issues.</param>
+/// <param name="Decisions">Decisions on it and its sub-issues, decided or not.</param>
 /// <param name="BlockerCount">All blockers; the list stops at 50.</param>
 /// <param name="Blockers">Empty when the caller can delete it.</param>
 /// <param name="Version">Send it with the delete, and other sub-issues than counted here stop it.</param>
 public sealed record IssueDeletionCheck(
-    string Key, int SubIssues, int Comments, int Files, int BlockerCount, IReadOnlyList<DeletionBlocker> Blockers, string Version);
+    string Key, int SubIssues, int Comments, int Files, int Decisions, int BlockerCount, IReadOnlyList<DeletionBlocker> Blockers, string Version);
 
 /// <summary>Who deleted an issue, sent as <c>deletion</c> with <c>issue_not_found</c>.</summary>
 public sealed record IssueDeletionTrace(string Key, MemberRef By, Surface Via, DateTimeOffset At);

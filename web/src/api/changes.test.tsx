@@ -36,6 +36,7 @@ const keys = {
   todo: listIssuesInfiniteQueryKey({ path, query: { limit: 50, state: ['todo'] } }),
   done: listIssuesInfiniteQueryKey({ path, query: { limit: 50, state: ['done'] } }),
   milestone: listIssuesQueryKey({ path, query: { q: 'due:<=milestone:"Workshop"' } }),
+  decision: listIssuesQueryKey({ path, query: { q: 'decision:open' } }),
   issue: getIssueQueryKey({ path: { ...path, key: 'KUP-1' } }),
   activity: listIssueActivityQueryKey({ path: { ...path, key: 'KUP-1' } }),
   otherIssue: getIssueQueryKey({ path: { ...path, key: 'KUP-2' } }),
@@ -53,7 +54,7 @@ const keys = {
 } satisfies Record<string, QueryKey>;
 type View = keyof typeof keys;
 
-const lists: View[] = ['list', 'todo', 'done', 'milestone'];
+const lists: View[] = ['list', 'todo', 'done', 'milestone', 'decision'];
 const issue: View[] = ['issue', 'activity'];
 const sprints: View[] = ['sprints', 'review', 'burndown'];
 const time: View[] = ['myTime', 'issueTime'];
@@ -81,6 +82,7 @@ beforeEach(async () => {
   const infinite = (p: IssuePage) => ({ pages: [p], pageParams: [''] });
   qc.setQueryData(keys.list, page(row('KUP-1'), row('KUP-2')));
   qc.setQueryData(keys.milestone, page());
+  qc.setQueryData(keys.decision, page());
   qc.setQueryData(keys.otherWorkspace, page(row('KUP-1')));
   qc.setQueryData(keys.todo as QueryKey, infinite(page(row('KUP-1'), row('KUP-2'))));
   qc.setQueryData(keys.done as QueryKey, infinite(page()));
@@ -115,7 +117,7 @@ describe('What a change makes old', () => {
   const table: [string, Change, View[]][] = [
     ['an issue', { kind: 'issue', key: 'KUP-1' }, everythingAboutIssues],
     ['an issue nobody named', { kind: 'issue' }, [...everythingAboutIssues, 'otherIssue']],
-    ['a relation', { kind: 'relation', key: 'KUP-1' }, [...issue, 'plan']],
+    ['a relation or a decision', { kind: 'relation', key: 'KUP-1' }, [...issue, 'plan', 'decision']],
     ['a comment', { kind: 'comment', key: 'KUP-1' }, ['activity']],
     ['many issues', { kind: 'issueLists' }, [...lists, 'plan']],
     ['a sprint', { kind: 'sprint' }, [...sprints, 'plan']],

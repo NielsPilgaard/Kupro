@@ -26,6 +26,14 @@ public enum FeedItemKind
 
     /// <summary>A source change to a field Kupro lacks: the field and values as the source named them.</summary>
     SourceChanged,
+
+    /// <summary>A decision on the issue: <c>Field</c> is its number (<c>D1</c>), <c>To</c> its question.</summary>
+    DecisionProposed,
+    DecisionChanged,
+
+    /// <summary><c>To</c> is what was decided.</summary>
+    DecisionDecided,
+    DecisionReopened,
 }
 
 /// <summary>
@@ -228,6 +236,12 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
                 changes.Add(kind == FeedItemKind.RelationAdded ? new(typeName, null, other) : new(typeName, other, null));
             }
 
+            else if (kind is FeedItemKind.DecisionProposed or FeedItemKind.DecisionChanged or FeedItemKind.DecisionDecided or FeedItemKind.DecisionReopened
+                && data is { ValueKind: JsonValueKind.Object } decision)
+            {
+                changes.Add(new(Text(decision, "decision") ?? "", null, Text(decision, "text")));
+            }
+
             var sourceActor = data is { ValueKind: JsonValueKind.Object } d ? Text(d, "sourceActor") : null;
             items.Add((e.IssueId, new FeedItem(e.Id, kind, actor, e.Via, e.CreatedAt, changes, null, null, Meeting(e.ProposalId), sourceActor, SourceOf(e.IssueId, e.Via), e.Said)));
         }
@@ -258,6 +272,10 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
         "imported" => FeedItemKind.Imported,
         "reimported" => FeedItemKind.Reimported,
         "source_changed" => FeedItemKind.SourceChanged,
+        "decision_proposed" => FeedItemKind.DecisionProposed,
+        "decision_changed" => FeedItemKind.DecisionChanged,
+        "decision_decided" => FeedItemKind.DecisionDecided,
+        "decision_reopened" => FeedItemKind.DecisionReopened,
         _ => null,
     };
 

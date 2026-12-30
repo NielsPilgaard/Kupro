@@ -1,4 +1,5 @@
 using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Sprints;
@@ -43,6 +44,9 @@ public sealed record IssueRow(
 
     /// <summary>The description's version, after an update that sent one.</summary>
     public int? Version { get; init; }
+
+    /// <summary>Decisions that wait for a person, after an update that started work on the issue.</summary>
+    public int? OpenDecisions { get; init; }
 }
 
 public sealed record IssueRowPage(IReadOnlyList<IssueRow> Items, string? NextCursor);
@@ -82,6 +86,15 @@ public sealed record ContextResponse(
 public enum IssueInclude
 {
     Activity,
+    Decisions,
+}
+
+public enum DecisionAction
+{
+    Propose,
+    Update,
+    Decide,
+    Reopen,
 }
 
 public enum RelationAction
@@ -114,11 +127,13 @@ public sealed record IssueLookupError(string Key, string Code, string Detail);
 /// Time logged on each issue when the workspace has time registration on: yours, and for Owners the total and each
 /// person's share (ADR-021).
 /// </param>
+/// <param name="Decisions">Decisions with their options by issue key, when asked for. The issues then leave out the short form.</param>
 public sealed record IssueLookup(
     IReadOnlyList<IssueDetail> Issues,
     IReadOnlyDictionary<string, IReadOnlyList<FeedItem>>? Activity,
     IReadOnlyList<IssueLookupError>? Errors,
-    IReadOnlyList<Features.Time.IssueTime>? Time = null);
+    IReadOnlyList<Features.Time.IssueTime>? Time = null,
+    IReadOnlyDictionary<string, IReadOnlyList<DecisionResponse>>? Decisions = null);
 
 /// <summary>The one mapping from feature DTOs to what MCP tools return. View logic only: the feature services stay unaware of it.</summary>
 public static class McpViews
@@ -150,8 +165,20 @@ public static class McpViews
     public static IReadOnlyList<IssueRow> Rows(IEnumerable<IssueSummary> issues) => issues.Select(i => Row(i)).ToList();
 
     /// <summary>Updated issues, with the version of each description the update sent: the next <c>ifVersion</c>.</summary>
-    public static IReadOnlyList<IssueRow> Updated(IReadOnlyList<IssueSummary> issues, IReadOnlyList<IssueUpdate> updates) =>
-        updates.Any(u => u.Changes.ChangesDescription) ? issues.Select(i => Row(i) with { Version = i.Version }).ToList() : Rows(issues);
+    public static IReadOnlyList<IssueRow> Updated(
+        IReadOnlyList<IssueSummary> issues, IReadOnlyList<IssueUpdate> updates, IReadOnlyDictionary<string, int> openDecisions)
+    {
+        var versions = updates.Any(u => u.Changes.ChangesDescription);
+        return issues.Select(i => Row(i) with
+        {
+            Version = versions ? i.Version : null,
+            OpenDecisions = openDecisions.TryGetValue(i.Key, out var open) ? open : null,
+        }).ToList();
+    }
+
+    /// <summary>What a decision is after a write. The caller just sent its options, so they aren't repeated.</summary>
+    public static DecisionBrief Decision(DecisionResponse d) =>
+        new(d.Number, d.State, d.Version, d.Question, d.Outcome?.Text, d.Outcome?.Reason, d.ReplacedBy);
 
     public static ContextProject Project(ProjectResponse p) => new(p.Key, p.Name, p.Description, p.IssueCount);
 

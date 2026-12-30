@@ -44,6 +44,7 @@ and delivery dates over the year and shows whether the team you have can deliver
 | Issues: types, hierarchy, fixed workflow, effort, assignee, priority, labels, dates, relations ([ADR-008](adr/ADR-008-work-item-model.md)) | Custom fields |
 | Markdown descriptions, images, links, comments, activity log | Custom workflows |
 | Description versions: what changed, and no silent overwrite ([task 091](../tasks/091-reviewable-specs.md)) | |
+| Decisions on an issue: agents propose, people decide ([ADR-008](adr/ADR-008-work-item-model.md)); in the API, CLI and MCP first, the web after its prototype | |
 | Sprints | Timers, payroll, absence |
 | Time registration on work items, off by default ([ADR-021](adr/ADR-021-time-registration.md)) | |
 | List, board, delivery plan views | Dashboards / reports |

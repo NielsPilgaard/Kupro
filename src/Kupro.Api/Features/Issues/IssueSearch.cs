@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Kupro.Api.Features.Decisions;
 
 namespace Kupro.Api.Features.Issues;
 
@@ -7,17 +8,19 @@ namespace Kupro.Api.Features.Issues;
 /// Search syntax shared by web, CLI and MCP (task 009): free text plus <c>key:value</c> filters, e.g.
 /// <c>drag epics type:feature state:todo,inProgress assignee:me sprint:current</c>. Values with spaces are quoted
 /// (<c>label:"needs review"</c>), with a quote inside them doubled (<c>"Workshop ""A"""</c>); list filters take commas or repeat. <c>due:</c> takes an operator and a date or a
-/// milestone (<c>due:&lt;=milestone:"Workshop"</c>). Unknown keys stay free text.
+/// milestone (<c>due:&lt;=milestone:"Workshop"</c>). <c>decision:open</c> finds issues with a decision in that state.
+/// Unknown keys stay free text.
 /// </summary>
-public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Due = null)
+public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Due = null, IReadOnlyList<DecisionState>? Decisions = null)
 {
-    private static readonly string[] Keys = ["project", "type", "state", "assignee", "label", "sprint", "parent", "due"];
+    private static readonly string[] Keys = ["project", "type", "state", "assignee", "label", "sprint", "parent", "due", "decision"];
 
     public static IssueResult<IssueSearch> Parse(string? q)
     {
         var projects = new List<string>();
         var types = new List<IssueType>();
         var states = new List<IssueState>();
+        var decisions = new List<DecisionState>();
         var single = new Dictionary<string, string>(StringComparer.Ordinal);
         var text = new List<string>();
 
@@ -68,6 +71,18 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Du
                     }
 
                     break;
+                case "decision":
+                    foreach (var v in values)
+                    {
+                        if (!Enum.TryParse<DecisionState>(v, ignoreCase: true, out var d) || !Enum.IsDefined(d))
+                        {
+                            return Invalid($"Unknown decision state '{v}'. Use open, decided or replaced. To search for it as text, put it in quotes.");
+                        }
+
+                        decisions.Add(d);
+                    }
+
+                    break;
                 default:
                     if (!single.TryAdd(key, value))
                     {
@@ -96,7 +111,7 @@ public sealed record IssueSearch(IssueQuery Filters, string? Text, DueFilter? Du
             Sprint = sprint == "current" ? IssueService.ActiveSprint : sprint,
             Parent = single.GetValueOrDefault("parent"),
         };
-        return new IssueSearch(filters, text.Count > 0 ? string.Join(' ', text) : null, due);
+        return new IssueSearch(filters, text.Count > 0 ? string.Join(' ', text) : null, due, decisions.Count > 0 ? decisions : null);
     }
 
     private static IssueError Invalid(string message) => new("invalid_query", message);
