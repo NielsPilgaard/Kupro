@@ -97,7 +97,9 @@ count asserted in integration tests for hot endpoints).
   `(workspace_id, title)`; `word_similarity(...) >= x` can't use an index, so `<%` replaces it, and every connection sets
   its threshold to 0.5. Relevance ranks only the 1,000 most recently updated matches, because ranking costs CPU per match.
   So a query with more matches can't page to the older ones by relevance; `sort=updated` reaches them all.
-  `SearchScaleTests` measures this and runs only when asked for (`-explicit only`).
+  Every condition in the search filter must be able to use an index: one that can't, such as a subquery on the row, makes
+  Postgres read every issue. Look those IDs up first and match on them. `SearchScaleTests` checks in the normal run that a
+  search without matches doesn't read every issue; its latency measurement runs only when asked for (`-explicit only`).
 
   | p50 ms on 100k issues with descriptions, one workspace, measured as in IMP-001 | Before | After |
   |---|---:|---:|
@@ -106,6 +108,15 @@ count asserted in integration tests for hot endpoints).
   | `q=dependancy` (typo) | 170 | 18 |
   | `q=login with sso` | 174 | 19 |
   | `q=zzzqqqxx` (no match) | 149 | 3 |
+
+  The check for imported keys (2026-11-14) was such a subquery. Measured again when it became a lookup (2026-12-30, debug
+  build on a laptop):
+
+  | p50 ms on 100k issues | Subquery | Lookup |
+  |---|---:|---:|
+  | `q=zzzqqqxx` (no match) | 413 | 6 |
+  | `q=CORE-1` (a key) | 422 | 9 |
+  | `q=issue`, `render`, `dependancy`, `login with sso`, `billing state:todo,inProgress` | 10 to 22 | 12 to 28 |
 
 ## Related Decisions
 

@@ -64,6 +64,31 @@ public sealed class SearchTests(PostgresFixture postgres) : ApiTestBase(postgres
         Keys(await SearchAsync("kup-4"))[0].ShouldBe("KUP-4");
     }
 
+    [Theory]
+    [InlineData("RENDER-7")]
+    [InlineData(" render-7 ")]
+    public async Task An_old_key_finds_its_issue_and_ranks_it_first(string q)
+    {
+        // Without its old key KUP-4 isn't a match at all; WEB-2 matches on both words.
+        await AddAliasesAsync(_workspace.Id, ("RENDER-7", "KUP-4"));
+        (await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("WEB", "Render 7 pages"), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+        Keys(await SearchAsync(q))[..2].ShouldBe(["KUP-4", "WEB-2"]);
+        var updated = Keys(await SearchAsync(q, "&sort=updated"));
+        updated[0].ShouldBe("WEB-2");
+        updated.ShouldContain("KUP-4");
+        Keys(await SearchAsync($"{q} project:WEB")).ShouldNotContain("KUP-4");
+    }
+
+    [Fact]
+    public async Task An_old_key_never_finds_an_issue_in_another_workspace()
+    {
+        await AddAliasesAsync(_workspace.Id, ("OLD-9", "KUP-4"));
+        var (other, otherWorkspace, _) = await NewWorkspaceAsync("Other");
+
+        (await GetAsync<IssuePage>(other, $"/api/v1/workspaces/{otherWorkspace.Slug}/issues?q=OLD-9")).Items.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Filters_in_the_query_combine_with_text_and_parameters()
     {

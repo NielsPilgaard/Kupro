@@ -197,8 +197,11 @@ public sealed partial class IssueService(
         {
             // The tsquery is built inside each lambda: as a local it would be evaluated on the client and fail.
             var key = text.Trim().ToUpperInvariant();
-            // Looked up first: a subquery inside the OR below would stop it from using its indexes. After the other filters,
-            // and cut the way the page itself is, so no issue on the page is missing.
+            // Old keys and decisions are looked up first: a subquery inside the OR below would stop it from using its indexes
+            // (ADR-010 IMP-004). An old key is unique in its workspace, so these are at most two issues.
+            var oldKey = text.Trim();
+            var withOldKey = await db.IssueAliases.Where(a => a.Alias == oldKey || a.Alias == key).Select(a => a.IssueId).ToListAsync(ct);
+            // After the other filters, and cut the way the page itself is, so no issue on the page is missing.
             var about = DecisionService.IssuesAbout(db, text);
             var withDecision = issues.Where(i => about.Contains(i.Id));
             var inDecisions = await (sort == IssueSort.Relevance
@@ -210,7 +213,7 @@ public sealed partial class IssueService(
                 || EF.Functions.TrigramsAreWordSimilar(text, i.Title)
                 || i.Key == key
                 || inDecisions.Contains(i.Id)
-                || db.IssueAliases.Any(a => a.IssueId == i.Id && (a.Alias == text.Trim() || a.Alias == key)));
+                || withOldKey.Contains(i.Id));
 
             if (sort == IssueSort.Relevance)
             {
@@ -218,7 +221,7 @@ public sealed partial class IssueService(
                 var offset = (int)Math.Clamp(cursor?.Number ?? 0, 0, int.MaxValue);
                 var ranked = await issues
                     .OrderByDescending(i => i.UpdatedAt).ThenByDescending(i => i.Id).Take(RankedMatches)
-                    .OrderByDescending(i => (i.Key == key || db.IssueAliases.Any(a => a.IssueId == i.Id && (a.Alias == text.Trim() || a.Alias == key)) ? 2 : 0)
+                    .OrderByDescending(i => (i.Key == key || withOldKey.Contains(i.Id) ? 2 : 0)
                         + EF.Property<NpgsqlTsVector>(i, IssueConfiguration.SearchVector)
                             .Rank(EF.Functions.WebSearchToTsQuery("english", text).Or(EF.Functions.WebSearchToTsQuery("danish", text)))
                         + (inDecisions.Contains(i.Id) ? DecisionMatchRank : 0)
