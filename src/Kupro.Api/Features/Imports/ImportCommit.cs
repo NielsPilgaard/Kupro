@@ -5,6 +5,7 @@ using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Plan;
 using Kupro.Api.Features.Projects;
@@ -48,6 +49,9 @@ public sealed class ImportRunCounts
 
     /// <summary>Attachments with no bytes in the snapshot and no connector to fetch them from; their source link stays in the text.</summary>
     public int AttachmentsMissing { get; set; }
+
+    /// <summary>Decisions that break Kupro's rules, or sat on an item folded into another. Absolute, not added.</summary>
+    public int DecisionsLeftOut { get; set; }
 
     /// <summary>History entries for fields Kupro has (<c>updated</c>).</summary>
     public int Changes { get; set; }
@@ -140,6 +144,7 @@ public sealed partial class ImportCommit(
     PlanService plan,
     WorkspaceService workspaces,
     CommentService comments,
+    DecisionService decisions,
     AttachmentService attachments,
     TimeService time,
     ActivityLog activity,
@@ -240,6 +245,7 @@ public sealed partial class ImportCommit(
         await WriteAttachmentsAsync(snapshot, ct);
         await WriteCommentsAsync(snapshot, references, ct);
         await WriteDescriptionsAsync(snapshot, references, ct);
+        await WriteDecisionsAsync(snapshot, references, ct);
         if (timeRegistration)
         {
             await WriteWorklogsAsync(snapshot, ct);

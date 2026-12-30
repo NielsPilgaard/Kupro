@@ -78,6 +78,46 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Decisions_are_proposed_from_a_file_and_decided_by_a_person_not_an_agent()
+    {
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Spec");
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, """
+                { "items": [{ "question": "Where?", "whyItMatters": "Hard to move.",
+                    "options": [{ "title": "Postgres", "gives": "One part", "costs": "Slower" }, { "title": "Redis", "gives": "Fast", "costs": "One more part" }],
+                    "proposal": { "option": "A", "reason": "Simple" } }] }
+                """, Ct);
+            (await RunJsonAsync("issue", "decision", "propose", "CLI-1", "--file", file))[0].GetProperty("number").GetString().ShouldBe("D1");
+            await File.WriteAllTextAsync(file, """{ "revisitIf": "It gets slow" }""", Ct);
+            (await RunAsync(json: false, "issue", "decision", "update", "CLI-1", "D1", "--file", file)).Out.ShouldContain("Updated CLI-1 D1 (open)");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        (await RunAsync(json: false, "issue", "update", "CLI-1", "--state", "in-progress")).Out.ShouldContain("1 open decision: kupro issue decision list CLI-1");
+        (await RunAsync(json: false, "issue", "move", "CLI-1", "--state", "in-progress")).Out.ShouldContain("1 open decision: kupro issue decision list CLI-1");
+        (await RunAsync(json: false, "issue", "delete", "CLI-1", "--dry-run")).Out.ShouldMatch(@"Decisions\W+1");
+        (await RunJsonAsync("issue", "search", "decision:open")).GetProperty("items").GetArrayLength().ShouldBe(1);
+        var (exit, _, error) = await RunAsync(json: false, "issue", "decision", "decide", "CLI-1", "D1", "--option", "A", "--reason", "Simple");
+        exit.ShouldBe(1);
+        error.ShouldContain("decision_not_human");
+
+        _token = (await NewTokenAsync(_owner, new("mine", ApiTokenKind.Personal, null, null, _workspace))).Secret;
+        (await RunAsync(json: false, "issue", "decision", "decide", "CLI-1", "D1", "--option", "a", "--reason", "Simple", "--if-version", "1")).Out.ShouldContain("Decided CLI-1 D1: Postgres");
+        var list = (await RunAsync(json: false, "issue", "decision", "list", "CLI-1")).Out;
+        list.ShouldContain("CLI-1 D1 [decided] Where?");
+        list.ShouldContain("Costs: One more part");
+        list.ShouldContain("Outcome: A: Postgres. Simple");
+        (await RunAsync(json: false, "issue", "get", "CLI-1")).Out.ShouldContain("D1 [decided] Where? -> Postgres");
+        (await RunAsync(json: false, "issue", "activity", "CLI-1")).Out.ShouldContain("decided D1: Postgres");
+        (await RunJsonAsync("issue", "decision", "reopen", "CLI-1", "D1")).GetProperty("state").GetString().ShouldBe("open");
+    }
+
+    [Fact]
     public async Task Issue_list_keeps_only_the_fields_asked_for()
     {
         await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Rød grød");

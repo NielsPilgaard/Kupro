@@ -10,7 +10,7 @@ import type { IssueDetail, IssuePage, IssueSummary, ListIssuesData, PlanCard, Pl
 export type Change =
   /** An issue: every view that shows or counts issues. Without a key, any open issue may be the one. */
   | { kind: 'issue'; key?: string }
-  /** A relation: the issue's own panel, and the plan's dependencies. */
+  /** A relation or a decision: the issue's own panel, the plan's dependencies, and searches by decision. */
   | { kind: 'relation'; key: string }
   | { kind: 'comment'; key: string }
   /** Many issues at once (an import), or which issues a search finds: open issues don't refetch. */
@@ -35,6 +35,9 @@ const isIssueList = (q: Query) => opOf(q) === 'listIssues';
 /** A list searched by a milestone's name (`due:<=milestone:"Workshop"`): it changes when the milestone does. */
 const isMilestoneSearch = (q: Query) =>
   isIssueList(q) && /milestone:/i.test(partsOf(q).query?.q ?? '');
+
+/** A list of issues with an open decision (`decision:open`): it changes when someone proposes or decides one. */
+const isDecisionSearch = (q: Query) => isIssueList(q) && /decision:/i.test(partsOf(q).query?.q ?? '');
 
 /** Issue keys repeat across workspaces, so another workspace's lists must not be read or patched. */
 export const inWorkspace = (workspace: string) => (q: Query) =>
@@ -62,7 +65,7 @@ function affects(change: Change, q: Query): boolean {
     case 'issue':
       return isIssueList(q) || op === 'getPlan' || sprintViews.includes(op) || (issueDetails.includes(op) && ofIssue(change.key));
     case 'relation':
-      return op === 'getPlan' || (issueDetails.includes(op) && ofIssue(change.key));
+      return op === 'getPlan' || isDecisionSearch(q) || (issueDetails.includes(op) && ofIssue(change.key));
     case 'comment':
       return op === 'listIssueActivity' && ofIssue(change.key);
     case 'issueLists':

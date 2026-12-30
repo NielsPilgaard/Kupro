@@ -144,6 +144,7 @@ function Goes({ check }: { check: IssueDeletionCheck }) {
   const parts = [
     check.comments > 0 && t('issue.delete.comments', { count: check.comments }),
     check.files > 0 && t('issue.delete.files', { count: check.files }),
+    check.decisions > 0 && t('issue.delete.decisions', { count: check.decisions }),
   ].filter(Boolean);
   return parts.length > 0 ? <p>{t('issue.delete.goes', { what: parts.join(', ') })}</p> : null;
 }

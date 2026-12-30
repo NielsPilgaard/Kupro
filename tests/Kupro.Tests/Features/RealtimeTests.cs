@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Realtime;
@@ -98,6 +99,27 @@ public sealed class RealtimeTests(PostgresFixture postgres) : ApiTestBase(postgr
 
         await WaitUntilAsync(() => changes.Count >= 5);
         changes.Select(c => c.IssueKey).ShouldBe(["KUP-1", "KUP-1", "KUP-2", "KUP-1", "KUP-2"]);
+    }
+
+    [Fact]
+    public async Task Deciding_a_replacement_also_announces_the_issue_whose_decision_it_replaces()
+    {
+        await ReadAsync<IssueDetail>(await _client.PostAsJsonAsync($"{Ws}/issues", new CreateIssueRequest("KUP", "Other"), Json.Options, Ct), HttpStatusCode.Created);
+        async Task ProposeAsync(string key, string? replaces) =>
+            await ReadAsync<List<DecisionResponse>>(await _client.PostAsJsonAsync($"{Ws}/issues/{key}/decisions", new ProposeDecisionsRequest(
+                [new("Where?", "It is hard to move.", [new("Postgres", "One part", "Slower"), new("Redis", "Fast", "One more part")], new("A", "Simple"), Replaces: replaces)]),
+                Json.Options, Ct), HttpStatusCode.Created);
+        await ProposeAsync("KUP-1", null);
+        await ProposeAsync("KUP-2", "KUP-1 D1");
+        var browser = await ConnectAsync(KuproApiFactory.CreateJwt(_user));
+        var changes = new ConcurrentQueue<ChangedEvent>();
+        browser.On<ChangedEvent>("Changed", changes.Enqueue);
+        await browser.InvokeAsync<bool>("Join", _workspace.Slug, Ct);
+
+        (await _client.PutAsJsonAsync($"{Ws}/issues/KUP-2/decisions/D1/outcome", new DecideRequest("Fast", "B"), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+        await WaitUntilAsync(() => changes.Count >= 2);
+        changes.Select(c => c.IssueKey).ShouldBe(["KUP-1", "KUP-2"], ignoreOrder: true);
     }
 
     [Fact]

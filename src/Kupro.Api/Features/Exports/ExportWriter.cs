@@ -8,6 +8,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
@@ -35,7 +36,7 @@ internal static class ExportWriter
     /// <summary>Tenant-owned tables in <c>workspace.json</c>. <see cref="IssueLabel"/> rows sit inside each issue.</summary>
     public static readonly IReadOnlySet<Type> Exported = new HashSet<Type>
     {
-        typeof(Member), typeof(Project), typeof(Label), typeof(Issue), typeof(IssueVersion), typeof(IssueLabel), typeof(IssueRelation), typeof(IssueDeletion),
+        typeof(Member), typeof(Project), typeof(Label), typeof(Issue), typeof(IssueVersion), typeof(Decision), typeof(EarlierOutcome), typeof(IssueLabel), typeof(IssueRelation), typeof(IssueDeletion),
         typeof(Sprint), typeof(SprintLedgerEntry), typeof(Milestone), typeof(ProjectCapacity), typeof(Comment), typeof(ActivityEntry),
         typeof(Attachment), typeof(MeetingSession), typeof(TranscriptSegment), typeof(MeetingProposal), typeof(MeetingSettings),
         typeof(WorkspaceImport), typeof(ImportRun), typeof(ImportedItem), typeof(IssueAlias), typeof(ImportConflict),
@@ -153,6 +154,8 @@ internal static class ExportWriter
         await ArrayAsync(json, "labels", db.Labels.AsNoTracking().OrderBy(l => l.Name), ct);
         await ArrayAsync(json, "issues", db.Issues.AsNoTracking().Include(i => i.Labels).OrderBy(i => i.ProjectId).ThenBy(i => i.Number), ct);
         await ArrayAsync(json, "issueVersions", db.IssueVersions.AsNoTracking().OrderBy(v => v.IssueId).ThenBy(v => v.Number), ct);
+        await ArrayAsync(json, "decisions", db.Decisions.AsNoTracking().OrderBy(d => d.IssueId).ThenBy(d => d.Number), ct);
+        await ArrayAsync(json, "earlierOutcomes", db.EarlierOutcomes.AsNoTracking().OrderBy(o => o.DecisionId).ThenBy(o => o.ReopenedAt), ct);
         await ArrayAsync(json, "issueRelations", db.IssueRelations.AsNoTracking().OrderBy(r => r.CreatedAt), ct);
         await ArrayAsync(json, "issueDeletions", db.IssueDeletions.AsNoTracking().OrderBy(d => d.DeletedAt).ThenBy(d => d.Id), ct);
         await ArrayAsync(json, "sprints", db.Sprints.AsNoTracking().OrderBy(s => s.StartDate), ct);

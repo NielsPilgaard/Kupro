@@ -5518,7 +5518,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Search: free text (typo tolerant, English and Danish stemming) plus filters such as\n`type:epic state:todo,inProgress assignee:me sprint:current label:bug project:KUP parent:KUP-1`.\n`due:` takes &lt;=, &lt;, &gt;= or &gt; with a date (`due:&lt;=2027-01-31`) or a milestone\n(`due:&lt;=milestone:\"Workshop\"`), or `none`.\nCombines with the other parameters by AND.",
+            "description": "Search: free text (typo tolerant, English and Danish stemming) plus filters such as\n`type:epic state:todo,inProgress assignee:me sprint:current label:bug project:KUP parent:KUP-1`.\n`due:` takes &lt;=, &lt;, &gt;= or &gt; with a date (`due:&lt;=2027-01-31`) or a milestone\n(`due:&lt;=milestone:\"Workshop\"`), or `none`. `decision:open` finds issues with a decision that waits\nfor a person; text also searches the decisions' questions, options and reasons.\nCombines with the other parameters by AND.",
             "schema": {
               "maxLength": 500,
               "minLength": 0,
@@ -9197,6 +9197,473 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/issues/{key}/decisions": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "An issue's decisions with their options, proposals, outcomes and code.",
+        "operationId": "listDecisions",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DecisionResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Propose decisions, all or nothing. They stay open until a person decides.",
+        "operationId": "proposeDecisions",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeDecisionsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeDecisionsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeDecisionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DecisionResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/issues/{key}/decisions/{decision}": {
+      "patch": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Change a decision. A new question or new options reopen a decided one; an agent can't do that.",
+        "operationId": "updateDecision",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDecisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDecisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/issues/{key}/decisions/{decision}/outcome": {
+      "put": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Decide: one of the options, or something else in words, with the reason. Only a person can; an agent token gets `decision_not_human`.",
+        "operationId": "decide",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Reopen a decision. Its outcome is kept under `earlier`. Only a person can.",
+        "operationId": "reopenDecision",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/issues/{key}/activity": {
       "get": {
         "tags": [
@@ -11541,6 +12008,70 @@
           }
         }
       },
+      "CodeReference": {
+        "required": [
+          "repo",
+          "commit",
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "The remote's URL, from `git remote get-url origin`; SSH forms work. Kept as https, without credentials."
+          },
+          "commit": {
+            "type": "string",
+            "description": "Full commit hash. Use a pushed commit, or the link leads nowhere."
+          },
+          "path": {
+            "type": "string",
+            "description": "File path from the repository's root."
+          },
+          "lines": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A line or a range: `10` or `10-20`. Leave out for the whole file."
+          }
+        },
+        "description": "Code as the writer saw it: a commit, not a branch, so it always shows the same lines. Kupro keeps the reference and\nnever the code (task 091 D5)."
+      },
+      "CodeReferenceResponse": {
+        "required": [
+          "repo",
+          "commit",
+          "path",
+          "lines",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "lines": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Link to the lines at that commit on GitHub or GitLab; null for other hosts."
+          }
+        }
+      },
       "CommentRequest": {
         "required": [
           "body"
@@ -12328,6 +12859,313 @@
           "none"
         ]
       },
+      "DecideRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why. Required, since the reason is what a later reader needs."
+          },
+          "option": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Letter of the picked option. Send this or `text`."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An outcome that is none of the options."
+          },
+          "ifVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The decision's `version` the person decided on. Refused with `decision_changed` if its question or options have changed since.",
+            "format": "int32"
+          }
+        }
+      },
+      "DecisionBrief": {
+        "required": [
+          "number",
+          "state",
+          "version",
+          "question",
+          "outcome",
+          "reason",
+          "replacedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "`D1`."
+          },
+          "state": {
+            "description": "Only a decided one can be built on.",
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Goes up when the question or the options change.",
+            "format": "int32"
+          },
+          "question": {
+            "type": "string",
+            "description": "The question."
+          },
+          "outcome": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What was decided; null while open."
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why it was decided."
+          },
+          "replacedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The decision that took its place, as `KUP-12 D1`."
+          }
+        },
+        "description": "What a builder needs of a decision; its options come with the full one."
+      },
+      "DecisionOption": {
+        "required": [
+          "title",
+          "gives",
+          "costs"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The option in a few words."
+          },
+          "gives": {
+            "type": "string",
+            "description": "What it gives this system."
+          },
+          "costs": {
+            "type": "string",
+            "description": "What it costs this system."
+          }
+        }
+      },
+      "DecisionOptionResponse": {
+        "required": [
+          "letter",
+          "title",
+          "gives",
+          "costs"
+        ],
+        "type": "object",
+        "properties": {
+          "letter": {
+            "type": "string",
+            "description": "A for the first."
+          },
+          "title": {
+            "type": "string"
+          },
+          "gives": {
+            "type": "string"
+          },
+          "costs": {
+            "type": "string"
+          }
+        }
+      },
+      "DecisionOutcome": {
+        "required": [
+          "option",
+          "text",
+          "reason",
+          "by",
+          "via",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "option": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The picked option's letter; null for free text."
+          },
+          "text": {
+            "type": "string",
+            "description": "The picked option's title, or the free text."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          },
+          "by": {
+            "description": "Who decided. Always a person, unless an import couldn't tell who.",
+            "$ref": "#/components/schemas/MemberRef"
+          },
+          "via": {
+            "description": "Where from: `mcp` means their agent recorded what they said.",
+            "$ref": "#/components/schemas/Surface"
+          },
+          "at": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          }
+        }
+      },
+      "DecisionProposal": {
+        "required": [
+          "option",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "option": {
+            "type": "string",
+            "description": "Letter of the proposed option: A is the first."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why that one."
+          }
+        }
+      },
+      "DecisionResponse": {
+        "required": [
+          "key",
+          "number",
+          "state",
+          "version",
+          "question",
+          "whyItMatters",
+          "options",
+          "proposal",
+          "outcome",
+          "revisitIf",
+          "code",
+          "replaces",
+          "replacedBy",
+          "earlier",
+          "createdBy",
+          "via",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key. Cite a decision as `KUP-12 D1`."
+          },
+          "number": {
+            "type": "string",
+            "description": "`D1`, per issue and never reused."
+          },
+          "state": {
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Goes up when the question or the options change. Send it as `ifVersion`.",
+            "format": "int32"
+          },
+          "question": {
+            "type": "string"
+          },
+          "whyItMatters": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecisionOptionResponse"
+            }
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/DecisionProposal"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null while open.",
+                "$ref": "#/components/schemas/DecisionOutcome"
+              }
+            ]
+          },
+          "revisitIf": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeReferenceResponse"
+            }
+          },
+          "replaces": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The decision this one takes the place of once decided, as `KUP-12 D1`."
+          },
+          "replacedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The decision that took this one's place."
+          },
+          "earlier": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlierDecisionOutcome"
+            },
+            "description": "Outcomes from before it was reopened, oldest first."
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/MemberRef"
+          },
+          "via": {
+            "$ref": "#/components/schemas/Surface"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DecisionState": {
+        "enum": [
+          "open",
+          "decided",
+          "replaced"
+        ]
+      },
       "DeclineHoursRequest": {
         "required": [
           "note"
@@ -12381,6 +13219,27 @@
           }
         },
         "description": "Replaces one passage of a description."
+      },
+      "EarlierDecisionOutcome": {
+        "required": [
+          "outcome",
+          "reopenedBy",
+          "reopenedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/DecisionOutcome"
+          },
+          "reopenedBy": {
+            "$ref": "#/components/schemas/MemberRef"
+          },
+          "reopenedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "An outcome that no longer holds, from before the decision was reopened. The letter is from the options it had then."
       },
       "ExportResponse": {
         "required": [
@@ -13188,7 +14047,11 @@
           "splitInto",
           "imported",
           "reimported",
-          "sourceChanged"
+          "sourceChanged",
+          "decisionProposed",
+          "decisionChanged",
+          "decisionDecided",
+          "decisionReopened"
         ]
       },
       "FeedMeeting": {
@@ -14147,6 +15010,11 @@
             "description": "Attachments with no bytes in the snapshot and no connector to fetch them from; their source link stays in the text.",
             "format": "int32"
           },
+          "decisionsLeftOut": {
+            "type": "integer",
+            "description": "Decisions that break Kupro's rules, or sat on an item folded into another. Absolute, not added.",
+            "format": "int32"
+          },
           "changes": {
             "type": "integer",
             "description": "History entries for fields Kupro has (`updated`).",
@@ -14630,6 +15498,7 @@
           "subIssues",
           "comments",
           "files",
+          "decisions",
           "blockerCount",
           "blockers",
           "version"
@@ -14653,6 +15522,11 @@
           "files": {
             "type": "integer",
             "description": "Files on it and its sub-issues.",
+            "format": "int32"
+          },
+          "decisions": {
+            "type": "integer",
+            "description": "Decisions on it and its sub-issues, decided or not.",
             "format": "int32"
           },
           "blockerCount": {
@@ -14853,6 +15727,16 @@
                 "$ref": "#/components/schemas/IssueRef"
               }
             ]
+          },
+          "decisions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DecisionBrief"
+            },
+            "description": "Its decisions, with the outcome and the reason but not the options; null when it has none."
           }
         }
       },
@@ -18519,6 +19403,75 @@
           "undone"
         ]
       },
+      "ProposeDecisionRequest": {
+        "required": [
+          "question",
+          "whyItMatters",
+          "options",
+          "proposal"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "One question, so it has one answer."
+          },
+          "whyItMatters": {
+            "type": "string",
+            "description": "What goes wrong with the wrong pick."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecisionOption"
+            },
+            "description": "Two to ten. They get the letters A, B, C in this order."
+          },
+          "proposal": {
+            "description": "The option you would pick, and why.",
+            "$ref": "#/components/schemas/DecisionProposal"
+          },
+          "revisitIf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What would change the answer."
+          },
+          "code": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CodeReference"
+            },
+            "description": "The code the decision is about."
+          },
+          "replaces": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An earlier decision this one takes the place of once a person decides it: `D1` on the same\n    issue, or `KUP-12 D1`."
+          }
+        }
+      },
+      "ProposeDecisionsRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposeDecisionRequest"
+            },
+            "description": "One to twenty decisions, all or nothing."
+          }
+        }
+      },
       "RelationKind": {
         "enum": [
           "blocks",
@@ -19971,6 +20924,72 @@
         ],
         "default": "next"
       },
+      "UpdateDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New question."
+          },
+          "whyItMatters": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New text."
+          },
+          "options": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DecisionOption"
+            },
+            "description": "All the options, not only the changed ones. Send `proposal` with them, since the letters may move."
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New proposal.",
+                "$ref": "#/components/schemas/DecisionProposal"
+              }
+            ]
+          },
+          "revisitIf": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New text; empty removes it."
+          },
+          "code": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CodeReference"
+            },
+            "description": "All the code references; an empty list removes them."
+          },
+          "ifVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The decision's `version` you read. Refused with `decision_changed` if its question or options have changed since.",
+            "format": "int32"
+          }
+        },
+        "description": "Only the fields you set change. A new question or new options reopen a decided one, so an outcome always belongs to\nwhat was on the table."
+      },
       "UpdateFeedbackKeyRequest": {
         "type": "object",
         "properties": {
@@ -21391,6 +22410,9 @@
     },
     {
       "name": "Comments"
+    },
+    {
+      "name": "Decisions"
     },
     {
       "name": "Exports"

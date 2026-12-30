@@ -35,7 +35,7 @@ const HUB = '/api/v1/realtime';
 function changeOf({ topic, issueKey }: ChangedEvent): Change {
   switch (topic) {
     case 'issue':
-      // A relation or a comment. No key: a whole batch changed (an import).
+      // A relation, a decision or a comment. No key: a whole batch changed (an import).
       return issueKey ? { kind: 'relation', key: issueKey } : { kind: 'issueLists' };
     case 'sprints':
       return { kind: 'sprint' };

@@ -5,6 +5,7 @@ using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Beta;
 using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Exports;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
@@ -43,6 +44,8 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Issue> Issues => Set<Issue>();
     public DbSet<IssueVersion> IssueVersions => Set<IssueVersion>();
+    public DbSet<Decision> Decisions => Set<Decision>();
+    public DbSet<EarlierOutcome> EarlierOutcomes => Set<EarlierOutcome>();
     public DbSet<IssueDeletion> IssueDeletions => Set<IssueDeletion>();
     public DbSet<Sprint> Sprints => Set<Sprint>();
     public DbSet<SprintLedgerEntry> SprintLedger => Set<SprintLedgerEntry>();

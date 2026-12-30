@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kupro.dk/schemas/import-format-1.json",
   "title": "Kupro import snapshot, format 1",
-  "description": "Records of a Kupro import snapshot. snapshot.json is a header; each NDJSON part holds one record per line: items/ an item, relations/ a relation, comments/ a comment, attachments/ an attachment, changes/ a change, descriptions/ a version of a description. See docs/import-format.md.",
+  "description": "Records of a Kupro import snapshot. snapshot.json is a header; each NDJSON part holds one record per line: items/ an item, relations/ a relation, comments/ a comment, attachments/ an attachment, changes/ a change, descriptions/ a version of a description, decisions/ a decision. See docs/import-format.md.",
   "$ref": "#/$defs/header",
   "$defs": {
     "id": { "type": "string", "minLength": 1, "description": "The source's own ID. References between records use it." },
@@ -48,7 +48,8 @@
         "attachments": { "type": "integer" },
         "changes": { "type": "integer" },
         "worklogs": { "type": "integer" },
-        "descriptions": { "type": "integer" }
+        "descriptions": { "type": "integer" },
+        "decisions": { "type": "integer" }
       }
     },
     "project": {
@@ -286,6 +287,67 @@
         "created": { "$ref": "#/$defs/optionalTime" }
       },
       "required": ["item", "number"]
+    },
+    "decision": {
+      "type": "object",
+      "description": "A decision on an item: a question with options, a proposal and maybe an outcome. An item's decisions stand together in the part. Texts are Markdown. One that breaks a limit here is left out and counted in the import's report.",
+      "properties": {
+        "item": { "type": "string" },
+        "number": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Shown as D1. Gaps are fine." },
+        "question": { "type": "string", "minLength": 1 },
+        "whyItMatters": { "type": "string", "minLength": 1 },
+        "options": { "type": "array", "minItems": 2, "maxItems": 10, "items": { "$ref": "#/$defs/decisionOption" } },
+        "proposedOption": { "type": "string", "pattern": "^[A-J]$", "description": "Letter of the proposed option: A is the first." },
+        "proposalReason": { "type": "string", "minLength": 1 },
+        "revisitIf": { "type": ["string", "null"] },
+        "code": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/codeReference" } },
+        "replaces": { "anyOf": [{ "$ref": "#/$defs/decisionRef" }, { "type": "null" }], "description": "The older decision this one takes the place of once it is decided." },
+        "author": { "type": ["string", "null"] },
+        "created": { "type": "string", "format": "date-time" },
+        "outcome": { "anyOf": [{ "$ref": "#/$defs/decisionOutcome" }, { "type": "null" }], "description": "Null while the decision is open." },
+        "earlier": { "type": "array", "items": { "$ref": "#/$defs/decisionOutcome" }, "description": "Outcomes from before it was reopened, oldest first." }
+      },
+      "required": ["item", "number", "question", "whyItMatters", "options", "proposedOption", "proposalReason", "created"]
+    },
+    "decisionOption": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "gives": { "type": "string", "minLength": 1 },
+        "costs": { "type": "string", "minLength": 1 }
+      },
+      "required": ["title", "gives", "costs"]
+    },
+    "decisionRef": {
+      "type": "object",
+      "properties": {
+        "item": { "type": "string" },
+        "number": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["item", "number"]
+    },
+    "decisionOutcome": {
+      "type": "object",
+      "properties": {
+        "option": { "type": ["string", "null"], "description": "The picked option's letter; null for an outcome in words." },
+        "text": { "type": "string", "description": "The picked option's title, or the words." },
+        "reason": { "type": "string", "minLength": 1 },
+        "author": { "type": ["string", "null"] },
+        "created": { "type": "string", "format": "date-time" },
+        "reopenedBy": { "type": ["string", "null"] },
+        "reopened": { "$ref": "#/$defs/optionalTime" }
+      },
+      "required": ["text", "reason", "created"]
+    },
+    "codeReference": {
+      "type": "object",
+      "properties": {
+        "repo": { "type": "string", "description": "The remote's URL." },
+        "commit": { "type": "string", "description": "Full hash." },
+        "path": { "type": "string" },
+        "lines": { "type": ["string", "null"], "description": "10 or 10-20." }
+      },
+      "required": ["repo", "commit", "path"]
     }
   }
 }

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Projects;
@@ -104,6 +105,8 @@ public sealed partial class IssueService(
             .AsSplitQuery()
             .ToDictionaryAsync(r => r.Id, ct);
 
+        var decisions = await DecisionService.BriefsAsync(db, ids, ct);
+
         // An issue can be reopened and split again; the latest link wins.
         var splitKeysOf = rows.Values.ToDictionary(r => r.Id, r =>
         {
@@ -130,7 +133,7 @@ public sealed partial class IssueService(
             return new IssueDetail(s.Id, s.Key, row.ProjectKey, s.Type, s.Title, row.Description, s.State, s.Priority,
                 s.Assignee, row.Parent, s.Effort, row.Children.Count > 0 ? row.ChildEffort : null, s.StartDate, s.DueDate,
                 s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, s.Version,
-                SplitRef(SplitFromKind), SplitRef(SplitIntoKind));
+                SplitRef(SplitFromKind), SplitRef(SplitIntoKind), decisions[s.Id].ToList() is { Count: > 0 } briefs ? briefs : null);
         }).ToList();
     }
 
@@ -172,6 +175,12 @@ public sealed partial class IssueService(
         }
 
         var issues = filtered.Value!;
+        if (search.Decisions is { } decisionStates)
+        {
+            var inState = DecisionService.InState(db, decisionStates).Select(d => d.IssueId);
+            issues = issues.Where(i => inState.Contains(i.Id));
+        }
+
         var sort = query.Sort ?? (search.Text is null ? IssueSort.Updated : IssueSort.Relevance);
         if (sort == IssueSort.Relevance && search.Text is null)
         {
@@ -188,10 +197,12 @@ public sealed partial class IssueService(
         {
             // The tsquery is built inside each lambda: as a local it would be evaluated on the client and fail.
             var key = text.Trim().ToUpperInvariant();
+            var inDecisions = await DecisionService.FindIssuesAsync(db, text, RankedMatches, ct);
             issues = issues.Where(i => EF.Property<NpgsqlTsVector>(i, IssueConfiguration.SearchVector)
                     .Matches(EF.Functions.WebSearchToTsQuery("english", text).Or(EF.Functions.WebSearchToTsQuery("danish", text)))
                 || EF.Functions.TrigramsAreWordSimilar(text, i.Title)
                 || i.Key == key
+                || inDecisions.Contains(i.Id)
                 || db.IssueAliases.Any(a => a.IssueId == i.Id && (a.Alias == text.Trim() || a.Alias == key)));
 
             if (sort == IssueSort.Relevance)
@@ -203,6 +214,7 @@ public sealed partial class IssueService(
                     .OrderByDescending(i => (i.Key == key || db.IssueAliases.Any(a => a.IssueId == i.Id && (a.Alias == text.Trim() || a.Alias == key)) ? 2 : 0)
                         + EF.Property<NpgsqlTsVector>(i, IssueConfiguration.SearchVector)
                             .Rank(EF.Functions.WebSearchToTsQuery("english", text).Or(EF.Functions.WebSearchToTsQuery("danish", text)))
+                        + (inDecisions.Contains(i.Id) ? DecisionMatchRank : 0)
                         + KuproDbContext.WordSimilarity(text, i.Title))
                     .ThenByDescending(i => i.UpdatedAt).ThenByDescending(i => i.Id)
                     .Skip(offset).Take(query.Limit + 1).Select(SummaryOf(db)).ToListAsync(ct);
@@ -216,6 +228,9 @@ public sealed partial class IssueService(
 
     /// <summary>Ranking costs CPU per match, so a common word in a big workspace ranks only its newest matches (ADR-010 IMP-004).</summary>
     private const int RankedMatches = 1000;
+
+    /// <summary>About what a word in a description adds to the rank; a match in the title still comes first.</summary>
+    private const double DecisionMatchRank = 0.2;
 
     private static IssuePage PageOf(List<IssueSummary> rows, int limit, Func<IssueSummary, string> next)
     {

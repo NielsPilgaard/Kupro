@@ -37,6 +37,7 @@ internal static class IssueCommands
         issue.Subcommands.Add(Delete());
         issue.Subcommands.Add(Relate());
         issue.Subcommands.Add(Unrelate());
+        issue.Subcommands.Add(DecisionCommands.Build());
         foreach (var command in CommentCommands.IssueSubcommands())
         {
             issue.Subcommands.Add(command);
@@ -48,7 +49,7 @@ internal static class IssueCommands
     /// <summary><c>issue list [-q query]</c>, or <c>issue search words...</c> (the same operation, query as arguments).</summary>
     private static Command List(bool search)
     {
-        var query = new Option<string?>("--query", "-q") { Description = "Search text and filters, e.g. \"drag epics type:feature state:todo assignee:me due:<=2027-01-31\"." };
+        var query = new Option<string?>("--query", "-q") { Description = "Search text and filters, e.g. \"drag epics type:feature state:todo assignee:me due:<=2027-01-31 decision:open\"." };
         var words = new Argument<string[]>("query") { Description = "Search text and filters, e.g. drag epics state:todo assignee:me.", Arity = ArgumentArity.OneOrMore };
         var project = new Option<string[]>("--project", "-p") { Description = "Project key; repeat for several.", AllowMultipleArgumentsPerToken = true };
         var state = Cli.EnumListOption<IssueState>("--state", "State");
@@ -177,6 +178,8 @@ internal static class IssueCommands
                     ("Labels", string.Join(", ", i.Labels ?? [])),
                     ("Children", string.Join("\n" + new string(' ', 11), (i.Children ?? []).Select(ch => $"{ch.Key} [{Cli.Dashed(ch.State.ToString()!)}] {ch.Title}"))),
                     ("Relations", string.Join("\n" + new string(' ', 11), (i.Relations ?? []).Select(r => $"{Cli.Dashed(r.Type.ToString()!)} {r.Issue?.Key} {r.Issue?.Title}"))),
+                    ("Decisions", string.Join("\n" + new string(' ', 11), (i.Decisions ?? []).Select(d =>
+                        $"{d.Number} [{Cli.Dashed(d.State.ToString()!)}] {d.Question}{(d.Outcome is { } outcome ? $" -> {outcome}" : "")}"))),
                     ("Created by", i.CreatedBy?.Name),
                     ("Version", i.Version?.ToString()),
                     ("Description", i.Description is { } d ? "\n" + d : null));
@@ -309,7 +312,8 @@ internal static class IssueCommands
                 IfVersion = c.Get(ifVersion),
             };
             var updated = await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].PatchAsync(request, cancellationToken: ct);
-            await c.Out.DoneAsync(updated!, $"Updated {updated!.Key}.");
+            var open = request.State == IssueState.InProgress ? OpenDecisions(updated!) : "";
+            await c.Out.DoneAsync(updated!, $"Updated {updated!.Key}.{open}");
         });
     }
 
@@ -334,9 +338,11 @@ internal static class IssueCommands
         return new ApiCommand("move", "Move an issue on the board (state and/or position).", "moveIssue") { key, state, after, before }
             .Handle(async (c, ct) =>
             {
-                var moved = await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].Move.PostAsync(
+                var issue = (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)];
+                var moved = await issue.Move.PostAsync(
                     new MoveIssueRequest { State = c.Get(state), After = c.Get(after), Before = c.Get(before) }, cancellationToken: ct);
-                await c.Out.DoneAsync(moved!, $"Moved {moved!.Key} to {Cli.Dashed(moved.State.ToString()!)}.");
+                var open = c.Get(state) == IssueState.InProgress && !c.Out.Json ? OpenDecisions((await issue.GetAsync(cancellationToken: ct))!) : "";
+                await c.Out.DoneAsync(moved!, $"Moved {moved!.Key} to {Cli.Dashed(moved.State.ToString()!)}.{open}");
             });
     }
 
@@ -369,7 +375,7 @@ internal static class IssueCommands
             var (subIssues, blocked) = (check.SubIssues ?? 0, Blocked(check));
             if (c.Get(dryRun))
             {
-                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"),
+                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"), ("Decisions", $"{check.Decisions}"),
                     ("Blocked by", blocked), ("Version", check.Version));
                 return;
             }
@@ -387,7 +393,7 @@ internal static class IssueCommands
             if (!c.Get(yes))
             {
                 var under = subIssues > 0 ? $" and its {Count(subIssues, "sub-issue")}" : "";
-                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")} and {Count(check.Files ?? 0, "file")}? This can't be undone.";
+                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")}, {Count(check.Files ?? 0, "file")} and {Count(check.Decisions ?? 0, "decision")}? This can't be undone.";
                 if (!await c.ConfirmAsync(question, "Pass --yes to delete without being asked.", ct))
                 {
                     await c.Out.MessageAsync("Nothing deleted.");
@@ -403,6 +409,11 @@ internal static class IssueCommands
             await c.Out.DoneAsync(check, $"Deleted {check.Key}.");
         });
     }
+
+    /// <summary>What to read before starting on an issue: nothing stops the start (ADR-008).</summary>
+    private static string OpenDecisions(IssueDetail issue) =>
+        (issue.Decisions ?? []).Count(d => d.State == DecisionState.Open) is > 0 and var open
+            ? $" {Count(open, "open decision")}: kupro issue decision list {issue.Key}" : "";
 
     private static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 
@@ -447,12 +458,12 @@ internal static class IssueCommands
         });
     }
 
-    private static Argument<string> KeyArgument() => new("key") { Description = "Issue key, e.g. KUP-12." };
+    internal static Argument<string> KeyArgument() => new("key") { Description = "Issue key, e.g. KUP-12." };
 
-    private static Option<string> FileOption(string description) =>
+    internal static Option<string> FileOption(string description) =>
         new("--file", "-f") { Description = $"Path, or - for stdin. {description}", Required = true };
 
-    private static async Task<T> ReadJsonAsync<T>(string path, ParsableFactory<T> factory, CancellationToken ct) where T : IParsable
+    internal static async Task<T> ReadJsonAsync<T>(string path, ParsableFactory<T> factory, CancellationToken ct) where T : IParsable
     {
         var json = path == "-" ? await Console.In.ReadToEndAsync(ct) : await File.ReadAllTextAsync(path, ct);
         try

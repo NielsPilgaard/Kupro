@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229210603_IssueVersions";
+    public override string LastMigrationId => "20261229221012_IssueDecisions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -780,6 +780,219 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_comments_workspace_id_issue_id_created_at");
 
                 b.ToTable("comments");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Decisions.Decision", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("code");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CreatedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by_id");
+
+                b.Property<DateTimeOffset?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<Guid?>("DecidedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decided_by_id");
+
+                b.Property<string>("DecidedVia")
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("decided_via");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("issue_id");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<string>("Options")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("options");
+
+                b.Property<string>("OutcomeOption")
+                    .HasMaxLength(1)
+                    .HasColumnType("character varying(1)")
+                    .HasColumnName("outcome_option");
+
+                b.Property<string>("OutcomeReason")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("outcome_reason");
+
+                b.Property<string>("OutcomeText")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("outcome_text");
+
+                b.Property<string>("ProposalReason")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("proposal_reason");
+
+                b.Property<string>("ProposedOption")
+                    .IsRequired()
+                    .HasMaxLength(1)
+                    .HasColumnType("character varying(1)")
+                    .HasColumnName("proposed_option");
+
+                b.Property<string>("Question")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("question");
+
+                b.Property<Guid?>("ReplacesId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("replaces_id");
+
+                b.Property<string>("RevisitIf")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("revisit_if");
+
+                b.Property<NpgsqlTsVector>("SearchVector")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("tsvector")
+                    .HasColumnName("search_vector")
+                    .HasComputedColumnSql("to_tsvector('english', question || ' ' || why_it_matters || ' ' || proposal_reason || ' ' || coalesce(outcome_text, '') || ' ' || coalesce(outcome_reason, '') || ' ' || coalesce(revisit_if, '')) || to_tsvector('danish', question || ' ' || why_it_matters || ' ' || proposal_reason || ' ' || coalesce(outcome_text, '') || ' ' || coalesce(outcome_reason, '') || ' ' || coalesce(revisit_if, '')) || jsonb_to_tsvector('english', options, '[\"string\"]') || jsonb_to_tsvector('danish', options, '[\"string\"]')", true);
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.Property<string>("Via")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("via");
+
+                b.Property<string>("WhyItMatters")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("why_it_matters");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_decisions");
+
+                b.HasAlternateKey("WorkspaceId", "Id")
+                    .HasName("ak_decisions_workspace_id_id");
+
+                var index = b.HasIndex("SearchVector")
+                    .HasDatabaseName("ix_decisions_search_vector");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "GIN");
+
+                b.HasIndex("IssueId", "Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_decisions_issue_id_number");
+
+                b.HasIndex("WorkspaceId", "CreatedById")
+                    .HasDatabaseName("ix_decisions_workspace_id_created_by_id");
+
+                b.HasIndex("WorkspaceId", "DecidedById")
+                    .HasDatabaseName("ix_decisions_workspace_id_decided_by_id");
+
+                b.HasIndex("WorkspaceId", "IssueId")
+                    .HasDatabaseName("ix_decisions_workspace_id_issue_id");
+
+                b.HasIndex("WorkspaceId", "ReplacesId")
+                    .HasDatabaseName("ix_decisions_workspace_id_replaces_id");
+
+                b.ToTable("decisions");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Decisions.EarlierOutcome", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("DecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<Guid>("DecidedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decided_by_id");
+
+                b.Property<string>("DecidedVia")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("decided_via");
+
+                b.Property<Guid>("DecisionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decision_id");
+
+                b.Property<string>("Option")
+                    .HasMaxLength(1)
+                    .HasColumnType("character varying(1)")
+                    .HasColumnName("option");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("ReopenedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("reopened_at");
+
+                b.Property<Guid>("ReopenedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reopened_by_id");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("text");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_earlier_outcomes");
+
+                b.HasIndex("WorkspaceId", "DecidedById")
+                    .HasDatabaseName("ix_earlier_outcomes_workspace_id_decided_by_id");
+
+                b.HasIndex("WorkspaceId", "DecisionId")
+                    .HasDatabaseName("ix_earlier_outcomes_workspace_id_decision_id");
+
+                b.HasIndex("WorkspaceId", "ReopenedById")
+                    .HasDatabaseName("ix_earlier_outcomes_workspace_id_reopened_by_id");
+
+                b.ToTable("earlier_outcomes");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Exports.WorkspaceExport", b =>
@@ -3471,6 +3684,66 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasPrincipalKey("WorkspaceId", "Id")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_comments_meeting_proposals_workspace_id_proposal_id");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Decisions.Decision", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "CreatedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_decisions_members_workspace_id_created_by_id");
+
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "DecidedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_decisions_members_workspace_id_decided_by_id");
+
+                b.HasOne("Kupro.Api.Features.Issues.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "IssueId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_decisions_issues_workspace_id_issue_id");
+
+                b.HasOne("Kupro.Api.Features.Decisions.Decision", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ReplacesId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_decisions_decisions_workspace_id_replaces_id");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Decisions.EarlierOutcome", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "DecidedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_earlier_outcomes_members_workspace_id_decided_by_id");
+
+                b.HasOne("Kupro.Api.Features.Decisions.Decision", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "DecisionId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_earlier_outcomes_decisions_workspace_id_decision_id");
+
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ReopenedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_earlier_outcomes_members_workspace_id_reopened_by_id");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Exports.WorkspaceExport", b =>

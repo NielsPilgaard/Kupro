@@ -3,6 +3,7 @@ using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
@@ -527,6 +528,34 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
     // ---------------------------------------------------------------- fixtures
 
     /// <summary>The sample with an inline image, a mention, a link to another source issue, and more history.</summary>
+    [Fact]
+    public async Task Imported_decisions_that_break_the_rules_are_left_out_and_none_replace_each_other()
+    {
+        static SourceDecision Decision(int number, int options = 2, int? replaces = null) => new()
+        {
+            Item = "1",
+            Number = number,
+            Question = $"Question {number}",
+            WhyItMatters = "It is hard to move.",
+            Options = [.. Enumerable.Range(1, options).Select(n => new SourceDecisionOption { Title = $"Option {n}", Gives = "Speed", Costs = "Memory" })],
+            ProposedOption = "A",
+            ProposalReason = "Fewer parts",
+            Replaces = replaces is { } old ? new SourceDecisionRef { Item = "1", Number = old } : null,
+            Created = Created,
+            Outcome = new SourceDecisionOutcome { Option = "A", Text = "Option 1", Reason = "Fast", Created = Created },
+        };
+        var source = Source(Item("1", "WEB-1"));
+        source.Records.AddRange([Decision(1, replaces: 2), Decision(2, replaces: 1), Decision(3, options: 1), Decision(5_000),
+            Decision(4) with { Code = [null!] }, Decision(5) with { Options = [null!, null!] }, Decision(6) with { Outcome = new SourceDecisionOutcome { Text = "", Reason = "", Created = Created } }]);
+
+        var run = await CommitAsync(source);
+
+        run.State.ShouldBe(ImportRunState.Succeeded, run.Error);
+        Counts(run).DecisionsLeftOut.ShouldBe(5);
+        (await IssueAsync("WEB-1")).Decisions!.Select(d => (d.Number, d.State, d.ReplacedBy)).ShouldBe(
+            [("D1", DecisionState.Replaced, "WEB-1 D2"), ("D2", DecisionState.Decided, null)]);
+    }
+
     private static FakeConnector History()
     {
         var source = FakeConnector.Sample();
