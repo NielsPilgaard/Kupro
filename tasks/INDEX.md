@@ -39,6 +39,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 69 | [069 Voice results in a centred dialog instead of the bottom sheet](069-voice-centred-dialog.md) | P1 | 2 | 036, 059 | Todo: prototype first |
 | 38 | [038 On-device transcription (proposal)](038-on-device-transcription.md) | P3 | 2 | 036 | Proposed: waits for a customer ask |
 | 47 | [047 Feedback widget: screenshot bug reports that land as issues](047-feedback-widget.md) | P1 | 1 | 040 | In progress |
+| 92 | [092 Fast search in large workspaces again](092-search-large-workspaces.md) | P1 | 1 | 009, 023 | Todo |
 | 79 | [079 Feedback notifications: hear about new reports](079-feedback-notifications.md) | P1 | 1 | 047 | In progress |
 | 80 | [080 Persona pages: one landing page per kind of customer](080-persona-pages.md) | P2 | 1 | 053 | In progress |
 | 65 | [065 Roadmap mode for the delivery plan](065-plan-roadmap-mode.md) | P1 | 1 | 011 | Todo: prototypes first |
@@ -69,7 +70,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-29. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones), 085 (one rule for which work counts), 058 (project hour budget), 086 (old keys everywhere), 087 (one place decides what a change refreshes) and 088 (one way to grant AI hours) are done. **Pick up next**: 023's production run and CSV check; then 091's reviews (part 3: API, CLI, MCP, skill), or its web prototypes (section 6); 048 (voice
+Checked 2026-12-29. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones), 085 (one rule for which work counts), 058 (project hour budget), 086 (old keys everywhere), 087 (one place decides what a change refreshes) and 088 (one way to grant AI hours) are done. **Pick up next**: 023's production run and CSV check; then 092 (search in large workspaces, small: the cause is known and the fix is measured); then 091's reviews (part 3: API, CLI, MCP, skill), or its web prototypes (section 6); 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 7 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -100,6 +101,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | 072, 073 | Specs written (QA, 2026-12-18); 073 has four directions and a recommendation | Any agent for the prototypes; the owner's pick |
 | 066, 065 | Specs written 2026-12-16 | Any agent: the prototypes (`prototypes/list-table/`, `prototypes/plan-roadmap/`); then the owner's pick |
 | 062 | Spec written 2026-12-16 | The owner's answers to D1 and D2 |
+| 092 | Spec written 2026-12-30, cause and fix measured | Nothing |
 | 091 | Parts 1 and 2 of 4, description versions and decisions (API, CLI, MCP, skill), built 2026-12-29 | Nothing for reviews; the web part needs prototypes and the owner's pick; part 4 waits on 076 |
 | 089, 090 | Specs written 2026-12-26 | 089: the next new import source. 090: other work in `ImportCommit` |
 | 064 | Spec written 2026-12-16 | The owner's answer to D1; the list export waits for 066's roll-ups |
