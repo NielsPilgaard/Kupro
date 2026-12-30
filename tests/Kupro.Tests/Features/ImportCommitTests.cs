@@ -576,6 +576,38 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
         (await IssueAsync("WEB-1")).Decisions!.Single().State.ShouldBe(DecisionState.Decided);
     }
 
+    /// <summary>A review only means something next to the text it is about.</summary>
+    [Fact]
+    public async Task An_imported_review_without_its_text_becomes_plain_comments_with_their_quotes()
+    {
+        var description = Description();
+        var source = new FakeConnector(description with { ItemTypes = [.. description.ItemTypes, new SourceItemType { Id = "check", Name = "Checklist item" }] });
+        SourceComment Finding(string id, string item, int version, SourceFinding finding) => new()
+        {
+            Id = id,
+            Item = item,
+            Body = "Hm.",
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            ReviewedVersion = version,
+            Finding = finding,
+        };
+        source.Records.AddRange(
+        [
+            Item("card", key: "WEB-1"), Item("c1", key: null, type: "check", parent: "card", title: "Step one"),
+            Finding("ok", "card", 1, new SourceFinding { Quote = "kept", Decision = 9, Code = [null!] }),
+            Finding("late", "card", 7, new SourceFinding { Quote = "later" }),
+            Finding("folded", "c1", 1, new SourceFinding { Quote = "folded" }),
+        ]);
+
+        var run = await CommitAsync(source);
+
+        run.State.ShouldBe(ImportRunState.Succeeded, run.Error);
+        var comments = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Kind == FeedItemKind.Comment)
+            .Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Quote, f.Finding?.Decision, f.Finding?.Code.Count)).ToList();
+        comments.ShouldBe([("Hm.", 1, "kept", null, 0), ("> later\n\nHm.", null, null, null, null), ("> folded\n\nHm.", null, null, null, null)], ignoreOrder: true);
+    }
+
     [Fact]
     public async Task A_rerun_does_not_need_the_authors_of_decisions_it_already_has()
     {

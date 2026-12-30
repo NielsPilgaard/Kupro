@@ -190,6 +190,7 @@ internal static class IssueResults
                 or "voice_report_not_found" or "voice_report_no_audio" or "voice_report_no_text"
                 or "feedback_key_not_found" or "feedback_report_not_found" or "feedback_notify_target_not_found" => StatusCodes.Status404NotFound,
             "relation_exists" or "issue_conflict" or "description_changed" or "decision_changed" or "decision_decided" or "decision_not_decided" or "decision_replaced"
+                or "finding_resolved" or "finding_not_resolved"
                 or "issue_has_sub_issues" or "issue_has_time" or "issue_in_closed_sprint" or "label_taken" or "sprint_already_active" or "sprint_not_active" or "sprint_not_planned" or "sprint_not_empty"
                 or "no_next_sprint" or "upload_missing" or "meeting_ended" or "meeting_not_live" or "proposal_not_pending"
                 or "proposal_not_applied" or "changed_since_applied" or "meeting_budget_spent" or "meeting_time_limit"

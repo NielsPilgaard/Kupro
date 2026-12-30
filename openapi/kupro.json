@@ -9975,6 +9975,330 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/issues/{key}/review": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "What a reviewer needs, as one Markdown document: the description with its version, the decisions with their options,\nthe unresolved findings, and the titles of the parent, children and relations.",
+        "operationId": "getReview",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Issue key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "A version you have read: also shows what changed since.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDocumentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Hand in a review: a summary and up to fifty findings, all or nothing. A quote that isn't in the version you name is\nrefused with `quote_not_found`. Guests may review, as they may comment.",
+        "operationId": "submitReview",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReviewRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReviewRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/comments/{id}/resolution": {
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Resolve a review's finding, with a reply if you like.",
+        "operationId": "resolveFinding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The finding's comment id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The reply.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveFindingRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveFindingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveFindingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Reopen a resolved finding. The reply goes.",
+        "operationId": "reopenFinding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The finding's comment id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe key: repeating a request with the same key replays the first response.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/waitlist": {
       "post": {
         "tags": [
@@ -12122,6 +12446,25 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "reviewedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Set on a review's summary and its findings: the description's version that was reviewed.",
+            "format": "int32"
+          },
+          "finding": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Set when the comment is a review's finding.",
+                "$ref": "#/components/schemas/Finding"
+              }
+            ]
           }
         }
       },
@@ -14032,6 +14375,25 @@
               "string"
             ],
             "description": "For a change made by voice: the words the person said."
+          },
+          "reviewedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "On a review's summary and its findings, which are comments: the description's version that was reviewed.",
+            "format": "int32"
+          },
+          "finding": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Set when the comment is a review's finding.",
+                "$ref": "#/components/schemas/Finding"
+              }
+            ]
           }
         }
       },
@@ -14105,6 +14467,132 @@
       "FileStreamResult": {
         "type": "string",
         "format": "binary"
+      },
+      "Finding": {
+        "required": [
+          "quote",
+          "decision",
+          "code",
+          "blocking",
+          "outdated",
+          "resolved"
+        ],
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The words it is about."
+          },
+          "decision": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The decision it is about: `D1`."
+          },
+          "code": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeReferenceResponse"
+            },
+            "description": "The code it is about."
+          },
+          "blocking": {
+            "type": "boolean",
+            "description": "The reviewer wants it dealt with before the issue is built."
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "The quoted words are no longer in the description or the decision, so it may be dealt with. Not the same as resolved."
+          },
+          "resolved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null while it is open.",
+                "$ref": "#/components/schemas/FindingResolution"
+              }
+            ]
+          }
+        },
+        "description": "What makes a comment a review's finding (task 091 D3)."
+      },
+      "FindingRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "What goes wrong if the issue is built as written, and what you checked. Markdown."
+          },
+          "quote": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The words it is about, copied from the version you reviewed or from the decision. Leave out when it is about something missing."
+          },
+          "decision": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The decision it is about: `D1`."
+          },
+          "code": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CodeReference"
+            },
+            "description": "The code it is about."
+          },
+          "blocking": {
+            "type": "boolean",
+            "description": "The issue shouldn't be built before this is dealt with. It is shown, and stops nothing.",
+            "default": false
+          }
+        }
+      },
+      "FindingResolution": {
+        "required": [
+          "by",
+          "via",
+          "at",
+          "reply"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "description": "Who resolved it.",
+            "$ref": "#/components/schemas/MemberRef"
+          },
+          "via": {
+            "description": "Where from.",
+            "$ref": "#/components/schemas/Surface"
+          },
+          "at": {
+            "type": "string",
+            "description": "When.",
+            "format": "date-time"
+          },
+          "reply": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What was done about it, or why nothing was."
+          }
+        }
       },
       "FoldCounts": {
         "required": [
@@ -15737,6 +16225,17 @@
               "$ref": "#/components/schemas/DecisionBrief"
             },
             "description": "Its decisions, with the outcome and the reason but not the options; null when it has none."
+          },
+          "review": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How its description fared in review; null when nobody has reviewed it.",
+                "$ref": "#/components/schemas/ReviewBrief"
+              }
+            ]
           }
         }
       },
@@ -19494,12 +19993,72 @@
           }
         }
       },
+      "ResolveFindingRequest": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What was done about it, or why nothing was."
+          }
+        }
+      },
+      "ReviewBrief": {
+        "required": [
+          "version",
+          "findings",
+          "blocking"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The latest version anyone reviewed. Lower than the issue's own means it has changed since.",
+            "format": "int32"
+          },
+          "findings": {
+            "type": "integer",
+            "description": "Findings nobody has resolved, outdated ones included.",
+            "format": "int32"
+          },
+          "blocking": {
+            "type": "integer",
+            "description": "How many of those are blocking.",
+            "format": "int32"
+          }
+        }
+      },
       "ReviewDecision": {
         "enum": [
           "approve",
           "reject",
           "edit"
         ]
+      },
+      "ReviewDocumentResponse": {
+        "required": [
+          "key",
+          "version",
+          "markdown"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The description's version in the document: send it with the review.",
+            "format": "int32"
+          },
+          "markdown": {
+            "type": "string",
+            "description": "Everything a reviewer needs, as one document."
+          }
+        }
       },
       "ReviewProposalsRequest": {
         "required": [
@@ -20482,6 +21041,71 @@
           "minCliVersion": {
             "type": "string",
             "description": "Oldest CLI version this API works with; older CLIs warn."
+          }
+        }
+      },
+      "SubmitReviewRequest": {
+        "required": [
+          "version",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The description's version you read. Quotes are checked against its text.",
+            "format": "int32"
+          },
+          "summary": {
+            "type": "string",
+            "description": "What you checked and what you make of it. Markdown."
+          },
+          "findings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FindingRequest"
+            },
+            "description": "Up to fifty. None is a fine result."
+          }
+        }
+      },
+      "SubmittedReview": {
+        "required": [
+          "key",
+          "version",
+          "currentVersion",
+          "summary",
+          "findings"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The issue's key."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The version that was reviewed.",
+            "format": "int32"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "description": "The version the issue is at.",
+            "format": "int32"
+          },
+          "summary": {
+            "description": "The review's summary, as the comment it is.",
+            "$ref": "#/components/schemas/CommentResponse"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentResponse"
+            },
+            "description": "The findings as comments, in the order sent."
           }
         }
       },
@@ -22470,6 +23094,9 @@
     },
     {
       "name": "Projects"
+    },
+    {
+      "name": "Reviews"
     },
     {
       "name": "Sprints"

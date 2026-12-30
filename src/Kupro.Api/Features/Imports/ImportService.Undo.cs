@@ -226,7 +226,10 @@ public sealed partial class ImportService
         var edited = db.Activity.AsNoTracking().Where(a => issues.Contains(a.IssueId) && a.Via != Surface.Import).Select(a => a.IssueId).Distinct();
         var editedKeys = await keyOf.Where(i => edited.Contains(i.Id)).OrderBy(i => i.Key).Select(i => i.Key).Take(MaxListed).ToListAsync(ct);
 
-        var comments = db.Comments.AsNoTracking().Where(c => issues.Contains(c.IssueId) && !Ours(db, importId, ImportedKinds.Comment).Contains(c.Id))
+        // Also an imported finding someone resolved in Kupro: their answer to it would go.
+        var comments = db.Comments.AsNoTracking()
+            .Where(c => issues.Contains(c.IssueId) && (!Ours(db, importId, ImportedKinds.Comment).Contains(c.Id)
+                || (c.ResolvedVia != null && c.ResolvedVia != Surface.Import)))
             .Join(keyOf, c => c.IssueId, i => i.Id, (c, i) => new BlockerRow { Kind = "comment", IssueKey = i.Key, Id = c.Id });
         var files = db.Attachments.AsNoTracking().Where(a => a.IssueId != null && issues.Contains(a.IssueId.Value) && !Ours(db, importId, ImportedKinds.Attachment).Contains(a.Id))
             .Join(keyOf, a => a.IssueId, i => i.Id, (a, i) => new BlockerRow { Kind = "attachment", IssueKey = i.Key, Id = a.Id });

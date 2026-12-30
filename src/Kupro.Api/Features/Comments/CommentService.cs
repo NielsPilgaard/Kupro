@@ -108,8 +108,13 @@ public sealed class CommentService(
         : comment.AuthorId != workspace.MemberId ? new IssueError("not_comment_author", "Only the author can change a comment.")
         : null;
 
-    private static Task<CommentResponse?> GetAsync(KuproDbContext db, Guid id, CancellationToken ct) =>
-        db.Comments.AsNoTracking().Where(c => c.Id == id)
+    private static async Task<CommentResponse?> GetAsync(KuproDbContext db, Guid id, CancellationToken ct) =>
+        (await LoadAsync(db, [id], ct)).SingleOrDefault();
+
+    /// <summary>The comments that exist among <paramref name="ids"/>, in that order.</summary>
+    internal static async Task<IReadOnlyList<CommentResponse>> LoadAsync(KuproDbContext db, IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        var rows = await db.Comments.AsNoTracking().Where(c => ids.Contains(c.Id))
             .Select(c => new CommentResponse(
                 c.Id,
                 db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.Key).First(),
@@ -124,6 +129,11 @@ public sealed class CommentService(
                 c.Via,
                 c.Body,
                 c.CreatedAt,
-                c.EditedAt))
-            .SingleOrDefaultAsync(ct);
+                c.EditedAt,
+                c.ReviewedVersion,
+                null))
+            .ToDictionaryAsync(c => c.Id, ct);
+        var findings = await ReviewService.FindingsAsync(db, [.. rows.Values.Where(c => c.ReviewedVersion is not null).Select(c => c.Id)], ct);
+        return [.. ids.Where(rows.ContainsKey).Select(id => rows[id] with { Finding = findings.GetValueOrDefault(id) })];
+    }
 }

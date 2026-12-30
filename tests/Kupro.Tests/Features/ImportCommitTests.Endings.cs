@@ -1,6 +1,7 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Imports;
@@ -83,6 +84,23 @@ public sealed partial class ImportCommitTests
 
         (await _client.DeleteAsync(Url($"comments/{comment.Id}"), Ct)).EnsureSuccessStatusCode();
         await WithDbAsync(async db => await db.IssueRelations.ExecuteDeleteAsync(Ct));
+        (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Undo_waits_for_an_imported_finding_someone_resolved_here()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment { Id = "f", Item = "a", Body = "It grows.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1, Finding = new SourceFinding() });
+        var import = await ImportedAsync(source);
+        var id = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Single(f => f.Finding is not null).Id;
+        (await _client.PutAsJsonAsync(Url($"comments/{id}/resolution"), new ResolveFindingRequest("Capped"), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+        var refused = (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!;
+
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("comment", id)]);
+        (await _client.DeleteAsync(Url($"comments/{id}/resolution"), Ct)).EnsureSuccessStatusCode();
         (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
     }
 

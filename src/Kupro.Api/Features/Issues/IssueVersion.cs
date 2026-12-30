@@ -83,7 +83,8 @@ public static class DescriptionRules
 
     /// <summary>
     /// Whether the text being replaced is dropped rather than kept: the same person, on the same surface, wrote it
-    /// within the last ten minutes. Its number stays used.
+    /// within the last ten minutes. Its number stays used. A reviewed text is kept all the same, or nobody could see what
+    /// its findings are about; the caller checks that, since it takes a query.
     /// </summary>
     public static bool IsDropped(Issue replaced, Guid by, Surface via, DateTimeOffset now) =>
         replaced.DescriptionById == by && replaced.DescriptionVia == via && now - replaced.DescriptionAt <= SameSitting;

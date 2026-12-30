@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,8 @@ public sealed record FeedMeeting(Guid MeetingId, Guid ProposalId, string? Snippe
 /// <param name="SourceActor">For an import: the source's name for someone the owner skipped, whose entries the shared placeholder holds.</param>
 /// <param name="Source">For an import: the source kind it came from (<c>jira</c>, <c>azure-devops</c>...), for "via Jira import".</param>
 /// <param name="Said">For a change made by voice: the words the person said.</param>
+/// <param name="ReviewedVersion">On a review's summary and its findings, which are comments: the description's version that was reviewed.</param>
+/// <param name="Finding">Set when the comment is a review's finding.</param>
 public sealed record FeedItem(
     Guid Id,
     FeedItemKind Kind,
@@ -67,7 +70,9 @@ public sealed record FeedItem(
     FeedMeeting? Meeting = null,
     string? SourceActor = null,
     string? Source = null,
-    string? Said = null);
+    string? Said = null,
+    int? ReviewedVersion = null,
+    Finding? Finding = null);
 
 /// <summary>An issue's history and comments merged in time order (task 008).</summary>
 public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
@@ -136,7 +141,7 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
             .SelectMany(i => db.Comments
                 .Where(c => c.IssueId == i.Id && (!paged || EF.Functions.LessThan(ValueTuple.Create(c.CreatedAt, c.Id), ValueTuple.Create(beforeAt, beforeId))))
                 .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).Take(limit))
-            .Select(c => new { c.Id, c.IssueId, c.AuthorId, c.Via, c.Body, c.CreatedAt, c.EditedAt, c.ProposalId, c.SourceAuthor })
+            .Select(c => new { c.Id, c.IssueId, c.AuthorId, c.Via, c.Body, c.CreatedAt, c.EditedAt, c.ProposalId, c.SourceAuthor, c.ReviewedVersion })
             .ToListAsync(ct);
 
         // An issue comes from at most one import; entries made through it say which source.
@@ -246,12 +251,14 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
             items.Add((e.IssueId, new FeedItem(e.Id, kind, actor, e.Via, e.CreatedAt, changes, null, null, Meeting(e.ProposalId), sourceActor, SourceOf(e.IssueId, e.Via), e.Said)));
         }
 
+        var findings = await ReviewService.FindingsAsync(db, [.. comments.Where(c => c.ReviewedVersion is not null).Select(c => c.Id)], ct);
         foreach (var c in comments)
         {
             if (members.TryGetValue(c.AuthorId, out var author))
             {
                 items.Add((c.IssueId, new FeedItem(
-                    c.Id, FeedItemKind.Comment, author, c.Via, c.CreatedAt, [], c.Body, c.EditedAt, Meeting(c.ProposalId), c.SourceAuthor, SourceOf(c.IssueId, c.Via))));
+                    c.Id, FeedItemKind.Comment, author, c.Via, c.CreatedAt, [], c.Body, c.EditedAt, Meeting(c.ProposalId), c.SourceAuthor, SourceOf(c.IssueId, c.Via),
+                    ReviewedVersion: c.ReviewedVersion, Finding: findings.GetValueOrDefault(c.Id))));
             }
         }
 

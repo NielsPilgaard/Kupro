@@ -293,13 +293,21 @@ public sealed partial class ImportCommit
         {
             newPeople.Clear();
             delta = new ImportRunCounts();
-            var actor = await ActorsAsync(db, todo.Select(c => c.Author), newPeople, delta, ct);
+            var reviewed = await ReviewTargetsAsync(db, todo, ct);
+            var resolvers = todo.Where(c => IsReview(c, reviewed) && c.Finding?.Resolved is not null).Select(c => c.Finding!.ResolvedBy);
+            var actor = await ActorsAsync(db, todo.Select(c => c.Author).Concat(resolvers), newPeople, delta, ct);
             foreach (var source in todo)
             {
                 var (author, sourceAuthor) = actor(source.Author);
                 var id = Guid.CreateVersion7();
-                comments.AddImported(db, id, IssueOf(source.Item)!.Value, author, CommentBody(source, references),
+                var isReview = IsReview(source, reviewed);
+                var comment = comments.AddImported(db, id, IssueOf(source.Item)!.Value, author, CommentBody(source, references, withQuote: !isReview),
                     source.Created.ToUniversalTime(), source.Updated?.ToUniversalTime(), sourceAuthor);
+                if (isReview)
+                {
+                    SetReview(comment, source, reviewed, references, who => actor(who).Id);
+                }
+
                 Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Comment, id);
                 delta.Comments++;
             }
@@ -312,9 +320,15 @@ public sealed partial class ImportCommit
         await realtime.ChangedAsync(ChangeTopic.Issue);
     }
 
-    private static string CommentBody(SourceComment comment, ImportReferences references)
+    /// <param name="withQuote">Starts with the words a finding is about, for one that comes in as a plain comment.</param>
+    private static string CommentBody(SourceComment comment, ImportReferences references, bool withQuote)
     {
         var body = references.Rewrite(MarkupConverters.ToMarkdown(comment.Body, comment.Markup), comment.Item) ?? EmptyComment;
+        if (withQuote && comment.Finding?.Quote is { Length: > 0 } quote)
+        {
+            body = $"> {quote.ReplaceLineEndings("\n> ")}\n\n{body}";
+        }
+
         const string Note = "\n\n*Cut at import: the original is too long for Kupro.*";
         return body.Length <= CommentRequest.MaxBody ? body : string.Concat(body.AsSpan(0, CommentRequest.MaxBody - Note.Length), Note);
     }

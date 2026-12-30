@@ -63,8 +63,26 @@ the `decisions` tool. Choices made while building:
   prototype. The web app shows no decisions elsewhere yet, and `KUP-12 D1` is not yet a link in Markdown. Both belong to
   the web part (section 6).
 
-**Next: part 3, reviews** (with pi in `kupro install mcp`), or the prototypes for section 6. Part 3 adds "unless it was
-reviewed" to `DescriptionRules.IsDropped`, and the blocking findings to the count on In Progress (D4).
+**Built: part 3, reviews in the API, CLI, MCP and skill, and pi in `kupro install mcp`** (2026-12-30). The rules are in
+[ADR-008](../docs/adr/ADR-008-work-item-model.md) (Reviews); the code is `Review*.cs` in `Features/Comments/`,
+`ReviewCommands.cs`, and the `get_review` and `submit_review` tools. Choices made while building:
+
+- **No `Review` record** (D3). The summary and the findings are comments with the version they are about; "reviewed at
+  version 4" is the version of the newest of them.
+- **Guests can review**, since they can comment. Resolving takes a member; an agent member can do it too.
+- **Findings can be reopened**, which the spec didn't name: a wrong resolve would otherwise be final. Reopening drops the
+  reply. Neither gets a line in the activity feed.
+- **A quote is optional**, for a finding about something missing. It may come from the decision the finding names, as the
+  example in section 3 does, and spaces and line breaks don't count.
+- **A review of a text that wasn't kept** is checked against the next one kept, and counts when its quotes are there.
+- `kupro issue review` prints Markdown also when piped, since an agent reads it there. JSON takes `--json`.
+- The document shows the newest 100 unresolved findings and says how many more there are.
+- An imported review whose text isn't here (a folded checklist item, a version the issue never had) becomes a plain comment
+  that starts with its quote.
+- The web feed shows a review as plain comments. Quote, blocking, code and resolved come with section 6.
+
+**Next**: the prototypes for section 6, and the runs by hand under Acceptance criteria. For those, Codex has to be
+installed, and each run needs a Kupro with this part in it. Part 4 waits on 076.
 
 ## What is missing today
 
@@ -299,11 +317,12 @@ ADR-008 gets versions and decisions, and product.md's v1 scope a row, in the PR 
 - [ ] Claude Code, Codex and pi each review the same spec and submit findings, with nothing set up beyond
   `kupro install mcp`, over MCP and over the CLI.
 - [ ] A Claude Agent SDK script does the same with an agent token and no terminal.
-- [ ] A finding with a quote that isn't in the version is refused; one whose text was later changed shows as outdated.
-- [ ] A finding with a code reference opens the right lines at the right commit on GitHub and GitLab.
+- [x] A finding with a quote that isn't in the version is refused; one whose text was later changed shows as outdated.
+- [ ] A finding with a code reference opens the right lines at the right commit on GitHub and GitLab. (The links are
+  tested, but nobody has opened one.)
 - [ ] Part 4: a commit naming `KUP-12 D1` shows on that decision, and a push that touches a referenced file marks the
   reference "changed since".
-- [ ] Export and snapshot import keep versions (done), decisions (done) and findings.
+- [x] Export and snapshot import keep versions, decisions and findings.
 - [ ] **It finds real problems**: six of our specs, each with two planted faults (a wrong claim about the code, a
   missing cost, an untestable criterion). Each agent finds at least 8 of 12, with at most two false findings per spec.
 

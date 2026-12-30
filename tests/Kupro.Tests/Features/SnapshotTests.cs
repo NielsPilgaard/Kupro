@@ -230,6 +230,7 @@ public sealed class SnapshotTests
     [InlineData(typeof(SourceLink), "link")]
     [InlineData(typeof(SourceRelation), "relation")]
     [InlineData(typeof(SourceComment), "comment")]
+    [InlineData(typeof(SourceFinding), "finding")]
     [InlineData(typeof(SourceAttachment), "attachment")]
     [InlineData(typeof(SourceChange), "change")]
     [InlineData(typeof(SourceWorklog), "worklog")]

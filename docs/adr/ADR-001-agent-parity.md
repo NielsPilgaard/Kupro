@@ -85,7 +85,9 @@ without a check. Agents also need things humans don't: machine-readable output, 
   `unrelate_issues` into `relations` and adds `time` (still 20, [ADR-021](ADR-021-time-registration.md)); the optional
   `workspace` parameter has no per-tool description, since the server instructions explain it (IMP-004). Deleting an
   issue is a tool of its own, `delete_issue`, and so is reading an old description or a diff, `get_issue_version`.
-  `decisions` proposes, changes, decides and reopens; reading them is part of `get_issue`.
+  `decisions` proposes, changes, decides and reopens; reading them is part of `get_issue`. A review is read and handed
+  in with two tools, `get_review` and `submit_review`, so a client can allow the first without asking; `comment` resolves
+  a finding.
   Responses do have byte limits, which the MCP test holds on a dataset of 1,000 dated epics and 300 tasks: default `get_plan` 10 KB, default `search_issues` 4 KB,
   `update_issues` with 100 rows 15 KB, `get_context` 6 KB. MCP list responses are compact rows
   (`McpViews`), with `fields` for the rest; `get_plan` defaults to a summary, and REST to the full view.

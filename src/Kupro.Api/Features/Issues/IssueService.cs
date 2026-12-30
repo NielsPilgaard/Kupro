@@ -5,6 +5,7 @@ using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
@@ -106,6 +107,7 @@ public sealed partial class IssueService(
             .ToDictionaryAsync(r => r.Id, ct);
 
         var decisions = await DecisionService.BriefsAsync(db, ids, ct);
+        var reviews = await ReviewService.BriefsAsync(db, ids, ct);
 
         // An issue can be reopened and split again; the latest link wins.
         var splitKeysOf = rows.Values.ToDictionary(r => r.Id, r =>
@@ -133,7 +135,8 @@ public sealed partial class IssueService(
             return new IssueDetail(s.Id, s.Key, row.ProjectKey, s.Type, s.Title, row.Description, s.State, s.Priority,
                 s.Assignee, row.Parent, s.Effort, row.Children.Count > 0 ? row.ChildEffort : null, s.StartDate, s.DueDate,
                 s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, s.Version,
-                SplitRef(SplitFromKind), SplitRef(SplitIntoKind), decisions[s.Id].ToList() is { Count: > 0 } briefs ? briefs : null);
+                SplitRef(SplitFromKind), SplitRef(SplitIntoKind), decisions[s.Id].ToList() is { Count: > 0 } briefs ? briefs : null,
+                reviews.GetValueOrDefault(s.Id));
         }).ToList();
     }
 
@@ -677,6 +680,12 @@ public sealed partial class IssueService(
         var sprints = await SprintLedger.LockSprintsAsync(db, changes.SelectMany(c => new[] { c.Issue.SprintId, c.SprintId }).OfType<Guid>().Distinct().ToList(), ct);
         var before = changes.Select(c => (c.Issue, State: LedgerState.Of(c.Issue))).ToList();
         var now = clock.GetUtcNow();
+        var reviewed = new HashSet<(Guid, int)>();
+        foreach (var writer in changes.Where(c => c.Fields.Contains(ImportedField.Description)).GroupBy(c => c.ActorId))
+        {
+            reviewed.UnionWith(await ReviewedAsync(db, writer.Select(c => c.Issue), writer.Key, Surface.Import, now, ct));
+        }
+
         foreach (var c in changes)
         {
             var issue = c.Issue;
@@ -690,7 +699,7 @@ public sealed partial class IssueService(
             if (c.Fields.Contains(ImportedField.Description))
             {
                 log[ImportedField.Description] = new(null, null); // bodies are not copied into the log
-                SetDescription(db, issue, c.Description, c.ActorId, Surface.Import, now);
+                SetDescription(db, issue, c.Description, c.ActorId, Surface.Import, now, reviewed);
             }
 
             if (c.Fields.Contains(ImportedField.State))
@@ -856,6 +865,8 @@ public sealed partial class IssueService(
 
         var before = issues.Values.Select(i => (Issue: i, State: LedgerState.Of(i))).ToList();
         var now = clock.GetUtcNow();
+        var rewritten = updates.Where(u => u.Changes.ChangesDescription).Select(u => found.Find(u.Key)?.Id).OfType<Guid>().Where(issues.ContainsKey);
+        var reviewed = await ReviewedAsync(db, rewritten.Select(id => issues[id]), workspace.MemberId, workspace.Surface, now, ct);
         for (var n = 0; n < updates.Count; n++)
         {
             var (key, c) = updates[n];
@@ -884,7 +895,7 @@ public sealed partial class IssueService(
             if (description.Value != issue.Description)
             {
                 changes["description"] = new(null, null); // bodies are not copied into the log
-                SetDescription(db, issue, description.Value, workspace.MemberId, workspace.Surface, now);
+                SetDescription(db, issue, description.Value, workspace.MemberId, workspace.Surface, now, reviewed);
             }
 
             if (c.Priority is { } priority && priority != issue.Priority)

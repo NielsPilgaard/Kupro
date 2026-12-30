@@ -56,6 +56,7 @@ builder.Services.AddScoped<SprintService>();
 builder.Services.AddScoped<PlanService>();
 builder.Services.AddScoped<CommentService>();
 builder.Services.AddScoped<DecisionService>();
+builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<ActivityFeed>();
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
 builder.Services.AddSingleton<ObjectStorage>();

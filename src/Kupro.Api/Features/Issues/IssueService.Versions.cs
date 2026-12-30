@@ -90,10 +90,37 @@ public sealed partial class IssueService
         };
     }
 
-    /// <summary>Sets a changed description and its new number, keeping the replaced text unless the rules drop it.</summary>
-    private static void SetDescription(KuproDbContext db, Issue issue, string? description, Guid by, Surface via, DateTimeOffset now)
+    /// <summary>
+    /// The texts among <paramref name="issues"/>' current ones that must outlive the ten-minute rule because someone
+    /// reviewed them. Locks the issues it asks about, as a review does, so none can come in before the caller commits.
+    /// </summary>
+    private static async Task<HashSet<(Guid IssueId, int Version)>> ReviewedAsync(
+        KuproDbContext db, IEnumerable<Issue> issues, Guid by, Surface via, DateTimeOffset now, CancellationToken ct)
     {
-        if (!DescriptionRules.IsDropped(issue, by, via, now))
+        var ids = issues.Where(i => DescriptionRules.IsDropped(i, by, via, now)).Select(i => i.Id).Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT id FROM issues WHERE id = ANY({ids}) AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR NO KEY UPDATE", ct);
+        // A review of a version that wasn't kept was checked against the next one that is, which may be today's.
+        return [.. (await db.Comments.Where(c => ids.Contains(c.IssueId) && c.ReviewedVersion != null)
+            .Select(c => new
+            {
+                c.IssueId,
+                Version = db.IssueVersions.Where(v => v.IssueId == c.IssueId && v.Number >= c.ReviewedVersion).Min(v => (int?)v.Number)
+                    ?? db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.DescriptionVersion).First(),
+            }).Distinct().ToListAsync(ct)).Select(r => (r.IssueId, r.Version))];
+    }
+
+    /// <summary>Sets a changed description and its new number, keeping the replaced text unless the rules drop it.</summary>
+    /// <param name="reviewed">From <see cref="ReviewedAsync"/>.</param>
+    private static void SetDescription(
+        KuproDbContext db, Issue issue, string? description, Guid by, Surface via, DateTimeOffset now, HashSet<(Guid IssueId, int Version)> reviewed)
+    {
+        if (!DescriptionRules.IsDropped(issue, by, via, now) || reviewed.Contains((issue.Id, issue.DescriptionVersion)))
         {
             var replaced = CurrentText.Of(issue).AsVersion();
             replaced.WorkspaceId = issue.WorkspaceId;
@@ -158,6 +185,18 @@ public sealed partial class IssueService
         (number == issue.Version ? null : await db.IssueVersions.AsNoTracking()
             .Where(v => v.IssueId == issue.Id && v.Number >= number).OrderBy(v => v.Number).FirstOrDefaultAsync(ct))
         ?? issue.AsVersion();
+
+    /// <summary>The text of <paramref name="version"/>, or the next one kept, and the current one, for a review to check its quotes in.</summary>
+    internal static async Task<IssueResult<(IssueVersion Asked, IssueVersion Current)>> TextsAsync(KuproDbContext db, string key, int version, CancellationToken ct)
+    {
+        var current = await CurrentAsync(db, key, ct);
+        if ((current.Error ?? OutOfRange(current.Value!, version)) is { } error)
+        {
+            return error;
+        }
+
+        return (await KeptAsync(db, current.Value!, version, ct), current.Value!.AsVersion());
+    }
 
     private static IssueError? OutOfRange(CurrentText issue, int version) =>
         version >= 1 && version <= issue.Version ? null

@@ -31,6 +31,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Kupro.Tests" />
     <EmbeddedResource Include="Skill/kupro/SKILL.md" LogicalName="Kupro.Cli.Skill.SKILL.md" />
+    <EmbeddedResource Include="Commands/review.schema.json" LogicalName="Kupro.Cli.review.schema.json" />
   </ItemGroup>
 
   <!-- Regenerates only when the spec changes. Requires `dotnet tool restore`. -->

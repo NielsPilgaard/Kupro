@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229221012_IssueDecisions";
+    public override string LastMigrationId => "20261230213524_IssueReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -730,15 +730,27 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("author_id");
 
+                b.Property<bool?>("Blocking")
+                    .HasColumnType("boolean")
+                    .HasColumnName("blocking");
+
                 b.Property<string>("Body")
                     .IsRequired()
                     .HasMaxLength(20000)
                     .HasColumnType("character varying(20000)")
                     .HasColumnName("body");
 
+                b.Property<string>("Code")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("code");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<Guid?>("DecisionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decision_id");
 
                 b.Property<DateTimeOffset?>("EditedAt")
                     .HasColumnType("timestamp with time zone")
@@ -751,6 +763,33 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ProposalId")
                     .HasColumnType("uuid")
                     .HasColumnName("proposal_id");
+
+                b.Property<string>("Quote")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("quote");
+
+                b.Property<DateTimeOffset?>("ResolvedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("resolved_at");
+
+                b.Property<Guid?>("ResolvedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("resolved_by_id");
+
+                b.Property<string>("ResolvedReply")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("resolved_reply");
+
+                b.Property<string>("ResolvedVia")
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("resolved_via");
+
+                b.Property<int?>("ReviewedVersion")
+                    .HasColumnType("integer")
+                    .HasColumnName("reviewed_version");
 
                 b.Property<string>("SourceAuthor")
                     .HasMaxLength(200)
@@ -773,8 +812,14 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("WorkspaceId", "AuthorId")
                     .HasDatabaseName("ix_comments_workspace_id_author_id");
 
+                b.HasIndex("WorkspaceId", "DecisionId")
+                    .HasDatabaseName("ix_comments_workspace_id_decision_id");
+
                 b.HasIndex("WorkspaceId", "ProposalId")
                     .HasDatabaseName("ix_comments_workspace_id_proposal_id");
+
+                b.HasIndex("WorkspaceId", "ResolvedById")
+                    .HasDatabaseName("ix_comments_workspace_id_resolved_by_id");
 
                 b.HasIndex("WorkspaceId", "IssueId", "CreatedAt")
                     .HasDatabaseName("ix_comments_workspace_id_issue_id_created_at");
@@ -3670,6 +3715,13 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_comments_members_workspace_id_author_id");
 
+                b.HasOne("Kupro.Api.Features.Decisions.Decision", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "DecisionId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_comments_decisions_workspace_id_decision_id");
+
                 b.HasOne("Kupro.Api.Features.Issues.Issue", null)
                     .WithMany()
                     .HasForeignKey("WorkspaceId", "IssueId")
@@ -3684,6 +3736,13 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasPrincipalKey("WorkspaceId", "Id")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_comments_meeting_proposals_workspace_id_proposal_id");
+
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ResolvedById")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_comments_members_workspace_id_resolved_by_id");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Decisions.Decision", b =>

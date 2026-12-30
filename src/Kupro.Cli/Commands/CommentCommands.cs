@@ -17,9 +17,14 @@ internal static class CommentCommands
 
     public static IEnumerable<Command> Build()
     {
-        var comment = new Command("comment", "Edit or delete your comments. Add one with `issue comment KEY text`.");
+        var comment = new Command("comment", "Edit or delete your comments, resolve findings. Add one with `issue comment KEY text`.");
         comment.Subcommands.Add(Edit());
         comment.Subcommands.Add(Delete());
+        foreach (var command in ReviewCommands.CommentSubcommands())
+        {
+            comment.Subcommands.Add(command);
+        }
+
         yield return comment;
 
         var attachment = new Command("attachment", "Files referenced as attachment:ID in descriptions and comments.");
@@ -158,7 +163,7 @@ internal static class CommentCommands
 
     private static string Describe(FeedItem i) => i.Kind switch
     {
-        FeedItemKind.Comment => $"commented ({i.Id}){(i.EditedAt is null ? "" : " [edited]")}:\n{i.Body}",
+        FeedItemKind.Comment => $"{ReviewCommands.Said(i)} ({i.Id}){(i.EditedAt is null ? "" : " [edited]")}:\n{i.Body}",
         FeedItemKind.Created => "created the issue",
         FeedItemKind.RelationAdded => string.Join("; ", (i.Changes ?? []).Select(ch => $"added {Cli.Dashed(ch.Field!)} {ch.To}")),
         FeedItemKind.DecisionProposed => string.Join("; ", (i.Changes ?? []).Select(ch => $"proposed decision {ch.Field}: {ch.To}")),

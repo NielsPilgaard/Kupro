@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using Kupro.Api.Features.Comments;
+using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Tokens;
 using Kupro.Api.Features.Workspaces;
@@ -105,7 +108,7 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         (await RunJsonAsync("issue", "move", "CLI-1", "--state", "todo")).TryGetProperty("openDecisions", out _).ShouldBeFalse();
         var unread = await RunAsync(json: false, null, new FailTheRead(Factory.Server.CreateHandler()), "issue", "move", "CLI-1", "--state", "in-progress");
         (unread.Exit, unread.Out.Trim()).ShouldBe((0, "Moved CLI-1 to in-progress."));
-        unread.Error.ShouldContain("its open decisions couldn't be read");
+        unread.Error.ShouldContain("its open decisions and findings couldn't be read");
         (await RunAsync(json: false, "issue", "delete", "CLI-1", "--dry-run")).Out.ShouldMatch(@"Decisions\W+1");
         (await RunJsonAsync("issue", "search", "decision:open")).GetProperty("items").GetArrayLength().ShouldBe(1);
         var (exit, _, error) = await RunAsync(json: false, "issue", "decision", "decide", "CLI-1", "D1", "--option", "A", "--reason", "Simple");
@@ -121,6 +124,76 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         (await RunAsync(json: false, "issue", "get", "CLI-1")).Out.ShouldContain("D1 [decided] Where? -> Postgres. Simple");
         (await RunAsync(json: false, "issue", "activity", "CLI-1")).Out.ShouldContain("decided D1: Postgres");
         (await RunJsonAsync("issue", "decision", "reopen", "CLI-1", "D1")).GetProperty("state").GetString().ShouldBe("open");
+    }
+
+    [Fact]
+    public async Task A_spec_is_reviewed_from_the_terminal()
+    {
+        await RunJsonAsync("issue", "create", "--project", "cli", "--title", "Spec", "--description", "It is fast");
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, """
+                { "version": 1, "summary": "Read it all.", "findings": [
+                    { "quote": "is fast", "decision": null, "code": [], "blocking": true, "body": "How fast?" },
+                    { "quote": null, "decision": null, "code": [], "blocking": false, "body": "Nothing on errors." }] }
+                """, Ct);
+            (await RunAsync(json: false, "issue", "review", "CLI-1", "--submit", file)).Out.ShouldContain("Reviewed CLI-1 at version 1: 2 findings (1 blocking).");
+            await File.WriteAllTextAsync(file, """{ "version": 1, "summary": "Hm.", "findings": [{ "quote": "is slow", "blocking": false, "body": "Made up." }] }""", Ct);
+            var (exit, _, error) = await RunAsync(json: false, "issue", "review", "CLI-1", "--submit", file);
+            exit.ShouldBe(1);
+            error.ShouldContain("quote_not_found");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        (await RunAsync(json: false, "issue", "get", "CLI-1")).Out.ShouldContain("at version 1; 2 findings (1 blocking) unresolved");
+        (await RunAsync(json: false, "issue", "update", "CLI-1", "--state", "in-progress")).Out.ShouldContain("1 blocking finding: kupro issue review CLI-1");
+        var moved = await RunJsonAsync("issue", "move", "CLI-1", "--state", "in-progress");
+        moved.GetProperty("blockingFindings").GetInt32().ShouldBe(1);
+        moved.TryGetProperty("openDecisions", out _).ShouldBeFalse();
+
+        // Markdown also when piped, which is where an agent reads it; JSON has to be asked for.
+        var document = (await RunAsync(json: true, "issue", "review", "CLI-1", "--since", "1")).Out;
+        document.ShouldStartWith("# Review of CLI-1: Spec");
+        document.ShouldContain("## Changed since version 1");
+        (await RunJsonAsync("issue", "review", "CLI-1", "--json")).GetProperty("version").GetInt32().ShouldBe(1);
+
+        var activity = (await RunAsync(json: false, "issue", "activity", "CLI-1")).Out;
+        activity.ShouldContain("reviewed version 1");
+        activity.ShouldContain("found in version 1 [blocking] about \"is fast\"");
+        var id = (await RunJsonAsync("issue", "activity", "CLI-1")).EnumerateArray()
+            .Single(i => i.TryGetProperty("body", out var body) && body.ValueEquals("How fast?")).GetProperty("id").GetString()!;
+        (await RunJsonAsync("comment", "resolve", id, "--reply", "Under 100 ms")).GetProperty("finding").GetProperty("resolved").GetProperty("reply").GetString().ShouldBe("Under 100 ms");
+        (await RunAsync(json: false, "issue", "activity", "CLI-1")).Out.ShouldContain("[blocking] [resolved]");
+        (await RunAsync(json: false, "comment", "reopen", id)).Out.ShouldContain("Reopened the finding on CLI-1.");
+        (await RunAsync(json: false, "issue", "review")).Error.ShouldContain("Which issue?");
+        (await RunAsync(json: false, "issue", "review", "CLI-1", "--schema")).Error.ShouldContain("one thing at a time");
+        (await RunAsync(json: false, "issue", "review", "CLI-1", "--submit", "r.json", "--since", "1")).Error.ShouldContain("one thing at a time");
+    }
+
+    /// <summary>
+    /// The schema an agent's structured output follows, against the request it becomes. Strict ones (codex, the Claude Agent
+    /// SDK) want every property required and no others.
+    /// </summary>
+    [Fact]
+    public async Task The_review_schema_matches_the_request()
+    {
+        var schema = JsonNode.Parse((await RunAsync(json: true, "issue", "review", "--schema")).Out)!;
+
+        Matches(schema, typeof(SubmitReviewRequest));
+        Matches(schema["properties"]!["findings"]!["items"]!, typeof(FindingRequest));
+        Matches(schema["properties"]!["findings"]!["items"]!["properties"]!["code"]!["items"]!, typeof(CodeReference));
+
+        static void Matches(JsonNode node, Type request)
+        {
+            var names = node["properties"]!.AsObject().Select(p => p.Key).ToList();
+            names.ShouldBe(request.GetConstructors()[0].GetParameters().Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name!)), ignoreOrder: true);
+            node["required"]!.AsArray().Select(r => r!.GetValue<string>()).ShouldBe(names, ignoreOrder: true);
+            node["additionalProperties"]!.GetValue<bool>().ShouldBeFalse();
+        }
     }
 
     [Fact]
