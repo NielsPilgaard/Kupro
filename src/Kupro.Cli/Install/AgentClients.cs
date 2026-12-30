@@ -79,7 +79,7 @@ public sealed class InstallHost
 }
 
 /// <summary>
-/// One agent client, as its docs described it on 2026-11-04 (ADR-018 IMP-003). <see cref="ServersKey"/> is the JSON key
+/// One agent client, as its docs described it on 2026-11-04, pi's on 2026-12-30 (ADR-018 IMP-003). <see cref="ServersKey"/> is the JSON key
 /// holding the servers, or null for Codex's TOML. <see cref="SkillsDir"/> is null where the client has no skills folder.
 /// </summary>
 public sealed record AgentClient(
@@ -108,7 +108,7 @@ public static class AgentClients
 
     private static JsonObject TypedUrl(string url) => new() { ["type"] = "http", ["url"] = url };
 
-    // Cursor, VS Code and Codex all read ~/.agents/skills, so they share one copy. Claude Code only reads its own folder.
+    // Cursor, VS Code, Codex and pi all read ~/.agents/skills, so they share one copy. Claude Code only reads its own folder.
     private static string SharedSkills(InstallHost h) => Path.Combine(h.Home, ".agents", "skills");
 
     public static readonly IReadOnlyList<AgentClient> All =
@@ -157,6 +157,17 @@ public static class AgentClients
             entry => entry["url"] is { } url
                 ? ["mcp", "add", ServerName, "--url", url.GetValue<string>()]
                 : ["mcp", "add", ServerName, "--", entry["command"]!.GetValue<string>(), "mcp"]),
+
+        // `pi mcp list` checks the result. Sign-in with --remote: `pi mcp login kupro`.
+        new("pi", "pi",
+            h => Path.Combine(h.Home, ".pi", "agent", "mcp.json"), "mcpServers", Command, Url,
+            SharedSkills,
+            h => [Path.Combine(h.Home, ".pi", "agent")],
+            "pi",
+            entry => entry["url"] is { } url
+                ? ["mcp", "add", ServerName, "--url", url.GetValue<string>()]
+                : ["mcp", "add", ServerName, "--", entry["command"]!.GetValue<string>(), "mcp"],
+            ["mcp", "remove", ServerName]),
     ];
 
     public static IEnumerable<string> Names => All.Select(c => c.Name);

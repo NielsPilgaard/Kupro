@@ -328,7 +328,7 @@ export const da: Copy = {
       list: [
         { t: 'REST API', d: 'Alle de handlinger, webappen bruger, dokumenteret med OpenAPI.' },
         { t: 'CLI', d: 'Installeres med én linje. Scripts og agenter bruger de samme kommandoer som dig.' },
-        { t: 'MCP-server', d: 'Virker med Claude Code, Claude Desktop, Cursor, VS Code og Codex.' },
+        { t: 'MCP-server', d: 'Virker med Claude Code, Claude Desktop, Cursor, VS Code, Codex og pi.' },
         { t: 'En agent pr. plads', d: 'Hver plads har én agent med, med sit eget navn og token.' },
         { t: 'Hvem gjorde hvad og hvordan', d: 'Hver ændring viser personen eller agenten og kanalen: web, CLI, MCP, stemme eller møde.' },
       ],

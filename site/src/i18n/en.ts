@@ -339,7 +339,7 @@ export const en = {
       list: [
         { t: 'REST API', d: 'Every operation the web app uses, documented with OpenAPI.' },
         { t: 'CLI', d: 'One-line install. Scripts and agents use the same commands you do.' },
-        { t: 'MCP server', d: 'Works with Claude Code, Claude Desktop, Cursor, VS Code and Codex.' },
+        { t: 'MCP server', d: 'Works with Claude Code, Claude Desktop, Cursor, VS Code, Codex and pi.' },
         { t: 'An agent per seat', d: 'Each seat includes one agent with its own name and token.' },
         { t: 'Who did what, and how', d: 'Every change shows the person or agent and the channel: web, CLI, MCP, voice or meeting.' },
       ],

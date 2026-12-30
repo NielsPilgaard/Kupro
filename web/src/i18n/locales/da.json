@@ -521,7 +521,7 @@
     "profile": "Profil",
     "language": "Sprog",
     "connectAgent": "Forbind en agent",
-    "connectAgentHint": "Med to kommandoer kan dine agenter arbejde i Kupro. Det virker med Claude Code, Claude Desktop, Cursor, VS Code og Codex, og du logger kun ind én gang.",
+    "connectAgentHint": "Med to kommandoer kan dine agenter arbejde i Kupro. Det virker med Claude Code, Claude Desktop, Cursor, VS Code, Codex og pi, og du logger kun ind én gang.",
     "connectInstall": "1. Installér CLI’en",
     "installWindows": "Windows (PowerShell)",
     "installUnix": "macOS / Linux (bash)",
