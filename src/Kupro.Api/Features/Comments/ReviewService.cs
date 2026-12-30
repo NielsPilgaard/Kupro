@@ -20,6 +20,9 @@ public sealed class ReviewService(
     /// <summary>Most unresolved findings in one document.</summary>
     private const int MaxShown = 100;
 
+    /// <summary>Most characters of finding text in one document, so an agent can take it in. The newest is always there.</summary>
+    private const int MaxShownText = 60_000;
+
     // ---------------------------------------------------------------- reads
 
     /// <summary>Everything a reviewer needs; with <paramref name="since"/> also what changed from that version on.</summary>
@@ -60,6 +63,10 @@ public sealed class ReviewService(
 
         // One deleted while this reads has no finding any more.
         var findings = (await CommentService.LoadAsync(db, ids, ct)).Where(c => c.Finding is not null).ToList();
+        var room = MaxShownText;
+        var tooMany = findings.Count - findings.AsEnumerable().Reverse().TakeWhile((c, n) => (room -= c.Body.Length + (c.Finding!.Quote?.Length ?? 0)) >= 0 || n == 0).Count();
+        findings.RemoveRange(0, tooMany);
+        more += tooMany;
         var document = new ReviewDocument(issue, decided.Value!, findings, more, changed, since, fromOutside.ToHashSet());
         return new ReviewDocumentResponse(issue.Key, issue.Version, document.ToMarkdown());
     }

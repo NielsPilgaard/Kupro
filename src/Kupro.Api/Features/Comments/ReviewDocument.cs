@@ -110,7 +110,7 @@ internal sealed partial record ReviewDocument(
         Add($"Proposal {d.Proposal.Option}", d.Proposal.Reason);
         if (d.Outcome is { } outcome)
         {
-            Add("Outcome", $"{(outcome.Option is { } letter ? letter + ": " : "")}{outcome.Text}. {outcome.Reason} ({outcome.By.Name}, {Day(outcome.At)})");
+            Add("Outcome", $"{(outcome.Option is { } letter ? letter + ": " : "")}{Sentence(outcome.Text)} {outcome.Reason} ({outcome.By.Name}, {Day(outcome.At)})");
         }
 
         Add("Revisit if", d.RevisitIf);
@@ -179,6 +179,8 @@ internal sealed partial record ReviewDocument(
     }
 
     private static string OneLine(string text) => Whitespace().Replace(text.Trim(), " ");
+
+    private static string Sentence(string text) => text.TrimEnd() is [.., '.' or '!' or '?' or ':' or ';'] ? text.TrimEnd() : text.TrimEnd() + ".";
 
     private static string Day(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

@@ -203,7 +203,8 @@ level, whatever it is called there.
 - The owner resolves a conflict with **Keep Kupro's** (the default; it just closes the conflict) or **Use source**
   (applies the source value as an import update). A resolved conflict comes back only if the source value changes
   again. Open conflicts carry over from run to run until resolved or Finish.
-- New source comments and changes are appended. An item deleted in the source is left alone and flagged in the report.
+- New source comments and changes are appended. A comment already imported is not updated, so a review's finding resolved
+  in the source later stays open in Kupro until someone resolves it there. An item deleted in the source is left alone and flagged in the report.
 - An issue deleted in Kupro ([ADR-008](ADR-008-work-item-model.md)) stays deleted: a re-run skips its item with its
   comments, files, relations and time, and the report counts it. Items under a deleted parent come in without a parent,
   and the report lists them. The import keeps only the item's source ID and key, not its last title and text, and the

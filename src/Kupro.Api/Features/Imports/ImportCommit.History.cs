@@ -308,7 +308,13 @@ public sealed partial class ImportCommit
                     SetReview(comment, source, reviewed, references, who => actor(who).Id);
                 }
 
-                Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Comment, id);
+                var row = Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Comment, id);
+                if (comment.ResolvedAt is not null)
+                {
+                    // Undo asks for it: reopening the finding leaves no other trace.
+                    row.LastValues = ImportedResolution;
+                }
+
                 delta.Comments++;
             }
 
@@ -319,6 +325,9 @@ public sealed partial class ImportCommit
         _counts.Add(delta);
         await realtime.ChangedAsync(ChangeTopic.Issue);
     }
+
+    /// <summary><see cref="ImportedItem.LastValues"/> of a finding that came in resolved.</summary>
+    private const string ImportedResolution = """{"resolved":true}""";
 
     /// <param name="withQuote">Starts with the words a finding is about, for one that comes in as a plain comment.</param>
     private static string CommentBody(SourceComment comment, ImportReferences references, bool withQuote)
@@ -346,6 +355,12 @@ public sealed partial class ImportCommit
                 continue;
             }
 
+            if (!_described.TryGetValue(version.Item, out var described))
+            {
+                _described[version.Item] = described = [];
+            }
+
+            described.Add(new DescribedVersion(version.Number, version.Current, version.Created));
             if (batch.Count >= DescriptionBatch && batch[^1].Item != version.Item)
             {
                 await WriteDescriptionBatchAsync(batch, references, ct);

@@ -91,13 +91,14 @@ public sealed partial class IssueService
     }
 
     /// <summary>
-    /// The texts among <paramref name="issues"/>' current ones that must outlive the ten-minute rule because someone
-    /// reviewed them. Locks the issues it asks about, as a review does, so none can come in before the caller commits.
+    /// The current texts among those <paramref name="rewrites"/> replace that must outlive the ten-minute rule because
+    /// someone reviewed them. Locks the issues it asks about, as a review does, so none can come in before the caller
+    /// commits. Ask once per transaction: only one ordered lock can't deadlock with another writer's.
     /// </summary>
     private static async Task<HashSet<(Guid IssueId, int Version)>> ReviewedAsync(
-        KuproDbContext db, IEnumerable<Issue> issues, Guid by, Surface via, DateTimeOffset now, CancellationToken ct)
+        KuproDbContext db, IEnumerable<(Issue Issue, Guid By)> rewrites, Surface via, DateTimeOffset now, CancellationToken ct)
     {
-        var ids = issues.Where(i => DescriptionRules.IsDropped(i, by, via, now)).Select(i => i.Id).Distinct().ToArray();
+        var ids = rewrites.Where(r => DescriptionRules.IsDropped(r.Issue, r.By, via, now)).Select(r => r.Issue.Id).Distinct().ToArray();
         if (ids.Length == 0)
         {
             return [];

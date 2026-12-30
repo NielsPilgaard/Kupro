@@ -50,6 +50,54 @@ public sealed partial class ImportCommitTests
         return await scope.ServiceProvider.GetRequiredService<ImportService>().ResolveConflictAsync(import, conflict, useSource, Ct);
     }
 
+    /// <summary>A re-run writes the source's version 6 as version 4 here, so its numbers stop meaning the same.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_review_a_rerun_brings_goes_to_the_version_here_that_has_its_text(bool editedHere)
+    {
+        static SourceItem Described(string text) => Item("a", key: "WEB-1") with { Description = text, DescriptionMarkup = MarkupKind.Markdown };
+        static SourceDescriptionVersion Version(int number, string? text) => new()
+        {
+            Item = "a",
+            Number = number,
+            Current = text is null,
+            Body = text,
+            Markup = MarkupKind.Markdown,
+            Created = Created.AddDays(number),
+        };
+        static SourceComment Finding(string id, int version, string quote) => new()
+        {
+            Id = id,
+            Item = "a",
+            Body = id,
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            ReviewedVersion = version,
+            Finding = new SourceFinding { Quote = quote, Blocking = true },
+        };
+        var source = Source(Described("Text three"));
+        source.Records.AddRange([Version(1, "Text one"), Version(3, null)]);
+        var import = await ImportedAsync(source);
+        (await IssueAsync("WEB-1")).Version.ShouldBe(3);
+
+        var later = Source(Described("Text six"));
+        later.Records.AddRange([Version(1, "Text one"), Version(3, "Text three"), Version(4, "Text four"), Version(6, null)]);
+        await RerunAsync(import, later);
+        (await IssueAsync("WEB-1")).Version.ShouldBe(4);
+        if (editedHere)
+        {
+            await EditAsync("WEB-1", new UpdateIssueRequest(Description: "Text of ours"));
+        }
+
+        later.Records.AddRange([Finding("first", 1, "one"), Finding("dropped", 2, "three"), Finding("old", 3, "three"), Finding("replaced", 4, "four"), Finding("new", 6, "six"), Finding("unknown", 9, "nine")]);
+        await RerunAsync(import, later);
+
+        (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Kind == FeedItemKind.Comment)
+            .Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Blocking)).ShouldBe(
+            [("first", 1, true), ("dropped", 2, true), ("old", 3, true), ("> four\n\nreplaced", null, null), ("new", 4, true), ("> nine\n\nunknown", null, null)], ignoreOrder: true);
+    }
+
     [Fact]
     public async Task A_rerun_applies_what_only_the_source_changed_and_keeps_what_kupro_changed()
     {

@@ -212,8 +212,23 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
         second.ShouldContain("(blocking, at version 1, outdated: the quoted text is gone)");
         second.ShouldContain("- About: \"never cleared\"\n\n> It grows.\n> ## Not a heading");
 
+        (await _client.PutAsJsonAsync($"{Ws}/issues/KUP-1/decisions/D1/outcome", new DecideRequest("Fewer parts", Text: "Use Postgres."), Json.Options, Ct)).EnsureSuccessStatusCode();
+        (await ReadDocumentAsync()).Markdown.ShouldContain("- Outcome: Use Postgres. Fewer parts (");
+
         await ShouldBeProblemAsync(await _client.GetAsync($"{Ws}/issues/KUP-1/review?since=9", Ct), HttpStatusCode.NotFound, "version_not_found");
         await ShouldBeProblemAsync(await _client.GetAsync($"{Ws}/issues/KUP-9/review", Ct), HttpStatusCode.NotFound, "issue_not_found");
+    }
+
+    [Fact]
+    public async Task The_document_leaves_out_the_oldest_findings_when_they_are_too_long_to_read()
+    {
+        await SubmitAsync(new(1, "Long", [.. Enumerable.Range(1, 5).Select(n => new FindingRequest($"Finding {n} " + new string('x', 19_000)))]));
+
+        var text = (await ReadDocumentAsync()).Markdown;
+
+        text.ShouldContain("The newest 3. 2 older ones are in the issue's activity.");
+        text.ShouldNotContain("Finding 2 x");
+        text.ShouldContain("Finding 3 x");
     }
 
     [Fact]

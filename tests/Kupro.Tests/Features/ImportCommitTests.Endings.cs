@@ -105,6 +105,31 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task Undo_waits_for_a_finding_that_came_in_resolved_and_was_reopened_here()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment
+        {
+            Id = "f",
+            Item = "a",
+            Body = "It grows.",
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            ReviewedVersion = 1,
+            Finding = new SourceFinding { Resolved = Created },
+        });
+        var import = await ImportedAsync(source);
+        var id = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Single(f => f.Finding is not null).Id;
+        (await WithImportsAsync(s => s.CheckUndoAsync(import, Ct))).Value!.Blockers.ShouldBeEmpty();
+        (await _client.DeleteAsync(Url($"comments/{id}/resolution"), Ct)).EnsureSuccessStatusCode();
+
+        var refused = (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!;
+
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("comment", id)]);
+    }
+
+    [Fact]
     public async Task Undo_waits_for_a_meeting_proposal_nobody_has_reviewed()
     {
         var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));

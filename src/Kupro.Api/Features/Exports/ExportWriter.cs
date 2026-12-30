@@ -233,12 +233,15 @@ internal static class ExportWriter
     {
         var members = await db.Members.AsNoTracking().Select(MemberRefs.Projection(db)).ToDictionaryAsync(m => m.Id, m => m.Name, ct);
         await using var csv = new StreamWriter(stream, Utf8Bom) { NewLine = "\r\n" };
-        await csv.WriteLineAsync("issue,author,created_at,edited_at,body");
+        await csv.WriteLineAsync("issue,author,created_at,edited_at,body,reviewed_version,blocking,quote,resolved_at");
         await foreach (var c in db.Comments.AsNoTracking().OrderBy(c => c.CreatedAt)
-                           .Select(c => new { Issue = db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.Key).First(), c.AuthorId, c.CreatedAt, c.EditedAt, c.Body })
+                           .Select(c => new { Issue = db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.Key).First(), c.AuthorId, c.CreatedAt, c.EditedAt, c.Body, c.ReviewedVersion, c.Blocking, c.Quote, c.ResolvedAt })
                            .AsAsyncEnumerable().WithCancellation(ct))
         {
-            await csv.WriteLineAsync(Row(c.Issue, members.GetValueOrDefault(c.AuthorId), Time(c.CreatedAt), c.EditedAt is { } e ? Time(e) : null, c.Body));
+            await csv.WriteLineAsync(Row(
+                c.Issue, members.GetValueOrDefault(c.AuthorId), Time(c.CreatedAt), c.EditedAt is { } e ? Time(e) : null, c.Body,
+                c.ReviewedVersion?.ToString(System.Globalization.CultureInfo.InvariantCulture), c.Blocking switch { true => "true", false => "false", null => null },
+                c.Quote, c.ResolvedAt is { } r ? Time(r) : null));
         }
     }
 

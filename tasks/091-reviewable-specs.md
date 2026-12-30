@@ -76,7 +76,7 @@ the `decisions` tool. Choices made while building:
   example in section 3 does, and spaces and line breaks don't count.
 - **A review of a text that wasn't kept** is checked against the next one kept, and counts when its quotes are there.
 - `kupro issue review` prints Markdown also when piped, since an agent reads it there. JSON takes `--json`.
-- The document shows the newest 100 unresolved findings and says how many more there are.
+- The document shows the newest 100 unresolved findings, or 60,000 characters of them, and says how many more there are.
 - An imported review whose text isn't here (a folded checklist item, a version the issue never had) becomes a plain comment
   that starts with its quote.
 - The web feed shows a review as plain comments. Quote, blocking, code and resolved come with section 6.

@@ -98,7 +98,9 @@ public sealed class ExportTests(PostgresFixture postgres, StorageFixture storage
         lines[0].ShouldStartWith("key,type,title,state");
         lines[1].ShouldStartWith("KUP-1,task,\"Rødgrød med fløde, \"\"quoted\"\", and a comma\",");
         lines[2].ShouldStartWith("KUP-2,task,\"'=HYPERLINK(\"\"x\"\")\",", Case.Sensitive, "formulas are neutralised");
-        (await ReadEntryAsync(zip, "comments.csv", bom: true)).ShouldContain("\"Første kommentar\nmed to linjer\"");
+        var comments = await ReadEntryAsync(zip, "comments.csv", bom: true);
+        comments.ShouldStartWith("issue,author,created_at,edited_at,body,reviewed_version,blocking,quote,resolved_at\r\n");
+        comments.ShouldContain("\"Første kommentar\nmed to linjer\",,,,\r\n");
 
         var file = zip.Entries.Single(e => e.FullName.StartsWith("attachments/KUP-1/", StringComparison.Ordinal));
         file.FullName.ShouldEndWith("-skærm.png");

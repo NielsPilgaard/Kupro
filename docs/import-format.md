@@ -112,7 +112,8 @@ files/000001
     factor.
   - `links` holds URLs outside the source (commits, pull requests). They go into the issue's "Imported from" block.
 - **Comments** can be a review: `reviewedVersion` is the description version it is about, and `finding` makes the comment
-  one of its findings. Without a `descriptions/` record for that version it comes in as a plain comment.
+  one of its findings. When Kupro doesn't have that version's text, it comes in as a plain comment. That happens
+  without a `descriptions/` record for the version, and in a re-run when the text was replaced again since.
 - **Attachments**:
   - With `file`, the bytes are in the ZIP at that path, which must be under `files/`.
   - Without it, Kupro fetches `url` through the source's connector. That only works for a built-in source with a

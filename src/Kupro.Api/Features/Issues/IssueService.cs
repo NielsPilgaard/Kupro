@@ -680,12 +680,7 @@ public sealed partial class IssueService(
         var sprints = await SprintLedger.LockSprintsAsync(db, changes.SelectMany(c => new[] { c.Issue.SprintId, c.SprintId }).OfType<Guid>().Distinct().ToList(), ct);
         var before = changes.Select(c => (c.Issue, State: LedgerState.Of(c.Issue))).ToList();
         var now = clock.GetUtcNow();
-        var reviewed = new HashSet<(Guid, int)>();
-        foreach (var writer in changes.Where(c => c.Fields.Contains(ImportedField.Description)).GroupBy(c => c.ActorId))
-        {
-            reviewed.UnionWith(await ReviewedAsync(db, writer.Select(c => c.Issue), writer.Key, Surface.Import, now, ct));
-        }
-
+        var reviewed = await ReviewedAsync(db, changes.Where(c => c.Fields.Contains(ImportedField.Description)).Select(c => (c.Issue, c.ActorId)), Surface.Import, now, ct);
         foreach (var c in changes)
         {
             var issue = c.Issue;
@@ -866,7 +861,7 @@ public sealed partial class IssueService(
         var before = issues.Values.Select(i => (Issue: i, State: LedgerState.Of(i))).ToList();
         var now = clock.GetUtcNow();
         var rewritten = updates.Where(u => u.Changes.ChangesDescription).Select(u => found.Find(u.Key)?.Id).OfType<Guid>().Where(issues.ContainsKey);
-        var reviewed = await ReviewedAsync(db, rewritten.Select(id => issues[id]), workspace.MemberId, workspace.Surface, now, ct);
+        var reviewed = await ReviewedAsync(db, rewritten.Select(id => (issues[id], workspace.MemberId)), workspace.Surface, now, ct);
         for (var n = 0; n < updates.Count; n++)
         {
             var (key, c) = updates[n];
