@@ -70,8 +70,9 @@ them is another channel to release, test and explain in the vendor list, for use
 - **Default URL** is the hosted app (`https://app.<domain>`). Self-hosters run `kupro login --url <their app>` once.
 - **`kupro install mcp`** (and `kupro uninstall mcp`):
   - Runs `kupro login` first when there is no session or token.
-  - Detects Claude Code, Claude Desktop, Cursor, VS Code and Codex; `--client <name>` limits it to one.
-  - Uses the client's own CLI when it has one (`claude mcp add-json --scope user`, `code --add-mcp`, `codex mcp add`),
+  - Detects Claude Code, Claude Desktop, Cursor, VS Code, Codex and pi; `--client <name>` limits it to one.
+  - Uses the client's own CLI when it has one (`claude mcp add-json --scope user`, `code --add-mcp`, `codex mcp add`,
+    `pi mcp add`),
     otherwise merges a `kupro` entry into the client's user-level JSON config, keeping every other entry and
     writing a `.bak` first. Re-running it is safe; `--dry-run` prints what it would change.
   - **Default transport: stdio**, `{"command": "<absolute path to kupro>", "args": ["mcp"]}`. It reuses the CLI's
@@ -142,9 +143,9 @@ them is another channel to release, test and explain in the vendor list, for use
 - **IMP-004**: The CI job that uploads binaries holds the bucket's write key as a GitHub secret
   ([deploy runbook](../runbooks/deploy.md)).
 - **IMP-005**: A client's own CLI is used only when it is a real executable. On Windows, `code` and npm-installed
-  `claude` and `codex` are `.cmd` shims that run through cmd.exe, which mangles a JSON argument, so there the config
+  `claude`, `codex` and `pi` are `.cmd` shims that run through cmd.exe, which mangles a JSON argument, so there the config
   file is edited instead. The file is also the fallback when a client's CLI fails, so the result is checked after every run.
-- **IMP-006**: Cursor, VS Code and Codex all read `~/.agents/skills`, so they share one copy of the skill, which stays
+- **IMP-006**: Cursor, VS Code, Codex and pi all read `~/.agents/skills`, so they share one copy of the skill, which stays
   until the last of them is uninstalled. Claude Code gets its own in `~/.claude/skills`. Cursor and VS Code also read
   that folder, so on a machine with both they can list the skill twice.
 - **IMP-007**: Backups are named `<config>.kupro.bak`, so they never overwrite a user's own `.bak`. `uninstall mcp` deletes

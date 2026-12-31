@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "description": "A review of an issue. Hand it in with: kupro issue review <key> --submit <file>",
+  "properties": {
+    "version": { "type": "integer", "description": "The description's version you read, from the review document." },
+    "summary": { "type": "string", "description": "What you checked and what you make of it. Markdown." },
+    "findings": {
+      "type": "array",
+      "description": "At most 50, and an empty list is a fine result.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": ["string", "null"],
+            "description": "The words it is about, copied exactly from the description or the decision. Null when it is about something missing."
+          },
+          "decision": { "type": ["string", "null"], "description": "The decision it is about, such as D1. Null when it is about none." },
+          "code": {
+            "type": "array",
+            "description": "The code it is about. Empty when it is about none.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "repo": { "type": "string", "description": "From git remote get-url origin." },
+                "commit": { "type": "string", "description": "Full hash of a pushed commit." },
+                "path": { "type": "string", "description": "From the repository's root." },
+                "lines": { "type": ["string", "null"], "description": "10 or 10-20. Null for the whole file." }
+              },
+              "required": ["repo", "commit", "path", "lines"],
+              "additionalProperties": false
+            }
+          },
+          "blocking": { "type": "boolean", "description": "True when the issue shouldn't be built before this is dealt with." },
+          "body": { "type": "string", "description": "What goes wrong if the issue is built as written. Markdown." }
+        },
+        "required": ["quote", "decision", "code", "blocking", "body"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["version", "summary", "findings"],
+  "additionalProperties": false
+}

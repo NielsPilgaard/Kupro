@@ -5,6 +5,7 @@ using System.Text.Json;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Feedback;
 using Kupro.Api.Features.Imports;
@@ -76,6 +77,8 @@ public sealed partial class IssueService(
                 i.Id,
                 ProjectKey = db.Projects.Where(p => p.Id == i.ProjectId).Select(p => p.Key).First(),
                 i.Description,
+                // Beside its text: an edit between the two reads would pair a version with another one's.
+                i.DescriptionVersion,
                 Parent = db.Issues.Where(p => p.Id == i.ParentId).Select(p => new IssueRef(p.Key, p.Title, p.Type, p.State))
                     .FirstOrDefault(),
                 Children = db.Issues.Where(c => c.ParentId == i.Id).OrderBy(c => c.Rank)
@@ -106,6 +109,7 @@ public sealed partial class IssueService(
             .ToDictionaryAsync(r => r.Id, ct);
 
         var decisions = await DecisionService.BriefsAsync(db, ids, ct);
+        var reviews = await ReviewService.BriefsAsync(db, ids, ct);
 
         // An issue can be reopened and split again; the latest link wins.
         var splitKeysOf = rows.Values.ToDictionary(r => r.Id, r =>
@@ -132,8 +136,9 @@ public sealed partial class IssueService(
             IssueRef? SplitRef(string kind) => splitKeysOf[s.Id].TryGetValue(kind, out var other) ? splitRefs.Find(r => r.Key == other) : null;
             return new IssueDetail(s.Id, s.Key, row.ProjectKey, s.Type, s.Title, row.Description, s.State, s.Priority,
                 s.Assignee, row.Parent, s.Effort, row.Children.Count > 0 ? row.ChildEffort : null, s.StartDate, s.DueDate,
-                s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, s.Version,
-                SplitRef(SplitFromKind), SplitRef(SplitIntoKind), decisions[s.Id].ToList() is { Count: > 0 } briefs ? briefs : null);
+                s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, row.DescriptionVersion,
+                SplitRef(SplitFromKind), SplitRef(SplitIntoKind), decisions[s.Id].ToList() is { Count: > 0 } briefs ? briefs : null,
+                reviews.GetValueOrDefault(s.Id));
         }).ToList();
     }
 
@@ -677,6 +682,7 @@ public sealed partial class IssueService(
         var sprints = await SprintLedger.LockSprintsAsync(db, changes.SelectMany(c => new[] { c.Issue.SprintId, c.SprintId }).OfType<Guid>().Distinct().ToList(), ct);
         var before = changes.Select(c => (c.Issue, State: LedgerState.Of(c.Issue))).ToList();
         var now = clock.GetUtcNow();
+        var reviewed = await ReviewedAsync(db, changes.Where(c => c.Fields.Contains(ImportedField.Description)).Select(c => (c.Issue, c.ActorId)), Surface.Import, now, ct);
         foreach (var c in changes)
         {
             var issue = c.Issue;
@@ -690,7 +696,7 @@ public sealed partial class IssueService(
             if (c.Fields.Contains(ImportedField.Description))
             {
                 log[ImportedField.Description] = new(null, null); // bodies are not copied into the log
-                SetDescription(db, issue, c.Description, c.ActorId, Surface.Import, now);
+                SetDescription(db, issue, c.Description, c.ActorId, Surface.Import, now, reviewed);
             }
 
             if (c.Fields.Contains(ImportedField.State))
@@ -856,6 +862,14 @@ public sealed partial class IssueService(
 
         var before = issues.Values.Select(i => (Issue: i, State: LedgerState.Of(i))).ToList();
         var now = clock.GetUtcNow();
+        var rewritten = updates.Where(u => u.Changes.ChangesDescription).Select(u => found.Find(u.Key)?.Id).OfType<Guid>().Where(issues.ContainsKey).Distinct().ToList();
+        if (rewritten.Count > 0)
+        {
+            // Sprints before issues, like every write.
+            await SprintLedger.LockSprintsAsync(db, issues.Values.Select(i => i.SprintId).OfType<Guid>().Distinct().ToList(), ct);
+        }
+
+        var reviewed = await ReviewedAsync(db, rewritten.Select(id => (issues[id], workspace.MemberId)), workspace.Surface, now, ct);
         for (var n = 0; n < updates.Count; n++)
         {
             var (key, c) = updates[n];
@@ -884,7 +898,7 @@ public sealed partial class IssueService(
             if (description.Value != issue.Description)
             {
                 changes["description"] = new(null, null); // bodies are not copied into the log
-                SetDescription(db, issue, description.Value, workspace.MemberId, workspace.Surface, now);
+                SetDescription(db, issue, description.Value, workspace.MemberId, workspace.Surface, now, reviewed);
             }
 
             if (c.Priority is { } priority && priority != issue.Priority)

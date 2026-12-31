@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Workspaces;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,9 @@ public enum FeedItemKind
     /// <summary><c>To</c> is what was decided.</summary>
     DecisionDecided,
     DecisionReopened,
+
+    /// <summary>Someone reviewed the description: <c>Body</c> is the summary, and the findings are comments of their own.</summary>
+    Review,
 }
 
 /// <summary>
@@ -49,12 +53,14 @@ public sealed record FeedChange(string Field, string? From, string? To);
 /// <param name="ApprovedBy">Who approved it; null when full auto applied it.</param>
 public sealed record FeedMeeting(Guid MeetingId, Guid ProposalId, string? Snippet, MemberRef? ApprovedBy);
 
-/// <param name="Body">Comment markdown; null for other kinds.</param>
+/// <param name="Body">A comment's text or a review's summary, in Markdown; null for other kinds.</param>
 /// <param name="EditedAt">When a comment was last edited.</param>
 /// <param name="Meeting">Set when the meeting agent made this change.</param>
 /// <param name="SourceActor">For an import: the source's name for someone the owner skipped, whose entries the shared placeholder holds.</param>
 /// <param name="Source">For an import: the source kind it came from (<c>jira</c>, <c>azure-devops</c>...), for "via Jira import".</param>
 /// <param name="Said">For a change made by voice: the words the person said.</param>
+/// <param name="ReviewedVersion">On a review and its findings: the description's version that was reviewed.</param>
+/// <param name="Finding">Set when the comment is a review's finding.</param>
 public sealed record FeedItem(
     Guid Id,
     FeedItemKind Kind,
@@ -67,7 +73,9 @@ public sealed record FeedItem(
     FeedMeeting? Meeting = null,
     string? SourceActor = null,
     string? Source = null,
-    string? Said = null);
+    string? Said = null,
+    int? ReviewedVersion = null,
+    Finding? Finding = null);
 
 /// <summary>An issue's history and comments merged in time order (task 008).</summary>
 public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
@@ -93,7 +101,8 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
         if (before is { } id)
         {
             var at = await db.Activity.Where(a => a.Id == id && a.IssueId == issueId).Select(a => (DateTimeOffset?)a.CreatedAt).SingleOrDefaultAsync(ct)
-                ?? await db.Comments.Where(c => c.Id == id && c.IssueId == issueId).Select(c => (DateTimeOffset?)c.CreatedAt).SingleOrDefaultAsync(ct);
+                ?? await db.Comments.Where(c => c.Id == id && c.IssueId == issueId).Select(c => (DateTimeOffset?)c.CreatedAt).SingleOrDefaultAsync(ct)
+                ?? await db.Reviews.Where(r => r.Id == id && r.IssueId == issueId).Select(r => (DateTimeOffset?)r.CreatedAt).SingleOrDefaultAsync(ct);
             if (at is null)
             {
                 return new IssueError("invalid_cursor", $"{id} is not an item in {found}'s activity.");
@@ -122,7 +131,7 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
             return new Dictionary<string, IReadOnlyList<FeedItem>>();
         }
 
-        // Each side takes a full page and the merge below keeps the newest of both. Row values keep each read on one index range.
+        // Each side takes a full page and the merge below keeps the newest of all. Row values keep each read on one index range.
         var issueIds = issues.Select(i => i.Id).ToList();
         var paged = cursor is not null;
         var (beforeAt, beforeId) = cursor ?? default;
@@ -136,8 +145,25 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
             .SelectMany(i => db.Comments
                 .Where(c => c.IssueId == i.Id && (!paged || EF.Functions.LessThan(ValueTuple.Create(c.CreatedAt, c.Id), ValueTuple.Create(beforeAt, beforeId))))
                 .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).Take(limit))
-            .Select(c => new { c.Id, c.IssueId, c.AuthorId, c.Via, c.Body, c.CreatedAt, c.EditedAt, c.ProposalId, c.SourceAuthor })
+            .Select(c => new { c.Id, c.IssueId, c.AuthorId, c.Via, c.Body, c.CreatedAt, c.EditedAt, c.ProposalId, c.SourceAuthor, c.ReviewId })
             .ToListAsync(ct);
+        var reviews = await db.Issues.Where(i => issueIds.Contains(i.Id))
+            .SelectMany(i => db.Reviews
+                .Where(r => r.IssueId == i.Id && (!paged || EF.Functions.LessThan(ValueTuple.Create(r.CreatedAt, r.Id), ValueTuple.Create(beforeAt, beforeId))))
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(limit))
+            .Select(r => new { r.Id, r.IssueId, r.AuthorId, r.Via, r.Summary, r.CreatedAt, r.SourceAuthor, r.Version })
+            .ToListAsync(ct);
+
+        // A page can start between a review and its findings.
+        var versions = reviews.ToDictionary(r => r.Id, r => r.Version);
+        var elsewhere = comments.Select(c => c.ReviewId).OfType<Guid>().Where(id => !versions.ContainsKey(id)).Distinct().ToList();
+        if (elsewhere.Count > 0)
+        {
+            foreach (var review in await db.Reviews.Where(r => elsewhere.Contains(r.Id)).Select(r => new { r.Id, r.Version }).ToListAsync(ct))
+            {
+                versions[review.Id] = review.Version;
+            }
+        }
 
         // An issue comes from at most one import; entries made through it say which source.
         var sources = await db.ImportedItems.AsNoTracking().Where(r => r.SourceKind == "item" && issueIds.Contains(r.EntityId))
@@ -151,7 +177,7 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
         var proposals = await db.MeetingProposals.AsNoTracking().Where(p => proposalIds.Contains(p.Id))
             .Select(p => new { p.Id, p.SessionId, p.Snippet, p.ReviewedById }).ToDictionaryAsync(p => p.Id, ct);
         var memberIds = parsed.SelectMany(p => Ids(p.Data, "assignee")).Concat(entries.Select(e => e.ActorId))
-            .Concat(comments.Select(c => c.AuthorId))
+            .Concat(comments.Select(c => c.AuthorId)).Concat(reviews.Select(r => r.AuthorId))
             .Concat(proposals.Values.Where(p => p.ReviewedById is not null).Select(p => p.ReviewedById!.Value)).ToHashSet();
         var members = await db.Members.Where(m => memberIds.Contains(m.Id))
             .Select(m => new MemberRef(
@@ -193,7 +219,7 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
                 ? new FeedMeeting(p.SessionId, p.Id, p.Snippet, p.ReviewedById is { } r ? members.GetValueOrDefault(r) : null)
                 : null;
 
-        var items = new List<(Guid IssueId, FeedItem Item)>(parsed.Count + comments.Count);
+        var items = new List<(Guid IssueId, FeedItem Item)>(parsed.Count + comments.Count + reviews.Count);
         foreach (var (e, data) in parsed)
         {
             if (Kind(e.Kind) is not { } kind || !members.TryGetValue(e.ActorId, out var actor))
@@ -246,12 +272,24 @@ public sealed class ActivityFeed(IDbContextFactory<KuproDbContext> dbFactory)
             items.Add((e.IssueId, new FeedItem(e.Id, kind, actor, e.Via, e.CreatedAt, changes, null, null, Meeting(e.ProposalId), sourceActor, SourceOf(e.IssueId, e.Via), e.Said)));
         }
 
+        var findings = await ReviewService.FindingsAsync(db, [.. comments.Where(c => c.ReviewId is not null).Select(c => c.Id)], ct);
         foreach (var c in comments)
         {
             if (members.TryGetValue(c.AuthorId, out var author))
             {
                 items.Add((c.IssueId, new FeedItem(
-                    c.Id, FeedItemKind.Comment, author, c.Via, c.CreatedAt, [], c.Body, c.EditedAt, Meeting(c.ProposalId), c.SourceAuthor, SourceOf(c.IssueId, c.Via))));
+                    c.Id, FeedItemKind.Comment, author, c.Via, c.CreatedAt, [], c.Body, c.EditedAt, Meeting(c.ProposalId), c.SourceAuthor, SourceOf(c.IssueId, c.Via),
+                    ReviewedVersion: c.ReviewId is { } of && versions.TryGetValue(of, out var version) ? version : null, Finding: findings.GetValueOrDefault(c.Id))));
+            }
+        }
+
+        foreach (var r in reviews)
+        {
+            if (members.TryGetValue(r.AuthorId, out var reviewer))
+            {
+                items.Add((r.IssueId, new FeedItem(
+                    r.Id, FeedItemKind.Review, reviewer, r.Via, r.CreatedAt, [], r.Summary, null, SourceActor: r.SourceAuthor, Source: SourceOf(r.IssueId, r.Via),
+                    ReviewedVersion: r.Version)));
             }
         }
 

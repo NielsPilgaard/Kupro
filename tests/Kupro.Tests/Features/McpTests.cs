@@ -418,6 +418,43 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
         }
     }
 
+    [Fact]
+    public async Task Agent_reviews_a_spec_through_mcp_and_the_findings_get_resolved()
+    {
+        await using var agent = await ConnectAsync();
+        await CallAsync(agent, "create_issues", new() { ["issues"] = new object[] { new { project = "MCP", title = "Spec", description = "It is fast" } } });
+
+        (await TextAsync(agent, "get_review", new() { ["key"] = "MCP-1" })).ShouldStartWith("# Review of MCP-1: Spec\n");
+        Dictionary<string, object?> Review(object finding) => new() { ["key"] = "MCP-1", ["version"] = 1, ["summary"] = "Read it all.", ["findings"] = new[] { finding } };
+        await RefusedAsync("submit_review", Review(new { body = "Made up.", quote = "is slow" }), "quote_not_found: findings[0]");
+        // The API's annotations aren't checked here, so the rules say it themselves.
+        await RefusedAsync("submit_review", Review(new { body = new string('x', 20_001) }), "invalid_review: findings[0].body");
+        await RefusedAsync("submit_review", Review(new { body = "Which?", @decision = "nonsense" }), "invalid_review: findings[0].decision");
+        await RefusedAsync("submit_review", Review(new { body = "Where?", code = new[] { new { repo = "https://github.com/acme/app", commit = "abc", path = "a.cs" } } }), "invalid_review: findings[0].code[0]");
+
+        var review = await CallAsync(agent, "submit_review", Review(new { body = "How fast?", quote = "is fast", blocking = true }));
+        (review.GetProperty("version").GetInt32(), review.GetProperty("findings").GetArrayLength()).ShouldBe((1, 1));
+        var id = review.GetProperty("findings")[0].GetString();
+        (await TextAsync(agent, "get_review", new() { ["key"] = "MCP-1", ["since"] = 1 })).ShouldContain($"- Id: {id}");
+
+        var started = await CallAsync(agent, "update_issues", new() { ["items"] = new object[] { new { key = "MCP-1", changes = new { state = "inProgress" } } } });
+        started[0].GetProperty("blockingFindings").GetInt32().ShouldBe(1);
+        started[0].TryGetProperty("openDecisions", out _).ShouldBeFalse();
+
+        (await CallAsync(agent, "comment", new() { ["action"] = "resolve", ["id"] = id, ["body"] = "Under 100 ms" }))
+            .GetProperty("finding").GetProperty("resolved").GetProperty("reply").GetString().ShouldBe("Under 100 ms");
+        (await CallAsync(agent, "get_issue", new() { ["keys"] = new[] { "MCP-1" } })).GetProperty("issues")[0].GetProperty("review").GetProperty("blocking").GetInt32().ShouldBe(0);
+        await RefusedAsync("comment", new() { ["action"] = "resolve", ["id"] = id }, "finding_resolved: ");
+        (await CallAsync(agent, "comment", new() { ["action"] = "reopen", ["id"] = id })).GetProperty("finding").TryGetProperty("resolved", out _).ShouldBeFalse();
+
+        async Task RefusedAsync(string tool, Dictionary<string, object?> args, string message)
+        {
+            var refused = await agent.CallToolAsync(tool, args, cancellationToken: Ct);
+            refused.IsError.ShouldBe(true);
+            refused.Content.OfType<TextContentBlock>().Single().Text.ShouldContain(message);
+        }
+    }
+
     /// <summary>A builder reads the spec with what was decided; the options cost nothing until asked for (ADR-001 IMP-003).</summary>
     [Fact]
     public async Task Ten_decisions_add_little_to_a_large_spec()
@@ -435,6 +472,7 @@ public sealed class McpTests(PostgresFixture postgres) : ApiTestBase(postgres)
 
         (await TextAsync(mcp, "get_issue", new() { ["keys"] = new[] { "MCP-1" } })).Length.ShouldBeInRange(spec.Length, spec.Length + 3_000);
         (await TextAsync(mcp, "get_issue", new() { ["keys"] = new[] { "MCP-1" }, ["include"] = new[] { "decisions" } })).Length.ShouldBeLessThan(spec.Length + 30_000);
+        (await TextAsync(mcp, "get_review", new() { ["key"] = "MCP-1" })).Length.ShouldBeInRange(spec.Length + 18_000, spec.Length + 25_000);
     }
 
     [Fact]

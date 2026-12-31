@@ -56,6 +56,7 @@ public sealed class KuproDbContext(DbContextOptions<KuproDbContext> options, Wor
     public DbSet<IssueRelation> IssueRelations => Set<IssueRelation>();
     public DbSet<ActivityEntry> Activity => Set<ActivityEntry>();
     public DbSet<Comment> Comments => Set<Comment>();
+    public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     public DbSet<MeetingSession> Meetings => Set<MeetingSession>();

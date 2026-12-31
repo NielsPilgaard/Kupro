@@ -81,6 +81,21 @@ public sealed class CommentService(
         return null;
     }
 
+    /// <summary>A review an import writes, as <see cref="AddImported"/> does a comment.</summary>
+    internal void AddImportedReview(KuproDbContext db, Guid id, Guid issueId, Guid authorId, int version, string summary, DateTimeOffset createdAt, string? sourceAuthor) =>
+        db.Reviews.Add(new Review
+        {
+            Id = id,
+            WorkspaceId = workspace.RequireWorkspaceId(),
+            IssueId = issueId,
+            AuthorId = authorId,
+            Via = Surface.Import,
+            Version = version,
+            Summary = summary,
+            CreatedAt = createdAt,
+            SourceAuthor = sourceAuthor,
+        });
+
     /// <summary>
     /// A comment an import writes, with the source's author and times (ADR-019 History). Added to the caller's context, so
     /// it commits with the import's batch; the import sends one realtime event per batch.
@@ -106,10 +121,16 @@ public sealed class CommentService(
     private IssueError? AuthorCheck(Comment? comment, Guid id) =>
         comment is null ? new IssueError("comment_not_found", $"No comment {id}.")
         : comment.AuthorId != workspace.MemberId ? new IssueError("not_comment_author", "Only the author can change a comment.")
+        : comment.ReviewId is not null ? new IssueError("finding_submitted", "A review's finding can't be changed or deleted once it is handed in. Resolve it instead.")
         : null;
 
-    private static Task<CommentResponse?> GetAsync(KuproDbContext db, Guid id, CancellationToken ct) =>
-        db.Comments.AsNoTracking().Where(c => c.Id == id)
+    private static async Task<CommentResponse?> GetAsync(KuproDbContext db, Guid id, CancellationToken ct) =>
+        (await LoadAsync(db, [id], ct)).SingleOrDefault();
+
+    /// <summary>The comments that exist among <paramref name="ids"/>, in that order.</summary>
+    internal static async Task<IReadOnlyList<CommentResponse>> LoadAsync(KuproDbContext db, IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        var rows = await db.Comments.AsNoTracking().Where(c => ids.Contains(c.Id))
             .Select(c => new CommentResponse(
                 c.Id,
                 db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.Key).First(),
@@ -124,6 +145,11 @@ public sealed class CommentService(
                 c.Via,
                 c.Body,
                 c.CreatedAt,
-                c.EditedAt))
-            .SingleOrDefaultAsync(ct);
+                c.EditedAt,
+                db.Reviews.Where(r => r.Id == c.ReviewId).Select(r => (int?)r.Version).FirstOrDefault(),
+                null))
+            .ToDictionaryAsync(c => c.Id, ct);
+        var findings = await ReviewService.FindingsAsync(db, [.. rows.Values.Where(c => c.ReviewedVersion is not null).Select(c => c.Id)], ct);
+        return [.. ids.Where(rows.ContainsKey).Select(id => rows[id] with { Finding = findings.GetValueOrDefault(id) })];
+    }
 }

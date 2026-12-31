@@ -1,4 +1,5 @@
 using Kupro.Api.Features.Activity;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Projects;
@@ -47,6 +48,9 @@ public sealed record IssueRow(
 
     /// <summary>Decisions that wait for a person, after an update that started work on the issue.</summary>
     public int? OpenDecisions { get; init; }
+
+    /// <summary>Blocking findings nobody has resolved, after an update that started work on the issue.</summary>
+    public int? BlockingFindings { get; init; }
 }
 
 public sealed record IssueRowPage(IReadOnlyList<IssueRow> Items, string? NextCursor);
@@ -102,6 +106,13 @@ public enum RelationAction
     Relate,
     Unrelate,
 }
+
+/// <param name="Key">The issue's key.</param>
+/// <param name="Version">The version reviewed.</param>
+/// <param name="CurrentVersion">Higher when the description changed while you were reviewing.</param>
+/// <param name="Review">The review's id.</param>
+/// <param name="Findings">Comment ids of the findings, in the order sent.</param>
+public sealed record ReviewReceipt(string Key, int Version, int CurrentVersion, Guid Review, IReadOnlyList<Guid> Findings);
 
 /// <summary>The states logging time can close an issue in (ADR-021 Locking).</summary>
 public enum CloseState
@@ -166,19 +177,24 @@ public static class McpViews
 
     /// <summary>Updated issues, with the version of each description the update sent: the next <c>ifVersion</c>.</summary>
     public static IReadOnlyList<IssueRow> Updated(
-        IReadOnlyList<IssueSummary> issues, IReadOnlyList<IssueUpdate> updates, IReadOnlyDictionary<string, int> openDecisions)
+        IReadOnlyList<IssueSummary> issues, IReadOnlyList<IssueUpdate> updates, IReadOnlyDictionary<string, int> openDecisions,
+        IReadOnlyDictionary<string, int> blockingFindings)
     {
         var versions = updates.Any(u => u.Changes.ChangesDescription);
         return issues.Select(i => Row(i) with
         {
             Version = versions ? i.Version : null,
             OpenDecisions = openDecisions.TryGetValue(i.Key, out var open) ? open : null,
+            BlockingFindings = blockingFindings.TryGetValue(i.Key, out var blocking) ? blocking : null,
         }).ToList();
     }
 
     /// <summary>What a decision is after a write. The caller just sent its options, so they aren't repeated.</summary>
     public static DecisionBrief Decision(DecisionResponse d) =>
         new(d.Number, d.State, d.Version, d.Question, d.Outcome?.Text, d.Outcome?.Reason, d.ReplacedBy);
+
+    /// <summary>What a review became. The caller just sent its text, so only the ids are new to it.</summary>
+    public static ReviewReceipt Review(SubmittedReview r) => new(r.Key, r.Version, r.CurrentVersion, r.Id, [.. r.Findings.Select(f => f.Id)]);
 
     public static ContextProject Project(ProjectResponse p) => new(p.Key, p.Name, p.Description, p.IssueCount);
 

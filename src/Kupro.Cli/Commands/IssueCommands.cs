@@ -38,6 +38,7 @@ internal static class IssueCommands
         issue.Subcommands.Add(Relate());
         issue.Subcommands.Add(Unrelate());
         issue.Subcommands.Add(DecisionCommands.Build());
+        issue.Subcommands.Add(ReviewCommands.Review());
         foreach (var command in CommentCommands.IssueSubcommands())
         {
             issue.Subcommands.Add(command);
@@ -157,11 +158,20 @@ internal static class IssueCommands
         return page.ToJsonString(PickedJson);
     }
 
-    /// <summary>The moved issue as JSON with how many decisions are open on it, named as in the MCP answer.</summary>
-    private static async Task<string> WithOpenDecisionsAsync(IssueSummary moved, int open)
+    /// <summary>The moved issue as JSON with what waits on it, named as in the MCP answer.</summary>
+    private static async Task<string> WithOpenAsync(IssueSummary moved, Waiting open)
     {
         var json = JsonNode.Parse(await KiotaJsonSerializer.SerializeAsStringAsync(moved))!.AsObject();
-        json["openDecisions"] = open;
+        if (open.Decisions > 0)
+        {
+            json["openDecisions"] = open.Decisions;
+        }
+
+        if (open.Blocking > 0)
+        {
+            json["blockingFindings"] = open.Blocking;
+        }
+
         return json.ToJsonString(PickedJson);
     }
 
@@ -188,6 +198,7 @@ internal static class IssueCommands
                     ("Relations", string.Join("\n" + new string(' ', 11), (i.Relations ?? []).Select(r => $"{Cli.Dashed(r.Type.ToString()!)} {r.Issue?.Key} {r.Issue?.Title}"))),
                     ("Decisions", string.Join("\n" + new string(' ', 11), (i.Decisions ?? []).Select(d =>
                         $"{d.Number} [{Cli.Dashed(d.State.ToString()!)}] {d.Question}{(d.Outcome is { } outcome ? $" -> {outcome}. {d.Reason}" : "")}"))),
+                    ("Review", ReviewCommands.Describe(i)),
                     ("Created by", i.CreatedBy?.Name),
                     ("Version", i.Version?.ToString()),
                     ("Description", i.Description is { } d ? "\n" + d : null));
@@ -320,7 +331,7 @@ internal static class IssueCommands
                 IfVersion = c.Get(ifVersion),
             };
             var updated = await (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)].PatchAsync(request, cancellationToken: ct);
-            var open = request.State == IssueState.InProgress ? OpenNotice(CountOpen(updated!), updated!.Key) : "";
+            var open = request.State == IssueState.InProgress ? OpenNotice(WaitingOn(updated!), updated!.Key) : "";
             await c.Out.DoneAsync(updated!, $"Updated {updated!.Key}.{open}");
         });
     }
@@ -349,10 +360,10 @@ internal static class IssueCommands
                 var issue = (await c.InWorkspaceAsync(ct)).Issues[c.Get(key)];
                 var moved = await issue.Move.PostAsync(
                     new MoveIssueRequest { State = c.Get(state), After = c.Get(after), Before = c.Get(before) }, cancellationToken: ct);
-                var open = c.Get(state) == IssueState.InProgress ? await OpenAfterMoveAsync(moved!.Key!, () => issue.GetAsync(cancellationToken: ct), ct) : 0;
-                if (c.Out.Json && open > 0)
+                var open = c.Get(state) == IssueState.InProgress ? await OpenAfterMoveAsync(moved!.Key!, () => issue.GetAsync(cancellationToken: ct), ct) : default;
+                if (c.Out.Json && open != default)
                 {
-                    await c.Out.Writer.WriteLineAsync((await WithOpenDecisionsAsync(moved!, open)).AsMemory(), ct);
+                    await c.Out.Writer.WriteLineAsync((await WithOpenAsync(moved!, open)).AsMemory(), ct);
                     return;
                 }
 
@@ -360,18 +371,18 @@ internal static class IssueCommands
             });
     }
 
-    /// <summary>How many decisions are open on an issue that has moved. The move is done, so a failure here is only a warning.</summary>
-    private static async Task<int> OpenAfterMoveAsync(string key, Func<Task<IssueDetail?>> read, CancellationToken ct)
+    /// <summary>What waits on an issue that has moved. The move is done, so a failure here is only a warning.</summary>
+    private static async Task<Waiting> OpenAfterMoveAsync(string key, Func<Task<IssueDetail?>> read, CancellationToken ct)
     {
         try
         {
-            return CountOpen((await read())!);
+            return WaitingOn((await read())!);
         }
         catch (Exception e) when (e is ApiException or HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
             await (Cli.Runtime.Value?.Error ?? Console.Error).WriteLineAsync(
-                $"warning: {key} was moved, but its open decisions couldn't be read. See them with: kupro issue decision list {key}".AsMemory(), ct);
-            return 0;
+                $"warning: {key} was moved, but its open decisions and findings couldn't be read. See them with: kupro issue review {key}".AsMemory(), ct);
+            return default;
         }
     }
 
@@ -404,7 +415,7 @@ internal static class IssueCommands
             var (subIssues, blocked) = (check.SubIssues ?? 0, Blocked(check));
             if (c.Get(dryRun))
             {
-                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"), ("Decisions", $"{check.Decisions}"),
+                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"), ("Decisions", $"{check.Decisions}"), ("Reviews", $"{check.Reviews}"),
                     ("Blocked by", blocked), ("Version", check.Version));
                 return;
             }
@@ -422,7 +433,7 @@ internal static class IssueCommands
             if (!c.Get(yes))
             {
                 var under = subIssues > 0 ? $" and its {Count(subIssues, "sub-issue")}" : "";
-                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")}, {Count(check.Files ?? 0, "file")} and {Count(check.Decisions ?? 0, "decision")}? This can't be undone.";
+                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")}, {Count(check.Files ?? 0, "file")}, {Count(check.Decisions ?? 0, "decision")} and {Count(check.Reviews ?? 0, "review")}? This can't be undone.";
                 if (!await c.ConfirmAsync(question, "Pass --yes to delete without being asked.", ct))
                 {
                     await c.Out.MessageAsync("Nothing deleted.");
@@ -440,12 +451,17 @@ internal static class IssueCommands
     }
 
     /// <summary>What to read before starting on an issue: nothing stops the start (ADR-008).</summary>
-    private static string OpenNotice(int open, string? key) =>
-        open > 0 ? $" {Count(open, "open decision")}: kupro issue decision list {key}" : "";
+    private static string OpenNotice(Waiting open, string? key) =>
+        (open.Decisions > 0 ? $"\n{Count(open.Decisions, "open decision")}: kupro issue decision list {key}" : "")
+        + (open.Blocking > 0 ? $"\n{Count(open.Blocking, "blocking finding")}: kupro issue review {key}" : "");
 
-    private static int CountOpen(IssueDetail issue) => (issue.Decisions ?? []).Count(d => d.State == DecisionState.Open);
+    private static Waiting WaitingOn(IssueDetail issue) =>
+        new((issue.Decisions ?? []).Count(d => d.State == DecisionState.Open), issue.Review?.Blocking ?? 0);
 
-    private static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+    /// <summary>Decisions no one has made and blocking findings no one has resolved.</summary>
+    private readonly record struct Waiting(int Decisions, int Blocking);
+
+    internal static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 
     private static string? Blocked(IssueDeletionCheck check)
     {

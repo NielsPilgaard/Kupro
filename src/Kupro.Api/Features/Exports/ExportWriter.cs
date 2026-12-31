@@ -25,7 +25,7 @@ namespace Kupro.Api.Features.Exports;
 
 /// <summary>
 /// Writes one workspace into a ZIP (task 016): <c>workspace.json</c> with every table as stored, <c>issues.csv</c> and
-/// <c>comments.csv</c> for spreadsheets, and the attachment files. Reads through a DbContext scoped to that workspace,
+/// <c>comments.csv</c> and <c>reviews.csv</c> for spreadsheets, and the attachment files. Reads through a DbContext scoped to that workspace,
 /// so the tenant filter limits every query to it. Entities are written as they are, so new fields are exported without
 /// touching this file; a new table needs a section here (the completeness test fails until it has one).
 /// </summary>
@@ -37,7 +37,7 @@ internal static class ExportWriter
     public static readonly IReadOnlySet<Type> Exported = new HashSet<Type>
     {
         typeof(Member), typeof(Project), typeof(Label), typeof(Issue), typeof(IssueVersion), typeof(Decision), typeof(EarlierOutcome), typeof(IssueLabel), typeof(IssueRelation), typeof(IssueDeletion),
-        typeof(Sprint), typeof(SprintLedgerEntry), typeof(Milestone), typeof(ProjectCapacity), typeof(Comment), typeof(ActivityEntry),
+        typeof(Sprint), typeof(SprintLedgerEntry), typeof(Milestone), typeof(ProjectCapacity), typeof(Comment), typeof(Review), typeof(ActivityEntry),
         typeof(Attachment), typeof(MeetingSession), typeof(TranscriptSegment), typeof(MeetingProposal), typeof(MeetingSettings),
         typeof(WorkspaceImport), typeof(ImportRun), typeof(ImportedItem), typeof(IssueAlias), typeof(ImportConflict),
         typeof(TimeEntry), typeof(TimeEntryChange), typeof(FeedbackKey), typeof(FeedbackReport),
@@ -78,6 +78,7 @@ internal static class ExportWriter
         await WriteEntryAsync(zip, "workspace.json", s => WriteJsonAsync(s, db, workspace, now, ct));
         await WriteEntryAsync(zip, "issues.csv", s => WriteIssuesCsvAsync(s, db, ct));
         await WriteEntryAsync(zip, "comments.csv", s => WriteCommentsCsvAsync(s, db, ct));
+        await WriteEntryAsync(zip, "reviews.csv", s => WriteReviewsCsvAsync(s, db, ct));
 
         var files = await db.Attachments.AsNoTracking().Where(a => a.Ready).OrderBy(a => a.CreatedAt)
             .Select(a => new { a.Id, a.WorkspaceId, a.FileName, Issue = db.Issues.Where(i => i.Id == a.IssueId).Select(i => i.Key).FirstOrDefault() })
@@ -128,7 +129,8 @@ internal static class ExportWriter
             workspace.json   Everything in the workspace, one array per table, ids as in the Kupro API.
                              "users" holds the name and email of each member who is a person.
             issues.csv       One row per issue, for spreadsheets.
-            comments.csv     One row per comment.
+            comments.csv     One row per comment. A review's findings are comments.
+            reviews.csv      One row per review of an issue.
             attachments/     Uploaded files, by issue key, named <attachment id>-<file name>.
                              Markdown refers to them as attachment:<attachment id>.
 
@@ -162,6 +164,7 @@ internal static class ExportWriter
         await ArrayAsync(json, "sprintLedger", db.SprintLedger.AsNoTracking().OrderBy(l => l.At).ThenBy(l => l.Id), ct);
         await ArrayAsync(json, "milestones", db.Milestones.AsNoTracking().OrderBy(m => m.Date), ct);
         await ArrayAsync(json, "projectCapacity", db.ProjectCapacity.AsNoTracking().OrderBy(c => c.FromMonth), ct);
+        await ArrayAsync(json, "reviews", db.Reviews.AsNoTracking().OrderBy(r => r.CreatedAt), ct);
         await ArrayAsync(json, "comments", db.Comments.AsNoTracking().OrderBy(c => c.CreatedAt), ct);
         await ArrayAsync(json, "activity", db.Activity.AsNoTracking().OrderBy(a => a.CreatedAt), ct);
         await ArrayAsync(json, "attachments", db.Attachments.AsNoTracking().OrderBy(a => a.CreatedAt), ct);
@@ -233,12 +236,29 @@ internal static class ExportWriter
     {
         var members = await db.Members.AsNoTracking().Select(MemberRefs.Projection(db)).ToDictionaryAsync(m => m.Id, m => m.Name, ct);
         await using var csv = new StreamWriter(stream, Utf8Bom) { NewLine = "\r\n" };
-        await csv.WriteLineAsync("issue,author,created_at,edited_at,body");
+        await csv.WriteLineAsync("issue,author,created_at,edited_at,body,reviewed_version,blocking,quote,resolved_at");
         await foreach (var c in db.Comments.AsNoTracking().OrderBy(c => c.CreatedAt)
-                           .Select(c => new { Issue = db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.Key).First(), c.AuthorId, c.CreatedAt, c.EditedAt, c.Body })
+                           .Select(c => new { Issue = db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.Key).First(), c.AuthorId, c.CreatedAt, c.EditedAt, c.Body, ReviewedVersion = db.Reviews.Where(r => r.Id == c.ReviewId).Select(r => (int?)r.Version).FirstOrDefault(), c.Blocking, c.Quote, c.ResolvedAt })
                            .AsAsyncEnumerable().WithCancellation(ct))
         {
-            await csv.WriteLineAsync(Row(c.Issue, members.GetValueOrDefault(c.AuthorId), Time(c.CreatedAt), c.EditedAt is { } e ? Time(e) : null, c.Body));
+            await csv.WriteLineAsync(Row(
+                c.Issue, members.GetValueOrDefault(c.AuthorId), Time(c.CreatedAt), c.EditedAt is { } e ? Time(e) : null, c.Body,
+                c.ReviewedVersion?.ToString(System.Globalization.CultureInfo.InvariantCulture), c.Blocking switch { true => "true", false => "false", null => null },
+                c.Quote, c.ResolvedAt is { } r ? Time(r) : null));
+        }
+    }
+
+    private static async Task WriteReviewsCsvAsync(Stream stream, KuproDbContext db, CancellationToken ct)
+    {
+        var members = await db.Members.AsNoTracking().Select(MemberRefs.Projection(db)).ToDictionaryAsync(m => m.Id, m => m.Name, ct);
+        await using var csv = new StreamWriter(stream, Utf8Bom) { NewLine = "\r\n" };
+        await csv.WriteLineAsync("issue,author,created_at,reviewed_version,summary");
+        await foreach (var r in db.Reviews.AsNoTracking().OrderBy(r => r.CreatedAt)
+                           .Select(r => new { Issue = db.Issues.Where(i => i.Id == r.IssueId).Select(i => i.Key).First(), r.AuthorId, r.CreatedAt, r.Version, r.Summary })
+                           .AsAsyncEnumerable().WithCancellation(ct))
+        {
+            await csv.WriteLineAsync(Row(
+                r.Issue, members.GetValueOrDefault(r.AuthorId), Time(r.CreatedAt), r.Version.ToString(System.Globalization.CultureInfo.InvariantCulture), r.Summary));
         }
     }
 

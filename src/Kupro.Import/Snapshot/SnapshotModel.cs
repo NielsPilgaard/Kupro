@@ -418,6 +418,33 @@ public sealed record SourceComment : ISnapshotRecord
     public MarkupKind Markup { get; init; } = MarkupKind.Plain;
     public required DateTimeOffset Created { get; init; }
     public DateTimeOffset? Updated { get; init; }
+
+    /// <summary>Set makes the comment a review: the number of the description version that was reviewed. The body says what was checked.</summary>
+    public int? ReviewedVersion { get; init; }
+
+    /// <summary>On a finding: the id of its review, a comment that comes before it.</summary>
+    public string? Review { get; init; }
+
+    /// <summary>Set when the comment is a finding of <see cref="Review"/>.</summary>
+    public SourceFinding? Finding { get; init; }
+}
+
+/// <summary>What makes a comment a review's finding.</summary>
+public sealed record SourceFinding
+{
+    public bool Blocking { get; init; }
+
+    /// <summary>The words it is about.</summary>
+    public string? Quote { get; init; }
+
+    /// <summary>The number of the decision on the item it is about.</summary>
+    public int? Decision { get; init; }
+    public IReadOnlyList<SourceCodeReference> Code { get; init; } = [];
+
+    /// <summary>When it was resolved; null while it is open.</summary>
+    public DateTimeOffset? Resolved { get; init; }
+    public string? ResolvedBy { get; init; }
+    public string? Reply { get; init; }
 }
 
 /// <summary>

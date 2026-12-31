@@ -75,6 +75,7 @@ public sealed partial class CliInstallTests : IDisposable
     [InlineData("vscode", "http")]
     [InlineData("cursor", null)]
     [InlineData("codex", null)]
+    [InlineData("pi", null)]
     public async Task Remote_writes_the_url_in_each_clients_shape(string name, string? type)
     {
         await Installer.InstallAsync(Options(name, RemoteUrl));
@@ -122,6 +123,7 @@ public sealed partial class CliInstallTests : IDisposable
     [InlineData("claude-code", """{"theme":"dark","mcpServers":{"other":{"command":"x"}}}""")]
     [InlineData("claude-desktop", """{"mcpServers":{"other":{"command":"x"}},"globalShortcut":"Ctrl+K"}""")]
     [InlineData("cursor", """{"mcpServers":{"other":{"url":"https://rød.example"}}}""")]
+    [InlineData("pi", """{"mcpServers":{"other":{"command":"x","exposure":"direct"}}}""")]
     [InlineData("vscode", """{"inputs":[],"servers":{"other":{"type":"stdio","command":"x"}}}""")]
     [InlineData("codex", "model = \"gpt\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[tui]\ntheme = \"dark\"")]
     public async Task Everything_else_in_a_config_survives_and_uninstall_restores_it(string name, string original)
@@ -240,6 +242,31 @@ public sealed partial class CliInstallTests : IDisposable
 
         _ran.ShouldHaveSingleItem().ShouldBe(["mcp", "add", "kupro", "--", Binary, "mcp"]);
         ConfigStore.Read(Client("codex"), ConfigOf("codex")).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Pi_is_added_through_its_own_cli_locally_and_remotely()
+    {
+        _onPath.Add("pi");
+
+        await Installer.InstallAsync(Options("pi", skill: false));
+        _ran.ShouldHaveSingleItem().ShouldBe(["mcp", "add", "kupro", "--", Binary, "mcp"]);
+
+        _ran.Clear();
+        await Installer.InstallAsync(Options("pi", RemoteUrl, skill: false));
+        _ran.ShouldBe([["mcp", "remove", "kupro"], ["mcp", "add", "kupro", "--url", RemoteUrl]], "the old entry is replaced");
+    }
+
+    [Theory]
+    [InlineData(null, ".pi/agent")]
+    [InlineData("~", "")]
+    [InlineData("~/work/pi", "work/pi")]
+    [InlineData("/srv/pi", "/srv/pi")]
+    public void Pi_config_is_in_the_folder_pi_is_told_to_use(string? told, string folder)
+    {
+        var host = new InstallHost { Home = _home, UserConfig = _home, FindExecutable = _ => null, Run = (_, _) => Task.FromResult(false), Env = name => name == "PI_CODING_AGENT_DIR" ? told : null };
+
+        Path.GetFullPath(Client("pi").ConfigPath(host)).ShouldBe(Path.GetFullPath(Path.Combine(_home, folder, "mcp.json")));
     }
 
     [Fact]

@@ -111,6 +111,11 @@ files/000001
   - `estimateSeconds` is a time estimate; `points` is story points, which the owner converts with an hours-per-point
     factor.
   - `links` holds URLs outside the source (commits, pull requests). They go into the issue's "Imported from" block.
+- **Comments** can be a review: `reviewedVersion` is the description version it is about, and the body its summary. A
+  comment with `finding` is one of its findings: `review` is the ID of the review, which must come before it. An item without `descriptions/` records has one version, 1: its current description. With
+  records, a version that has none counts as the next one that does. When Kupro doesn't have the text of that version, the
+  review and its findings come in as plain comments. That happens for a version after the current one, and in a re-run when the text was
+  replaced again since.
 - **Attachments**:
   - With `file`, the bytes are in the ZIP at that path, which must be under `files/`.
   - Without it, Kupro fetches `url` through the source's connector. That only works for a built-in source with a

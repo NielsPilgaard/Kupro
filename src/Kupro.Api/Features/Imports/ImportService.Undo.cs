@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Kupro.Api.Features.Imports;
 
 /// <summary>A record the import didn't create that points at one of its issues. Undo waits until it is moved or deleted, or a proposal is reviewed.</summary>
-/// <param name="Kind"><c>comment</c>, <c>attachment</c>, <c>relation</c>, <c>child</c>, <c>proposal</c> or <c>time</c>.</param>
+/// <param name="Kind"><c>comment</c>, <c>attachment</c>, <c>relation</c>, <c>child</c>, <c>proposal</c>, <c>review</c> or <c>time</c>.</param>
 public sealed record UndoBlocker(string Kind, string IssueKey, Guid Id);
 
 /// <summary>What undoing would lose and what stands in its way. Lists stop at <see cref="ImportService.MaxListed"/>; the counts don't.</summary>
@@ -63,6 +63,19 @@ public sealed partial class ImportService
             await db.Database.ExecuteSqlAsync($"""
                 SELECT 1 FROM time_entries WHERE id IN (
                     SELECT entity_id FROM imported_items WHERE import_id = {importId} AND source_kind = {ImportedKinds.Worklog})
+                ORDER BY id FOR UPDATE
+                """, ct);
+            // The issues, so nothing can be added to one between the check and the delete: a review, a comment or a file
+            // committed before shows in the check, one after waits and then finds its issue gone.
+            await db.Database.ExecuteSqlAsync($"""
+                SELECT 1 FROM issues WHERE id IN (
+                    SELECT entity_id FROM imported_items WHERE import_id = {importId} AND source_kind = {ImportedKinds.Item})
+                ORDER BY id FOR UPDATE
+                """, ct);
+            // And the imported findings, as resolving or reopening one locks it.
+            await db.Database.ExecuteSqlAsync($"""
+                SELECT 1 FROM comments WHERE review_id IS NOT NULL AND id IN (
+                    SELECT entity_id FROM imported_items WHERE import_id = {importId} AND source_kind = {ImportedKinds.Comment})
                 ORDER BY id FOR UPDATE
                 """, ct);
             var check = await CheckAsync(db, importId, ct);
@@ -183,6 +196,7 @@ public sealed partial class ImportService
             || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Milestone && db.Milestones.Any(e => e.Id == r.EntityId))
             || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Sprint && db.Sprints.Any(e => e.Id == r.EntityId))
             || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Comment && db.Comments.Any(e => e.Id == r.EntityId))
+            || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Review && db.Reviews.Any(e => e.Id == r.EntityId))
             || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Attachment && db.Attachments.Any(e => e.Id == r.EntityId))
             || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.Relation && db.IssueRelations.Any(e => e.Id == r.EntityId))
             || db.ImportedItems.Any(r => r.ImportId == i.Id && r.EntityKind == ImportedEntityKind.TimeEntry && db.TimeEntries.Any(e => e.Id == r.EntityId))
@@ -226,8 +240,16 @@ public sealed partial class ImportService
         var edited = db.Activity.AsNoTracking().Where(a => issues.Contains(a.IssueId) && a.Via != Surface.Import).Select(a => a.IssueId).Distinct();
         var editedKeys = await keyOf.Where(i => edited.Contains(i.Id)).OrderBy(i => i.Key).Select(i => i.Key).Take(MaxListed).ToListAsync(ct);
 
-        var comments = db.Comments.AsNoTracking().Where(c => issues.Contains(c.IssueId) && !Ours(db, importId, ImportedKinds.Comment).Contains(c.Id))
+        // Also an imported finding someone resolved or reopened in Kupro: their answer to it would go. Only one that came
+        // in resolved has last values.
+        var comments = db.Comments.AsNoTracking()
+            .Where(c => issues.Contains(c.IssueId) && ((c.ReviewId == null && !Ours(db, importId, ImportedKinds.Comment).Contains(c.Id))
+                || (c.ResolvedVia != null && c.ResolvedVia != Surface.Import)
+                || (c.ResolvedAt == null && db.ImportedItems.Any(r => r.ImportId == importId && r.SourceKind == ImportedKinds.Comment && r.EntityId == c.Id && r.LastValues != null))))
             .Join(keyOf, c => c.IssueId, i => i.Id, (c, i) => new BlockerRow { Kind = "comment", IssueKey = i.Key, Id = c.Id });
+        // One handed in here, whose findings go without saying.
+        var reviews = db.Reviews.AsNoTracking().Where(r => issues.Contains(r.IssueId) && !Ours(db, importId, ImportedKinds.Comment).Contains(r.Id))
+            .Join(keyOf, r => r.IssueId, i => i.Id, (r, i) => new BlockerRow { Kind = "review", IssueKey = i.Key, Id = r.Id });
         var files = db.Attachments.AsNoTracking().Where(a => a.IssueId != null && issues.Contains(a.IssueId.Value) && !Ours(db, importId, ImportedKinds.Attachment).Contains(a.Id))
             .Join(keyOf, a => a.IssueId, i => i.Id, (a, i) => new BlockerRow { Kind = "attachment", IssueKey = i.Key, Id = a.Id });
         var relations = db.IssueRelations.AsNoTracking()
@@ -252,7 +274,7 @@ public sealed partial class ImportService
 
         var blockers = new List<UndoBlocker>();
         var count = 0;
-        foreach (var query in new[] { comments, files, relations, children, proposals, time, deletedTime })
+        foreach (var query in new[] { comments, reviews, files, relations, children, proposals, time, deletedTime })
         {
             count += await query.CountAsync(ct);
             blockers.AddRange((await query.OrderBy(b => b.IssueKey).Take(MaxListed - blockers.Count).ToListAsync(ct)).Select(b => new UndoBlocker(b.Kind, b.IssueKey, b.Id)));

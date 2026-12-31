@@ -1,6 +1,7 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using Kupro.Api.Data;
+using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Imports;
@@ -84,6 +85,107 @@ public sealed partial class ImportCommitTests
         (await _client.DeleteAsync(Url($"comments/{comment.Id}"), Ct)).EnsureSuccessStatusCode();
         await WithDbAsync(async db => await db.IssueRelations.ExecuteDeleteAsync(Ct));
         (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Undo_waits_for_a_review_handed_in_here_and_lists_it_once()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));
+        var review = await ReadAsync<SubmittedReview>(await _client.PostAsJsonAsync(Url("issues/WEB-1/review"),
+            new SubmitReviewRequest(1, "Read it", [new("It grows."), new("It leaks.")]), Json.Options, Ct), HttpStatusCode.Created);
+
+        var refused = (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!;
+
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("review", review.Id)]);
+    }
+
+    [Fact]
+    public async Task Undo_waits_for_a_review_that_is_being_handed_in()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));
+        var review = Guid.CreateVersion7();
+        Task<IssueResult<ImportUndoResult>> undo = null!;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            var issue = await db.Issues.Select(i => i.Id).SingleAsync(Ct);
+            db.Reviews.Add(new Review { Id = review, WorkspaceId = _workspace.Id, IssueId = issue, AuthorId = _owner, Via = Surface.Web, Version = 1, Summary = "Read it", CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(Ct);
+            undo = WithImportsAsync(s => s.UndoAsync(import, Ct));
+            await BlockedByAsync(db, "undo waits for the review");
+            await tx.CommitAsync(Ct);
+        }));
+
+        var refused = (await undo).Value!;
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("review", review)]);
+    }
+
+    [Fact]
+    public async Task Undo_waits_for_an_imported_finding_someone_resolved_here()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        source.Records.Add(new SourceComment { Id = "f", Item = "a", Body = "It grows.", Markup = MarkupKind.Markdown, Created = Created, Review = "r", Finding = new SourceFinding() });
+        var import = await ImportedAsync(source);
+        var id = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Single(f => f.Finding is not null).Id;
+        (await _client.PutAsJsonAsync(Url($"comments/{id}/resolution"), new ResolveFindingRequest("Capped"), Json.Options, Ct)).EnsureSuccessStatusCode();
+
+        var refused = (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!;
+
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("comment", id)]);
+        (await _client.DeleteAsync(Url($"comments/{id}/resolution"), Ct)).EnsureSuccessStatusCode();
+        (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!.Undone.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Undo_waits_for_a_resolution_that_is_being_saved()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        source.Records.Add(new SourceComment { Id = "f", Item = "a", Body = "It grows.", Markup = MarkupKind.Markdown, Created = Created, Review = "r", Finding = new SourceFinding() });
+        var import = await ImportedAsync(source);
+        Task<IssueResult<ImportUndoResult>> undo = null!;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            await db.Comments.ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.ResolvedById, c => c.AuthorId).SetProperty(c => c.ResolvedVia, Surface.Web).SetProperty(c => c.ResolvedAt, Created.ToUniversalTime()), Ct);
+            undo = WithImportsAsync(s => s.UndoAsync(import, Ct));
+            await Task.Delay(500, Ct);
+            undo.IsCompleted.ShouldBeFalse();
+            await tx.CommitAsync(Ct);
+        }));
+
+        (await undo).Value!.Undone.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Undo_waits_for_a_finding_that_came_in_resolved_and_was_reopened_here()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        source.Records.Add(new SourceComment
+        {
+            Id = "f",
+            Item = "a",
+            Body = "It grows.",
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            Review = "r",
+            Finding = new SourceFinding { Resolved = Created },
+        });
+        var import = await ImportedAsync(source);
+        var id = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Single(f => f.Finding is not null).Id;
+        (await WithImportsAsync(s => s.CheckUndoAsync(import, Ct))).Value!.Blockers.ShouldBeEmpty();
+        (await _client.DeleteAsync(Url($"comments/{id}/resolution"), Ct)).EnsureSuccessStatusCode();
+
+        var refused = (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!;
+
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("comment", id)]);
     }
 
     [Fact]

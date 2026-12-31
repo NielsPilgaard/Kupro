@@ -226,9 +226,24 @@
         "body": { "type": "string" },
         "markup": { "$ref": "#/$defs/markup" },
         "created": { "$ref": "#/$defs/time" },
-        "updated": { "$ref": "#/$defs/optionalTime" }
+        "updated": { "$ref": "#/$defs/optionalTime" },
+        "reviewedVersion": { "type": ["integer", "null"], "description": "Makes the comment a review: the description version that was reviewed. The body says what was checked." },
+        "review": { "type": ["string", "null"], "description": "On a finding: the id of its review, a comment that comes before it." },
+        "finding": { "anyOf": [{ "$ref": "#/$defs/finding" }, { "type": "null" }], "description": "Set when the comment is a finding of a review." }
       },
       "required": ["id", "item", "body", "created"]
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "blocking": { "type": "boolean" },
+        "quote": { "type": ["string", "null"], "description": "The words it is about, from the description or the decision." },
+        "decision": { "type": ["integer", "null"], "description": "Number of the item's decision it is about." },
+        "code": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/codeReference" } },
+        "resolved": { "$ref": "#/$defs/optionalTime", "description": "When it was resolved; null while it is open." },
+        "resolvedBy": { "type": ["string", "null"] },
+        "reply": { "type": ["string", "null"] }
+      }
     },
     "attachment": {
       "type": "object",

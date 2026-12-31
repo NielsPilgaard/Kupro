@@ -21,7 +21,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
 
     /// <summary>The tables this connector reads; the rest of <c>workspace.json</c> is skipped.</summary>
     private static readonly string[] Tables =
-        ["users", "members", "projects", "labels", "issues", "issueVersions", "decisions", "earlierOutcomes", "issueRelations", "sprints", "milestones", "projectCapacity", "comments", "activity", "attachments"];
+        ["users", "members", "projects", "labels", "issues", "issueVersions", "decisions", "earlierOutcomes", "issueRelations", "sprints", "milestones", "projectCapacity", "reviews", "comments", "activity", "attachments"];
 
     /// <summary>Kupro's states, with categories that map each back onto itself.</summary>
     private static readonly SourceStatus[] States =
@@ -232,6 +232,22 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
             };
         }
 
+        var decisionNumbers = Rows("decisions").ToDictionary(d => Str(d, "id")!, d => (int)Num(d, "number")!.Value, StringComparer.Ordinal);
+        // Before the comments: a finding needs its review.
+        foreach (var review in Rows("reviews").Where(r => items.Contains(Str(r, "issueId")!)))
+        {
+            yield return new SourceComment
+            {
+                Id = Str(review, "id")!,
+                Item = Str(review, "issueId")!,
+                Author = Str(review, "authorId"),
+                Body = Str(review, "summary") ?? "",
+                Markup = MarkupKind.Markdown,
+                Created = Time(Str(review, "createdAt"))!.Value,
+                ReviewedVersion = (int?)Num(review, "version"),
+            };
+        }
+
         foreach (var comment in Rows("comments").Where(c => items.Contains(Str(c, "issueId")!)))
         {
             yield return new SourceComment
@@ -243,6 +259,17 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
                 Markup = MarkupKind.Markdown,
                 Created = Time(Str(comment, "createdAt"))!.Value,
                 Updated = Time(Str(comment, "editedAt")),
+                Review = Str(comment, "reviewId"),
+                Finding = !comment.TryGetProperty("blocking", out var blocking) || blocking.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ? null : new SourceFinding
+                {
+                    Blocking = blocking.GetBoolean(),
+                    Quote = Str(comment, "quote"),
+                    Decision = Str(comment, "decisionId") is { } about && decisionNumbers.TryGetValue(about, out var number) ? number : null,
+                    Code = CodeOf(comment),
+                    Resolved = Time(Str(comment, "resolvedAt")),
+                    ResolvedBy = Str(comment, "resolvedById"),
+                    Reply = Str(comment, "resolvedReply"),
+                },
             };
         }
 
@@ -336,10 +363,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
                 ProposedOption = Str(decision, "proposedOption") ?? "",
                 ProposalReason = Str(decision, "proposalReason") ?? "",
                 RevisitIf = Str(decision, "revisitIf"),
-                Code = [.. List(decision, "code").Select(c => new SourceCodeReference
-                {
-                    Repo = Str(c, "repo") ?? "", Commit = Str(c, "commit") ?? "", Path = Str(c, "path") ?? "", Lines = Str(c, "lines"),
-                })],
+                Code = CodeOf(decision),
                 Replaces = Str(decision, "replacesId") is { } replaced ? numbers.GetValueOrDefault(replaced) : null,
                 Author = Str(decision, "createdById"),
                 Created = Time(Str(decision, "createdAt"))!.Value,
@@ -354,10 +378,17 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
                 Earlier = [.. earlier[id]],
             };
         }
-
-        static IEnumerable<JsonElement> List(JsonElement row, string name) =>
-            row.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray() : [];
     }
+
+    /// <summary>The code references on a decision or a finding.</summary>
+    private static List<SourceCodeReference> CodeOf(JsonElement row) =>
+        [.. List(row, "code").Select(c => new SourceCodeReference
+        {
+            Repo = Str(c, "repo") ?? "", Commit = Str(c, "commit") ?? "", Path = Str(c, "path") ?? "", Lines = Str(c, "lines"),
+        })];
+
+    private static JsonElement.ArrayEnumerator List(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray() : default;
 
     /// <summary>One <c>updated</c> entry's field changes, in the names a snapshot uses.</summary>
     private static IEnumerable<SourceChange> Changes(JsonElement entry)

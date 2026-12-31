@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using Kupro.Api.Features.Comments;
 using Kupro.Api.Features.Decisions;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Workspaces;
@@ -237,6 +238,7 @@ public sealed record IssueRelationResponse(Guid Id, RelationKind Type, IssueRef 
 /// <param name="SplitFrom">The issue this one continues, when it came from a split on sprint close.</param>
 /// <param name="ContinuedIn">Where this issue's hours left went, when it was split on sprint close.</param>
 /// <param name="Decisions">Its decisions, with the outcome and the reason but not the options; null when it has none.</param>
+/// <param name="Review">How its description fared in review; null when nobody has reviewed it.</param>
 public sealed record IssueDetail(
     Guid Id,
     string Key,
@@ -264,7 +266,8 @@ public sealed record IssueDetail(
     int Version,
     IssueRef? SplitFrom = null,
     IssueRef? ContinuedIn = null,
-    IReadOnlyList<DecisionBrief>? Decisions = null);
+    IReadOnlyList<DecisionBrief>? Decisions = null,
+    ReviewBrief? Review = null);
 
 /// <param name="Name">Label name (lowercase).</param>
 /// <param name="Color">Display colour.</param>

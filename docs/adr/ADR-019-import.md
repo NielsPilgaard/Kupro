@@ -203,7 +203,8 @@ level, whatever it is called there.
 - The owner resolves a conflict with **Keep Kupro's** (the default; it just closes the conflict) or **Use source**
   (applies the source value as an import update). A resolved conflict comes back only if the source value changes
   again. Open conflicts carry over from run to run until resolved or Finish.
-- New source comments and changes are appended. An item deleted in the source is left alone and flagged in the report.
+- New source comments and changes are appended. A comment already imported is not updated, so a review's finding resolved
+  in the source later stays open in Kupro until someone resolves it there. An item deleted in the source is left alone and flagged in the report.
 - An issue deleted in Kupro ([ADR-008](ADR-008-work-item-model.md)) stays deleted: a re-run skips its item with its
   comments, files, relations and time, and the report counts it. Items under a deleted parent come in without a parent,
   and the report lists them. The import keeps only the item's source ID and key, not its last title and text, and the
@@ -212,7 +213,7 @@ level, whatever it is called there.
   placeholders nothing else references. Offered also after Finish, so a
   team can start over, with a warning listing issues edited in Kupro since.
   Undo is blocked while records this import didn't create (comments, attachments, relations, child issues made in
-  Kupro or by another import, meeting proposals nobody has reviewed) reference its issues; the refusal lists them, so
+  Kupro or by another import, meeting proposals nobody has reviewed, reviews of a description) reference its issues; the refusal lists them, so
   the owner moves, deletes or reviews them first
   and nothing outside this import is lost. A failed run can be undone too: what it created before it failed is kept.
 - **Delete import** removes the import itself, with its token, stored files, mapping and runs, once nothing it created

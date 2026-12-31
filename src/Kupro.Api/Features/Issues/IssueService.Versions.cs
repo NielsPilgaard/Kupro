@@ -51,6 +51,20 @@ public sealed partial class IssueService
         return new IssueDiffResponse(issue.Key, older.Number, newer.Number, issue.Version, Diff(issue.Key, older, newer));
     }
 
+    /// <summary>What changed from a version to the text in <paramref name="issue"/>, also when someone has saved a newer one since it was read.</summary>
+    internal async Task<IssueResult<IssueDiffResponse>> DiffToAsync(IssueDetail issue, int from, CancellationToken ct)
+    {
+        var shown = new CurrentText(issue.Id, issue.Key, issue.Version, issue.Description, null, null, null);
+        if (OutOfRange(shown, from) is { } outOfRange)
+        {
+            return outOfRange;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var older = await KeptAsync(db, shown, from, ct);
+        return new IssueDiffResponse(issue.Key, older.Number, issue.Version, issue.Version, Diff(issue.Key, older, shown.AsVersion()));
+    }
+
     /// <summary>The description an update leaves, or why it can't: based on an old version, or edits that don't fit.</summary>
     private static async Task<IssueResult<string>> DescriptionAfterAsync(
         KuproDbContext db, Issue issue, UpdateIssueRequest change, HashSet<IssueField> clear, CancellationToken ct)
@@ -90,10 +104,38 @@ public sealed partial class IssueService
         };
     }
 
-    /// <summary>Sets a changed description and its new number, keeping the replaced text unless the rules drop it.</summary>
-    private static void SetDescription(KuproDbContext db, Issue issue, string? description, Guid by, Surface via, DateTimeOffset now)
+    /// <summary>
+    /// The current texts among those <paramref name="rewrites"/> replace that must outlive the ten-minute rule because
+    /// someone reviewed them. Locks the issues it asks about, as a review does, so none can come in before the caller
+    /// commits. Ask once per transaction: only one ordered lock can't deadlock with another writer's.
+    /// </summary>
+    private static async Task<HashSet<(Guid IssueId, int Version)>> ReviewedAsync(
+        KuproDbContext db, IEnumerable<(Issue Issue, Guid By)> rewrites, Surface via, DateTimeOffset now, CancellationToken ct)
     {
-        if (!DescriptionRules.IsDropped(issue, by, via, now))
+        var ids = rewrites.Where(r => DescriptionRules.IsDropped(r.Issue, r.By, via, now)).Select(r => r.Issue.Id).Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT id FROM issues WHERE id = ANY({ids}) AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR NO KEY UPDATE", ct);
+        // A review of a version that wasn't kept was checked against the next one that is, which may be today's.
+        return [.. (await db.Reviews.Where(r => ids.Contains(r.IssueId))
+            .Select(r => new
+            {
+                r.IssueId,
+                Version = db.IssueVersions.Where(v => v.IssueId == r.IssueId && v.Number >= r.Version).Min(v => (int?)v.Number)
+                    ?? db.Issues.Where(i => i.Id == r.IssueId).Select(i => i.DescriptionVersion).First(),
+            }).Distinct().ToListAsync(ct)).Select(r => (r.IssueId, r.Version))];
+    }
+
+    /// <summary>Sets a changed description and its new number, keeping the replaced text unless the rules drop it.</summary>
+    /// <param name="reviewed">From <see cref="ReviewedAsync"/>.</param>
+    private static void SetDescription(
+        KuproDbContext db, Issue issue, string? description, Guid by, Surface via, DateTimeOffset now, HashSet<(Guid IssueId, int Version)> reviewed)
+    {
+        if (!DescriptionRules.IsDropped(issue, by, via, now) || reviewed.Contains((issue.Id, issue.DescriptionVersion)))
         {
             var replaced = CurrentText.Of(issue).AsVersion();
             replaced.WorkspaceId = issue.WorkspaceId;
@@ -156,8 +198,20 @@ public sealed partial class IssueService
     /// <summary>The first version from <paramref name="number"/> on whose text was kept; the current one always is.</summary>
     private static async Task<IssueVersion> KeptAsync(KuproDbContext db, CurrentText issue, int number, CancellationToken ct) =>
         (number == issue.Version ? null : await db.IssueVersions.AsNoTracking()
-            .Where(v => v.IssueId == issue.Id && v.Number >= number).OrderBy(v => v.Number).FirstOrDefaultAsync(ct))
+            .Where(v => v.IssueId == issue.Id && v.Number >= number && v.Number < issue.Version).OrderBy(v => v.Number).FirstOrDefaultAsync(ct))
         ?? issue.AsVersion();
+
+    /// <summary>The text of <paramref name="version"/>, or the next one kept, and the current one, for a review to check its quotes in.</summary>
+    internal static async Task<IssueResult<(IssueVersion Asked, IssueVersion Current)>> TextsAsync(KuproDbContext db, string key, int version, CancellationToken ct)
+    {
+        var current = await CurrentAsync(db, key, ct);
+        if ((current.Error ?? OutOfRange(current.Value!, version)) is { } error)
+        {
+            return error;
+        }
+
+        return (await KeptAsync(db, current.Value!, version, ct), current.Value!.AsVersion());
+    }
 
     private static IssueError? OutOfRange(CurrentText issue, int version) =>
         version >= 1 && version <= issue.Version ? null

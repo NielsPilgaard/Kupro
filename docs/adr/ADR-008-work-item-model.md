@@ -9,7 +9,8 @@ superseded_by: ''
 description: >-
   Defines issues: fixed types (Epic, Feature, Task) with a strict hierarchy, a fixed workflow, effort in hours,
   dates, relations and per-project sprints, plus planning data (milestones, project capacity). Bug is a label; only
-  people can be assignees. Decisions on an issue: agents propose, people decide. What deleting an issue takes, what blocks it and who may. No custom fields or workflows in v1.
+  people can be assignees. Decisions on an issue: agents propose, people decide. Reviews of a description: findings that are
+  comments. What deleting an issue takes, what blocks it and who may. No custom fields or workflows in v1.
 ---
 
 # ADR-008: Work Item Model
@@ -26,6 +27,7 @@ description: >-
 - Planning: milestones (dated markers) and project capacity (people per project, from a month onward).
 - Every change to a description gets a new version, so a writer can't overwrite one they haven't seen.
 - Decisions are records on an issue: options, a proposal, an outcome. Agents propose, only people decide.
+- A review is a record about one version of a description. Its findings are comments, open until somebody resolves them.
 - Deleting an issue is permanent and takes its sub-issues. Time or a closed sprint blocks it; Canceled is the normal way
   to drop work.
 
@@ -79,8 +81,8 @@ A description is often the spec an agent builds from, so it must be clear what c
   kept (two sessions of one person within minutes). Without it the last write wins, as before; the web app always sends
   it, and the skill and the tool descriptions tell agents to.
 - **What is kept**: the text of a version that is replaced, with who wrote it, when and from where. Except when the same
-  person rewrites it on the same surface within ten minutes: that text is dropped to save space. Its number stays used,
-  and asking for it gives the next one kept.
+  person rewrites it on the same surface within ten minutes: that text is dropped to save space, unless it
+  was reviewed. Its number stays used, and asking for it gives the next one kept.
 - **Part of a text**: `descriptionEdits` replaces passages that occur exactly once, so a one-line fix costs one line.
 - Versions go with their issue, and are in the export and the import of one. A text from before versions (2026-12) has
   no writer.
@@ -104,6 +106,27 @@ A builder acts on "decided", so that word must be trustworthy ([task 091](../../
 - **Code references** hold the remote's web address, without credentials, a full commit hash, a path and lines. Kupro never
   reads or stores the code. It links to GitHub and GitLab, also self-managed ones on a `github.` or `gitlab.` host.
 - Decisions go with their issue, and are in search, the export and the import of one.
+
+### Reviews
+
+A spec needs a review like code gets one, and the person's own agent does it, since it has the code. Kupro only holds
+what it found ([task 091](../../tasks/091-reviewable-specs.md) D3, D4).
+
+- **A record, with comments for findings.** A review says who read which version and what they made of it. It has up to
+  50 findings, handed in with it, all or nothing. A finding is a comment, so people discuss an issue in one place. It can
+  quote the text, name a decision, point at code and be blocking.
+- **What was handed in stays.** Nobody changes or deletes a review or its findings, not even the reviewer. "Reviewed at
+  version 4" has to be as trustworthy as "decided". A finding that was wrong is resolved with a reply.
+- **A quote must be in that version**, or in the decision the finding names; otherwise the review is refused with the
+  finding's index. This catches made-up findings. Spaces and line breaks don't count, since text gets rewrapped. When the
+  version's text wasn't kept, the next one kept is used.
+- **Outdated isn't resolved.** A finding whose quote is gone from today's text says so and stays open.
+- **Anyone who can comment can review**, guests and agents included. Members and agents resolve and reopen, with an
+  optional reply.
+- **No verdict and no approval.** The issue shows which version was reviewed last and what is unresolved. Starting work
+  says how many blocking findings there are, as with open decisions.
+- **Outsiders' text is marked** in the document a reviewer reads, and fenced so it can't pose as the rest of it.
+- Reviews go with their issue, are counted in the check before deleting it, and are in the export and the import of one.
 
 ### Deleting an issue
 

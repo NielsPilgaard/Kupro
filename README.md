@@ -68,7 +68,7 @@ kupro install mcp                             # signs in, then sets up every age
 kupro issue list --state todo                 # tables in a terminal, JSON when piped or with --json
 ```
 
-`kupro install mcp` knows Claude Code, Claude Desktop, Cursor, VS Code and Codex; `--remote` writes the server's URL
+`kupro install mcp` knows Claude Code, Claude Desktop, Cursor, VS Code, Codex and pi; `--remote` writes the server's URL
 instead of the local bridge, `--dry-run` shows what would change, and `kupro uninstall mcp` takes it all out again. Any
 other MCP client can run `kupro mcp` over stdio, or use `<your app>/mcp` directly. Parity between the UI, API, CLI and
 MCP is a project rule ([ADR-001](docs/adr/ADR-001-agent-parity.md)).

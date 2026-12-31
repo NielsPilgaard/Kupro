@@ -1,11 +1,10 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
+using Kupro.Api.Data;
 using Kupro.Api.Features.Activity;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NpgsqlTypes;
 
@@ -113,8 +112,8 @@ internal sealed class DecisionConfiguration : IEntityTypeConfiguration<Decision>
 
         builder.Property(d => d.Via).HasConversion<string>();
         builder.Property(d => d.DecidedVia).HasConversion<string>();
-        JsonList(builder.Property(d => d.Options));
-        JsonList(builder.Property(d => d.Code));
+        builder.Property(d => d.Options).HasJsonList();
+        builder.Property(d => d.Code).HasJsonList();
 
         // English and Danish both, like an issue's (task 009).
         builder.Property<NpgsqlTsVector>(SearchVector).HasComputedColumnSql(
@@ -123,12 +122,6 @@ internal sealed class DecisionConfiguration : IEntityTypeConfiguration<Decision>
             stored: true);
         builder.HasIndex(SearchVector).HasMethod("GIN");
     }
-
-    private static void JsonList<T>(PropertyBuilder<IReadOnlyList<T>> property) where T : notnull =>
-        property.HasColumnType("jsonb").HasConversion(
-            list => JsonSerializer.Serialize(list, JsonSerializerOptions.Web),
-            json => JsonSerializer.Deserialize<List<T>>(json, JsonSerializerOptions.Web)!,
-            new ValueComparer<IReadOnlyList<T>>((a, b) => a!.SequenceEqual(b!), list => list.Aggregate(0, HashCode.Combine), list => list.ToList()));
 }
 
 internal sealed class EarlierOutcomeConfiguration : IEntityTypeConfiguration<EarlierOutcome>

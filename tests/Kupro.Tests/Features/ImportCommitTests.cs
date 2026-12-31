@@ -576,6 +576,64 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
         (await IssueAsync("WEB-1")).Decisions!.Single().State.ShouldBe(DecisionState.Decided);
     }
 
+    /// <summary>A review only means something next to the text it is about.</summary>
+    [Fact]
+    public async Task An_imported_review_without_its_text_becomes_plain_comments_with_their_quotes()
+    {
+        var description = Description();
+        var source = new FakeConnector(description with { ItemTypes = [.. description.ItemTypes, new SourceItemType { Id = "check", Name = "Checklist item" }] });
+        SourceComment Comment(string id, string item, string body) => new() { Id = id, Item = item, Body = body, Markup = MarkupKind.Markdown, Created = Created };
+        SourceComment[] Review(string id, string item, int version, SourceFinding finding) =>
+            [Comment("r-" + id, item, $"Read {id}.") with { ReviewedVersion = version }, Comment(id, item, "Hm.") with { Review = "r-" + id, Finding = finding }];
+        source.Records.AddRange(
+        [
+            Item("card", key: "WEB-1"), Item("c1", key: null, type: "check", parent: "card", title: "Step one"),
+            .. Review("ok", "card", 1, new SourceFinding { Quote = "kept", Decision = 9, Code = [null!] }),
+            .. Review("late", "card", 7, new SourceFinding { Quote = "later" }),
+            .. Review("folded", "c1", 1, new SourceFinding { Quote = "folded" }),
+            Comment("lost", "card", "Hm.") with { Review = "nowhere", Finding = new SourceFinding { Quote = "lost" } },
+        ]);
+
+        var run = await CommitAsync(source);
+
+        run.State.ShouldBe(ImportRunState.Succeeded, run.Error);
+        var feed = await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"));
+        feed.Where(f => f.Kind == FeedItemKind.Review).Select(f => (f.Body, f.ReviewedVersion)).ShouldBe([("Read ok.", 1)]);
+        var comments = feed.Where(f => f.Kind == FeedItemKind.Comment)
+            .Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Quote, f.Finding?.Decision, f.Finding?.Code.Count)).ToList();
+        comments.ShouldBe(
+            [("Hm.", 1, "kept", null, 0), ("Read late.", null, null, null, null), ("> later\n\nHm.", null, null, null, null),
+                ("Read folded.", null, null, null, null), ("> folded\n\nHm.", null, null, null, null), ("> lost\n\nHm.", null, null, null, null)], ignoreOrder: true);
+    }
+
+    /// <summary>A description's code blocks aren't rewritten, and a quote from one doesn't show where it came from.</summary>
+    [Fact]
+    public async Task An_imported_quote_is_rewritten_only_as_its_text_was()
+    {
+        SourceComment Finding(string id, string quote) => new()
+        {
+            Id = id,
+            Item = "a",
+            Body = id,
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            Review = "r",
+            Finding = new SourceFinding { Quote = quote },
+        };
+        var source = Source(Item("a", key: "WEB-1") with { Description = "Ask @sofie.\n\n```\nowner: @jonas\n```", DescriptionMarkup = MarkupKind.Markdown });
+        source.Records.AddRange(
+        [
+            new SourcePerson { Id = "u1", Name = "Sofie Larsen", Handle = "sofie" }, new SourcePerson { Id = "u2", Name = "Jonas Holm", Handle = "jonas" },
+            new SourceComment { Id = "r", Item = "a", Body = "Read it.", Created = Created, ReviewedVersion = 1 },
+            Finding("text", "Ask @sofie"), Finding("code", "@jonas"),
+        ]);
+
+        await ImportedAsync(source);
+
+        (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Finding is not null)
+            .Select(f => (f.Body, f.Finding!.Quote, f.Finding.Outdated)).ShouldBe([("text", "Ask @Sofie Larsen", false), ("code", "@jonas", false)], ignoreOrder: true);
+    }
+
     [Fact]
     public async Task A_rerun_does_not_need_the_authors_of_decisions_it_already_has()
     {
@@ -625,19 +683,24 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
             });
             await db.SaveChangesAsync(Ct);
             run = await QueueAsync(import, ImportRunKind.Commit);
-            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-            while (await db.Database.SqlQuery<int>(
-                $"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))""").SingleAsync(Ct) == 0)
-            {
-                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "the import waits for the proposal");
-                await Task.Delay(20, Ct);
-            }
-
+            await BlockedByAsync(db, "the import waits for the proposal");
             await tx.CommitAsync(Ct);
         }));
 
         (await WaitForAsync(run)).State.ShouldBe(ImportRunState.Succeeded);
         (await IssueAsync("WEB-1")).Decisions!.Single().Question.ShouldBe("Ours?");
+    }
+
+    /// <summary>Returns once something waits for a lock <paramref name="db"/>'s transaction holds.</summary>
+    private static async Task BlockedByAsync(KuproDbContext db, string expected)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await db.Database.SqlQuery<int>(
+            $"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))""").SingleAsync(Ct) == 0)
+        {
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, expected);
+            await Task.Delay(20, Ct);
+        }
     }
 
     private static SourceDecision Decision(int number, string item = "1", int options = 2, (string Item, int Number)? replaces = null) => new()

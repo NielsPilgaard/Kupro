@@ -42,6 +42,7 @@ public sealed partial class IssueService
             await db.Comments.CountAsync(c => ids.Contains(c.IssueId), ct),
             await db.Attachments.CountAsync(a => a.IssueId != null && ids.Contains(a.IssueId.Value) && (seesOwnerOnly || !a.OwnerOnly), ct) + pasted.Count,
             await db.Decisions.CountAsync(d => ids.Contains(d.IssueId), ct),
+            await db.Reviews.CountAsync(r => ids.Contains(r.IssueId), ct),
             blockers.Count,
             [.. blockers.Take(MaxDeletionBlockers)],
             VersionOf(tree));
@@ -190,13 +191,14 @@ public sealed partial class IssueService
 
     /// <summary>
     /// Files pasted into the text before the issue existed belong to no issue (task 008). They go too when whoever wrote
-    /// the text uploaded them and no other issue or comment shows them.
+    /// the text uploaded them and no other issue, comment or review shows them.
     /// </summary>
     private static async Task<List<Guid>> PastedFilesAsync(KuproDbContext db, List<Guid> ids, CancellationToken ct)
     {
         const string Reference = "attachment:";
         var texts = await db.Issues.Where(i => ids.Contains(i.Id) && i.Description!.Contains(Reference)).Select(i => new { Author = i.CreatedById, Text = i.Description! })
             .Concat(db.Comments.Where(c => ids.Contains(c.IssueId) && c.Body.Contains(Reference)).Select(c => new { Author = c.AuthorId, Text = c.Body }))
+            .Concat(db.Reviews.Where(r => ids.Contains(r.IssueId) && r.Summary.Contains(Reference)).Select(r => new { Author = r.AuthorId, Text = r.Summary }))
             .Concat(db.IssueVersions.Where(v => ids.Contains(v.IssueId) && v.Body!.Contains(Reference))
                 .Join(db.Issues, v => v.IssueId, i => i.Id, (v, i) => new { Author = v.WrittenById ?? i.CreatedById, Text = v.Body! }))
             .ToListAsync(ct);
@@ -218,6 +220,7 @@ public sealed partial class IssueService
         var references = loose.ConvertAll(id => $"%{Reference}{id}%");
         var elsewhere = await db.Issues.Where(i => !ids.Contains(i.Id) && references.Any(r => EF.Functions.ILike(i.Description!, r))).Select(i => i.Description!)
             .Concat(db.Comments.Where(c => !ids.Contains(c.IssueId) && references.Any(r => EF.Functions.ILike(c.Body, r))).Select(c => c.Body))
+            .Concat(db.Reviews.Where(v => !ids.Contains(v.IssueId) && references.Any(r => EF.Functions.ILike(v.Summary, r))).Select(v => v.Summary))
             .Concat(db.IssueVersions.Where(v => !ids.Contains(v.IssueId) && references.Any(r => EF.Functions.ILike(v.Body!, r))).Select(v => v.Body!))
             .ToListAsync(ct);
         return loose.FindAll(id => !elsewhere.Exists(t => t.Contains(Reference + id, StringComparison.OrdinalIgnoreCase)));

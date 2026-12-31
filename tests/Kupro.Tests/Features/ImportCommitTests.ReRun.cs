@@ -50,6 +50,88 @@ public sealed partial class ImportCommitTests
         return await scope.ServiceProvider.GetRequiredService<ImportService>().ResolveConflictAsync(import, conflict, useSource, Ct);
     }
 
+    /// <summary>A re-run writes the source's version 6 as version 4 here, so its numbers stop meaning the same.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_review_a_rerun_brings_goes_to_the_version_here_that_has_its_text(bool editedHere)
+    {
+        static SourceItem Described(string text) => Item("a", key: "WEB-1") with { Description = text, DescriptionMarkup = MarkupKind.Markdown };
+        static SourceDescriptionVersion Version(int number, string? text) => new()
+        {
+            Item = "a",
+            Number = number,
+            Current = text is null,
+            Body = text,
+            Markup = MarkupKind.Markdown,
+            Created = Created.AddDays(number),
+        };
+        static IEnumerable<SourceComment> Review(string id, int version, string quote) =>
+        [
+            new() { Id = "r-" + id, Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = version },
+            Finding(id, quote),
+        ];
+        static SourceComment Finding(string id, string quote) => new()
+        {
+            Id = id,
+            Item = "a",
+            Body = id,
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            Review = "r-" + id,
+            Finding = new SourceFinding { Quote = quote, Blocking = true },
+        };
+        var source = Source(Described("Text three"));
+        source.Records.AddRange([Version(1, "Text one"), Version(3, null)]);
+        var import = await ImportedAsync(source);
+        (await IssueAsync("WEB-1")).Version.ShouldBe(3);
+
+        var later = Source(Described("Text six"));
+        later.Records.AddRange([Version(1, "Text one"), Version(3, "Text three"), Version(4, "Text four"), Version(6, null)]);
+        await RerunAsync(import, later);
+        (await IssueAsync("WEB-1")).Version.ShouldBe(4);
+        if (editedHere)
+        {
+            await EditAsync("WEB-1", new UpdateIssueRequest(Description: "Text of ours"));
+        }
+
+        later.Records.AddRange([.. Review("first", 1, "one"), .. Review("dropped", 2, "three"), .. Review("old", 3, "three"), .. Review("replaced", 4, "four"), .. Review("new", 6, "six"), .. Review("unknown", 9, "nine")]);
+        await RerunAsync(import, later);
+
+        (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Kind == FeedItemKind.Comment && f.Body != "Read it.")
+            .Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Blocking)).ShouldBe(
+            [("first", 1, true), ("dropped", 2, true), ("old", 3, true), ("> four\n\nreplaced", null, null), ("new", 4, true), ("> nine\n\nunknown", null, null)], ignoreOrder: true);
+
+        // A finding that comes in a later run finds its review.
+        later.Records.Add(Finding("late", "one") with { Review = "r-first" });
+        await RerunAsync(import, later);
+        var found = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Finding is not null).ToDictionary(f => f.Body!, f => f.Finding!.Review);
+        found["late"].ShouldBe(found["first"]);
+    }
+
+    /// <summary>An edit locks the issue before it drops a text, so a review coming in must wait to see which text is left.</summary>
+    [Fact]
+    public async Task A_review_that_comes_in_waits_for_an_edit_of_its_text()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        var import = await ImportedAsync(source);
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        await StoreAsync(import, source, false, null);
+        Guid run = default;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM issues WHERE workspace_id = {_workspace.Id} FOR NO KEY UPDATE", Ct);
+            run = await QueueAsync(import, ImportRunKind.Commit);
+            await BlockedByAsync(db, "the import waits for the edit");
+            (await db.Reviews.CountAsync(Ct)).ShouldBe(0);
+            await tx.CommitAsync(Ct);
+        }));
+
+        (await WaitForAsync(run)).State.ShouldBe(ImportRunState.Succeeded);
+        await WithDbAsync(async db => (await db.Reviews.CountAsync(Ct)).ShouldBe(1));
+    }
+
     [Fact]
     public async Task A_rerun_applies_what_only_the_source_changed_and_keeps_what_kupro_changed()
     {

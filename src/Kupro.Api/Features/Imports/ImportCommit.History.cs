@@ -293,15 +293,35 @@ public sealed partial class ImportCommit
         {
             newPeople.Clear();
             delta = new ImportRunCounts();
-            var actor = await ActorsAsync(db, todo.Select(c => c.Author), newPeople, delta, ct);
+            var reviewed = await ReviewTargetsAsync(db, todo, references, ct);
+            var resolvers = todo.Where(c => reviewed.Findings.ContainsKey(c.Id) && c.Finding!.Resolved is not null).Select(c => c.Finding!.ResolvedBy);
+            var actor = await ActorsAsync(db, todo.Select(c => c.Author).Concat(resolvers), newPeople, delta, ct);
             foreach (var source in todo)
             {
                 var (author, sourceAuthor) = actor(source.Author);
-                var id = Guid.CreateVersion7();
-                comments.AddImported(db, id, IssueOf(source.Item)!.Value, author, CommentBody(source, references),
-                    source.Created.ToUniversalTime(), source.Updated?.ToUniversalTime(), sourceAuthor);
-                Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Comment, id);
                 delta.Comments++;
+                if (reviewed.Reviews.TryGetValue(source.Id, out var review))
+                {
+                    comments.AddImportedReview(db, review.Id, review.IssueId, author, review.Version, CommentBody(source, references, withQuote: false), source.Created.ToUniversalTime(), sourceAuthor);
+                    Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Review, review.Id);
+                    continue;
+                }
+
+                var id = Guid.CreateVersion7();
+                var isFinding = reviewed.Findings.TryGetValue(source.Id, out var of);
+                var comment = comments.AddImported(db, id, IssueOf(source.Item)!.Value, author, CommentBody(source, references, withQuote: !isFinding),
+                    source.Created.ToUniversalTime(), source.Updated?.ToUniversalTime(), sourceAuthor);
+                if (isFinding)
+                {
+                    SetFinding(comment, source, of!, reviewed, references, who => actor(who).Id);
+                }
+
+                var row = Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Comment, id);
+                if (comment.ResolvedAt is not null)
+                {
+                    // Undo asks for it: reopening the finding leaves no other trace.
+                    row.LastValues = ImportedResolution;
+                }
             }
 
             await SaveCountsAsync(db, delta, ct);
@@ -312,9 +332,18 @@ public sealed partial class ImportCommit
         await realtime.ChangedAsync(ChangeTopic.Issue);
     }
 
-    private static string CommentBody(SourceComment comment, ImportReferences references)
+    /// <summary><see cref="ImportedItem.LastValues"/> of a finding that came in resolved.</summary>
+    private const string ImportedResolution = """{"resolved":true}""";
+
+    /// <param name="withQuote">Starts with the words a finding is about, for one that comes in as a plain comment.</param>
+    private static string CommentBody(SourceComment comment, ImportReferences references, bool withQuote)
     {
         var body = references.Rewrite(MarkupConverters.ToMarkdown(comment.Body, comment.Markup), comment.Item) ?? EmptyComment;
+        if (withQuote && comment.Finding?.Quote is { Length: > 0 } quote)
+        {
+            body = $"> {quote.ReplaceLineEndings("\n> ")}\n\n{body}";
+        }
+
         const string Note = "\n\n*Cut at import: the original is too long for Kupro.*";
         return body.Length <= CommentRequest.MaxBody ? body : string.Concat(body.AsSpan(0, CommentRequest.MaxBody - Note.Length), Note);
     }
@@ -332,6 +361,12 @@ public sealed partial class ImportCommit
                 continue;
             }
 
+            if (!_described.TryGetValue(version.Item, out var described))
+            {
+                _described[version.Item] = described = [];
+            }
+
+            described.Add(new DescribedVersion(version.Number, version.Current, version.Created));
             if (batch.Count >= DescriptionBatch && batch[^1].Item != version.Item)
             {
                 await WriteDescriptionBatchAsync(batch, references, ct);
