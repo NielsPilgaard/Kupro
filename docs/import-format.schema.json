@@ -227,8 +227,9 @@
         "markup": { "$ref": "#/$defs/markup" },
         "created": { "$ref": "#/$defs/time" },
         "updated": { "$ref": "#/$defs/optionalTime" },
-        "reviewedVersion": { "type": ["integer", "null"], "description": "On a review's summary and its findings: the description version that was reviewed." },
-        "finding": { "anyOf": [{ "$ref": "#/$defs/finding" }, { "type": "null" }], "description": "Set when the comment is a review's finding." }
+        "reviewedVersion": { "type": ["integer", "null"], "description": "Makes the comment a review: the description version that was reviewed. The body says what was checked." },
+        "review": { "type": ["string", "null"], "description": "On a finding: the id of its review, a comment that comes before it." },
+        "finding": { "anyOf": [{ "$ref": "#/$defs/finding" }, { "type": "null" }], "description": "Set when the comment is a finding of a review." }
       },
       "required": ["id", "item", "body", "created"]
     },

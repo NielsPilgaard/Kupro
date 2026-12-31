@@ -110,9 +110,9 @@ public enum RelationAction
 /// <param name="Key">The issue's key.</param>
 /// <param name="Version">The version reviewed.</param>
 /// <param name="CurrentVersion">Higher when the description changed while you were reviewing.</param>
-/// <param name="Summary">Comment id of the summary.</param>
+/// <param name="Review">The review's id.</param>
 /// <param name="Findings">Comment ids of the findings, in the order sent.</param>
-public sealed record ReviewReceipt(string Key, int Version, int CurrentVersion, Guid Summary, IReadOnlyList<Guid> Findings);
+public sealed record ReviewReceipt(string Key, int Version, int CurrentVersion, Guid Review, IReadOnlyList<Guid> Findings);
 
 /// <summary>The states logging time can close an issue in (ADR-021 Locking).</summary>
 public enum CloseState
@@ -194,7 +194,7 @@ public static class McpViews
         new(d.Number, d.State, d.Version, d.Question, d.Outcome?.Text, d.Outcome?.Reason, d.ReplacedBy);
 
     /// <summary>What a review became. The caller just sent its text, so only the ids are new to it.</summary>
-    public static ReviewReceipt Review(SubmittedReview r) => new(r.Key, r.Version, r.CurrentVersion, r.Summary.Id, [.. r.Findings.Select(f => f.Id)]);
+    public static ReviewReceipt Review(SubmittedReview r) => new(r.Key, r.Version, r.CurrentVersion, r.Id, [.. r.Findings.Select(f => f.Id)]);
 
     public static ContextProject Project(ProjectResponse p) => new(p.Key, p.Name, p.Description, p.IssueCount);
 

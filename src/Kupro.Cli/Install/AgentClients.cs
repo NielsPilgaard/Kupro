@@ -11,6 +11,9 @@ public sealed class InstallHost
     /// <summary><c>%APPDATA%</c>, <c>~/Library/Application Support</c> or <c>~/.config</c>.</summary>
     public required string UserConfig { get; init; }
 
+    /// <summary>Reads an environment variable.</summary>
+    public Func<string, string?> Env { get; init; } = _ => null;
+
     public required Func<string, string?> FindExecutable { get; init; }
 
     /// <summary>Runs a client's CLI and says whether it exited with 0.</summary>
@@ -22,7 +25,7 @@ public sealed class InstallHost
         var userConfig = OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
             : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Application Support")
             : Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") ?? Path.Combine(home, ".config");
-        return new InstallHost { Home = home, UserConfig = userConfig, FindExecutable = FindOnPath, Run = RunAsync };
+        return new InstallHost { Home = home, UserConfig = userConfig, Env = Environment.GetEnvironmentVariable, FindExecutable = FindOnPath, Run = RunAsync };
     }
 
     /// <summary>
@@ -111,6 +114,15 @@ public static class AgentClients
     // Cursor, VS Code, Codex and pi all read ~/.agents/skills, so they share one copy. Claude Code only reads its own folder.
     private static string SharedSkills(InstallHost h) => Path.Combine(h.Home, ".agents", "skills");
 
+    /// <summary>pi's own folder: <c>PI_CODING_AGENT_DIR</c> when set, where a leading <c>~</c> is the home folder.</summary>
+    private static string PiDir(InstallHost h) => h.Env("PI_CODING_AGENT_DIR") switch
+    {
+        null or "" => Path.Combine(h.Home, ".pi", "agent"),
+        "~" => h.Home,
+        ['~', '/' or '\\', .. var rest] => Path.Combine(h.Home, rest),
+        var dir => dir,
+    };
+
     public static readonly IReadOnlyList<AgentClient> All =
     [
         new("claude-code", "Claude Code",
@@ -160,9 +172,9 @@ public static class AgentClients
 
         // `pi mcp list` checks the result. Sign-in with --remote: `pi mcp login kupro`.
         new("pi", "pi",
-            h => Path.Combine(h.Home, ".pi", "agent", "mcp.json"), "mcpServers", Command, Url,
+            h => Path.Combine(PiDir(h), "mcp.json"), "mcpServers", Command, Url,
             SharedSkills,
-            h => [Path.Combine(h.Home, ".pi", "agent")],
+            h => [PiDir(h)],
             "pi",
             entry => entry["url"] is { } url
                 ? ["mcp", "add", ServerName, "--url", url.GetValue<string>()]

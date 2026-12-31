@@ -761,6 +761,7 @@ public sealed partial class MeetingService(
         var ours = db.MeetingProposals.Where(p => p.SessionId == meetingId).Select(p => (Guid?)p.Id);
         if (await db.Activity.AnyAsync(a => a.IssueId == issueId && !ours.Contains(a.ProposalId), ct)
             || await db.Comments.AnyAsync(c => c.IssueId == issueId && !ours.Contains(c.ProposalId), ct)
+            || await db.Reviews.AnyAsync(r => r.IssueId == issueId, ct)
             || await db.Attachments.AnyAsync(a => a.IssueId == issueId, ct)
             || await db.IssueRelations.AnyAsync(r => r.SourceId == issueId || r.TargetId == issueId, ct)
             || await db.MeetingProposals.AnyAsync(p => p.IssueId == issueId && p.SessionId != meetingId, ct))

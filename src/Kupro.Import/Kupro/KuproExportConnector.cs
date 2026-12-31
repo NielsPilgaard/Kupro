@@ -21,7 +21,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
 
     /// <summary>The tables this connector reads; the rest of <c>workspace.json</c> is skipped.</summary>
     private static readonly string[] Tables =
-        ["users", "members", "projects", "labels", "issues", "issueVersions", "decisions", "earlierOutcomes", "issueRelations", "sprints", "milestones", "projectCapacity", "comments", "activity", "attachments"];
+        ["users", "members", "projects", "labels", "issues", "issueVersions", "decisions", "earlierOutcomes", "issueRelations", "sprints", "milestones", "projectCapacity", "reviews", "comments", "activity", "attachments"];
 
     /// <summary>Kupro's states, with categories that map each back onto itself.</summary>
     private static readonly SourceStatus[] States =
@@ -233,6 +233,21 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
         }
 
         var decisionNumbers = Rows("decisions").ToDictionary(d => Str(d, "id")!, d => (int)Num(d, "number")!.Value, StringComparer.Ordinal);
+        // Before the comments: a finding needs its review.
+        foreach (var review in Rows("reviews").Where(r => items.Contains(Str(r, "issueId")!)))
+        {
+            yield return new SourceComment
+            {
+                Id = Str(review, "id")!,
+                Item = Str(review, "issueId")!,
+                Author = Str(review, "authorId"),
+                Body = Str(review, "summary") ?? "",
+                Markup = MarkupKind.Markdown,
+                Created = Time(Str(review, "createdAt"))!.Value,
+                ReviewedVersion = (int?)Num(review, "version"),
+            };
+        }
+
         foreach (var comment in Rows("comments").Where(c => items.Contains(Str(c, "issueId")!)))
         {
             yield return new SourceComment
@@ -244,7 +259,7 @@ public sealed class KuproExportConnector : ISourceConnector, IDisposable
                 Markup = MarkupKind.Markdown,
                 Created = Time(Str(comment, "createdAt"))!.Value,
                 Updated = Time(Str(comment, "editedAt")),
-                ReviewedVersion = (int?)Num(comment, "reviewedVersion"),
+                Review = Str(comment, "reviewId"),
                 Finding = !comment.TryGetProperty("blocking", out var blocking) || blocking.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ? null : new SourceFinding
                 {
                     Blocking = blocking.GetBoolean(),

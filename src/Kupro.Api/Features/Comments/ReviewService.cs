@@ -11,8 +11,8 @@ namespace Kupro.Api.Features.Comments;
 
 /// <summary>
 /// Reviews of an issue's description (task 091 part 3, ADR-008): one document to read, one call to hand back what was
-/// found. The summary and each finding are comments, so <see cref="Comment"/> holds them. Kupro never reviews anything
-/// itself: the person's own agent does.
+/// found. Each finding is a comment that points at its <see cref="Review"/>. Kupro never reviews anything itself: the
+/// person's own agent does.
 /// </summary>
 public sealed class ReviewService(
     IDbContextFactory<KuproDbContext> dbFactory, IssueService issues, DecisionService decisions, WorkspaceContext workspace, RealtimeEvents realtime, TimeProvider clock)
@@ -53,7 +53,7 @@ public sealed class ReviewService(
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
-        var unresolved = db.Comments.Where(c => c.IssueId == issue.Id && c.Blocking != null && c.ResolvedAt == null);
+        var unresolved = db.Comments.Where(c => c.IssueId == issue.Id && c.ReviewId != null && c.ResolvedAt == null);
         var ids = await unresolved.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).Take(MaxShown).Select(c => c.Id).ToListAsync(ct);
         ids.Reverse();
         var more = ids.Count < MaxShown ? 0 : await unresolved.CountAsync(ct) - ids.Count;
@@ -72,17 +72,14 @@ public sealed class ReviewService(
     }
 
     /// <summary>What an issue's detail says about its reviews, for the issues that have any, by issue id.</summary>
-    internal static async Task<Dictionary<Guid, ReviewBrief>> BriefsAsync(KuproDbContext db, IReadOnlyCollection<Guid> issueIds, CancellationToken ct) =>
-        await db.Comments.Where(c => issueIds.Contains(c.IssueId) && c.ReviewedVersion != null)
-            .GroupBy(c => c.IssueId)
-            .Select(g => new
-            {
-                g.Key,
-                Version = g.Max(c => c.ReviewedVersion!.Value),
-                Open = g.Count(c => c.Blocking != null && c.ResolvedAt == null),
-                Blocking = g.Count(c => c.Blocking == true && c.ResolvedAt == null),
-            })
-            .ToDictionaryAsync(g => g.Key, g => new ReviewBrief(g.Version, g.Open, g.Blocking), ct);
+    internal static async Task<Dictionary<Guid, ReviewBrief>> BriefsAsync(KuproDbContext db, IReadOnlyCollection<Guid> issueIds, CancellationToken ct)
+    {
+        var versions = await db.Reviews.Where(r => issueIds.Contains(r.IssueId))
+            .GroupBy(r => r.IssueId).Select(g => new { g.Key, Version = g.Max(r => r.Version) }).ToDictionaryAsync(g => g.Key, g => g.Version, ct);
+        var open = versions.Count == 0 ? [] : await db.Comments.Where(c => issueIds.Contains(c.IssueId) && c.ReviewId != null && c.ResolvedAt == null)
+            .GroupBy(c => c.IssueId).Select(g => new { g.Key, All = g.Count(), Blocking = g.Count(c => c.Blocking == true) }).ToDictionaryAsync(g => g.Key, ct);
+        return versions.ToDictionary(v => v.Key, v => open.TryGetValue(v.Key, out var o) ? new ReviewBrief(v.Value, o.All, o.Blocking) : new ReviewBrief(v.Value, 0, 0));
+    }
 
     /// <summary>How many unresolved blocking findings there are, for the issues that have any, by issue key.</summary>
     public async Task<IReadOnlyDictionary<string, int>> BlockingCountsAsync(IReadOnlyCollection<string> keys, CancellationToken ct)
@@ -101,7 +98,7 @@ public sealed class ReviewService(
     /// <summary>What the findings among <paramref name="commentIds"/> say beyond their text, by comment id. The same queries however many.</summary>
     internal static async Task<IReadOnlyDictionary<Guid, Finding>> FindingsAsync(KuproDbContext db, IReadOnlyCollection<Guid> commentIds, CancellationToken ct)
     {
-        var rows = commentIds.Count == 0 ? [] : await db.Comments.AsNoTracking().Where(c => commentIds.Contains(c.Id) && c.Blocking != null).ToListAsync(ct);
+        var rows = commentIds.Count == 0 ? [] : await db.Comments.AsNoTracking().Where(c => commentIds.Contains(c.Id) && c.ReviewId != null).ToListAsync(ct);
         if (rows.Count == 0)
         {
             return new Dictionary<Guid, Finding>();
@@ -116,6 +113,7 @@ public sealed class ReviewService(
         {
             var decision = c.DecisionId is { } id ? about.GetValueOrDefault(id) : null;
             return new Finding(
+                c.ReviewId!.Value,
                 c.Quote,
                 decision is null ? null : DecisionRules.Name(decision.Number),
                 [.. (c.Code ?? []).Select(CodeReferences.WithUrl)],
@@ -141,8 +139,9 @@ public sealed class ReviewService(
         IssueError? refused = null;
         FoundIssue issue = null!;
         var current = 0;
-        // Made here, not per attempt: if the summary is stored, the commit went through and only its answer was lost.
-        var ids = Enumerable.Range(0, review.Findings.Count + 1).Select(_ => Guid.CreateVersion7()).ToList();
+        // Made here, not per attempt: if the review is stored, the commit went through and only its answer was lost.
+        var reviewId = Guid.CreateVersion7();
+        var ids = review.Findings.Select(_ => Guid.CreateVersion7()).ToList();
         await db.Database.CreateExecutionStrategy().ExecuteAsync<object?, bool>(null, async (_, _, _) =>
         {
             db.ChangeTracker.Clear();
@@ -185,20 +184,41 @@ public sealed class ReviewService(
             }
 
             var at = clock.GetUtcNow();
-            db.Comments.Add(NewComment(ids[0], review.Summary, at));
+            db.Reviews.Add(new Review
+            {
+                Id = reviewId,
+                WorkspaceId = workspace.RequireWorkspaceId(),
+                IssueId = issue.Id,
+                AuthorId = workspace.MemberId,
+                Via = workspace.Surface,
+                Version = request.Version,
+                Summary = review.Summary,
+                CreatedAt = at,
+            });
             foreach (var (n, finding) in review.Findings.Index())
             {
                 // A microsecond apart, or the feed shows them in any order.
-                var comment = NewComment(ids[n + 1], finding.Body, at.AddMicroseconds(n + 1));
-                (comment.Blocking, comment.Quote, comment.Code) = (finding.Blocking, finding.Quote, finding.Code.Count > 0 ? finding.Code : null);
-                comment.DecisionId = finding.Decision is { } number ? about[number].Id : null;
-                db.Comments.Add(comment);
+                db.Comments.Add(new Comment
+                {
+                    Id = ids[n],
+                    WorkspaceId = workspace.RequireWorkspaceId(),
+                    IssueId = issue.Id,
+                    AuthorId = workspace.MemberId,
+                    Via = workspace.Surface,
+                    Body = finding.Body,
+                    CreatedAt = at.AddMicroseconds(n + 1),
+                    ReviewId = reviewId,
+                    Blocking = finding.Blocking,
+                    Quote = finding.Quote,
+                    DecisionId = finding.Decision is { } number ? about[number].Id : null,
+                    Code = finding.Code.Count > 0 ? finding.Code : null,
+                });
             }
 
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return true;
-        }, async (_, _, _) => new ExecutionResult<bool>(await db.Comments.AnyAsync(c => c.Id == ids[0], ct), true), ct);
+        }, async (_, _, _) => new ExecutionResult<bool>(await db.Reviews.AnyAsync(r => r.Id == reviewId, ct), true), ct);
         if (refused is not null)
         {
             return refused;
@@ -207,41 +227,33 @@ public sealed class ReviewService(
         await realtime.ChangedAsync(ChangeTopic.Issue, issue.Key);
         var comments = await CommentService.LoadAsync(db, ids, ct);
         return comments.Count == ids.Count
-            ? new SubmittedReview(issue.Key, request.Version, current, comments[0], [.. comments.Skip(1)])
+            ? new SubmittedReview(reviewId, issue.Key, request.Version, current, review.Summary, comments)
             : await IssueKeys.MissingAsync(db, issue.Key, ct);
-
-        Comment NewComment(Guid id, string body, DateTimeOffset at) => new()
-        {
-            Id = id,
-            WorkspaceId = workspace.RequireWorkspaceId(),
-            IssueId = issue.Id,
-            AuthorId = workspace.MemberId,
-            Via = workspace.Surface,
-            Body = body,
-            ReviewedVersion = request.Version,
-            CreatedAt = at,
-        };
     }
 
     /// <summary>Marks a finding as dealt with, by whoever did.</summary>
     public Task<IssueResult<CommentResponse>> ResolveAsync(Guid id, string? reply, CancellationToken ct)
     {
         reply = string.IsNullOrWhiteSpace(reply) ? null : reply.Trim();
+        // One time for every attempt, as the database keeps it (to the microsecond), so a retry knows its own resolution.
+        var now = clock.GetUtcNow();
+        var at = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
         return reply?.Length > ReviewRules.MaxReply
             ? Task.FromResult<IssueResult<CommentResponse>>(new IssueError("invalid_review", $"The reply is {reply.Length} characters; the most is {ReviewRules.MaxReply}."))
             : ChangeAsync(id, resolved: false, finding =>
             {
-                (finding.ResolvedById, finding.ResolvedVia, finding.ResolvedAt, finding.ResolvedReply) = (workspace.MemberId, workspace.Surface, clock.GetUtcNow(), reply);
-            }, ct);
+                (finding.ResolvedById, finding.ResolvedVia, finding.ResolvedAt, finding.ResolvedReply) = (workspace.MemberId, workspace.Surface, at, reply);
+            }, finding => finding.ResolvedAt == at && finding.ResolvedById == workspace.MemberId, ct);
     }
 
     /// <summary>Takes a resolution back.</summary>
     public Task<IssueResult<CommentResponse>> ReopenAsync(Guid id, CancellationToken ct) =>
         ChangeAsync(id, resolved: true, finding =>
-            (finding.ResolvedById, finding.ResolvedVia, finding.ResolvedAt, finding.ResolvedReply) = (null, null, null, null), ct);
+            (finding.ResolvedById, finding.ResolvedVia, finding.ResolvedAt, finding.ResolvedReply) = (null, null, null, null), finding => finding.ResolvedAt is null, ct);
 
     /// <summary>Changes a finding that is <paramref name="resolved"/> or not. Its row is locked, so one of two resolving at once is told.</summary>
-    private async Task<IssueResult<CommentResponse>> ChangeAsync(Guid id, bool resolved, Action<Comment> change, CancellationToken ct)
+    /// <param name="isMade">Whether the finding is as this change leaves it, for a retry after a commit whose answer got lost.</param>
+    private async Task<IssueResult<CommentResponse>> ChangeAsync(Guid id, bool resolved, Action<Comment> change, Func<Comment, bool> isMade, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         IssueError? refused = null;
@@ -252,14 +264,14 @@ public sealed class ReviewService(
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlAsync($"SELECT id FROM comments WHERE id = {id} AND workspace_id = {db.CurrentWorkspaceId} FOR UPDATE", ct);
             var finding = await db.Comments.SingleOrDefaultAsync(c => c.Id == id, ct);
-            if (committing && finding is not null && finding.ResolvedAt is null == resolved)
+            if (committing && finding is not null && isMade(finding))
             {
                 // The commit before this retry went through, and only its answer got lost.
                 return;
             }
 
             refused = finding is null ? new IssueError("comment_not_found", $"No comment {id}.")
-                : finding.Blocking is null ? new IssueError("not_a_finding", "Only a review's finding can be resolved or reopened, and this is a comment.")
+                : finding.ReviewId is null ? new IssueError("not_a_finding", "Only a review's finding can be resolved or reopened, and this is a comment.")
                 : finding.ResolvedAt is null && resolved ? new IssueError("finding_not_resolved", "This finding is open already.")
                 : finding.ResolvedAt is not null && !resolved ? new IssueError("finding_resolved", "This finding is resolved already. Reopen it first to resolve it another way.")
                 : null;

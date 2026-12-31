@@ -107,12 +107,12 @@ public sealed partial class IssueService
         await db.Database.ExecuteSqlAsync(
             $"SELECT id FROM issues WHERE id = ANY({ids}) AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR NO KEY UPDATE", ct);
         // A review of a version that wasn't kept was checked against the next one that is, which may be today's.
-        return [.. (await db.Comments.Where(c => ids.Contains(c.IssueId) && c.ReviewedVersion != null)
-            .Select(c => new
+        return [.. (await db.Reviews.Where(r => ids.Contains(r.IssueId))
+            .Select(r => new
             {
-                c.IssueId,
-                Version = db.IssueVersions.Where(v => v.IssueId == c.IssueId && v.Number >= c.ReviewedVersion).Min(v => (int?)v.Number)
-                    ?? db.Issues.Where(i => i.Id == c.IssueId).Select(i => i.DescriptionVersion).First(),
+                r.IssueId,
+                Version = db.IssueVersions.Where(v => v.IssueId == r.IssueId && v.Number >= r.Version).Min(v => (int?)v.Number)
+                    ?? db.Issues.Where(i => i.Id == r.IssueId).Select(i => i.DescriptionVersion).First(),
             }).Distinct().ToListAsync(ct)).Select(r => (r.IssueId, r.Version))];
     }
 

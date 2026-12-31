@@ -213,7 +213,7 @@ level, whatever it is called there.
   placeholders nothing else references. Offered also after Finish, so a
   team can start over, with a warning listing issues edited in Kupro since.
   Undo is blocked while records this import didn't create (comments, attachments, relations, child issues made in
-  Kupro or by another import, meeting proposals nobody has reviewed) reference its issues; the refusal lists them, so
+  Kupro or by another import, meeting proposals nobody has reviewed, reviews of a description) reference its issues; the refusal lists them, so
   the owner moves, deletes or reviews them first
   and nothing outside this import is lost. A failed run can be undone too: what it created before it failed is kept.
 - **Delete import** removes the import itself, with its token, stored files, mapping and runs, once nothing it created

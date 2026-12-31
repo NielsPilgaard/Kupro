@@ -163,7 +163,7 @@ internal static class CommentCommands
 
     private static string Describe(FeedItem i) => i.Kind switch
     {
-        FeedItemKind.Comment => $"{ReviewCommands.Said(i)} ({i.Id}){(i.EditedAt is null ? "" : " [edited]")}:\n{i.Body}",
+        FeedItemKind.Comment or FeedItemKind.Review => $"{ReviewCommands.Said(i)} ({i.Id}){(i.EditedAt is null ? "" : " [edited]")}:\n{i.Body}",
         FeedItemKind.Created => "created the issue",
         FeedItemKind.RelationAdded => string.Join("; ", (i.Changes ?? []).Select(ch => $"added {Cli.Dashed(ch.Field!)} {ch.To}")),
         FeedItemKind.DecisionProposed => string.Join("; ", (i.Changes ?? []).Select(ch => $"proposed decision {ch.Field}: {ch.To}")),

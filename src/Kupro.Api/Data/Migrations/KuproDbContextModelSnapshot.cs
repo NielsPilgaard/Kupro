@@ -18,7 +18,7 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230213524_IssueReviews";
+    public override string LastMigrationId => "20261231072344_IssueReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -787,9 +787,9 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(8)")
                     .HasColumnName("resolved_via");
 
-                b.Property<int?>("ReviewedVersion")
-                    .HasColumnType("integer")
-                    .HasColumnName("reviewed_version");
+                b.Property<Guid?>("ReviewId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("review_id");
 
                 b.Property<string>("SourceAuthor")
                     .HasMaxLength(200)
@@ -821,10 +821,72 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("WorkspaceId", "ResolvedById")
                     .HasDatabaseName("ix_comments_workspace_id_resolved_by_id");
 
+                b.HasIndex("WorkspaceId", "ReviewId")
+                    .HasDatabaseName("ix_comments_workspace_id_review_id");
+
                 b.HasIndex("WorkspaceId", "IssueId", "CreatedAt")
                     .HasDatabaseName("ix_comments_workspace_id_issue_id_created_at");
 
                 b.ToTable("comments");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Comments.Review", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AuthorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("author_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("IssueId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("issue_id");
+
+                b.Property<string>("SourceAuthor")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("source_author");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)")
+                    .HasColumnName("summary");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.Property<string>("Via")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("via");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_reviews");
+
+                b.HasAlternateKey("WorkspaceId", "Id")
+                    .HasName("ak_reviews_workspace_id_id");
+
+                b.HasIndex("WorkspaceId", "AuthorId")
+                    .HasDatabaseName("ix_reviews_workspace_id_author_id");
+
+                b.HasIndex("WorkspaceId", "IssueId", "CreatedAt")
+                    .HasDatabaseName("ix_reviews_workspace_id_issue_id_created_at");
+
+                b.ToTable("reviews");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Decisions.Decision", b =>
@@ -3743,6 +3805,32 @@ partial class KuproDbContextModelSnapshot : ModelSnapshot
                     .HasPrincipalKey("WorkspaceId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_comments_members_workspace_id_resolved_by_id");
+
+                b.HasOne("Kupro.Api.Features.Comments.Review", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ReviewId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_comments_reviews_workspace_id_review_id");
+            });
+
+        modelBuilder.Entity("Kupro.Api.Features.Comments.Review", b =>
+            {
+                b.HasOne("Kupro.Api.Features.Workspaces.Member", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "AuthorId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_reviews_members_workspace_id_author_id");
+
+                b.HasOne("Kupro.Api.Features.Issues.Issue", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "IssueId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_reviews_issues_workspace_id_issue_id");
             });
 
         modelBuilder.Entity("Kupro.Api.Features.Decisions.Decision", b =>

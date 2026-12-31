@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Kupro.Api.Features.Comments;
 
-/// <summary>Reviews of an issue (task 091). The summary and the findings are comments, so they are in its activity too.</summary>
+/// <summary>Reviews of an issue (task 091). The review and its findings, which are comments, are in its activity too.</summary>
 [ApiController]
 [Route("api/v1/workspaces/{workspace}")]
 public sealed class ReviewsController(ReviewService reviews) : ControllerBase

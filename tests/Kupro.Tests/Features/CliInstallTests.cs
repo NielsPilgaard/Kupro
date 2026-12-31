@@ -257,6 +257,18 @@ public sealed partial class CliInstallTests : IDisposable
         _ran.ShouldBe([["mcp", "remove", "kupro"], ["mcp", "add", "kupro", "--url", RemoteUrl]], "the old entry is replaced");
     }
 
+    [Theory]
+    [InlineData(null, ".pi/agent")]
+    [InlineData("~", "")]
+    [InlineData("~/work/pi", "work/pi")]
+    [InlineData("/srv/pi", "/srv/pi")]
+    public void Pi_config_is_in_the_folder_pi_is_told_to_use(string? told, string folder)
+    {
+        var host = new InstallHost { Home = _home, UserConfig = _home, FindExecutable = _ => null, Run = (_, _) => Task.FromResult(false), Env = name => name == "PI_CODING_AGENT_DIR" ? told : null };
+
+        Path.GetFullPath(Client("pi").ConfigPath(host)).ShouldBe(Path.GetFullPath(Path.Combine(_home, folder, "mcp.json")));
+    }
+
     [Fact]
     public async Task Vscode_cli_gets_the_name_inside_the_json()
     {

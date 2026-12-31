@@ -433,7 +433,7 @@ internal static class IssueCommands
             if (!c.Get(yes))
             {
                 var under = subIssues > 0 ? $" and its {Count(subIssues, "sub-issue")}" : "";
-                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")}, {Count(check.Files ?? 0, "file")} and {Count(check.Decisions ?? 0, "decision")}? This can't be undone.";
+                var question = $"Delete {check.Key}{under}, with {Count(check.Comments ?? 0, "comment")}, {Count(check.Files ?? 0, "file")}, {Count(check.Decisions ?? 0, "decision")} and {Count(check.Reviews ?? 0, "review")}? This can't be undone.";
                 if (!await c.ConfirmAsync(question, "Pass --yes to delete without being asked.", ct))
                 {
                     await c.Out.MessageAsync("Nothing deleted.");

@@ -12452,7 +12452,7 @@
               "null",
               "integer"
             ],
-            "description": "Set on a review's summary and its findings: the description's version that was reviewed.",
+            "description": "Set on a review's finding: the description's version that was reviewed.",
             "format": "int32"
           },
           "finding": {
@@ -14334,7 +14334,7 @@
               "null",
               "string"
             ],
-            "description": "Comment markdown; null for other kinds."
+            "description": "A comment's text or a review's summary, in Markdown; null for other kinds."
           },
           "editedAt": {
             "type": [
@@ -14381,7 +14381,7 @@
               "null",
               "integer"
             ],
-            "description": "On a review's summary and its findings, which are comments: the description's version that was reviewed.",
+            "description": "On a review and its findings: the description's version that was reviewed.",
             "format": "int32"
           },
           "finding": {
@@ -14413,7 +14413,8 @@
           "decisionProposed",
           "decisionChanged",
           "decisionDecided",
-          "decisionReopened"
+          "decisionReopened",
+          "review"
         ]
       },
       "FeedMeeting": {
@@ -14470,6 +14471,7 @@
       },
       "Finding": {
         "required": [
+          "review",
           "quote",
           "decision",
           "code",
@@ -14479,6 +14481,11 @@
         ],
         "type": "object",
         "properties": {
+          "review": {
+            "type": "string",
+            "description": "The review it is from.",
+            "format": "uuid"
+          },
           "quote": {
             "type": [
               "null",
@@ -15987,6 +15994,7 @@
           "comments",
           "files",
           "decisions",
+          "reviews",
           "blockerCount",
           "blockers",
           "version"
@@ -16015,6 +16023,11 @@
           "decisions": {
             "type": "integer",
             "description": "Decisions on it and its sub-issues, decided or not.",
+            "format": "int32"
+          },
+          "reviews": {
+            "type": "integer",
+            "description": "Reviews of it and its sub-issues. Their findings count as comments.",
             "format": "int32"
           },
           "blockerCount": {
@@ -21074,6 +21087,7 @@
       },
       "SubmittedReview": {
         "required": [
+          "id",
           "key",
           "version",
           "currentVersion",
@@ -21082,6 +21096,11 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "The review's id.",
+            "format": "uuid"
+          },
           "key": {
             "type": "string",
             "description": "The issue's key."
@@ -21097,8 +21116,8 @@
             "format": "int32"
           },
           "summary": {
-            "description": "The review's summary, as the comment it is.",
-            "$ref": "#/components/schemas/CommentResponse"
+            "type": "string",
+            "description": "What was checked, and what the reviewer makes of it."
           },
           "findings": {
             "type": "array",
@@ -21529,7 +21548,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "`comment`, `attachment`, `relation`, `child`, `proposal` or `time`."
+            "description": "`comment`, `attachment`, `relation`, `child`, `proposal`, `review` or `time`."
           },
           "issueKey": {
             "type": "string"

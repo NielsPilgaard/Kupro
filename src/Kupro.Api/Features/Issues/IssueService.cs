@@ -77,6 +77,8 @@ public sealed partial class IssueService(
                 i.Id,
                 ProjectKey = db.Projects.Where(p => p.Id == i.ProjectId).Select(p => p.Key).First(),
                 i.Description,
+                // Beside its text: an edit between the two reads would pair a version with another one's.
+                i.DescriptionVersion,
                 Parent = db.Issues.Where(p => p.Id == i.ParentId).Select(p => new IssueRef(p.Key, p.Title, p.Type, p.State))
                     .FirstOrDefault(),
                 Children = db.Issues.Where(c => c.ParentId == i.Id).OrderBy(c => c.Rank)
@@ -134,7 +136,7 @@ public sealed partial class IssueService(
             IssueRef? SplitRef(string kind) => splitKeysOf[s.Id].TryGetValue(kind, out var other) ? splitRefs.Find(r => r.Key == other) : null;
             return new IssueDetail(s.Id, s.Key, row.ProjectKey, s.Type, s.Title, row.Description, s.State, s.Priority,
                 s.Assignee, row.Parent, s.Effort, row.Children.Count > 0 ? row.ChildEffort : null, s.StartDate, s.DueDate,
-                s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, s.Version,
+                s.Labels, row.Children, relations, s.Rank, s.SprintId, row.CreatedBy, s.CreatedAt, s.UpdatedAt, row.CompletedAt, row.DescriptionVersion,
                 SplitRef(SplitFromKind), SplitRef(SplitIntoKind), decisions[s.Id].ToList() is { Count: > 0 } briefs ? briefs : null,
                 reviews.GetValueOrDefault(s.Id));
         }).ToList();

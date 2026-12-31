@@ -27,7 +27,7 @@ description: >-
 - Planning: milestones (dated markers) and project capacity (people per project, from a month onward).
 - Every change to a description gets a new version, so a writer can't overwrite one they haven't seen.
 - Decisions are records on an issue: options, a proposal, an outcome. Agents propose, only people decide.
-- A review is comments on one version of a description. Its findings are open until somebody resolves them.
+- A review is a record about one version of a description. Its findings are comments, open until somebody resolves them.
 - Deleting an issue is permanent and takes its sub-issues. Time or a closed sprint blocks it; Canceled is the normal way
   to drop work.
 
@@ -112,8 +112,11 @@ A builder acts on "decided", so that word must be trustworthy ([task 091](../../
 A spec needs a review like code gets one, and the person's own agent does it, since it has the code. Kupro only holds
 what it found ([task 091](../../tasks/091-reviewable-specs.md) D3, D4).
 
-- **Comments, not a new thing.** A review is a summary and up to 50 findings, stored as comments that name the version
-  they are about, all or nothing. A finding can quote the text, name a decision, point at code and be blocking.
+- **A record, with comments for findings.** A review says who read which version and what they made of it. It has up to
+  50 findings, handed in with it, all or nothing. A finding is a comment, so people discuss an issue in one place. It can
+  quote the text, name a decision, point at code and be blocking.
+- **What was handed in stays.** Nobody changes or deletes a review or its findings, not even the reviewer. "Reviewed at
+  version 4" has to be as trustworthy as "decided". A finding that was wrong is resolved with a reply.
 - **A quote must be in that version**, or in the decision the finding names; otherwise the review is refused with the
   finding's index. This catches made-up findings. Spaces and line breaks don't count, since text gets rewrapped. When the
   version's text wasn't kept, the next one kept is used.
@@ -123,7 +126,7 @@ what it found ([task 091](../../tasks/091-reviewable-specs.md) D3, D4).
 - **No verdict and no approval.** The issue shows which version was reviewed last and what is unresolved. Starting work
   says how many blocking findings there are, as with open decisions.
 - **Outsiders' text is marked** in the document a reviewer reads, and fenced so it can't pose as the rest of it.
-- Reviews go with their issue, and are in the export and the import of one.
+- Reviews go with their issue, are counted in the check before deleting it, and are in the export and the import of one.
 
 ### Deleting an issue
 

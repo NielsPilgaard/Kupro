@@ -72,6 +72,7 @@ public sealed partial class ImportCommitTests
             new("Why only that?", "Only its number"),
         ]), Json.Options, Ct), HttpStatusCode.Created);
         await ReadAsync<CommentResponse>(await _client.PutAsJsonAsync(Url($"comments/{review.Findings[1].Id}/resolution"), new ResolveFindingRequest("Done"), Json.Options, Ct));
+        await EditAsync("WEB-3", new UpdateIssueRequest(Description: "Rewritten since"));
 
         await ReadAsync<IssueSummary>(await _client.PostAsJsonAsync(Url("issues/WEB-4/move"), new MoveIssueRequest(Before: "WEB-3"), Json.Options, Ct));
 
@@ -122,8 +123,10 @@ public sealed partial class ImportCommitTests
         (first.Version, first.Description).ShouldBe((1, imported));
         (await GetAsync<IssueVersionResponse>(_client, Url("issues/WEB-1/versions/2"))).Version.ShouldBe(4, "the texts in between were dropped before the move");
         var noted = await IssueAsync("WEB-3");
-        noted.Description!.ShouldStartWith("Only its number moves");
-        noted.Version.ShouldBe(2);
+        noted.Description!.ShouldStartWith("Rewritten since");
+        noted.Version.ShouldBe(3);
+        var reviewed = await GetAsync<IssueVersionResponse>(_client, Url("issues/WEB-3/versions/2"));
+        (reviewed.Version, reviewed.Description).ShouldBe((2, "Only its number moves"));
 
         var decisions = await GetAsync<List<DecisionResponse>>(_client, Url("issues/WEB-3/decisions"));
         decisions.Select(d => (d.Number, d.State, d.Question, d.ReplacedBy)).ShouldBe(
@@ -133,17 +136,21 @@ public sealed partial class ImportCommitTests
         (await GetAsync<List<DecisionResponse>>(_client, Url("issues/WEB-1/decisions"))).Single().Outcome!.Option.ShouldBe("B");
 
         noted.Review.ShouldBe(new ReviewBrief(2, 2, 1));
-        var findings = (await GetAsync<List<Kupro.Api.Features.Activity.FeedItem>>(_client, Url("issues/WEB-3/activity"))).Where(f => f.Finding is not null).ToDictionary(f => f.Body!, f => f.Finding!);
+        var reviews = (await GetAsync<List<Kupro.Api.Features.Activity.FeedItem>>(_client, Url("issues/WEB-3/activity"))).Where(f => f.Finding is not null).ToList();
+        reviews.ShouldAllBe(f => f.ReviewedVersion == 2);
+        reviews.Select(f => f.Finding!.Review).Distinct().ShouldHaveSingleItem();
+        var findings = reviews.ToDictionary(f => f.Body!, f => f.Finding!);
         var costly = findings["One more backup."];
         (costly.Quote, costly.Decision, costly.Blocking, costly.Outdated, costly.Code.Single().Lines, costly.Resolved).ShouldBe(("One more thing to run", "D1", true, false, "1-2", null));
         findings["Fixed since."].Resolved!.Reply.ShouldBe("Done");
-        findings["Why only that?"].Outdated.ShouldBeFalse();
+        findings["Why only that?"].Outdated.ShouldBeTrue();
 
         Guid file = default;
         await WithDbAsync(async db =>
         {
             (await db.Comments.Select(c => c.Body).ToListAsync(Ct)).ShouldContain("Written in Kupro");
-            (await db.Comments.CountAsync(Ct)).ShouldBe(7);
+            (await db.Comments.CountAsync(Ct)).ShouldBe(6);
+            (await db.Reviews.Select(r => new { r.Version, r.Summary }).SingleAsync(Ct)).ShouldBe(new { Version = 2, Summary = "Read it all" });
             (await db.Sprints.Select(s => s.Name).ToListAsync(Ct)).ShouldBe(["Sprint 1"]);
             (await db.Milestones.Select(m => m.Name).ToListAsync(Ct)).ShouldBe(["1.0"]);
             file = (await db.Attachments.SingleAsync(Ct)).Id;

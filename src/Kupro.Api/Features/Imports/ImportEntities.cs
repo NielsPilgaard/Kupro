@@ -46,6 +46,9 @@ public enum ImportedEntityKind
     Relation,
     TimeEntry,
 
+    /// <summary>A review, which the source has as a comment.</summary>
+    Review,
+
     /// <summary>Nothing: the import left the record out, and the row only remembers its place in the source's tree.</summary>
     None,
 }

@@ -66,14 +66,19 @@ public sealed partial class ImportCommitTests
             Markup = MarkupKind.Markdown,
             Created = Created.AddDays(number),
         };
-        static SourceComment Finding(string id, int version, string quote) => new()
+        static IEnumerable<SourceComment> Review(string id, int version, string quote) =>
+        [
+            new() { Id = "r-" + id, Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = version },
+            Finding(id, quote),
+        ];
+        static SourceComment Finding(string id, string quote) => new()
         {
             Id = id,
             Item = "a",
             Body = id,
             Markup = MarkupKind.Markdown,
             Created = Created,
-            ReviewedVersion = version,
+            Review = "r-" + id,
             Finding = new SourceFinding { Quote = quote, Blocking = true },
         };
         var source = Source(Described("Text three"));
@@ -90,12 +95,18 @@ public sealed partial class ImportCommitTests
             await EditAsync("WEB-1", new UpdateIssueRequest(Description: "Text of ours"));
         }
 
-        later.Records.AddRange([Finding("first", 1, "one"), Finding("dropped", 2, "three"), Finding("old", 3, "three"), Finding("replaced", 4, "four"), Finding("new", 6, "six"), Finding("unknown", 9, "nine")]);
+        later.Records.AddRange([.. Review("first", 1, "one"), .. Review("dropped", 2, "three"), .. Review("old", 3, "three"), .. Review("replaced", 4, "four"), .. Review("new", 6, "six"), .. Review("unknown", 9, "nine")]);
         await RerunAsync(import, later);
 
-        (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Kind == FeedItemKind.Comment)
+        (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Kind == FeedItemKind.Comment && f.Body != "Read it.")
             .Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Blocking)).ShouldBe(
             [("first", 1, true), ("dropped", 2, true), ("old", 3, true), ("> four\n\nreplaced", null, null), ("new", 4, true), ("> nine\n\nunknown", null, null)], ignoreOrder: true);
+
+        // A finding that comes in a later run finds its review.
+        later.Records.Add(Finding("late", "one") with { Review = "r-first" });
+        await RerunAsync(import, later);
+        var found = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Finding is not null).ToDictionary(f => f.Body!, f => f.Finding!.Review);
+        found["late"].ShouldBe(found["first"]);
     }
 
     [Fact]

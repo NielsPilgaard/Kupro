@@ -67,8 +67,9 @@ the `decisions` tool. Choices made while building:
 [ADR-008](../docs/adr/ADR-008-work-item-model.md) (Reviews); the code is `Review*.cs` in `Features/Comments/`,
 `ReviewCommands.cs`, and the `get_review` and `submit_review` tools. Choices made while building:
 
-- **No `Review` record** (D3). The summary and the findings are comments with the version they are about; "reviewed at
-  version 4" is the version of the newest of them.
+- **A small `Review` record** (D3): who reviewed which version, and the summary. The findings are comments that point at
+  it. "Reviewed at version 4" is the highest version that has a review.
+- **What was handed in can't be changed or deleted**, not by the reviewer either (`409 finding_submitted`).
 - **Guests can review**, since they can comment. Resolving takes a member; an agent member can do it too.
 - **Findings can be reopened**, which the spec didn't name: a wrong resolve would otherwise be final. Reopening drops the
   reply. Neither gets a line in the activity feed.
@@ -79,7 +80,7 @@ the `decisions` tool. Choices made while building:
 - The document shows the newest 100 unresolved findings, or 60,000 characters of them, and says how many more there are.
 - An imported review whose text isn't here (a folded checklist item, a version the issue never had) becomes a plain comment
   that starts with its quote.
-- The web feed shows a review as plain comments. Quote, blocking, code and resolved come with section 6.
+- The web feed shows a review as a comment marked "reviewed version 4", and its findings as plain comments. Quote, blocking, code and resolved come with section 6.
 
 **Next**: the prototypes for section 6, and the runs by hand under Acceptance criteria. For those, Codex has to be
 installed, and each run needs a Kupro with this part in it. Part 4 waits on 076.
@@ -144,14 +145,19 @@ in, and B is enough.
 
 ### D3: What is a review finding?
 
-- **A (decided): a comment with a few more fields**: quote, version, blocking or not, resolved.
+- **A (decided first): a comment with a few more fields**: quote, version, blocking or not, resolved.
   - For: no new word for people to learn. It shows in the feed, the export and `include=activity` already.
   - Against: `Comment` gets fields that most comments leave empty.
 - **B: own `Review` and `Finding` entities.**
   - For: a clean model, with room for approvals later.
   - Against: a second place where people discuss an issue.
+- **C (decided 2026-12-31, on top of A): a `Review` record, and findings that are comments.**
+  - For: two reviews of the same version stay apart, a review without findings is still on record, and part 4 can say
+    which commit was reviewed.
+  - Against: one more table, and one more thing in the feed, the export and the import.
 
-**Why A**: a finding is something said about an issue, and that is a comment.
+**Why C**: a finding is something said about an issue, and that is a comment. That a review took place is a fact, and an
+author could delete it while it was a comment.
 **Revisit if**: a customer needs formal sign-off.
 
 ### D4: Do open decisions stop work?

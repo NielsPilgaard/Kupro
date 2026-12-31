@@ -419,10 +419,13 @@ public sealed record SourceComment : ISnapshotRecord
     public required DateTimeOffset Created { get; init; }
     public DateTimeOffset? Updated { get; init; }
 
-    /// <summary>On a review's summary and its findings: the number of the description version that was reviewed.</summary>
+    /// <summary>Set makes the comment a review: the number of the description version that was reviewed. The body says what was checked.</summary>
     public int? ReviewedVersion { get; init; }
 
-    /// <summary>Set when the comment is a review's finding.</summary>
+    /// <summary>On a finding: the id of its review, a comment that comes before it.</summary>
+    public string? Review { get; init; }
+
+    /// <summary>Set when the comment is a finding of <see cref="Review"/>.</summary>
     public SourceFinding? Finding { get; init; }
 }
 

@@ -29,6 +29,7 @@ public sealed record SubmitReviewRequest(
 public sealed record ResolveFindingRequest([StringLength(ReviewRules.MaxReply)] string? Reply = null);
 
 /// <summary>What makes a comment a review's finding (task 091 D3).</summary>
+/// <param name="Review">The review it is from.</param>
 /// <param name="Quote">The words it is about.</param>
 /// <param name="Decision">The decision it is about: <c>D1</c>.</param>
 /// <param name="Code">The code it is about.</param>
@@ -36,7 +37,7 @@ public sealed record ResolveFindingRequest([StringLength(ReviewRules.MaxReply)] 
 /// <param name="Outdated">The quoted words are no longer in the description or the decision, so it may be dealt with. Not the same as resolved.</param>
 /// <param name="Resolved">Null while it is open.</param>
 public sealed record Finding(
-    string? Quote, string? Decision, IReadOnlyList<CodeReferenceResponse> Code, bool Blocking, bool Outdated, FindingResolution? Resolved);
+    Guid Review, string? Quote, string? Decision, IReadOnlyList<CodeReferenceResponse> Code, bool Blocking, bool Outdated, FindingResolution? Resolved);
 
 /// <param name="By">Who resolved it.</param>
 /// <param name="Via">Where from.</param>
@@ -54,10 +55,11 @@ public sealed record ReviewBrief(int Version, int Findings, int Blocking);
 /// <param name="Markdown">Everything a reviewer needs, as one document.</param>
 public sealed record ReviewDocumentResponse(string Key, int Version, string Markdown);
 
+/// <param name="Id">The review's id.</param>
 /// <param name="Key">The issue's key.</param>
 /// <param name="Version">The version that was reviewed.</param>
 /// <param name="CurrentVersion">The version the issue is at.</param>
-/// <param name="Summary">The review's summary, as the comment it is.</param>
+/// <param name="Summary">What was checked, and what the reviewer makes of it.</param>
 /// <param name="Findings">The findings as comments, in the order sent.</param>
 public sealed record SubmittedReview(
-    string Key, int Version, int CurrentVersion, CommentResponse Summary, IReadOnlyList<CommentResponse> Findings);
+    Guid Id, string Key, int Version, int CurrentVersion, string Summary, IReadOnlyList<CommentResponse> Findings);

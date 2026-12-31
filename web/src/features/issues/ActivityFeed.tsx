@@ -128,13 +128,14 @@ function Feed({
         {items
           ?.toReversed()
           .map((item) =>
-            item.kind === "comment" ? (
+            item.kind === "comment" || item.kind === "review" ? (
               <CommentItem
                 key={item.id}
                 workspace={workspace}
                 issueKey={issueKey}
                 item={item}
-                mine={item.actor.id === myId}
+                // A review and its findings stay as handed in.
+                mine={item.actor.id === myId && item.kind === "comment" && !item.finding}
               />
             ) : (
               <EventItem key={item.id} item={item} />
@@ -285,6 +286,11 @@ function CommentItem({
         <span data-sensitive className="font-semibold">
           {item.sourceActor ?? item.actor.name}
         </span>
+        {item.kind === "review" && (
+          <span className="text-mute">
+            {t("feed.reviewed", { version: item.reviewedVersion })}
+          </span>
+        )}
         {item.editedAt && <span className="text-mute">{t("feed.edited")}</span>}
         <Meta at={item.at} via={item.via} source={item.source} ago={ago} />
         {mine && !editing && (

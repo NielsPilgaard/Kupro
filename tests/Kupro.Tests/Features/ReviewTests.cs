@@ -50,7 +50,8 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
             new("Nobody can test \"fast\"."),
         ]), agent);
 
-        (review.Key, review.Version, review.CurrentVersion, review.Summary.ReviewedVersion, review.Summary.Finding).ShouldBe(("KUP-1", 1, 1, 1, null));
+        (review.Key, review.Version, review.CurrentVersion, review.Summary).ShouldBe(("KUP-1", 1, 1, "Checked the write path."));
+        review.Findings.ShouldAllBe(f => f.Finding!.Review == review.Id && f.ReviewedVersion == 1);
         review.Findings.Select(f => (f.Finding!.Quote, f.Finding.Decision, f.Finding.Blocking, f.Finding.Outdated)).ShouldBe(
             [("lives in Redis and is never cleared", null, true, false), ("One more part", "D1", false, false), (null, null, false, false)]);
         review.Findings[0].Finding!.Code.ShouldHaveSingleItem().Url.ShouldBe($"https://github.com/acme/app/blob/{Hash}/src/a.cs#L3-L9");
@@ -62,8 +63,14 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
         (changed.Review!.Version, changed.Version).ShouldBe((1, 2));
 
         var feed = await GetAsync<List<FeedItem>>(_client, $"{Ws}/issues/KUP-1/activity");
-        feed.Where(f => f.Kind == FeedItemKind.Comment).Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Blocking)).ShouldBe(
-            [("Checked the write path.", 1, null), ("Never cleared means it grows.", 1, true), ("One more part to back up.", 1, false), ("Nobody can test \"fast\".", 1, false)]);
+        feed.Where(f => f.Kind is FeedItemKind.Comment or FeedItemKind.Review).Select(f => (f.Kind, f.Body, f.ReviewedVersion, f.Finding?.Blocking)).ShouldBe(
+            [(FeedItemKind.Review, "Checked the write path.", 1, null), (FeedItemKind.Comment, "Never cleared means it grows.", 1, true),
+                (FeedItemKind.Comment, "One more part to back up.", 1, false), (FeedItemKind.Comment, "Nobody can test \"fast\".", 1, false)]);
+
+        // A page that ends at the review, and one that has only its findings.
+        (await GetAsync<List<FeedItem>>(_client, $"{Ws}/issues/KUP-1/activity?before={review.Findings[0].Id}&limit=1")).Single().Id.ShouldBe(review.Id);
+        (await GetAsync<List<FeedItem>>(_client, $"{Ws}/issues/KUP-1/activity?before={review.Id}")).ShouldNotContain(f => f.ReviewedVersion != null);
+        (await GetAsync<List<FeedItem>>(_client, $"{Ws}/issues/KUP-1/activity?limit=2")).ShouldContain(f => f.ReviewedVersion == 1);
     }
 
     [Fact]
@@ -84,7 +91,7 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
         await ShouldBeProblemAsync(await SubmitRawAsync(new(2, "  \n", [new("No summary.")])), HttpStatusCode.BadRequest, "validation");
 
         (await IssueAsync()).Review.ShouldBeNull();
-        (await GetAsync<List<FeedItem>>(_client, $"{Ws}/issues/KUP-1/activity")).ShouldNotContain(f => f.Kind == FeedItemKind.Comment);
+        (await GetAsync<List<FeedItem>>(_client, $"{Ws}/issues/KUP-1/activity")).ShouldNotContain(f => f.Kind == FeedItemKind.Comment || f.Kind == FeedItemKind.Review);
         (await SubmitAsync(new(2, "Nothing to add."))).Findings.ShouldBeEmpty();
         (await IssueAsync()).Review.ShouldBe(new ReviewBrief(2, 0, 0));
     }
@@ -124,8 +131,25 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
         (await IssueAsync()).Review.ShouldBe(new ReviewBrief(1, 1, 1));
         await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/comments/{id}/resolution", Ct), HttpStatusCode.Conflict, "finding_not_resolved");
 
-        await ShouldBeProblemAsync(await ResolveAsync(review.Summary.Id), HttpStatusCode.BadRequest, "not_a_finding");
+        var comment = await ReadAsync<CommentResponse>(await _client.PostAsJsonAsync($"{Ws}/issues/KUP-1/comments", new CommentRequest("Just a comment"), Json.Options, Ct), HttpStatusCode.Created);
+        await ShouldBeProblemAsync(await ResolveAsync(comment.Id), HttpStatusCode.BadRequest, "not_a_finding");
         await ShouldBeProblemAsync(await ResolveAsync(Guid.CreateVersion7()), HttpStatusCode.NotFound, "comment_not_found");
+    }
+
+    [Fact]
+    public async Task What_was_handed_in_stays_as_it_was()
+    {
+        var review = await SubmitAsync(new(1, "One thing", [new("It grows.", Blocking: true)]));
+        var second = await SubmitAsync(new(1, "Nothing more"));
+        var finding = review.Findings[0].Id;
+
+        await ShouldBeProblemAsync(await _client.PatchAsJsonAsync($"{Ws}/comments/{finding}", new CommentRequest("Never mind"), Json.Options, Ct), HttpStatusCode.Conflict, "finding_submitted");
+        await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/comments/{finding}", Ct), HttpStatusCode.Conflict, "finding_submitted");
+        await ShouldBeProblemAsync(await _client.DeleteAsync($"{Ws}/comments/{second.Id}", Ct), HttpStatusCode.NotFound, "comment_not_found");
+
+        (await FindingsAsync()).Single().Finding!.Review.ShouldBe(review.Id, "not the later one of the same version");
+        (await IssueAsync()).Review.ShouldBe(new ReviewBrief(1, 1, 1));
+        (await GetAsync<IssueDeletionCheck>(_client, $"{Ws}/issues/KUP-1/deletion")).Reviews.ShouldBe(2);
     }
 
     [Fact]
@@ -179,7 +203,12 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
 
             // Either the review came first and its text is kept, or the rewrite did and the review was told.
             var kept = (await GetAsync<IssueVersionResponse>(_client, $"{Ws}/issues/KUP-1/versions/{version}")).Version == version;
-            kept.ShouldBe((await submit).StatusCode == HttpStatusCode.Created, $"version {version}");
+            var submitted = await submit;
+            kept.ShouldBe(submitted.StatusCode == HttpStatusCode.Created, $"version {version}");
+            if (!kept)
+            {
+                await ShouldBeProblemAsync(submitted, HttpStatusCode.BadRequest, "quote_not_found");
+            }
         }
     }
 
@@ -287,7 +316,7 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
 
         (await _client.DeleteAsync($"{Ws}/issues/KUP-1", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        await WithDbAsync(async db => (await db.Comments.CountAsync(Ct)).ShouldBe(0));
+        await WithDbAsync(async db => ((await db.Comments.CountAsync(Ct)), await db.Reviews.CountAsync(Ct)).ShouldBe((0, 0)));
     }
 
     [Fact]
@@ -300,10 +329,58 @@ public sealed class ReviewTests(PostgresFixture postgres) : ApiTestBase(postgres
 
         await SubmitAsync(new(1, "One thing", [new("It grows.")]), client);
 
-        await WithDbAsync(async db => (await db.Comments.CountAsync(Ct)).ShouldBe(2));
+        await WithDbAsync(async db => ((await db.Comments.CountAsync(Ct)), await db.Reviews.CountAsync(Ct)).ShouldBe((1, 1)));
         var id = (await FindingsAsync())[0].Id;
         (await ReadAsync<CommentResponse>(await ResolveAsync(id, "Done", client))).Finding!.Resolved!.Reply.ShouldBe("Done");
         (await ReadAsync<CommentResponse>(await client.DeleteAsync($"{Ws}/comments/{id}/resolution", Ct))).Finding!.Resolved.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_resolution_that_was_not_stored_is_refused_when_someone_else_resolves_first()
+    {
+        var id = (await SubmitAsync(new(1, "One thing", [new("It grows.")]))).Findings[0].Id;
+        var fault = new FailTheCommit(async () => (await ResolveAsync(id, "Theirs")).EnsureSuccessStatusCode());
+        await using var app = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            s.ConfigureDbContext<KuproDbContext>(o => o.AddInterceptors(fault))));
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", (await NewTokenAsync(_client, new("mine", ApiTokenKind.Personal, null, null, _workspace.Slug))).Secret);
+
+        await ShouldBeProblemAsync(await ResolveAsync(id, "Mine", client), HttpStatusCode.Conflict, "finding_resolved");
+
+        fault.Failed.ShouldBeTrue();
+        (await FindingsAsync()).Single().Finding!.Resolved!.Reply.ShouldBe("Theirs");
+    }
+
+    /// <summary>Fails the first commit of a change to comments before it is stored, and does something else before the retry.</summary>
+    private sealed class FailTheCommit(Func<Task> meanwhile) : DbTransactionInterceptor
+    {
+        private bool _retrying;
+
+        public bool Failed { get; private set; }
+
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            if (Failed || !eventData.Context!.ChangeTracker.Entries<Comment>().Any())
+            {
+                return ValueTask.FromResult(result);
+            }
+
+            Failed = true;
+            throw new TimeoutException("The connection was lost.");
+        }
+
+        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
+        {
+            if (Failed && !_retrying)
+            {
+                _retrying = true;
+                await meanwhile();
+            }
+
+            return result;
+        }
     }
 
     /// <summary>Commits a change to comments, and then fails as if the answer never came.</summary>

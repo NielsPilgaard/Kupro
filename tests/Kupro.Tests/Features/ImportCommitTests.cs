@@ -582,30 +582,56 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
     {
         var description = Description();
         var source = new FakeConnector(description with { ItemTypes = [.. description.ItemTypes, new SourceItemType { Id = "check", Name = "Checklist item" }] });
-        SourceComment Finding(string id, string item, int version, SourceFinding finding) => new()
-        {
-            Id = id,
-            Item = item,
-            Body = "Hm.",
-            Markup = MarkupKind.Markdown,
-            Created = Created,
-            ReviewedVersion = version,
-            Finding = finding,
-        };
+        SourceComment Comment(string id, string item, string body) => new() { Id = id, Item = item, Body = body, Markup = MarkupKind.Markdown, Created = Created };
+        SourceComment[] Review(string id, string item, int version, SourceFinding finding) =>
+            [Comment("r-" + id, item, $"Read {id}.") with { ReviewedVersion = version }, Comment(id, item, "Hm.") with { Review = "r-" + id, Finding = finding }];
         source.Records.AddRange(
         [
             Item("card", key: "WEB-1"), Item("c1", key: null, type: "check", parent: "card", title: "Step one"),
-            Finding("ok", "card", 1, new SourceFinding { Quote = "kept", Decision = 9, Code = [null!] }),
-            Finding("late", "card", 7, new SourceFinding { Quote = "later" }),
-            Finding("folded", "c1", 1, new SourceFinding { Quote = "folded" }),
+            .. Review("ok", "card", 1, new SourceFinding { Quote = "kept", Decision = 9, Code = [null!] }),
+            .. Review("late", "card", 7, new SourceFinding { Quote = "later" }),
+            .. Review("folded", "c1", 1, new SourceFinding { Quote = "folded" }),
+            Comment("lost", "card", "Hm.") with { Review = "nowhere", Finding = new SourceFinding { Quote = "lost" } },
         ]);
 
         var run = await CommitAsync(source);
 
         run.State.ShouldBe(ImportRunState.Succeeded, run.Error);
-        var comments = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Kind == FeedItemKind.Comment)
+        var feed = await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"));
+        feed.Where(f => f.Kind == FeedItemKind.Review).Select(f => (f.Body, f.ReviewedVersion)).ShouldBe([("Read ok.", 1)]);
+        var comments = feed.Where(f => f.Kind == FeedItemKind.Comment)
             .Select(f => (f.Body, f.ReviewedVersion, f.Finding?.Quote, f.Finding?.Decision, f.Finding?.Code.Count)).ToList();
-        comments.ShouldBe([("Hm.", 1, "kept", null, 0), ("> later\n\nHm.", null, null, null, null), ("> folded\n\nHm.", null, null, null, null)], ignoreOrder: true);
+        comments.ShouldBe(
+            [("Hm.", 1, "kept", null, 0), ("Read late.", null, null, null, null), ("> later\n\nHm.", null, null, null, null),
+                ("Read folded.", null, null, null, null), ("> folded\n\nHm.", null, null, null, null), ("> lost\n\nHm.", null, null, null, null)], ignoreOrder: true);
+    }
+
+    /// <summary>A description's code blocks aren't rewritten, and a quote from one doesn't show where it came from.</summary>
+    [Fact]
+    public async Task An_imported_quote_is_rewritten_only_as_its_text_was()
+    {
+        SourceComment Finding(string id, string quote) => new()
+        {
+            Id = id,
+            Item = "a",
+            Body = id,
+            Markup = MarkupKind.Markdown,
+            Created = Created,
+            Review = "r",
+            Finding = new SourceFinding { Quote = quote },
+        };
+        var source = Source(Item("a", key: "WEB-1") with { Description = "Ask @sofie.\n\n```\nowner: @jonas\n```", DescriptionMarkup = MarkupKind.Markdown });
+        source.Records.AddRange(
+        [
+            new SourcePerson { Id = "u1", Name = "Sofie Larsen", Handle = "sofie" }, new SourcePerson { Id = "u2", Name = "Jonas Holm", Handle = "jonas" },
+            new SourceComment { Id = "r", Item = "a", Body = "Read it.", Created = Created, ReviewedVersion = 1 },
+            Finding("text", "Ask @sofie"), Finding("code", "@jonas"),
+        ]);
+
+        await ImportedAsync(source);
+
+        (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Where(f => f.Finding is not null)
+            .Select(f => (f.Body, f.Finding!.Quote, f.Finding.Outdated)).ShouldBe([("text", "Ask @Sofie Larsen", false), ("code", "@jonas", false)], ignoreOrder: true);
     }
 
     [Fact]

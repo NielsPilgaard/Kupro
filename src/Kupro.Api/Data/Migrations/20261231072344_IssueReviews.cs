@@ -62,11 +62,43 @@ public partial class IssueReviews : Migration
             maxLength: 8,
             nullable: true);
 
-        migrationBuilder.AddColumn<int>(
-            name: "reviewed_version",
+        migrationBuilder.AddColumn<Guid>(
+            name: "review_id",
             table: "comments",
-            type: "integer",
+            type: "uuid",
             nullable: true);
+
+        migrationBuilder.CreateTable(
+            name: "reviews",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                workspace_id = table.Column<Guid>(type: "uuid", nullable: false),
+                issue_id = table.Column<Guid>(type: "uuid", nullable: false),
+                author_id = table.Column<Guid>(type: "uuid", nullable: false),
+                via = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
+                version = table.Column<int>(type: "integer", nullable: false),
+                summary = table.Column<string>(type: "character varying(20000)", maxLength: 20000, nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                source_author = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_reviews", x => x.id);
+                table.UniqueConstraint("ak_reviews_workspace_id_id", x => new { x.workspace_id, x.id });
+                table.ForeignKey(
+                    name: "fk_reviews_issues_workspace_id_issue_id",
+                    columns: x => new { x.workspace_id, x.issue_id },
+                    principalTable: "issues",
+                    principalColumns: new[] { "workspace_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "fk_reviews_members_workspace_id_author_id",
+                    columns: x => new { x.workspace_id, x.author_id },
+                    principalTable: "members",
+                    principalColumns: new[] { "workspace_id", "id" },
+                    onDelete: ReferentialAction.Restrict);
+            });
 
         migrationBuilder.CreateIndex(
             name: "ix_comments_workspace_id_decision_id",
@@ -77,6 +109,21 @@ public partial class IssueReviews : Migration
             name: "ix_comments_workspace_id_resolved_by_id",
             table: "comments",
             columns: new[] { "workspace_id", "resolved_by_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_comments_workspace_id_review_id",
+            table: "comments",
+            columns: new[] { "workspace_id", "review_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_reviews_workspace_id_author_id",
+            table: "reviews",
+            columns: new[] { "workspace_id", "author_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_reviews_workspace_id_issue_id_created_at",
+            table: "reviews",
+            columns: new[] { "workspace_id", "issue_id", "created_at" });
 
         // SetNull on a composite key would null workspace_id too (see WorkspaceForeignKeys).
         migrationBuilder.Sql("""
@@ -91,6 +138,14 @@ public partial class IssueReviews : Migration
             principalTable: "members",
             principalColumns: new[] { "workspace_id", "id" },
             onDelete: ReferentialAction.Restrict);
+
+        migrationBuilder.AddForeignKey(
+            name: "fk_comments_reviews_workspace_id_review_id",
+            table: "comments",
+            columns: new[] { "workspace_id", "review_id" },
+            principalTable: "reviews",
+            principalColumns: new[] { "workspace_id", "id" },
+            onDelete: ReferentialAction.Cascade);
     }
 
     /// <inheritdoc />
@@ -104,12 +159,23 @@ public partial class IssueReviews : Migration
             name: "fk_comments_members_workspace_id_resolved_by_id",
             table: "comments");
 
+        migrationBuilder.DropForeignKey(
+            name: "fk_comments_reviews_workspace_id_review_id",
+            table: "comments");
+
+        migrationBuilder.DropTable(
+            name: "reviews");
+
         migrationBuilder.DropIndex(
             name: "ix_comments_workspace_id_decision_id",
             table: "comments");
 
         migrationBuilder.DropIndex(
             name: "ix_comments_workspace_id_resolved_by_id",
+            table: "comments");
+
+        migrationBuilder.DropIndex(
+            name: "ix_comments_workspace_id_review_id",
             table: "comments");
 
         migrationBuilder.DropColumn(
@@ -145,7 +211,7 @@ public partial class IssueReviews : Migration
             table: "comments");
 
         migrationBuilder.DropColumn(
-            name: "reviewed_version",
+            name: "review_id",
             table: "comments");
     }
 }

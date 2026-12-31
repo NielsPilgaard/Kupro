@@ -34,10 +34,10 @@ public sealed class Comment : ITenantOwned
     /// </summary>
     public string? SourceAuthor { get; set; }
 
-    /// <summary>The description's version this is a review of (task 091): on a review's summary and on its findings.</summary>
-    public int? ReviewedVersion { get; set; }
+    /// <summary>The review this is a finding of (task 091). The fields below are set on a finding only.</summary>
+    public Guid? ReviewId { get; set; }
 
-    /// <summary>Set makes this a finding: whether the issue shouldn't be built before it is dealt with. The rest is null otherwise.</summary>
+    /// <summary>Whether the issue shouldn't be built before the finding is dealt with. Never null on a finding.</summary>
     public bool? Blocking { get; set; }
 
     /// <summary>The words a finding is about, from the reviewed version or from its decision.</summary>
@@ -66,6 +66,7 @@ internal sealed class CommentConfiguration : IEntityTypeConfiguration<Comment>
         builder.HasOne<MeetingProposal>().WithMany().HasWorkspaceForeignKey(c => c.ProposalId).OnDelete(DeleteBehavior.SetNull);
         builder.Property(c => c.Body).HasMaxLength(CommentRequest.MaxBody);
         builder.Property(c => c.SourceAuthor).HasMaxLength(200);
+        builder.HasOne<Review>().WithMany().HasWorkspaceForeignKey(c => c.ReviewId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Decision>().WithMany().HasWorkspaceForeignKey(c => c.DecisionId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Member>().WithMany().HasWorkspaceForeignKey(c => c.ResolvedById).OnDelete(DeleteBehavior.Restrict);
         builder.Property(c => c.ResolvedVia).HasConversion<string>();
@@ -80,7 +81,7 @@ public sealed record CommentRequest([Required, StringLength(CommentRequest.MaxBo
     public const int MaxBody = 20_000;
 }
 
-/// <param name="ReviewedVersion">Set on a review's summary and its findings: the description's version that was reviewed.</param>
+/// <param name="ReviewedVersion">Set on a review's finding: the description's version that was reviewed.</param>
 /// <param name="Finding">Set when the comment is a review's finding.</param>
 public sealed record CommentResponse(
     Guid Id, string IssueKey, MemberRef Author, Surface Via, string Body, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt,

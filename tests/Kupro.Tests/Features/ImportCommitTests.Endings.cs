@@ -88,10 +88,24 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task Undo_waits_for_a_review_handed_in_here_and_lists_it_once()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));
+        var review = await ReadAsync<SubmittedReview>(await _client.PostAsJsonAsync(Url("issues/WEB-1/review"),
+            new SubmitReviewRequest(1, "Read it", [new("It grows."), new("It leaks.")]), Json.Options, Ct), HttpStatusCode.Created);
+
+        var refused = (await WithImportsAsync(s => s.UndoAsync(import, Ct))).Value!;
+
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("review", review.Id)]);
+    }
+
+    [Fact]
     public async Task Undo_waits_for_an_imported_finding_someone_resolved_here()
     {
         var source = Source(Item("a", key: "WEB-1"));
-        source.Records.Add(new SourceComment { Id = "f", Item = "a", Body = "It grows.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1, Finding = new SourceFinding() });
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        source.Records.Add(new SourceComment { Id = "f", Item = "a", Body = "It grows.", Markup = MarkupKind.Markdown, Created = Created, Review = "r", Finding = new SourceFinding() });
         var import = await ImportedAsync(source);
         var id = (await GetAsync<List<FeedItem>>(_client, Url("issues/WEB-1/activity"))).Single(f => f.Finding is not null).Id;
         (await _client.PutAsJsonAsync(Url($"comments/{id}/resolution"), new ResolveFindingRequest("Capped"), Json.Options, Ct)).EnsureSuccessStatusCode();
@@ -105,9 +119,32 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task Undo_waits_for_a_resolution_that_is_being_saved()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        source.Records.Add(new SourceComment { Id = "f", Item = "a", Body = "It grows.", Markup = MarkupKind.Markdown, Created = Created, Review = "r", Finding = new SourceFinding() });
+        var import = await ImportedAsync(source);
+        Task<IssueResult<ImportUndoResult>> undo = null!;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            await db.Comments.ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.ResolvedById, c => c.AuthorId).SetProperty(c => c.ResolvedVia, Surface.Web).SetProperty(c => c.ResolvedAt, Created.ToUniversalTime()), Ct);
+            undo = WithImportsAsync(s => s.UndoAsync(import, Ct));
+            await Task.Delay(500, Ct);
+            undo.IsCompleted.ShouldBeFalse();
+            await tx.CommitAsync(Ct);
+        }));
+
+        (await undo).Value!.Undone.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Undo_waits_for_a_finding_that_came_in_resolved_and_was_reopened_here()
     {
         var source = Source(Item("a", key: "WEB-1"));
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
         source.Records.Add(new SourceComment
         {
             Id = "f",
@@ -115,7 +152,7 @@ public sealed partial class ImportCommitTests
             Body = "It grows.",
             Markup = MarkupKind.Markdown,
             Created = Created,
-            ReviewedVersion = 1,
+            Review = "r",
             Finding = new SourceFinding { Resolved = Created },
         });
         var import = await ImportedAsync(source);

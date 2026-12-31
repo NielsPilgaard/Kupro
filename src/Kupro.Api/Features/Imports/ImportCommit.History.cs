@@ -293,19 +293,27 @@ public sealed partial class ImportCommit
         {
             newPeople.Clear();
             delta = new ImportRunCounts();
-            var reviewed = await ReviewTargetsAsync(db, todo, ct);
-            var resolvers = todo.Where(c => IsReview(c, reviewed) && c.Finding?.Resolved is not null).Select(c => c.Finding!.ResolvedBy);
+            var reviewed = await ReviewTargetsAsync(db, todo, references, ct);
+            var resolvers = todo.Where(c => reviewed.Findings.ContainsKey(c.Id) && c.Finding!.Resolved is not null).Select(c => c.Finding!.ResolvedBy);
             var actor = await ActorsAsync(db, todo.Select(c => c.Author).Concat(resolvers), newPeople, delta, ct);
             foreach (var source in todo)
             {
                 var (author, sourceAuthor) = actor(source.Author);
-                var id = Guid.CreateVersion7();
-                var isReview = IsReview(source, reviewed);
-                var comment = comments.AddImported(db, id, IssueOf(source.Item)!.Value, author, CommentBody(source, references, withQuote: !isReview),
-                    source.Created.ToUniversalTime(), source.Updated?.ToUniversalTime(), sourceAuthor);
-                if (isReview)
+                delta.Comments++;
+                if (reviewed.Reviews.TryGetValue(source.Id, out var review))
                 {
-                    SetReview(comment, source, reviewed, references, who => actor(who).Id);
+                    comments.AddImportedReview(db, review.Id, review.IssueId, author, review.Version, CommentBody(source, references, withQuote: false), source.Created.ToUniversalTime(), sourceAuthor);
+                    Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Review, review.Id);
+                    continue;
+                }
+
+                var id = Guid.CreateVersion7();
+                var isFinding = reviewed.Findings.TryGetValue(source.Id, out var of);
+                var comment = comments.AddImported(db, id, IssueOf(source.Item)!.Value, author, CommentBody(source, references, withQuote: !isFinding),
+                    source.Created.ToUniversalTime(), source.Updated?.ToUniversalTime(), sourceAuthor);
+                if (isFinding)
+                {
+                    SetFinding(comment, source, of!, reviewed, references, who => actor(who).Id);
                 }
 
                 var row = Record(db, ImportedKinds.Comment, source.Id, ImportedEntityKind.Comment, id);
@@ -314,8 +322,6 @@ public sealed partial class ImportCommit
                     // Undo asks for it: reopening the finding leaves no other trace.
                     row.LastValues = ImportedResolution;
                 }
-
-                delta.Comments++;
             }
 
             await SaveCountsAsync(db, delta, ct);

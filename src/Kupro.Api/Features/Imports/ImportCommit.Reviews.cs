@@ -7,20 +7,51 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kupro.Api.Features.Imports;
 
-/// <summary>Reviews from a Kupro export or a snapshot (task 091): comments that point at a description version and a decision.</summary>
+/// <summary>Reviews from a Kupro export or a snapshot (task 091), which has a review and its findings as comments.</summary>
 public sealed partial class ImportCommit
 {
     /// <summary>The description versions the source has, by item, from the descriptions pass. Only items with more than one have any.</summary>
     private readonly Dictionary<string, List<DescribedVersion>> _described = new(StringComparer.Ordinal);
 
-    /// <summary>What the reviews among <paramref name="batch"/> can point at: the version here of each, and decisions by number.</summary>
-    private async Task<ReviewTargets> ReviewTargetsAsync(KuproDbContext db, IReadOnlyList<SourceComment> batch, CancellationToken ct)
+    /// <summary>
+    /// The reviews and the findings among <paramref name="batch"/>. One about a text that isn't here is in neither and
+    /// becomes a plain comment, with its quote; so does a finding whose review did, or that comes before its review.
+    /// </summary>
+    private async Task<ReviewTargets> ReviewTargetsAsync(KuproDbContext db, IReadOnlyList<SourceComment> batch, ImportReferences references, CancellationToken ct)
     {
         // One on a checklist item folded into its parent is about another text.
-        var reviews = batch.Where(c => c.ReviewedVersion is >= 1 && _fit.HolderOf(c.Item) == c.Item).ToList();
+        var about = batch.Where(c => _fit.HolderOf(c.Item) == c.Item).ToList();
+        var versions = await VersionsHereAsync(db, about.Where(c => c is { ReviewedVersion: >= 1, Finding: null }).ToList(), ct);
+        var reviews = about.Where(c => versions.ContainsKey(c.Id)).ToDictionary(c => c.Id, c => new ReviewHere(Guid.CreateVersion7(), IssueOf(c.Item)!.Value, versions[c.Id]), StringComparer.Ordinal);
+
+        var findings = about.Where(c => c.Finding is not null && c.Review is not null).ToList();
+        var known = new Dictionary<string, ReviewHere>(reviews, StringComparer.Ordinal);
+        var earlier = findings.Select(c => c.Review!).Where(id => !known.ContainsKey(id)).Distinct().ToList();
+        if (earlier.Count > 0)
+        {
+            foreach (var row in await db.ImportedItems.AsNoTracking()
+                .Where(i => i.ImportId == _importId && i.SourceKind == ImportedKinds.Comment && i.EntityKind == ImportedEntityKind.Review && earlier.Contains(i.SourceId))
+                .Join(db.Reviews, i => i.EntityId, r => r.Id, (i, r) => new { i.SourceId, r.Id, r.IssueId, r.Version }).ToListAsync(ct))
+            {
+                known[row.SourceId] = new ReviewHere(row.Id, row.IssueId, row.Version);
+            }
+        }
+
+        var ours = findings.Where(c => known.TryGetValue(c.Review!, out var review) && review.IssueId == IssueOf(c.Item)).ToDictionary(c => c.Id, c => known[c.Review!], StringComparer.Ordinal);
+        var issues = ours.Values.Select(r => r.IssueId).Distinct().ToList();
+        return new ReviewTargets(
+            reviews,
+            ours,
+            await QuotesAsWrittenAsync(db, [.. findings.Where(c => ours.ContainsKey(c.Id))], ours, references, ct),
+            issues.Count == 0 ? [] : await db.Decisions.Where(d => issues.Contains(d.IssueId) && d.Via == Surface.Import).ToDictionaryAsync(d => (d.IssueId, d.Number), d => d.Id, ct));
+    }
+
+    /// <summary>The version here each of <paramref name="reviews"/> is about, for those whose text is here.</summary>
+    private async Task<Dictionary<string, int>> VersionsHereAsync(KuproDbContext db, List<SourceComment> reviews, CancellationToken ct)
+    {
         if (reviews.Count == 0)
         {
-            return new ReviewTargets([], []);
+            return [];
         }
 
         var ids = reviews.Select(c => IssueOf(c.Item)!.Value).Distinct().ToList();
@@ -64,9 +95,31 @@ public sealed partial class ImportCommit
             }
         }
 
-        return new ReviewTargets(
-            versions,
-            await db.Decisions.Where(d => ids.Contains(d.IssueId) && d.Via == Surface.Import).ToDictionaryAsync(d => (d.IssueId, d.Number), d => d.Id, ct));
+        return versions;
+    }
+
+    /// <summary>
+    /// The findings whose quote stays as written. A quote is rewritten as the description is, but it doesn't show that it
+    /// came from a code block, which the description's rewrite leaves alone.
+    /// </summary>
+    private async Task<HashSet<string>> QuotesAsWrittenAsync(
+        KuproDbContext db, List<SourceComment> findings, Dictionary<string, ReviewHere> reviews, ImportReferences references, CancellationToken ct)
+    {
+        var changed = findings.Where(c => c.Finding!.Quote is { } quote && references.Rewrite(quote, c.Item) != quote).ToList();
+        if (changed.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = changed.Select(c => IssueOf(c.Item)!.Value).Distinct().ToList();
+        var texts = (await db.IssueVersions.AsNoTracking().Where(v => ids.Contains(v.IssueId)).Select(v => new { v.IssueId, v.Number, v.Body }).ToListAsync(ct))
+            .Concat(await db.Issues.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => new { IssueId = i.Id, Number = i.DescriptionVersion, Body = i.Description }).ToListAsync(ct))
+            .ToLookup(v => v.IssueId);
+        return changed.Where(c =>
+        {
+            var text = texts[IssueOf(c.Item)!.Value].Where(v => v.Number >= reviews[c.Id].Version).MinBy(v => v.Number)?.Body;
+            return ReviewRules.IsIn(c.Finding!.Quote!, text, null) && !ReviewRules.IsIn(references.Rewrite(c.Finding.Quote, c.Item)!, text, null);
+        }).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -99,24 +152,16 @@ public sealed partial class ImportCommit
     private static bool SameTime(DateTimeOffset? a, DateTimeOffset? b) =>
         a is { } x && b is { } y ? (x - y).Duration() < TimeSpan.FromMilliseconds(1) : a is null && b is null;
 
-    /// <summary>
-    /// Whether a comment comes in as the review it was. One about a text that isn't here becomes a plain comment, with its quote.
-    /// </summary>
-    private static bool IsReview(SourceComment comment, ReviewTargets targets) => targets.Versions.ContainsKey(comment.Id);
-
-    private static void SetReview(Comment comment, SourceComment source, ReviewTargets targets, ImportReferences references, Func<string?, Guid> member)
+    private static void SetFinding(Comment comment, SourceComment source, ReviewHere review, ReviewTargets targets, ImportReferences references, Func<string?, Guid> member)
     {
-        comment.ReviewedVersion = targets.Versions[source.Id];
-        if (source.Finding is not { } finding)
-        {
-            return;
-        }
+        var finding = source.Finding!;
 
         // Rewritten as the description is, or the quote would no longer be in it.
         string? Text(string? text, int max) => references.Rewrite(text, source.Item) is { Length: > 0 } said ? ImportDescription.Cut(said, max) : null;
 
+        comment.ReviewId = review.Id;
         comment.Blocking = finding.Blocking;
-        comment.Quote = Text(finding.Quote, ReviewRules.MaxQuote);
+        comment.Quote = targets.QuotesAsWritten.Contains(source.Id) ? ImportDescription.Cut(finding.Quote!, ReviewRules.MaxQuote) : Text(finding.Quote, ReviewRules.MaxQuote);
         comment.DecisionId = finding.Decision is { } number && targets.Decisions.TryGetValue((comment.IssueId, number), out var decision) ? decision : null;
         // The reader lets a null in a list through; the rules refuse it, and a finding is worth keeping without its link.
         comment.Code = finding.Code.Select(c => CodeReferences.Normalize(c is null ? null : new CodeReference(c.Repo, c.Commit, c.Path, c.Lines)).Value)
@@ -128,9 +173,14 @@ public sealed partial class ImportCommit
         }
     }
 
-    /// <param name="Versions">The version here each review is about, by the comment's source ID.</param>
+    /// <param name="Reviews">The reviews to write, by the comment's source ID.</param>
+    /// <param name="Findings">The review here of each finding, by the comment's source ID.</param>
+    /// <param name="QuotesAsWritten">The findings whose quote isn't rewritten.</param>
     /// <param name="Decisions">The issues' decisions.</param>
-    private sealed record ReviewTargets(Dictionary<string, int> Versions, Dictionary<(Guid IssueId, int Number), Guid> Decisions);
+    private sealed record ReviewTargets(
+        Dictionary<string, ReviewHere> Reviews, Dictionary<string, ReviewHere> Findings, HashSet<string> QuotesAsWritten, Dictionary<(Guid IssueId, int Number), Guid> Decisions);
+
+    private sealed record ReviewHere(Guid Id, Guid IssueId, int Version);
 
     private sealed record DescribedVersion(int Number, bool Current, DateTimeOffset? Created);
 

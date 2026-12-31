@@ -254,9 +254,9 @@ public sealed partial class KuproTools(
     }
 
     [McpServerTool(Name = "delete_issue", Destructive = true), Description(
-        "Delete an issue for good, with its comments, files, decisions, relations and history: for typos, duplicates and test issues. " +
+        "Delete an issue for good, with its comments, files, decisions, reviews, relations and history: for typos, duplicates and test issues. " +
         "There is no undo, so work that was real gets state=canceled (update_issues) instead. Run with dryRun first: it " +
-        "returns what goes (sub-issues, comments, files, decisions) and the blockers, each with the issue it is on: time (logged on " +
+        "returns what goes (sub-issues, comments, files, decisions, reviews) and the blockers, each with the issue it is on: time (logged on " +
         "it now or before), closedSprint (part of a closed sprint's report) or notCreator (you didn't create it). Tell the " +
         "user what goes before deleting, and pass the dry run's version. Members delete what they created, Owners anything, an agent only what it created " +
         "itself. A deleted key answers who deleted it and is never used again.")]
@@ -458,7 +458,7 @@ public sealed partial class KuproTools(
     }
 
     [McpServerTool(Name = "comment"), Description(
-        "Comment on an issue, or edit or delete one of yours. A review's findings are comments too: resolve one, by its id " +
+        "Comment on an issue, or edit or delete one of yours. A review's findings are comments too, but can't be edited or deleted: resolve one, by its id " +
         "from get_review, when it is dealt with, and say in body what you changed or why nothing had to; reopen takes that back. " +
         "Resolve a finding only when the text or the code now answers it, or the user says so.")]
     [CoversOperations("addComment", "updateComment", "deleteComment", "resolveFinding", "reopenFinding")]
@@ -506,7 +506,7 @@ public sealed partial class KuproTools(
         "leave it out. No findings is a fine result. quote is copied exactly from that version, or from the decision when you name one: " +
         "one that isn't there is refused with quote_not_found. Mark a finding blocking when building " +
         "should wait for it; it is shown and stops nothing. summary says what you checked. There is no verdict: a person " +
-        "decides. A code reference is { repo, commit, path, lines }: repo from git remote get-url origin, commit the full hash " +
+        "decides. What you hand in can't be changed or deleted afterwards. A code reference is { repo, commit, path, lines }: repo from git remote get-url origin, commit the full hash " +
         "of a pushed commit.")]
     [CoversOperations("submitReview")]
     public async Task<ReviewReceipt> SubmitReview(

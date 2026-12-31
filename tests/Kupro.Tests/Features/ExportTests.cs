@@ -101,6 +101,7 @@ public sealed class ExportTests(PostgresFixture postgres, StorageFixture storage
         var comments = await ReadEntryAsync(zip, "comments.csv", bom: true);
         comments.ShouldStartWith("issue,author,created_at,edited_at,body,reviewed_version,blocking,quote,resolved_at\r\n");
         comments.ShouldContain("\"Første kommentar\nmed to linjer\",,,,\r\n");
+        (await ReadEntryAsync(zip, "reviews.csv", bom: true)).ShouldStartWith("issue,author,created_at,reviewed_version,summary\r\n");
 
         var file = zip.Entries.Single(e => e.FullName.StartsWith("attachments/KUP-1/", StringComparison.Ordinal));
         file.FullName.ShouldEndWith("-skærm.png");
