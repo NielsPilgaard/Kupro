@@ -481,6 +481,36 @@ public sealed class SprintCloseTests : ApiTestBase
         (await IssueDetailAsync(split.Key)).Relations.ShouldNotContain(r => r.Issue.Key == blocked.Key);
     }
 
+    /// <summary>A close locks its sprint, then the issues in it. The other way round here, the two would deadlock.</summary>
+    [Fact]
+    public async Task Rewriting_a_description_waits_for_a_close_before_it_locks_the_issue()
+    {
+        var (one, _) = await TwoSprintsAsync();
+        var issue = await IssueAsync("Being rewritten", 2);
+        await PatchAsync(issue.Key, new(Description: "First"));
+
+        using var scope = Factory.Services.CreateScope();
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(Ct);
+        var saving = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var closing = await db.Database.BeginTransactionAsync(Ct);
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM sprints WHERE id = {one.Id} FOR UPDATE", Ct);
+            var patched = _client.PatchAsJsonAsync($"{Ws}/issues/{issue.Key}", new UpdateIssueRequest(Description: "Second", Effort: 3), Json.Options, Ct);
+            while (!patched.IsCompleted && await db.Database.SqlQuery<int>(
+                $"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))""").SingleAsync(Ct) == 0)
+            {
+                await Task.Delay(20, Ct);
+            }
+
+            patched.IsCompleted.ShouldBeFalse();
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM issues WHERE id = {issue.Id} FOR UPDATE NOWAIT", Ct);
+            await closing.CommitAsync(Ct);
+            return patched;
+        });
+
+        (await ReadAsync<IssueDetail>(await saving)).Description.ShouldBe("Second");
+    }
+
     [Fact]
     public async Task A_stale_item_with_a_stale_target_is_skipped_not_failed()
     {

@@ -88,6 +88,9 @@ internal sealed partial record ReviewDocument(
         return text.ToString();
     }
 
+    /// <summary>How many characters a finding takes up in the document.</summary>
+    public static int LengthOf(CommentResponse finding) => Describe(finding).Length;
+
     private static string Describe(DecisionResponse d)
     {
         var lines = new List<string> { $"### {d.Number}: {OneLine(d.Question)}", "", $"- State: {Name(d.State)}, version {d.Version}" };

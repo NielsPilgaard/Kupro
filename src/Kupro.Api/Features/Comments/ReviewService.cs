@@ -20,7 +20,7 @@ public sealed class ReviewService(
     /// <summary>Most unresolved findings in one document.</summary>
     private const int MaxShown = 100;
 
-    /// <summary>Most characters of finding text in one document, so an agent can take it in. The newest is always there.</summary>
+    /// <summary>Most characters of findings in one document, so an agent can take it in. The newest is always there.</summary>
     private const int MaxShownText = 60_000;
 
     // ---------------------------------------------------------------- reads
@@ -36,8 +36,7 @@ public sealed class ReviewService(
         IssueDiffResponse? changed = null;
         if (since is { } from)
         {
-            // To the version shown above it, also when someone saves a newer one meanwhile.
-            var diff = await issues.DiffAsync(issue.Key, from, issue.Version, ct);
+            var diff = await issues.DiffToAsync(issue, from, ct);
             if (diff.Error is { } error)
             {
                 return error;
@@ -64,7 +63,7 @@ public sealed class ReviewService(
         // One deleted while this reads has no finding any more.
         var findings = (await CommentService.LoadAsync(db, ids, ct)).Where(c => c.Finding is not null).ToList();
         var room = MaxShownText;
-        var tooMany = findings.Count - findings.AsEnumerable().Reverse().TakeWhile((c, n) => (room -= c.Body.Length + (c.Finding!.Quote?.Length ?? 0)) >= 0 || n == 0).Count();
+        var tooMany = findings.Count - findings.AsEnumerable().Reverse().TakeWhile((c, n) => (room -= ReviewDocument.LengthOf(c)) >= 0 || n == 0).Count();
         findings.RemoveRange(0, tooMany);
         more += tooMany;
         var document = new ReviewDocument(issue, decided.Value!, findings, more, changed, since, fromOutside.ToHashSet());

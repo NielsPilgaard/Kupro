@@ -109,6 +109,29 @@ public sealed partial class ImportCommitTests
         found["late"].ShouldBe(found["first"]);
     }
 
+    /// <summary>An edit locks the issue before it drops a text, so a review coming in must wait to see which text is left.</summary>
+    [Fact]
+    public async Task A_review_that_comes_in_waits_for_an_edit_of_its_text()
+    {
+        var source = Source(Item("a", key: "WEB-1"));
+        var import = await ImportedAsync(source);
+        source.Records.Add(new SourceComment { Id = "r", Item = "a", Body = "Read it.", Markup = MarkupKind.Markdown, Created = Created, ReviewedVersion = 1 });
+        await StoreAsync(import, source, false, null);
+        Guid run = default;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM issues WHERE workspace_id = {_workspace.Id} FOR NO KEY UPDATE", Ct);
+            run = await QueueAsync(import, ImportRunKind.Commit);
+            await BlockedByAsync(db, "the import waits for the edit");
+            (await db.Reviews.CountAsync(Ct)).ShouldBe(0);
+            await tx.CommitAsync(Ct);
+        }));
+
+        (await WaitForAsync(run)).State.ShouldBe(ImportRunState.Succeeded);
+        await WithDbAsync(async db => (await db.Reviews.CountAsync(Ct)).ShouldBe(1));
+    }
+
     [Fact]
     public async Task A_rerun_applies_what_only_the_source_changed_and_keeps_what_kupro_changed()
     {

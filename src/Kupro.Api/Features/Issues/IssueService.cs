@@ -862,7 +862,13 @@ public sealed partial class IssueService(
 
         var before = issues.Values.Select(i => (Issue: i, State: LedgerState.Of(i))).ToList();
         var now = clock.GetUtcNow();
-        var rewritten = updates.Where(u => u.Changes.ChangesDescription).Select(u => found.Find(u.Key)?.Id).OfType<Guid>().Where(issues.ContainsKey);
+        var rewritten = updates.Where(u => u.Changes.ChangesDescription).Select(u => found.Find(u.Key)?.Id).OfType<Guid>().Where(issues.ContainsKey).Distinct().ToList();
+        if (rewritten.Count > 0)
+        {
+            // Sprints before issues, like every write.
+            await SprintLedger.LockSprintsAsync(db, issues.Values.Select(i => i.SprintId).OfType<Guid>().Distinct().ToList(), ct);
+        }
+
         var reviewed = await ReviewedAsync(db, rewritten.Select(id => (issues[id], workspace.MemberId)), workspace.Surface, now, ct);
         for (var n = 0; n < updates.Count; n++)
         {

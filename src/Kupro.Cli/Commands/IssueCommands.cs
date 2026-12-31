@@ -415,7 +415,7 @@ internal static class IssueCommands
             var (subIssues, blocked) = (check.SubIssues ?? 0, Blocked(check));
             if (c.Get(dryRun))
             {
-                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"), ("Decisions", $"{check.Decisions}"),
+                await c.Out.ItemAsync(check, ("Key", check.Key), ("Sub-issues", $"{subIssues}"), ("Comments", $"{check.Comments}"), ("Files", $"{check.Files}"), ("Decisions", $"{check.Decisions}"), ("Reviews", $"{check.Reviews}"),
                     ("Blocked by", blocked), ("Version", check.Version));
                 return;
             }

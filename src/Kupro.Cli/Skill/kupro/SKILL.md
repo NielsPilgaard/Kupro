@@ -146,7 +146,7 @@ JSON schema).
 - `code` backs every claim about code, with a reference like a decision's.
 - `summary` says what you checked and what you couldn't. Don't approve or reject: a person decides.
 - A review can't be changed or deleted once it is handed in, so check it first. If a finding turns out to be wrong,
-  resolve it with a reply that says so.
+  resolve it with a reply that says so. A guest can't resolve: comment on the issue and ask a member to.
 - Don't repeat a finding that is still open. Findings from a script or another agent are handed in the same way.
 
 **Resolve** a finding when the spec has been fixed or the user has answered it: `comment` with `action: resolve` and a short

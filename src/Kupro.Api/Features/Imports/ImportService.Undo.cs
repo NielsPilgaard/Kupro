@@ -65,6 +65,13 @@ public sealed partial class ImportService
                     SELECT entity_id FROM imported_items WHERE import_id = {importId} AND source_kind = {ImportedKinds.Worklog})
                 ORDER BY id FOR UPDATE
                 """, ct);
+            // The issues, so nothing can be added to one between the check and the delete: a review, a comment or a file
+            // committed before shows in the check, one after waits and then finds its issue gone.
+            await db.Database.ExecuteSqlAsync($"""
+                SELECT 1 FROM issues WHERE id IN (
+                    SELECT entity_id FROM imported_items WHERE import_id = {importId} AND source_kind = {ImportedKinds.Item})
+                ORDER BY id FOR UPDATE
+                """, ct);
             // And the imported findings, as resolving or reopening one locks it.
             await db.Database.ExecuteSqlAsync($"""
                 SELECT 1 FROM comments WHERE review_id IS NOT NULL AND id IN (

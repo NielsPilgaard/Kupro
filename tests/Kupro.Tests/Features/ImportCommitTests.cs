@@ -683,19 +683,24 @@ public sealed partial class ImportCommitTests(PostgresFixture postgres, StorageF
             });
             await db.SaveChangesAsync(Ct);
             run = await QueueAsync(import, ImportRunKind.Commit);
-            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-            while (await db.Database.SqlQuery<int>(
-                $"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))""").SingleAsync(Ct) == 0)
-            {
-                DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, "the import waits for the proposal");
-                await Task.Delay(20, Ct);
-            }
-
+            await BlockedByAsync(db, "the import waits for the proposal");
             await tx.CommitAsync(Ct);
         }));
 
         (await WaitForAsync(run)).State.ShouldBe(ImportRunState.Succeeded);
         (await IssueAsync("WEB-1")).Decisions!.Single().Question.ShouldBe("Ours?");
+    }
+
+    /// <summary>Returns once something waits for a lock <paramref name="db"/>'s transaction holds.</summary>
+    private static async Task BlockedByAsync(KuproDbContext db, string expected)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await db.Database.SqlQuery<int>(
+            $"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))""").SingleAsync(Ct) == 0)
+        {
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline, expected);
+            await Task.Delay(20, Ct);
+        }
     }
 
     private static SourceDecision Decision(int number, string item = "1", int options = 2, (string Item, int Number)? replaces = null) => new()

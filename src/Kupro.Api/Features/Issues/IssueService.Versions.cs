@@ -51,6 +51,20 @@ public sealed partial class IssueService
         return new IssueDiffResponse(issue.Key, older.Number, newer.Number, issue.Version, Diff(issue.Key, older, newer));
     }
 
+    /// <summary>What changed from a version to the text in <paramref name="issue"/>, also when someone has saved a newer one since it was read.</summary>
+    internal async Task<IssueResult<IssueDiffResponse>> DiffToAsync(IssueDetail issue, int from, CancellationToken ct)
+    {
+        var shown = new CurrentText(issue.Id, issue.Key, issue.Version, issue.Description, null, null, null);
+        if (OutOfRange(shown, from) is { } outOfRange)
+        {
+            return outOfRange;
+        }
+
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var older = await KeptAsync(db, shown, from, ct);
+        return new IssueDiffResponse(issue.Key, older.Number, issue.Version, issue.Version, Diff(issue.Key, older, shown.AsVersion()));
+    }
+
     /// <summary>The description an update leaves, or why it can't: based on an old version, or edits that don't fit.</summary>
     private static async Task<IssueResult<string>> DescriptionAfterAsync(
         KuproDbContext db, Issue issue, UpdateIssueRequest change, HashSet<IssueField> clear, CancellationToken ct)
@@ -184,7 +198,7 @@ public sealed partial class IssueService
     /// <summary>The first version from <paramref name="number"/> on whose text was kept; the current one always is.</summary>
     private static async Task<IssueVersion> KeptAsync(KuproDbContext db, CurrentText issue, int number, CancellationToken ct) =>
         (number == issue.Version ? null : await db.IssueVersions.AsNoTracking()
-            .Where(v => v.IssueId == issue.Id && v.Number >= number).OrderBy(v => v.Number).FirstOrDefaultAsync(ct))
+            .Where(v => v.IssueId == issue.Id && v.Number >= number && v.Number < issue.Version).OrderBy(v => v.Number).FirstOrDefaultAsync(ct))
         ?? issue.AsVersion();
 
     /// <summary>The text of <paramref name="version"/>, or the next one kept, and the current one, for a review to check its quotes in.</summary>

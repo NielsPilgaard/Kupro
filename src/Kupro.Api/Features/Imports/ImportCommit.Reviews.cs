@@ -54,7 +54,11 @@ public sealed partial class ImportCommit
             return [];
         }
 
-        var ids = reviews.Select(c => IssueOf(c.Item)!.Value).Distinct().ToList();
+        var ids = reviews.Select(c => IssueOf(c.Item)!.Value).Distinct().ToArray();
+
+        // As a review handed in here does: a description's writer takes the same lock before dropping a text.
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT id FROM issues WHERE id = ANY({ids}) AND workspace_id = {db.CurrentWorkspaceId} ORDER BY id FOR NO KEY UPDATE", ct);
         var items = reviews.Select(c => c.Item).Distinct().ToList();
         var issues = await db.Issues.AsNoTracking().Where(i => ids.Contains(i.Id))
             .Select(i => new { i.Id, i.Description, Version = new HeldVersion(i.Id, i.DescriptionVersion, i.DescriptionVia, i.DescriptionAt) }).ToDictionaryAsync(i => i.Id, ct);

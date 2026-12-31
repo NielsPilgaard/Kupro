@@ -538,6 +538,7 @@ public sealed class CliTests(PostgresFixture postgres) : ApiTestBase(postgres)
         var dry = await RunAsync(false, "issue", "delete", "CLI-1", "--dry-run");
         dry.Exit.ShouldBe(0, dry.Error);
         dry.Out.ShouldContain("Sub-issues");
+        dry.Out.ShouldMatch(@"Reviews\W+0");
         var parent = await RunAsync(false, "issue", "delete", "CLI-1", "--yes");
         parent.Exit.ShouldNotBe(0);
         parent.Error.ShouldContain("--with-sub-issues");

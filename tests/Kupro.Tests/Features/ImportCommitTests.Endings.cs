@@ -101,6 +101,28 @@ public sealed partial class ImportCommitTests
     }
 
     [Fact]
+    public async Task Undo_waits_for_a_review_that_is_being_handed_in()
+    {
+        var import = await ImportedAsync(Source(Item("a", key: "WEB-1")));
+        var review = Guid.CreateVersion7();
+        Task<IssueResult<ImportUndoResult>> undo = null!;
+        await WithDbAsync(db => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(Ct);
+            var issue = await db.Issues.Select(i => i.Id).SingleAsync(Ct);
+            db.Reviews.Add(new Review { Id = review, WorkspaceId = _workspace.Id, IssueId = issue, AuthorId = _owner, Via = Surface.Web, Version = 1, Summary = "Read it", CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(Ct);
+            undo = WithImportsAsync(s => s.UndoAsync(import, Ct));
+            await BlockedByAsync(db, "undo waits for the review");
+            await tx.CommitAsync(Ct);
+        }));
+
+        var refused = (await undo).Value!;
+        refused.Undone.ShouldBeFalse();
+        refused.Check.Blockers.Select(b => (b.Kind, b.Id)).ShouldBe([("review", review)]);
+    }
+
+    [Fact]
     public async Task Undo_waits_for_an_imported_finding_someone_resolved_here()
     {
         var source = Source(Item("a", key: "WEB-1"));
