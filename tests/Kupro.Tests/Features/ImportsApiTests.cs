@@ -1,5 +1,8 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
+using Kupro.Api.Auth;
 using Kupro.Api.Features.Attachments;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
@@ -8,6 +11,7 @@ using Kupro.Api.Features.Workspaces;
 using Kupro.Import;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kupro.Tests.Features;
@@ -173,6 +177,65 @@ public sealed class ImportsApiTests(PostgresFixture postgres, StorageFixture sto
         {
             File.Delete(csv);
             File.Delete(mappingFile);
+        }
+    }
+
+    [Fact]
+    public void A_person_uploads_one_import_file_at_a_time()
+    {
+        static HttpContext By(Guid user) => new DefaultHttpContext { User = new(new ClaimsIdentity([new Claim(KuproClaims.UserId, user.ToString())])) };
+        using var limiter = PartitionedRateLimiter.Create<HttpContext, Guid>(new ImportUploadPolicy().GetPartition);
+        var (one, other) = (Guid.NewGuid(), Guid.NewGuid());
+
+        using var first = limiter.AttemptAcquire(By(one));
+        first.IsAcquired.ShouldBeTrue();
+        limiter.AttemptAcquire(By(one)).IsAcquired.ShouldBeFalse();
+        limiter.AttemptAcquire(By(other)).IsAcquired.ShouldBeTrue();
+
+        first.Dispose();
+        limiter.AttemptAcquire(By(one)).IsAcquired.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task The_cli_imports_a_thousand_rows_and_its_plan_matches_what_the_run_writes()
+    {
+        var (client, workspace, _) = await NewWorkspaceAsync("CliThousand");
+        var token = (await NewTokenAsync(client, new CreateApiTokenRequest("laptop", ApiTokenKind.Personal))).Secret;
+        var csv = Path.GetTempFileName();
+        var mappingFile = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllBytesAsync(csv, ImportCommitTests.ThousandRowCsv(), Ct);
+            await RunAsync("import", "csv", csv);
+            var id = (await GetAsync<List<ImportResponse>>(client, $"/api/v1/workspaces/{workspace.Slug}/imports")).Single().Id.ToString();
+            await File.WriteAllTextAsync(mappingFile, (await RunAsync("import", "mapping", id)).GetRawText(), Ct);
+            await RunAsync("import", "mapping", id, "--set", mappingFile);
+
+            var plan = (await RunAsync("import", "plan", id)).GetProperty("plan");
+            var counts = (await RunAsync("import", "run", id)).GetProperty("run").GetProperty("counts");
+
+            plan.GetProperty("create").GetProperty("count").GetInt32().ShouldBe(1000);
+            counts.GetProperty("issues").GetInt32().ShouldBe(1000);
+            counts.GetProperty("labels").GetInt32().ShouldBe(plan.GetProperty("labelsToCreate").GetInt32());
+
+            // The source keys are aliases, whatever key the new project got.
+            var row = await RunAsync("issue", "get", "CSV-500");
+            row.GetProperty("title").GetString().ShouldBe("Row 500");
+            row.GetProperty("parent").GetProperty("title").GetString().ShouldBe($"Row {(500 % 90) + 11}");
+            row.GetProperty("labels").EnumerateArray().Select(l => l.GetString()).ShouldBe(["csv", "team-0"]);
+            row.GetProperty("effort").GetDecimal().ShouldBe(500 % 8);
+        }
+        finally
+        {
+            File.Delete(csv);
+            File.Delete(mappingFile);
+        }
+
+        async Task<System.Text.Json.JsonElement> RunAsync(params string[] args)
+        {
+            var (exit, output, error) = await CliAsync(token, workspace.Slug, null, [.. args, "--json"]);
+            exit.ShouldBe(0, error);
+            return System.Text.Json.JsonElement.Parse(output);
         }
     }
 

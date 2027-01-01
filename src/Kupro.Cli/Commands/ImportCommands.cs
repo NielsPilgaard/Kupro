@@ -578,7 +578,9 @@ internal static class ImportCommands
         var request = (await c.InWorkspaceAsync(ct)).Imports[id].Source.ToPutRequestInformation();
         request.SetStreamContent(content, "application/octet-stream");
         var errors = new Dictionary<string, ParsableFactory<IParsable>> { ["XXX"] = ProblemDetails.CreateFromDiscriminatorValue };
-        return (await c.Adapter.SendAsync(request, ImportUpload.CreateFromDiscriminatorValue, errors, ct))!;
+        // The default 100 s covers sending the file and the server storing it: too short for a big one on a slow line.
+        using var adapter = c.Session.CreateAdapter(timeout: Timeout.InfiniteTimeSpan);
+        return (await adapter.SendAsync(request, ImportUpload.CreateFromDiscriminatorValue, errors, ct))!;
     }
 
     private static async Task Uploaded(CommandContext c, Guid id, ImportUpload upload)

@@ -41,7 +41,7 @@ public sealed class ApiSession(CliConfig config, HttpMessageHandler? transport =
     public KuproClient CreateClient(bool authenticated = true) => new(CreateAdapter(authenticated));
 
     /// <summary>The adapter behind <see cref="CreateClient"/>, for a request the generated client can't build (a raw upload).</summary>
-    public HttpClientRequestAdapter CreateAdapter(bool authenticated = true)
+    public HttpClientRequestAdapter CreateAdapter(bool authenticated = true, TimeSpan? timeout = null)
     {
         // Alongside the command's own requests, so it costs no extra round trip.
         _versionCheck ??= CheckVersionAsync();
@@ -49,6 +49,11 @@ public sealed class ApiSession(CliConfig config, HttpMessageHandler? transport =
         var handlers = KiotaClientFactory.CreateDefaultHandlers();
         handlers.Add(new CliHeadersHandler());
         var http = KiotaClientFactory.Create(handlers, transport ?? ApiPool);
+        if (timeout is { } limit)
+        {
+            http.Timeout = limit;
+        }
+
         IAuthenticationProvider auth = authenticated
             ? new BaseBearerTokenAuthenticationProvider(new TokenProvider(this))
             : new AnonymousAuthenticationProvider();

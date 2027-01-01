@@ -207,6 +207,13 @@ public sealed partial class ImportService
 
     private static IssueError Busy => new("import_busy", "A run of this import is in progress. Try again when it has finished.");
 
+    /// <summary>Why this import can't take a file now, or null. <see cref="UploadAsync"/> checks again once it has the file.</summary>
+    public async Task<IssueError?> UploadRefusedAsync(Guid importId, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await ClosedAsync(db, importId, ct);
+    }
+
     /// <summary>Only an active import with no run in progress can finish or take a new file: a run would write under the change.</summary>
     private static async Task<IssueError?> ClosedAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
         await StateAsync(db, importId, ct) switch
