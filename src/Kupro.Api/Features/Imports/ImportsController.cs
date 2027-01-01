@@ -4,7 +4,6 @@ using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Kupro.Import.Snapshot;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace Kupro.Api.Features.Imports;
 
@@ -54,9 +53,7 @@ public sealed class ImportsController(ImportService imports) : ControllerBase
     /// export ZIP, as the import's source kind says. Replaces an earlier upload; the next run reads this one.
     /// </summary>
     [HttpPut("{id:guid}/source", Name = "uploadImportSource")]
-    [RequestSizeLimit(ImportUploadPolicy.MaxBytes)]
-    [EnableRateLimiting(ImportUploadPolicy.Name)]
-    [IgnoreIdempotencyKey]
+    [DisableRequestSizeLimit]
     [NoAgentSurface(AgentSurface.Mcp, NotOnMcp)]
     [ProducesResponseType<ImportUpload>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -64,12 +61,6 @@ public sealed class ImportsController(ImportService imports) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<ImportUpload>> Upload(Guid id, CancellationToken ct)
     {
-        // Before the body: a file this import can't take never reaches the disk.
-        if (await imports.UploadRefusedAsync(id, ct) is { } refused)
-        {
-            return this.ToProblem(refused);
-        }
-
         var path = Path.GetTempFileName();
         try
         {

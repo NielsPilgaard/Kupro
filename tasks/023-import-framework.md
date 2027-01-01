@@ -65,21 +65,7 @@ prompt. To serve it, `GET .../source` describes an upload too, and `GET .../mapp
 --propose`) re-proposes after a CSV's columns change. The rail and Hierarchy step show what the plan carries: counts,
 both folds' numbers, and 07's source/Kupro trees: a four-level plan's `sample` holds up to two real branches (deepest
 first, 12 items) and where each lands under both folds (`HierarchySampler`). No state distribution. Every mark is
-the vendor's own file (Monday's as a PNG, the only form it publishes).
-
-**Checks (2026-12-31)**: 1,000 rows go through the CLI (`ImportsApiTests`) and the wizard (`data.spec.ts`). Rehearsing the
-production run on the E2E stack found that the web proxy refused any import file over 2 MB with a 413. The upload now has its
-own route in `web/nginx.conf`, streamed, up to 2 GB; the API checks the import before reading the file and takes one upload
-at a time per person, and the CLI no longer gives up after 100 s. Then, on that stack, a 60 MB snapshot (10,500 issues, 5,250 comments,
-2,000 files) took 10 s to plan and 3 minutes to import with the API restarted after 6,000 issues. Nothing was duplicated, a
-re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a time, about 16 a second.
-
-**Next**: the same on production, once the proxy fix is deployed.
-1. The owner says which workspace to use, and when the API container may restart.
-2. `python scripts/import-check.py check.zip IMPCHK`, then `kupro import snapshot check.zip`.
-3. `mapping <id>` to a file, `mapping <id> --set` with it, `plan <id>`, `run <id> --no-wait`.
-4. Restart the API container about 10 s in. Compare the run's counts with the numbers above, run again, then `undo <id>`.
-5. Check that the alert stayed quiet. Also try the upload on a slow line: Traefik may cut a request that takes over 60 s.
+the vendor's own file (Monday's as a PNG, the only form it publishes). Left: the production run after 013.
 
 ## Scope
 
@@ -218,7 +204,7 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 
 ## Acceptance criteria
 
-- [x] A CSV of 1,000 rows with parents, labels and estimates imports through web and CLI. The plan matches what commit
+- [ ] A CSV of 1,000 rows with parents, labels and estimates imports through web and CLI. The plan matches what commit
       writes, and the parity test passes (MCP: read-only tool).
 - [x] A Kupro export ZIP imported into an empty workspace reproduces issues, keys, comments, attachments, sprints and
       plan data (round-trip test against task 016's writer).

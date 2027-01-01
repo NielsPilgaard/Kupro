@@ -1,15 +1,9 @@
 using System.Globalization;
-using System.IO.Compression;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using Kupro.Api.Auth;
-using Kupro.Api.Common;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Issues;
 using Kupro.Import.Snapshot;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kupro.Tests.Features;
@@ -40,8 +34,8 @@ public sealed partial class ImportCommitTests
         return import;
     }
 
-    /// <summary>10 Epics, 90 Features and 900 Tasks with parents, labels and estimates. Shared with the CLI's test.</summary>
-    internal static byte[] ThousandRowCsv()
+    [Fact]
+    public async Task A_thousand_row_csv_with_parents_labels_and_estimates_plans_what_it_commits()
     {
         var csv = new StringBuilder("Key,Title,Type,Status,Parent,Labels,Estimate,Due\n");
         for (var n = 1; n <= 1000; n++)
@@ -50,13 +44,7 @@ public sealed partial class ImportCommitTests
             csv.Append(CultureInfo.InvariantCulture, $"CSV-{n},Row {n},{type},{(n % 3 == 0 ? "Done" : "To Do")},{parent},\"team-{n % 4}, csv\",{n % 8},2030-01-{(n % 28) + 1:00}\n");
         }
 
-        return Encoding.UTF8.GetBytes(csv.ToString());
-    }
-
-    [Fact]
-    public async Task A_thousand_row_csv_with_parents_labels_and_estimates_plans_what_it_commits()
-    {
-        var import = await CsvImportAsync(ThousandRowCsv(), m => m with
+        var import = await CsvImportAsync(Encoding.UTF8.GetBytes(csv.ToString()), m => m with
         {
             Projects = new Dictionary<string, ProjectTarget> { ["csv"] = new("CSV", "From a spreadsheet") },
         });
@@ -89,36 +77,6 @@ public sealed partial class ImportCommitTests
 
         // A key column makes it re-runnable: nothing is written twice.
         (Counts(await RunAsync(import, ImportRunKind.Commit)).Issues).ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task A_file_the_import_cannot_take_is_refused_before_it_is_read()
-    {
-        var answer = await WithImportsAsync(s => new ImportsController(s) { ControllerContext = new() { HttpContext = UnreadableUpload() } }.Upload(Guid.NewGuid(), Ct));
-
-        answer.Result.ShouldBeAssignableTo<ObjectResult>()!.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
-    }
-
-    [Fact]
-    public async Task An_idempotency_key_does_not_make_the_server_read_an_upload_twice()
-    {
-        var context = UnreadableUpload();
-        context.Request.Headers[IdempotencyMiddleware.Header] = "upload";
-        context.SetEndpoint(new Endpoint(null, new(typeof(ImportsController).GetMethod(nameof(ImportsController.Upload))!.GetCustomAttributes(true)), null));
-        var reached = false;
-
-        await new IdempotencyMiddleware(_ => { reached = true; return Task.CompletedTask; }, TimeProvider.System).InvokeAsync(context, null!);
-
-        reached.ShouldBeTrue();
-    }
-
-    /// <summary>A signed-in person's upload whose body throws when read: a write-only stream.</summary>
-    private static DefaultHttpContext UnreadableUpload()
-    {
-        var context = new DefaultHttpContext { User = new(new ClaimsIdentity([new Claim(KuproClaims.UserId, Guid.NewGuid().ToString())], "test")) };
-        context.Request.Method = HttpMethods.Put;
-        context.Request.Body = new DeflateStream(Stream.Null, CompressionMode.Compress);
-        return context;
     }
 
     [Fact]
