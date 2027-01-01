@@ -14,7 +14,7 @@ purpose: 'Implementation spec for task 025.'
 
 ## TL;DR
 
-Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline is [task 023](023-import-framework.md). This
+Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline is [task 023](completed/023-import-framework.md). This
 task adds `AzureDevOpsConnector` for Boards on Azure DevOps Services and Server, and default mappings per process
 (Basic, Agile, Scrum, CMMI and inherited ones). The hard part is the four-level hierarchy.
 

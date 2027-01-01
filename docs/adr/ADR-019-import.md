@@ -240,7 +240,7 @@ level, whatever it is called there.
 
 | Wave | Sources | Priority |
 |---|---|---|
-| 1 | Snapshot upload, CSV (column mapping), Kupro export ZIP ([task 016](../../tasks/completed/016-workspace-export.md)) | P1, [task 023](../../tasks/023-import-framework.md) |
+| 1 | Snapshot upload, CSV (column mapping), Kupro export ZIP ([task 016](../../tasks/completed/016-workspace-export.md)) | P1, [task 023](../../tasks/completed/023-import-framework.md) |
 | 1 | Jira Cloud + Jira Data Center | P1, [task 024](../../tasks/completed/024-import-jira.md) |
 | 1 | Azure DevOps Services + Server | P1, [task 025](../../tasks/025-import-azure-devops.md) |
 | 2 | Linear, Trello | P2, [task 026](../../tasks/026-import-linear-trello.md) |

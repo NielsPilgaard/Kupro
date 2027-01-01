@@ -14,7 +14,7 @@ purpose: 'Implementation spec for task 024.'
 ## TL;DR
 
 Decisions are in [ADR-019](../../docs/adr/ADR-019-import.md); the pipeline, wizard and re-runs are
-[task 023](../023-import-framework.md). This task adds `JiraConnector` (Cloud and Data Center share one connector with
+[task 023](023-import-framework.md). This task adds `JiraConnector` (Cloud and Data Center share one connector with
 two API dialects), two markup converters, and Jira's default mappings. Jira is the biggest switcher pool, and Data
 Center ends on 28 March 2029.
 

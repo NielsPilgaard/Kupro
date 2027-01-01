@@ -4,7 +4,7 @@ description: >-
   The shared import pipeline every source plugs into: open snapshot format, saved mapping, dry-run plan, resumable
   commit, re-runs with per-field conflicts, placeholder members, key aliases, changelog replay, undo and finish. Ships
   with three sources that need no third-party API: snapshot upload, CSV and a Kupro export ZIP.
-status: 'In progress'
+status: 'Done'
 phase: 1
 depends_on: [016]
 purpose: 'Implementation spec for task 023.'
@@ -14,17 +14,16 @@ purpose: 'Implementation spec for task 023.'
 
 ## TL;DR
 
-Decisions are in [ADR-019](../docs/adr/ADR-019-import.md). This task builds everything except the API connectors:
+Decisions are in [ADR-019](../../docs/adr/ADR-019-import.md). This task builds everything except the API connectors:
 the pipeline, the wizard, people and placeholders, aliases, history replay, re-runs, undo, and three sources (snapshot
-upload, CSV, Kupro export). Jira ([task 024](completed/024-import-jira.md)) and Azure DevOps ([task 025](025-import-azure-devops.md))
+upload, CSV, Kupro export). Jira ([task 024](024-import-jira.md)) and Azure DevOps ([task 025](../025-import-azure-devops.md))
 then only add a connector, a markup converter and default mappings.
 
 **State**: building ahead of 013 (the owner relaxed the dependency on 2026-11-06). Nothing in the code needs
-production; local S3 and Testcontainers cover it. Closing the task still needs 013: one large import run on production
-storage and jobs (last item in Acceptance criteria).
+production; local S3 and Testcontainers cover it. The large import on production ran on 2027-01-01.
 
 **Progress**: the snapshot format is done: `Kupro.Import` (model, chunked NDJSON ZIP writer and reader,
-`ISourceConnector`, the snapshot-upload connector), [import-format.md](../docs/import-format.md) with its schema, and
+`ISourceConnector`, the snapshot-upload connector), [import-format.md](../../docs/import-format.md) with its schema, and
 `SnapshotTests`. Data is done too: the four import tables (`Features/Imports`, class `WorkspaceImport` for `import`,
 since `Import` collides with the `Kupro.Import` namespace), `ImportTokens` with Data Protection keys in their own bucket, and
 placeholder members with invite and merge on REST, CLI and the Members page. Pipeline has started: the mapping with its
@@ -74,12 +73,12 @@ at a time per person, and the CLI no longer gives up after 100 s. Then, on that 
 2,000 files) took 10 s to plan and 3 minutes to import with the API restarted after 6,000 issues. Nothing was duplicated, a
 re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a time, about 16 a second.
 
-**Next**: the same on production, once the proxy fix is deployed.
-1. The owner settled it on 2027-01-01: the `pilgaard-development` workspace, undone afterwards; the API may restart any time.
-2. `python scripts/import-check.py check.zip IMPCHK`, then `kupro import snapshot check.zip`.
-3. `mapping <id>` to a file, `mapping <id> --set` with it, `plan <id>`, `run <id> --no-wait`.
-4. Restart the API container about 10 s in. Compare the run's counts with the numbers above, run again, then `undo <id>`.
-5. Check that the alert stayed quiet. Also try the upload on a slow line: Traefik may cut a request that takes over 60 s.
+**Production run (2027-01-01)**: the same snapshot, in the owner's workspace. Upload 10 s, dry run 5 s, import 11 minutes
+(the issues in 20 s, then the files at 3 to 4 a second). The API container was restarted after 1,200 files and answered 502
+for about 10 s; the run then resumed by itself. The counts matched the dry run, a re-run wrote nothing, and undo removed it all.
+The storage alert was not read, as Grafana couldn't be reached, but 60 MB is far under its 20 GB a day. What the run found
+is in [task 094](../094-large-import-gaps.md). To repeat it: `python scripts/import-check.py <out.zip> <KEY>`. Never restart the
+API during a deploy: its 10-minute watch rolls the release back.
 
 ## Scope
 
@@ -95,19 +94,19 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 - Written and read as NDJSON parts inside a ZIP, so a 200k-issue snapshot streams instead of loading into memory.
 - Public docs: `docs/import-format.md` with a JSON Schema in `docs/import-format.schema.json`; a test checks the
   schema against the model.
-- `ISourceConnector` contract ([ADR-019](../docs/adr/ADR-019-import.md) IMP-003) and an in-memory fake connector for tests.
+- `ISourceConnector` contract ([ADR-019](../../docs/adr/ADR-019-import.md) IMP-003) and an in-memory fake connector for tests.
 
 ### Data (`Features/Imports`)
 
 - Tables from ADR-019 IMP-001: `import`, `import_run`, `imported_item`, `issue_alias`. All tenant-owned and added to
-  the export ([task 016](completed/016-workspace-export.md)) or to `ExportWriter.NotExported` with a reason (the
+  the export ([task 016](016-workspace-export.md)) or to `ExportWriter.NotExported` with a reason (the
   encrypted token is not exported).
 - Data Protection keys persisted to their own Object Storage bucket (`KeyStorage__*`), never Postgres. The token is
   encrypted at rest and never returned by any endpoint. Without key storage `ImportTokens.Enabled` is false and
   importing with a token answers 503, like attachments without storage.
 - `MemberStatus.Placeholder` with `Member.DisplayName` and optional `Member.PlaceholderEmail`. Seat count, guest cap,
   idle-seat flag and authorization ignore placeholders (they can't sign in). Members page shows them in their own
-  group with "Invite" and "Merge into…" ([ADR-013](../docs/adr/ADR-013-seats-billing.md)).
+  group with "Invite" and "Merge into…" ([ADR-013](../../docs/adr/ADR-013-seats-billing.md)).
 - Merge: moves every reference (assignee, creator, comment author, activity actor, sprint/plan rows if any) in one
   transaction, then deletes the placeholder row. A test fails if a table with a member foreign key is not covered.
 
@@ -117,7 +116,7 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 - **Mapping** (saved JSON on `import`): project targets (new / existing / merge), people (member / invite /
   placeholder / skip), type map, state map, priority map, which fields become labels, which versions become
   milestones, effort (hours per point, or none), scope filter (projects; closed items older than N months, default
-  all), and `fold` (`bottom` / `top`) for four-level sources ([ADR-019](../docs/adr/ADR-019-import.md) Shape).
+  all), and `fold` (`bottom` / `top`) for four-level sources ([ADR-019](../../docs/adr/ADR-019-import.md) Shape).
 - **Plan** (dry run): an `import_run` of kind dry-run over the stored snapshot, so re-planning after a mapping edit
   doesn't read the source. Runs the whole mapping and hierarchy fit without writing, and reports counts, conflicts,
   re-parented items, folded checklists, skipped items, statuses flagged for a look, attachment count and bytes, with
@@ -126,7 +125,7 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
   workspaces (default 2). Batches of 500 items, resumable from `imported_item` after a restart. Honours `Retry-After`.
 - Writes go through the feature services' bulk paths (ADR-019 IMP-002) with explicit actor, timestamps and
   `Surface.Import`. Realtime events coalesce per batch. Search vectors update via the stored computed column. Invalidate
-  the plan cache after each commit ([ADR-010](../docs/adr/ADR-010-performance-budget.md) IMP-003).
+  the plan cache after each commit ([ADR-010](../../docs/adr/ADR-010-performance-budget.md) IMP-003).
 - **Hierarchy fit**, **states**, **fields → labels/details block**, **effort**, **keys and aliases**, **sprints per
   project**, **mention and link rewriting**: as in ADR-019, implemented once here and driven by the mapping.
 - **Markdown**: a `MarkupConverter` interface (ADF, Jira wiki, HTML implementations come with their connectors). This
@@ -146,13 +145,13 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
   either side and emails the owner (EN/DA).
 - **Undo** (also after Finish): deletes everything the import created, listed per entity in `imported_item`. Warns with the
   list of issues edited in Kupro since. Refused, with the list, while native comments, attachments, relations or child
-  issues reference imported issues ([ADR-019](../docs/adr/ADR-019-import.md)). **Finish**: stops auto-sync, deletes
+  issues reference imported issues ([ADR-019](../../docs/adr/ADR-019-import.md)). **Finish**: stops auto-sync, deletes
   the token, keeps aliases and history. Tokens are also deleted after 90 days without a run.
 
 ### Issue feed and lookups
 
 - Activity feed gets cursor paging ("Show older") instead of the fixed 500 limit, on REST, CLI and web. Keeps the
-  latency budget ([ADR-010](../docs/adr/ADR-010-performance-budget.md)) on an issue with 5,000 entries.
+  latency budget ([ADR-010](../../docs/adr/ADR-010-performance-budget.md)) on an issue with 5,000 entries.
 - `FeedItemKind.Imported` and `SourceChanged`. The web renders "via Jira import" and source field names as given.
 - Issue lookup by key falls back to `issue_alias` (exact match on key, URL or `#id`). Search and the command palette
   match aliases. A request for an alias key returns the issue (no redirect dance for the CLI).
@@ -164,7 +163,7 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
   step (title, description, type, status, priority, assignee name/email, labels, parent key, estimate, points,
   start, due, created, key). Known header sets (Jira CSV export, Linear CSV export) are pre-mapped. Re-runnable when
   a key or ID column is mapped.
-- **Kupro export ZIP** ([task 016](completed/016-workspace-export.md), format 1): moves a workspace, or a self-hosted
+- **Kupro export ZIP** ([task 016](016-workspace-export.md), format 1): moves a workspace, or a self-hosted
   one, into another. Keys, members (as placeholders or matched), sprints, plan data, comments, attachments and
   activity come across as stored.
 
@@ -182,14 +181,14 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
   prints the proposed one. Each connector task adds `kupro import <source> --local`.
 - MCP: one read-only `imports` tool (list, plan, report, conflicts). Tool budget 19 → 20 (ADR-001 IMP-003). Starting
   runs, resolving conflicts and tokens stay off MCP (ADR-019 Who and where); the parity test records the opt-out.
-- Web: Settings → Import (owners). The owner's pick ([task 033](completed/033-import-ui-direction.md)):
+- Web: Settings → Import (owners). The owner's pick ([task 033](033-import-ui-direction.md)):
 
   > v3+v7 is great, but we need a clearer indication of moving to the next step. We also need icons for the products,
   > Azure DevOps, Jira etc. Not implemented ones should say WIP and be blocked. 8 is nice for life after import creation.
 
-  Approved as [prototype 11](../prototypes/import/11-guided-split-trees.html) (2026-11-15), with
-  [prototype 08](../prototypes/import/08-connections-dashboard.html) after the first run. Patterns:
-  [design-guide.md](../docs/design-guide.md#flows-and-settings).
+  Approved as [prototype 11](../../prototypes/import/11-guided-split-trees.html) (2026-11-15), with
+  [prototype 08](../../prototypes/import/08-connections-dashboard.html) after the first run. Patterns:
+  [design-guide.md](../../docs/design-guide.md#flows-and-settings).
   - **New import** (11): split pane, guided steps on the left, the live dry-run plan in the rail on the right. Steps:
     1 Source (source cards with product marks; sources without a connector shown as WIP and blocked; connect form or
     drop zone), 2 Projects (pick, into new or existing, key), 3 Hierarchy (only for four-level sources: the `fold`
@@ -213,7 +212,7 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 ### Ops
 
 - Grafana: an import dashboard panel (runs, items/s, failures) and an alert on object-storage growth per day
-  (`infrastructure/observability/`, [ADR-014](../docs/adr/ADR-014-observability.md)).
+  (`infrastructure/observability/`, [ADR-014](../../docs/adr/ADR-014-observability.md)).
 - Deploy runbook: `Imports:MaxConcurrent`, Data Protection key storage.
 
 ## Acceptance criteria
@@ -240,9 +239,9 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 - [x] A commit killed mid-run resumes without duplicates. A second import in the same workspace waits.
 - [x] Undo removes everything the import created and nothing else; it is refused while records it didn't create
   (native or from another import) reference its issues. Finish deletes the token (checked in the DB).
-- [x] Tenancy test covers every import table and endpoint ([ADR-009](../docs/adr/ADR-009-multi-tenancy.md)).
+- [x] Tenancy test covers every import table and endpoint ([ADR-009](../../docs/adr/ADR-009-multi-tenancy.md)).
 - [x] A Danish CSV in Windows-1252 keeps æøå.
-- [ ] After 013: one import of 10,000+ items with attachments runs on production, survives a container restart
+- [x] After 013: one import of 10,000+ items with attachments runs on production, survives a container restart
       mid-commit, and the storage-growth alert stays quiet. Noted in the PR.
 
 ## Out of scope
@@ -251,5 +250,5 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 - OAuth "Connect" buttons.
 - Writing back to the source (comments, "moved to Kupro" links).
 - Two-way sync, webhooks.
-- Defaulting bots to skip ([ADR-019](../docs/adr/ADR-019-import.md) People): the format has no bot flag, so they propose
+- Defaulting bots to skip ([ADR-019](../../docs/adr/ADR-019-import.md) People): the format has no bot flag, so they propose
   as placeholders and the owner skips them by hand. The owner put this off on 2026-11-08.

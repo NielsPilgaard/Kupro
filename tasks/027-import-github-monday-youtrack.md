@@ -13,7 +13,7 @@ purpose: 'Implementation spec for task 027.'
 
 ## TL;DR
 
-Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline is [task 023](023-import-framework.md). Three
+Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline is [task 023](completed/023-import-framework.md). Three
 connectors that can ship one at a time: each is a separate PR.
 
 ## Progress

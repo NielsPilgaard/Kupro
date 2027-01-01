@@ -13,7 +13,7 @@ purpose: 'Implementation spec for task 026.'
 
 ## TL;DR
 
-Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline is [task 023](023-import-framework.md). Two
+Decisions are in [ADR-019](../docs/adr/ADR-019-import.md); the pipeline is [task 023](completed/023-import-framework.md). Two
 connectors for the startup audience. Linear's model is closest to Kupro's; Trello's is the furthest, so its
 wizard leans on hand mapping of lists.
 
