@@ -34,6 +34,13 @@ internal sealed class IdempotencyRecordConfiguration : IEntityTypeConfiguration<
 }
 
 /// <summary>
+/// An endpoint that ignores <c>Idempotency-Key</c>: comparing requests means reading the whole body first, and this one's
+/// can be huge. Only for an operation that is safe to repeat anyway.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class IgnoreIdempotencyKeyAttribute : Attribute;
+
+/// <summary>
 /// Makes retried mutations safe for agents: the same <c>Idempotency-Key</c> with the same request replays the first
 /// response instead of running the mutation again. Keys live 24 hours. 5xx responses are not stored, so they can be
 /// retried.
@@ -50,7 +57,8 @@ public sealed class IdempotencyMiddleware(RequestDelegate next, TimeProvider clo
     {
         var key = context.Request.Headers[Header].ToString();
         if (key.Length == 0 || HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)
-            || context.User.Identity?.IsAuthenticated != true)
+            || context.User.Identity?.IsAuthenticated != true
+            || context.GetEndpoint()?.Metadata.GetMetadata<IgnoreIdempotencyKeyAttribute>() is not null)
         {
             await next(context);
             return;

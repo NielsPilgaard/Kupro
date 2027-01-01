@@ -87,6 +87,7 @@ builder.Services.AddSingleton<ImportSources>();
 builder.Services.AddSingleton<ImportMetrics>();
 builder.Services.AddSingleton<ImportSignal>();
 builder.Services.AddScoped<ImportService>();
+builder.Services.AddRateLimiter(limiter => limiter.AddPolicy<Guid, ImportUploadPolicy>(ImportUploadPolicy.Name));
 builder.Services.AddScoped<ImportCommit>();
 builder.Services.AddHostedService<ImportJob>();
 builder.Services.AddScoped<RealtimeEvents>();
