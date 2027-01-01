@@ -75,7 +75,7 @@ at a time per person, and the CLI no longer gives up after 100 s. Then, on that 
 re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a time, about 16 a second.
 
 **Next**: the same on production, once the proxy fix is deployed.
-1. The owner says which workspace to use, and when the API container may restart.
+1. The owner settled it on 2027-01-01: the `pilgaard-development` workspace, undone afterwards; the API may restart any time.
 2. `python scripts/import-check.py check.zip IMPCHK`, then `kupro import snapshot check.zip`.
 3. `mapping <id>` to a file, `mapping <id> --set` with it, `plan <id>`, `run <id> --no-wait`.
 4. Restart the API container about 10 s in. Compare the run's counts with the numbers above, run again, then `undo <id>`.
