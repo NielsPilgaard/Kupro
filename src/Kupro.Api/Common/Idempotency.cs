@@ -99,12 +99,23 @@ public sealed class IdempotencyMiddleware(RequestDelegate next, TimeProvider clo
         var originalBody = context.Response.Body;
         await using var buffer = new MemoryStream();
         context.Response.Body = buffer;
+        // A caller who hangs up (or a proxy that stops waiting) may retry with this key: finish, so the retry gets the
+        // answer. Stopping halfway would store an empty one.
+        context.RequestAborted = CancellationToken.None;
         try
         {
             await next(context);
         }
+        catch
+        {
+            // As a 5xx: a key left pending would answer "still running" to every retry.
+            await using var db = await dbFactory.CreateDbContextAsync(CancellationToken.None);
+            await db.IdempotencyRecords.Where(r => r.UserId == userId && r.Key == key).ExecuteDeleteAsync(CancellationToken.None);
+            throw;
+        }
         finally
         {
+            context.RequestAborted = ct;
             context.Response.Body = originalBody;
         }
 

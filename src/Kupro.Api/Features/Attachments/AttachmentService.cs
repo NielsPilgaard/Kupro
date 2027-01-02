@@ -139,19 +139,21 @@ public sealed partial class AttachmentService(
     /// </summary>
     internal async Task DeleteStoredAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct)
     {
-        foreach (var id in storage.Enabled ? ids : [])
+        var workspaceId = workspace.RequireWorkspaceId();
+        // Several at once: undoing an import can delete thousands, within one request.
+        await Parallel.ForEachAsync(storage.Enabled ? ids : [], new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = ct }, async (id, token) =>
         {
             try
             {
-                await storage.DeleteAsync($"{workspace.RequireWorkspaceId()}/{id}", ct);
+                await storage.DeleteAsync($"{workspaceId}/{id}", token);
             }
 #pragma warning disable CA1031 // Whatever storage answers, the rows are gone and the caller's delete stands.
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                LogFileLeft(logger, ex, workspace.RequireWorkspaceId(), id);
+                LogFileLeft(logger, ex, workspaceId, id);
             }
-        }
+        });
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Stored file {WorkspaceId}/{AttachmentId} of a deleted attachment could not be deleted")]
