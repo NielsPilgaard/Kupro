@@ -9,6 +9,7 @@ using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Issues;
 using Kupro.Api.Features.Outbox;
 using Kupro.Api.Features.Realtime;
+using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Kupro.Import;
 using Kupro.Import.Csv;
@@ -306,7 +307,7 @@ public sealed partial class ImportService(
 /// </summary>
 public sealed partial class ImportJob(
     IServiceScopeFactory scopes, ImportSnapshots snapshots, ImportSources sources, ImportSignal signal, IOptions<ImportOptions> options, ImportMetrics metrics,
-    TimeProvider clock, ILogger<ImportJob> logger) : BackgroundService
+    TimeProvider clock, IConfiguration configuration, ILogger<ImportJob> logger) : BackgroundService
 {
     private static readonly string[] TenantFilter = [KuproDbContext.TenantFilter];
 
@@ -341,7 +342,7 @@ public sealed partial class ImportJob(
                         await using var scope = scopes.CreateAsyncScope();
                         await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<KuproDbContext>>().CreateDbContextAsync(stoppingToken);
                         await PurgeTokensAsync(db, clock.GetUtcNow(), stoppingToken);
-                        if (await AutoSyncAsync(db, scope.ServiceProvider.GetRequiredService<EmailOutbox>(), clock.GetUtcNow(), stoppingToken) > 0)
+                        if (await AutoSyncAsync(db, scope.ServiceProvider.GetRequiredService<EmailOutbox>(), configuration["Api:PublicUrl"], clock.GetUtcNow(), stoppingToken) > 0)
                         {
                             await StartWaitingAsync(stoppingToken);
                         }
@@ -375,7 +376,7 @@ public sealed partial class ImportJob(
     /// Queues a run for every import due to sync, and turns auto-sync off for one that has been quiet on both sides for
     /// <see cref="SyncQuietFor"/>, telling its owner. Returns how many runs it queued.
     /// </summary>
-    public static async Task<int> AutoSyncAsync(KuproDbContext db, EmailOutbox outbox, DateTimeOffset now, CancellationToken ct)
+    public static async Task<int> AutoSyncAsync(KuproDbContext db, EmailOutbox outbox, string? appUrl, DateTimeOffset now, CancellationToken ct)
     {
         // System job across all tenants: each import's runs and issues are matched by its own ids below.
         var due = await db.WorkspaceImports.IgnoreQueryFilters([KuproDbContext.TenantFilter])
@@ -396,7 +397,7 @@ public sealed partial class ImportJob(
             {
                 // The owner's email is saved with the change (ADR-025).
                 import.AutoSync = false;
-                var email = await AddSyncOffEmailAsync(db, outbox, import, ct);
+                var email = await AddSyncOffEmailAsync(db, outbox, appUrl, import, ct);
                 if (await SavedAsync(db, ct))
                 {
                     await outbox.SendAsync(email is null ? [] : [email]);
@@ -446,7 +447,7 @@ public sealed partial class ImportJob(
         }
     }
 
-    private static async Task<OutboxMessage?> AddSyncOffEmailAsync(KuproDbContext db, EmailOutbox outbox, WorkspaceImport import, CancellationToken ct)
+    private static async Task<OutboxMessage?> AddSyncOffEmailAsync(KuproDbContext db, EmailOutbox outbox, string? appUrl, WorkspaceImport import, CancellationToken ct)
     {
         var to = await db.Members.IgnoreQueryFilters([KuproDbContext.TenantFilter]).Where(m => m.Id == import.CreatedById)
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
@@ -456,9 +457,9 @@ public sealed partial class ImportJob(
             return null;
         }
 
-        var workspace = await db.Workspaces.Where(w => w.Id == import.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-        return outbox.Add(db, ImportMail.SyncOff(to.Email, to.Locale, workspace, ImportDescription.SourceName(import.SourceKind)),
-            EmailKinds.ImportSyncOff);
+        var workspace = await db.Workspaces.Where(w => w.Id == import.WorkspaceId).Select(w => new { w.Name, w.Slug }).SingleAsync(ct);
+        var mail = new ImportMail(to.Email, to.Locale, workspace.Name, import.SourceKind, EmailLink.Workspace(appUrl, workspace.Slug), import.Id);
+        return outbox.Add(db, mail.SyncOff(), EmailKinds.ImportSyncOff);
     }
 
     private async Task StartWaitingAsync(CancellationToken ct)
@@ -655,9 +656,9 @@ public sealed partial class ImportJob(
                 return null;
             }
 
-            var workspace = await db.Workspaces.Where(w => w.Id == import.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
-            var counts = run.Counts is { } json ? JsonSerializer.Deserialize<ImportRunCounts>(json, JsonSerializerOptions.Web) : null;
-            var message = ImportMail.For(to.Email, to.Locale, workspace, ImportDescription.SourceName(import.SourceKind), run.State, counts?.Issues ?? 0, run.Error);
+            var workspace = await db.Workspaces.Where(w => w.Id == import.WorkspaceId).Select(w => new { w.Name, w.Slug }).SingleAsync(ct);
+            var mail = new ImportMail(to.Email, to.Locale, workspace.Name, import.SourceKind, EmailLink.Workspace(configuration["Api:PublicUrl"], workspace.Slug), import.Id);
+            var message = run.State == ImportRunState.Succeeded ? mail.Done(await ImportedAsync(db, run, ct), await HasPlaceholdersAsync(db, import.Id, ct)) : mail.Stopped(run.Error);
             return scope.ServiceProvider.GetRequiredService<EmailOutbox>().Add(db, message, EmailKinds.ImportDone);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -665,6 +666,25 @@ public sealed partial class ImportJob(
             LogNotifyFailed(logger, run.Id, ex);
             return null;
         }
+    }
+
+    /// <summary>Whether someone the import brought in still waits for an invite; the stand-in for skipped people never does.</summary>
+    private static Task<bool> HasPlaceholdersAsync(KuproDbContext db, Guid importId, CancellationToken ct) =>
+        db.ImportedItems.Where(i => i.ImportId == importId && i.SourceKind == ImportedKinds.Person && i.SourceId != ImportCommit.SkippedPeople)
+            .AnyAsync(i => db.Members.Any(m => m.Id == i.EntityId && m.Status == MemberStatus.Placeholder), ct);
+
+    /// <summary>What the import brought in so far: this run, and the ones that stopped before it.</summary>
+    private static async Task<ImportRunCounts> ImportedAsync(KuproDbContext db, ImportRun run, CancellationToken ct)
+    {
+        var earlier = await db.ImportRuns.Where(r => r.ImportId == run.ImportId && r.Id != run.Id && r.Kind == ImportRunKind.Commit && r.Counts != null)
+            .Select(r => r.Counts!).ToListAsync(ct);
+        var total = run.Counts is { } own ? JsonSerializer.Deserialize<ImportRunCounts>(own, JsonSerializerOptions.Web)! : new ImportRunCounts();
+        foreach (var counts in earlier)
+        {
+            total.Add(JsonSerializer.Deserialize<ImportRunCounts>(counts, JsonSerializerOptions.Web)!);
+        }
+
+        return total;
     }
 
     /// <summary>
@@ -839,31 +859,4 @@ public sealed partial class ImportJob(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Import run {RunId} ended, but the email to its owner could not be queued")]
     private static partial void LogNotifyFailed(ILogger logger, Guid runId, Exception exception);
-}
-
-/// <summary>The import's emails to its owner, EN and DA (ADR-019 Email, docs/branding.md glossary).</summary>
-public static class ImportMail
-{
-    public static EmailMessage For(string to, string locale, string workspace, string source, ImportRunState state, int issues, string? error)
-    {
-        var danish = locale.StartsWith("da", StringComparison.OrdinalIgnoreCase);
-        return (state, danish) switch
-        {
-            (ImportRunState.Succeeded, true) => new EmailMessage(to, $"Importen fra {source} til {workspace} er færdig",
-                $"{issues} opgaver kom med. Rapporten ligger under Indstillinger → Import i Kupro."),
-            (ImportRunState.Succeeded, false) => new EmailMessage(to, $"Your import from {source} into {workspace} is done",
-                $"{issues} issues came across. The report is under Settings → Import in Kupro."),
-            (_, true) => new EmailMessage(to, $"Importen fra {source} til {workspace} stoppede",
-                $"{error} Kupro beholder det, der nåede at komme med. Kør importen igen for at fortsætte."),
-            _ => new EmailMessage(to, $"Your import from {source} into {workspace} stopped",
-                $"{error} Kupro keeps what it finished. Run the import again to continue."),
-        };
-    }
-
-    public static EmailMessage SyncOff(string to, string locale, string workspace, string source) =>
-        locale.StartsWith("da", StringComparison.OrdinalIgnoreCase)
-            ? new EmailMessage(to, $"Automatisk synkronisering fra {source} til {workspace} er slået fra",
-                "Hverken kilden eller de importerede opgaver har ændret sig i 30 dage. Slå den til igen under Indstillinger → Import, eller afslut importen.")
-            : new EmailMessage(to, $"Auto-sync from {source} into {workspace} is off",
-                "Neither the source nor the imported issues changed for 30 days. Turn it back on under Settings → Import, or finish the import.");
 }

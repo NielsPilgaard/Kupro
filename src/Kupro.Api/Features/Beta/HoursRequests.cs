@@ -405,13 +405,13 @@ public sealed partial class HoursMail(IConfiguration configuration)
         return (danish, r.Status) switch
         {
             (true, HoursRequestStatus.Granted) => new EmailMessage(to, $"Kupro har givet {workspaceName} {hours} {(hours == 1 ? "AI-time" : "AI-timer")} mere",
-                $"I bad om flere AI-timer, og vi har lagt {hours} {(hours == 1 ? "time" : "timer")} oven i denne måned. {(hours == 1 ? "Den" : "De")} gælder til {reset}{(ranOut ? ", og mikrofonen virker igen" : "")}.{reply}\n\nNiels, Kupro"),
+                $"I bad om flere AI-timer, og vi har lagt {hours} {(hours == 1 ? "time" : "timer")} oven i denne måned. {(hours == 1 ? "Den" : "De")} gælder til {reset}{(ranOut ? ", og mikrofonen virker igen" : "")}.{reply}\n\nNiels, Kupro", FromMailbox: true),
             (true, _) => new EmailMessage(to, $"Ingen ekstra AI-timer til {workspaceName} denne måned",
-                $"I bad om flere AI-timer. Vi kan ikke give flere denne måned; timerne starter forfra {reset}.{reply}\n\nNiels, Kupro"),
+                $"I bad om flere AI-timer. Vi kan ikke give flere denne måned; timerne starter forfra {reset}.{reply}\n\nNiels, Kupro", FromMailbox: true),
             (false, HoursRequestStatus.Granted) => new EmailMessage(to, $"Kupro added {hours} {(hours == 1 ? "AI hour" : "AI hours")} to {workspaceName}",
-                $"You asked for more AI hours, and we've added {hours} {(hours == 1 ? "hour" : "hours")} to this month. {(hours == 1 ? "It lasts" : "They last")} until {reset}{(ranOut ? ", and the microphone works again" : "")}.{reply}\n\nNiels, Kupro"),
+                $"You asked for more AI hours, and we've added {hours} {(hours == 1 ? "hour" : "hours")} to this month. {(hours == 1 ? "It lasts" : "They last")} until {reset}{(ranOut ? ", and the microphone works again" : "")}.{reply}\n\nNiels, Kupro", FromMailbox: true),
             _ => new EmailMessage(to, $"No extra AI hours for {workspaceName} this month",
-                $"You asked for more AI hours. We can't add any this month; the hours start again on {reset}.{reply}\n\nNiels, Kupro"),
+                $"You asked for more AI hours. We can't add any this month; the hours start again on {reset}.{reply}\n\nNiels, Kupro", FromMailbox: true),
         };
     }
 

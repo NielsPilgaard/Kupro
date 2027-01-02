@@ -161,7 +161,7 @@ public sealed partial class ImportCommit(
     private const int MaxAttempts = 3;
 
     /// <summary>Stands for the people a run authors under the shared placeholder. A source ID can't clash: it isn't one a person has.</summary>
-    private const string SkippedPeople = "*skipped";
+    internal const string SkippedPeople = "*skipped";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -520,17 +520,4 @@ public sealed partial class ImportCommitTests
             rows[fresh].EncryptedToken.ShouldBe("new");
         });
     }
-
-    [Theory]
-    [InlineData("da-DK", ImportRunState.Succeeded, "Importen fra Jira til Acme er færdig", "12 opgaver")]
-    [InlineData("en", ImportRunState.Succeeded, "Your import from Jira into Acme is done", "12 issues")]
-    [InlineData("da", ImportRunState.Failed, "Importen fra Jira til Acme stoppede", "Token rejected.")]
-    [InlineData("en-GB", ImportRunState.Failed, "Your import from Jira into Acme stopped", "Run the import again")]
-    public void The_owner_hears_in_their_language(string locale, ImportRunState state, string subject, string inBody)
-    {
-        var mail = ImportMail.For("owner@acme.example", locale, "Acme", "Jira", state, 12, "Token rejected.");
-
-        mail.Subject.ShouldBe(subject);
-        mail.Body.ShouldContain(inBody);
-    }
 }

@@ -59,7 +59,7 @@ public sealed class BetaMail(IOptions<BetaOptions> options, IConfiguration confi
                 Niels, Kupro
 
                 Du får denne mail, fordi nogen skrev adressen på Kupros betaside. Fjern mig fra listen: {remove}
-                """)
+                """, FromMailbox: true)
             : new EmailMessage(to, "Confirm your place in the Kupro beta", $"""
                 Hi,
 
@@ -73,7 +73,7 @@ public sealed class BetaMail(IOptions<BetaOptions> options, IConfiguration confi
                 Niels, Kupro
 
                 You get this because someone entered this address on Kupro's beta page. Remove me from the list: {remove}
-                """);
+                """, FromMailbox: true);
     }
 
     public EmailMessage Invite(string to, string language, string token)
@@ -94,7 +94,7 @@ public sealed class BetaMail(IOptions<BetaOptions> options, IConfiguration confi
                 Niels, Kupro
 
                 Vil du ikke have pladsen? Fjern mig: {remove}
-                """)
+                """, FromMailbox: true)
             : new EmailMessage(to, "Your place in the Kupro beta is ready", $"""
                 Hi,
 
@@ -108,7 +108,7 @@ public sealed class BetaMail(IOptions<BetaOptions> options, IConfiguration confi
                 Niels, Kupro
 
                 Don't want the place? Remove me: {remove}
-                """);
+                """, FromMailbox: true);
     }
 
     private static bool Danish(string language) => language == "da";
