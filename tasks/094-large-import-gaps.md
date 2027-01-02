@@ -41,6 +41,7 @@ first one matters most: to a customer it looks as if their files were lost.
 ## Acceptance criteria
 
 - [ ] An imported file that no text mentions can be found and opened from its issue, in the web app, the CLI and MCP.
-- [ ] Undoing an import with 2,000 files answers well within the proxy's 60 s, and its stored files are gone afterwards.
+- [x] Undoing an import with 2,000 files answers well within the proxy's 60 s, and its stored files are gone afterwards: 5 s
+      on the E2E stack (16 s before), bucket empty. Not timed on production.
 - [x] A retry after a lost answer gets that answer, and a request that failed can be retried at once (`IdempotencyTests`).
 - [ ] An upload that takes 2 minutes works on production.
