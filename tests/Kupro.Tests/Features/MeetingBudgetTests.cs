@@ -115,6 +115,7 @@ public sealed class MeetingBudgetTests(PostgresFixture postgres) : ApiTestBase(p
         await SayAsync(client, ws, meeting, "Nothing decided.");
         _email.To(people).Select(m => m.To).ShouldBe([billing.Email, OwnerEmail(ws)], ignoreOrder: true);
         _email.To(people).ShouldAllBe(m => m.Subject.StartsWith("80%"));
+        _email.To(people).ShouldAllBe(m => m.Body.EndsWith($"Get more hours:\nhttps://app.kupro.test/w/{ws}/settings/ai"));
 
         await AudioAsync(client, ws, meeting);
         await ShouldBeProblemAsync(await PostAudioAsync(client, ws, meeting), HttpStatusCode.Conflict, "meeting_budget_spent");
@@ -228,7 +229,7 @@ public sealed class MeetingBudgetTests(PostgresFixture postgres) : ApiTestBase(p
     // ---------------------------------------------------------------- helpers
 
     private WebApplicationFactory<Program> WithFakes(WebApplicationFactory<Program> factory) =>
-        factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        factory.WithWebHostBuilder(b => b.UseSetting("Api:PublicUrl", "https://app.kupro.test").ConfigureTestServices(s =>
         {
             s.AddSingleton<TimeProvider>(_clock);
             s.AddSingleton<IEmailSender>(_email);

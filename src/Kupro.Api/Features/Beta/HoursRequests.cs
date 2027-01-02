@@ -400,7 +400,7 @@ public sealed partial class HoursMail(IConfiguration configuration)
     {
         var danish = locale.StartsWith("da", StringComparison.OrdinalIgnoreCase);
         var culture = danish ? Danish : English;
-        var reset = r.Period.AddMonths(1).ToString("d MMMM", culture);
+        var reset = r.Period.AddMonths(1).ToString(danish ? "d. MMMM" : "d MMMM", culture);
         var reply = string.IsNullOrWhiteSpace(r.Reply) ? "" : $"\n\n\"{r.Reply}\"";
         return (danish, r.Status) switch
         {

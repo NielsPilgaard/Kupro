@@ -56,7 +56,7 @@ public sealed class AiConnectionTests(PostgresFixture postgres, StorageFixture s
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
-        _app = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        _app = Factory.WithWebHostBuilder(b => b.UseSetting("Api:PublicUrl", "https://app.kupro.test").ConfigureTestServices(s =>
         {
             s.AddSingleton<ISpeechToText>(_speech);
             s.AddSingleton<IProposalExtractor>(_extractor);
@@ -124,7 +124,9 @@ public sealed class AiConnectionTests(PostgresFixture postgres, StorageFixture s
         typed.Extractor.ShouldBe(ExtractorKind.Keyword);
         typed.Proposals.ShouldHaveSingleItem();
         (_speech.Keys.Count(k => k == KuproKey) + _extractor.Keys.Count(k => k == KuproKey)).ShouldBe(kuproCalls);
-        _email.Rejections().ShouldHaveSingleItem().To.ShouldBe(OwnerEmail(ws));
+        var warning = _email.Rejections().ShouldHaveSingleItem();
+        warning.To.ShouldBe(OwnerEmail(ws));
+        warning.Body.ShouldEndWith($"Replace the key:\nhttps://app.kupro.test/w/{ws}/settings/ai");
         var status = await StatusAsync(client, ws);
         var rejected = status.Connections.ShouldHaveSingleItem();
         rejected.Status.ShouldBe(AiConnectionStatus.Rejected);
