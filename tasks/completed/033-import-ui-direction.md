@@ -16,7 +16,7 @@ purpose: 'Decision gate before any web/ code for the import UI (task 023).'
 The import wizard's layout is the owner's call (AGENTS.md rule 11). Ten directions are in
 [prototypes/import/](../../prototypes/import/index.html). **An agent picking this up does not choose.** Ask the owner
 which direction (or mix) to build, wait for the answer, then do the steps below. Until it's Done, no `web/` code for
-the import UI ([task 023](../023-import-framework.md) Surfaces).
+the import UI ([task 023](023-import-framework.md) Surfaces).
 
 ## Ask the owner
 
@@ -35,7 +35,7 @@ marks, and WIP sources (no connector yet) shown but blocked. Its finished screen
 
 ## After the answer
 
-- Record the pick in [task 023](../023-import-framework.md) Surfaces → Web, replacing the "waits on task 033" line, with
+- Record the pick in [task 023](023-import-framework.md) Surfaces → Web, replacing the "waits on task 033" line, with
   the screens and steps the direction implies.
 - Add to [design-guide.md](../../docs/design-guide.md) only the patterns the chosen direction uses that the guide lacks:
   candidates are a stepper, option cards (radio cards), data grid, drawer, progress bar, diff tints

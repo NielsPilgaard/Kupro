@@ -29,7 +29,6 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 |---|---|---|---|---|---|
 | 15 | [015 Meeting agent — AI in the room](015-meeting-agent.md) | P1 | 2 | 004, 006, 010, 012 | In progress |
 | 20 | [020 CLI install script and `kupro install mcp`](020-cli-distribution.md) | P1 | 1 | 005, 006 | In progress |
-| 23 | [023 Import framework, CSV and snapshot import](023-import-framework.md) | P1 | 1 | 016 | In progress |
 | 25 | [025 Import from Azure DevOps (Services and Server)](025-import-azure-devops.md) | P1 | 1 | 023 | In progress |
 | 61 | [061 Findings from the Azure DevOps import test run](061-import-test-run-findings.md) | P1 | 1 | 023, 025, 055 | In progress |
 | 26 | [026 Import from Linear and Trello](026-import-linear-trello.md) | P2 | 1 | 023 | In progress |
@@ -46,6 +45,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 | 72 | [072 Filter and sort the project list and board](072-list-board-filters.md) | P1 | 1 | 007, 009 | Todo: prototypes first |
 | 73 | [073 My issues that are readable on wide screens and phones](073-my-issues-layout.md) | P1 | 1 | 007 | Todo: prototypes first |
 | 91 | [091 Specs an agent can review, with decisions on record](091-reviewable-specs.md) | P1 | 1 | 004, 006, 008, 020, 076 (part 4) | In progress: versions, decisions and reviews built; web part next |
+| 94 | [094 Gaps the large production import found](094-large-import-gaps.md) | P1 | 1 | 023 | Todo: decide how files show on an issue first; undo and the CLI can start |
 | 49 | [049 Styled emails with short links](049-email-design.md) | P2 | 2 | 044 | Todo |
 | 81 | [081 Deploys without downtime](081-no-downtime-deploys.md) | P2 | 1 | 039 | Todo: shallow draft, settle its open questions first |
 | 51 | [051 Scoped API tokens for agents](051-token-scopes.md) | P2 | 1 | 002, 006 | Todo: thin draft, grill before building |
@@ -70,7 +70,7 @@ P2 = v1 scope, but can ship last. P3 = after v1. Work rows top to bottom; status
 
 ## What an agent can pick up
 
-Checked 2026-12-31. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones), 085 (one rule for which work counts), 058 (project hour budget), 086 (old keys everywhere), 087 (one place decides what a change refreshes), 088 (one way to grant AI hours) and 092 (search in large workspaces) are done. **Pick up next**: 091's web prototypes (section 6: decisions, findings and the diff in the issue); 023's production run once its proxy fix is deployed and the owner has picked the workspace; 048 (voice
+Checked 2027-01-01. The build order above is not the same as what is buildable. 036, 060 (delete an issue), 063 (what is open for a milestone), 082 (heard speech becomes a change in one place), 083 (one module for a metered AI call), 084 (dated versions become milestones), 085 (one rule for which work counts), 058 (project hour budget), 086 (old keys everywhere), 087 (one place decides what a change refreshes), 088 (one way to grant AI hours) 092 (search in large workspaces) and 023 (import framework, with its production run) are done. **Pick up next**: 091's web prototypes (section 6: decisions, findings and the diff in the issue); 094's undo and CLI parts; 048 (voice
 understanding: D10 new-issue form, D8 renaming (057), D7 pages, D9 new sprint, §5 near-miss suggestions and the model comparison built; what is left waits on recordings and the owner; corpus, eval, reader, OfflineFirst, the gap metric and
 panel and the 3 s voice timeout are built, see its Progress). In parallel: 047's build
 (parts 1 to 7 built: keys, the direct intake, the Owners' copy, the widget package, Settings → Feedback as prototype 07 with the one-line install, Kupro's own button (§5, off) and status emails (§3); next dictation, see its Progress). 049's prototypes; 066 and 065 prototypes, and 064 (spreadsheet planners). From QA on 2026-12-18: 068 and 061's Q1 and Q2 are built (PR #133); next the prototypes for 069, 072 and 073; 067, 070 and 071 wait on the owner's decisions.
@@ -83,7 +83,6 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 |---|---|---|
 | 015 | Built; the accuracy check and real-meeting trial are manual steps | Recorded standups |
 | 020 | Code is in the repo, 0.1.0 is released and the production realm has the CLI's client. Signing moved to [074](074-cli-signing.md) (2026-12-20). Left: the acceptance checks (`install mcp --remote` against production, idempotent install, `kupro update`, a half-failed upload, the skill test) and the clean-machine checks | Any agent for the checks it can run; the owner for the clean Windows, macOS and Linux machines (manual step) |
-| 023 | Built, web wizard and Hierarchy trees included; source cards keep plain names (no official marks, owner 2026-12-20). The 1,000-row CSV check is done through web and CLI, and the 10,500-item run is rehearsed on the E2E stack (2026-12-31), which fixed uploads over 2 MB. Left: that run on production, steps in the task | The proxy fix deployed, and the owner's choice of workspace and restart time (the run itself is allowed, 2026-12-20) |
 | 061 | The 2026-12-16 test run (055's live run with a real organisation is done, 2026-12-20; V2 to V4 not yet confirmed): the dry-run crash (F1) and stepper ticks (F2) fixed. QA (2026-12-18) confirmed people import (V1) and added Q1 to Q3 (§4). B1, B2, B4, B5 and B6 built (unread items reported, hidden and unused types, deleting an import, dry-run progress, footer tone). Left: verify V2 to V4 on the next live run; B3 (prototype first), cleaning up uploads left by imports ended before B4, B7 (with the owner), Q3 (a repro on the real plan) and the PR #142 review's three open points (§3); Q1 and Q2 built | The owner's live run for §2; any agent for §3 |
 | 025, 026 | Connectors, default mappings, `--local`, wizard extras, Trello's authorize link and all four site pages done. Jira Cloud is recorded and replayed (`RecordedHttp`, the pattern for the rest). Left: the other recordings and the close (sandbox accounts, manual steps) | The sandboxes |
 | 027 | GitHub (with Projects (v2) boards), YouTrack and Monday done, site pages included. Left: the recorded fixtures and live runs | The GitHub, YouTrack and Monday sandboxes (manual steps) |
@@ -167,6 +166,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 | [088 One way to grant AI hours](completed/088-ai-hours-grant.md) | 1 | Done |
 | [058 Project hour budget](completed/058-project-hour-budget.md) | 1 | Done |
 | [092 Fast search in large workspaces again](completed/092-search-large-workspaces.md) | 1 | Done |
+| [023 Import framework, CSV and snapshot import](completed/023-import-framework.md) | 1 | Done |
 
 ## Rationale
 
@@ -178,7 +178,7 @@ blocks *starting*; a dependency that only blocks closing a task is written "(N t
 - **035, 036 are P1** ([ADR-022](../docs/adr/ADR-022-ai-providers-byok.md)): a workspace's own key gives unlimited
   voice, and voice control lowers friction for people who find typing or spelling hard, or work in the field.
 - **Import is P1** ([ADR-019](../docs/adr/ADR-019-import.md)): teams with history in another tool don't switch
-  without it. 023 is built ahead of 013, but closes only after one run against production storage and jobs; Jira and Azure DevOps
+  without it. 023 was built ahead of 013 and closed after one run on production (2027-01-01); Jira and Azure DevOps
   (024, 025) are the largest switcher pools. Linear, Trello and the rest (026, 027) are P2.
 - **055 is P1**: teams with one Azure DevOps project and an Epic per product can't get a useful first import without it.
 - **040 is P1**: hosted Kupro launches as a free private beta ([ADR-013](../docs/adr/ADR-013-seats-billing.md)), so
