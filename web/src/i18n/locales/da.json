@@ -257,6 +257,7 @@
   },
   "onboarding": {
     "title": "Opret dit arbejdsområde",
+    "inviteTitle": "Kom med i teamet",
     "invited": "Du er inviteret til {{name}}.",
     "join": "Deltag",
     "workspaceName": "Arbejdsområdets navn",

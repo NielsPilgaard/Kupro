@@ -257,6 +257,7 @@
   },
   "onboarding": {
     "title": "Create your workspace",
+    "inviteTitle": "Join your team",
     "invited": "You're invited to {{name}}.",
     "join": "Join",
     "workspaceName": "Workspace name",

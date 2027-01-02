@@ -90,7 +90,13 @@ const authedRoute = createRoute({
   },
 });
 
-const homeRoute = createRoute({ getParentRoute: () => authedRoute, path: '/', component: HomePage });
+/** `?invite=<member id>`: the link in an invite email. */
+const homeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/',
+  component: HomePage,
+  validateSearch: (search: Record<string, unknown>): { invite?: string } => (typeof search.invite === 'string' ? { invite: search.invite } : {}),
+});
 const settingsRoute = createRoute({ getParentRoute: () => authedRoute, path: '/settings', component: SettingsPage });
 /** The link in a beta invite email (task 040). */
 const betaInviteRoute = createRoute({
