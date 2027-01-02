@@ -1,11 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { claimBetaInviteMutation, getBetaStatusQueryKey, getMeOptions } from '../../api/gen/@tanstack/react-query.gen';
-import { signOut } from '../../auth/auth';
+import { claimBetaInviteMutation, getBetaStatusQueryKey } from '../../api/gen/@tanstack/react-query.gen';
 import { Wordmark } from '../../components/Wordmark';
-import { Centered, CreateWorkspaceForm } from '../workspace/WorkspacePages';
+import { Centered, CreateWorkspaceForm, SignedInAs } from '../workspace/WorkspacePages';
 
 /**
  * `/beta/invite?token=…`: the link in a beta invite (task 040). Signed in (or just signed up), the invite becomes this
@@ -61,20 +60,5 @@ export function BetaInvitePage() {
         </p>
       )}
     </Centered>
-  );
-}
-
-/** An invite belongs to the account that opens it, so say which one that is. */
-function SignedInAs() {
-  const { t } = useTranslation();
-  const { data: me } = useQuery(getMeOptions());
-  if (!me) return null;
-  return (
-    <p className="text-sm text-mute">
-      <span data-sensitive>{t('beta.signedInAs', { email: me.email })}</span>{' '}
-      <button type="button" className="text-acc-ink underline" onClick={() => void signOut()}>
-        {t('auth.signOut')}
-      </button>
-    </p>
   );
 }

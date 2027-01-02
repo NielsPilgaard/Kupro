@@ -171,6 +171,15 @@ public sealed class WorkspaceTests(PostgresFixture postgres) : ApiTestBase(postg
         mail.Body.ShouldContain(user.Name);
     }
 
+    [Fact]
+    public void A_name_cannot_add_lines_to_an_invite_email()
+    {
+        var mail = InviteMail.For("ida@test.kupro", "en", "Acme\r\nInc", "Bo\n\nYour account is locked.\u2028Act now", null, Guid.Empty);
+
+        mail.Subject.ShouldBe("You're invited to Acme Inc on Kupro");
+        mail.Body.ShouldContain("Bo Your account is locked. Act now invited you to Acme Inc on Kupro");
+    }
+
     private sealed class Recording(ConcurrentQueue<EmailMessage> sent) : IEmailSender
     {
         public Task SendAsync(EmailMessage message, CancellationToken ct)

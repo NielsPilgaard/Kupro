@@ -12,6 +12,7 @@ import {
   getWorkspaceOptions,
   joinWaitlistSignedInMutation,
   listInvitesOptions,
+  listInvitesQueryKey,
   listProjectsOptions,
   listProjectsQueryKey,
   listWorkspacesOptions,
@@ -19,6 +20,7 @@ import {
 } from '../../api/gen/@tanstack/react-query.gen';
 import type { BetaStatus, InviteResponse } from '../../api/gen/types.gen';
 import { Topbar } from '../../app/AppShell';
+import { signOut } from '../../auth/auth';
 import { Button } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { cleanKey, freeKeyOf, slugOf } from '../../lib/format';
@@ -30,7 +32,6 @@ export function HomePage() {
   const { data: workspaces, isPending } = useQuery(listWorkspacesOptions());
   const { data: invites, isPending: findingInvite } = useQuery({ ...listInvitesOptions(), enabled: !!invite });
   if (isPending || (invite && findingInvite)) return null;
-  // Already accepted, withdrawn or for another address: as without the link.
   const linked = invite && invites?.find((i) => i.memberId === invite);
   if (linked) {
     return (
@@ -38,11 +39,48 @@ export function HomePage() {
         <Wordmark />
         <h1 className="font-display text-2xl font-bold">{t('onboarding.inviteTitle')}</h1>
         <Invites invites={[linked]} />
+        <ToKupro />
+      </Centered>
+    );
+  }
+  // For another address, withdrawn or already accepted: say so, or they end up in a workspace they weren't invited to.
+  if (invite && invites) {
+    return (
+      <Centered>
+        <Wordmark />
+        <h1 className="font-display text-2xl font-bold">{t('onboarding.inviteUnavailableTitle')}</h1>
+        <p className="text-mute">{t('onboarding.inviteUnavailable')}</p>
+        <SignedInAs />
+        <ToKupro />
       </Centered>
     );
   }
   const first = workspaces?.[0];
   return first ? <Navigate to="/w/$workspace" params={{ workspace: first.slug }} replace /> : <Onboarding />;
+}
+
+function ToKupro() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/" className="self-start text-acc-ink underline">
+      {t('beta.toKupro')}
+    </Link>
+  );
+}
+
+/** An invite belongs to one account, so say which one is signed in. */
+export function SignedInAs() {
+  const { t } = useTranslation();
+  const { data: me } = useQuery(getMeOptions());
+  if (!me) return null;
+  return (
+    <p className="text-sm text-mute">
+      <span data-sensitive>{t('beta.signedInAs', { email: me.email })}</span>{' '}
+      <button type="button" className="text-acc-ink underline" onClick={() => void signOut()}>
+        {t('auth.signOut')}
+      </button>
+    </p>
+  );
 }
 
 /** `/w/:workspace`: first project's issues, or a prompt to create one. */
@@ -64,21 +102,29 @@ function Invites({ invites }: { invites: InviteResponse[] }) {
   const navigate = useNavigate();
   const accept = useMutation({
     ...acceptInviteMutation(),
-    onSuccess: (w) => {
+    onSuccess: async (w) => {
       void qc.invalidateQueries({ queryKey: listWorkspacesQueryKey() });
-      void navigate({ to: '/w/$workspace', params: { workspace: w.slug } });
+      // Replace: Back must not return to a used invite. Refresh the invites only once this page is gone.
+      await navigate({ to: '/w/$workspace', params: { workspace: w.slug }, replace: true });
+      void qc.invalidateQueries({ queryKey: listInvitesQueryKey() });
     },
   });
+  const code = (accept.error as { code?: string } | null)?.code;
   return (
     <div className="flex w-full flex-col gap-2">
       {invites.map((invite) => (
         <div key={invite.memberId} className="flex items-center gap-3 rounded-r2 border border-line bg-panel p-3">
           <span data-sensitive className="flex-1">{t('onboarding.invited', { name: invite.workspaceName })}</span>
-          <Button variant="primary" onClick={() => accept.mutate({ path: { memberId: invite.memberId } })}>
+          <Button variant="primary" disabled={accept.isPending} onClick={() => accept.mutate({ path: { memberId: invite.memberId } })}>
             {t('onboarding.join')}
           </Button>
         </div>
       ))}
+      {accept.isError && (
+        <p role="alert" className="text-sm text-bad">
+          {t(code === 'guest_limit_reached' ? 'onboarding.joinGuestLimit' : 'onboarding.joinFailed')}
+        </p>
+      )}
     </div>
   );
 }

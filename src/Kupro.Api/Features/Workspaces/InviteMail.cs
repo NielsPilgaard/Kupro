@@ -10,6 +10,8 @@ public static class InviteMail
     /// <param name="memberId">Opens the invite in the app. Not a secret: accepting needs the invited address, verified.</param>
     public static EmailMessage For(string to, string locale, string workspace, string? inviter, string? appUrl, Guid memberId)
     {
+        workspace = OneLine(workspace);
+        inviter = inviter is null ? null : OneLine(inviter);
         var danish = locale.StartsWith("da", StringComparison.OrdinalIgnoreCase);
         var link = string.IsNullOrEmpty(appUrl) ? null : $"{appUrl.TrimEnd('/')}/?invite={memberId}";
         return danish
@@ -36,4 +38,8 @@ public static class InviteMail
                 Not expecting this? You can ignore this email.
                 """);
     }
+
+    /// <summary>Names are free text and the mail goes to any address: a line break in one could forge a paragraph of ours.</summary>
+    private static string OneLine(string name) =>
+        string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

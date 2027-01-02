@@ -8,14 +8,18 @@ import { HomePage } from './WorkspacePages';
 
 const At = () => <p>at {(useParams({ strict: false }) as { workspace: string }).workspace}</p>;
 
+let accept: () => Response;
+
 describe('The link in an invite email', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+    accept = () => Response.json({ id: 'w2', slug: 'globex', name: 'Globex', role: 'member' });
     client.setConfig({
       baseUrl: 'http://test',
       fetch: async (input: RequestInfo | URL) => {
         const path = new URL((input as Request).url).pathname;
-        if (path.endsWith('/invites/m1/accept')) return Response.json({ id: 'w2', slug: 'globex', name: 'Globex', role: 'member' });
+        if (path.endsWith('/invites/m1/accept')) return accept();
+        if (path.endsWith('/me')) return Response.json({ id: 'u1', email: 'private@test.kupro' });
         if (path.endsWith('/invites')) return Response.json([{ memberId: 'm1', workspaceName: 'Globex', role: 'member' }]);
         // Someone who already has a workspace.
         return Response.json([{ id: 'w1', slug: 'acme', name: 'Acme', role: 'owner' }]);
@@ -43,8 +47,28 @@ describe('The link in an invite email', () => {
     expect(await screen.findByText('at globex')).toBeTruthy();
   });
 
-  it.each(['/', '/?invite=gone'])('opens the workspace at %s', async (path) => {
-    open(path);
+  it.each([
+    ['guest_limit_reached', 409, /no free guest places/],
+    ['invite_not_found', 404, /Couldn't join/],
+  ])('says why joining failed: %s', async (code, status, message) => {
+    accept = () => Response.json({ code }, { status });
+    open('/?invite=m1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Join' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(message);
+    fireEvent.click(screen.getByRole('link', { name: 'Go to Kupro' }));
+    expect(await screen.findByText('at acme')).toBeTruthy();
+  });
+
+  it('says so when the invite is not for this account', async () => {
+    open('/?invite=gone');
+    expect(await screen.findByText("This invite isn't open to this account")).toBeTruthy();
+    expect(await screen.findByText('Signed in as private@test.kupro.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Go to Kupro' }));
+    expect(await screen.findByText('at acme')).toBeTruthy();
+  });
+
+  it('opens the workspace without an invite', async () => {
+    open('/');
     expect(await screen.findByText('at acme')).toBeTruthy();
   });
 });
