@@ -58,7 +58,7 @@ This is the part that can go wrong silently. Invalidate after commit, from one p
   let invalidation fail a committed write.
 - **Two writes emit no event today and need an explicit call:** `WorkspaceService` updating hours per week, and
   `ProjectService` (name, colour and key appear on the plan).
-- Task [023](../023-import-framework.md) must invalidate after import commits; add a line to its spec.
+- Task [023](023-import-framework.md) must invalidate after import commits; add a line to its spec.
 - **In-flight refresh race:** a refresh started before a write can finish after the invalidation and store old data.
   Check how FusionCache behaves. If the race is real, put a per-workspace generation counter in the key, incremented on
   invalidation, so an old refresh writes to a key nobody reads. That also removes the need for tags.

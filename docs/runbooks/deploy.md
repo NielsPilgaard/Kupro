@@ -99,7 +99,7 @@ default 2, in the API's configuration). A Kupro export's `workspace.json` stream
 `Imports:MaxExportJsonMegabytes` (default 1024; env `Imports__MaxExportJsonMegabytes`), which guards the disk against
 a ZIP bomb; raise it for a larger workspace. An uploaded file can be up to 2 GB (a CSV 50 MB) as far as
 Kupro is concerned (`web/nginx.conf`, `ImportUploadPolicy`); Traefik in front may cut an upload that takes over 60 s, which
-[task 023](../../tasks/023-import-framework.md)'s production run checks. The "Kupro imports filling object storage" alert warns when imports copy more
+[task 094](../../tasks/094-large-import-gaps.md) checks. The "Kupro imports filling object storage" alert warns when imports copy more
 than 20 GB of files in a day. The API reads sources only at public addresses, so an import's URL can't reach the
 services next to it; `Imports:AllowPrivateAddresses` lifts that for a self-hosted Kupro and must stay off on hosted Kupro. `MIGRATIONS_PORT` also appears in the generated `.env` and is unused. Adding a parameter in the AppHost
 (`builder.AddParameter`) adds a row here.

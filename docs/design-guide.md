@@ -270,7 +270,7 @@ colour instead (`site/src/marks.ts`, the one other place those colours live).
 ## Flows and settings
 
 Patterns for multi-step setup flows and the screens that manage them afterwards. First used by import
-([task 023](../tasks/023-import-framework.md)); reuse them before inventing new ones.
+([task 023](../tasks/completed/023-import-framework.md)); reuse them before inventing new ones.
 
 ### Split pane with live rail
 
