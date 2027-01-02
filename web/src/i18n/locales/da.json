@@ -257,8 +257,13 @@
   },
   "onboarding": {
     "title": "Opret dit arbejdsområde",
+    "inviteTitle": "Kom med i teamet",
     "invited": "Du er inviteret til {{name}}.",
     "join": "Deltag",
+    "joinFailed": "Du kunne ikke komme med. Invitationen kan være trukket tilbage. Prøv igen, eller bed om en ny.",
+    "joinGuestLimit": "Arbejdsområdet har ingen ledige gæstepladser. Bed den, der inviterede dig, om at gøre plads, og prøv igen.",
+    "inviteUnavailableTitle": "Invitationen gælder ikke denne konto",
+    "inviteUnavailable": "Den er sendt til en anden adresse, trukket tilbage eller allerede accepteret. Er den sendt til en anden adresse, så log ud, og åbn linket igen.",
     "workspaceName": "Arbejdsområdets navn",
     "slug": "Adresse: /w/{{slug}}",
     "workspaceHint": "Typisk dit team eller firma.",

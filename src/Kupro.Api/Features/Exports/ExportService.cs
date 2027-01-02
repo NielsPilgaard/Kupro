@@ -128,7 +128,7 @@ public sealed class ExportSignal
 /// workspace doesn't starve the API of database connections.
 /// </summary>
 public sealed partial class ExportJob(
-    IServiceScopeFactory scopes, ObjectStorage storage, ExportSignal signal, TimeProvider clock, ILogger<ExportJob> logger) : BackgroundService
+    IServiceScopeFactory scopes, ObjectStorage storage, ExportSignal signal, TimeProvider clock, IConfiguration configuration, ILogger<ExportJob> logger) : BackgroundService
 {
     private DateTimeOffset _lastPurge;
 
@@ -252,7 +252,7 @@ public sealed partial class ExportJob(
         }
     }
 
-    private static async Task<OutboxMessage?> ReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
+    private async Task<OutboxMessage?> ReadyEmailAsync(AsyncServiceScope scope, KuproDbContext db, WorkspaceExport export, CancellationToken ct)
     {
         var to = await db.Members.Where(m => m.Id == export.RequestedById)
             .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
@@ -262,13 +262,16 @@ public sealed partial class ExportJob(
             return null;
         }
 
-        var name = await db.Workspaces.Where(w => w.Id == export.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
+        var (name, slug) = await db.Workspaces.Where(w => w.Id == export.WorkspaceId).Select(w => new ValueTuple<string, string>(w.Name, w.Slug)).SingleAsync(ct);
+        var link = EmailLink.Workspace(configuration["Api:PublicUrl"], slug) is { } url ? $"{url}/settings/exports" : null;
         var days = ExportService.KeepFor.Days;
         var message = to.Locale.StartsWith("da", StringComparison.OrdinalIgnoreCase)
             ? new EmailMessage(to.Email, $"Eksporten af {name} er klar",
-                $"Hent den under Indstillinger i Kupro. Filen slettes efter {days} dage.")
+                link is null ? $"Hent den under Indstillinger i Kupro. Filen slettes efter {days} dage."
+                    : $"Alt fra {name} ligger klar i en ZIP-fil. Filen slettes efter {days} dage.\n\nHent eksporten:\n{link}")
             : new EmailMessage(to.Email, $"Your export of {name} is ready",
-                $"Download it from Settings in Kupro. The file is deleted after {days} days.");
+                link is null ? $"Download it from Settings in Kupro. The file is deleted after {days} days."
+                    : $"Everything in {name} is ready in a ZIP file. The file is deleted after {days} days.\n\nDownload the export:\n{link}");
         return scope.ServiceProvider.GetRequiredService<EmailOutbox>().Add(db, message, EmailKinds.ExportReady);
     }
 

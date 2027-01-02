@@ -66,7 +66,7 @@ public sealed class EmailTests(PostgresFixture postgres, MailpitFixture mailpit)
     private readonly PostgresFixture _postgres = postgres;
 
     [Fact]
-    public async Task With_a_host_the_api_sends_over_smtp_with_sender_reply_to_and_danish_letters()
+    public async Task With_a_host_the_api_sends_over_smtp_from_no_reply_with_danish_letters()
     {
         Factory.Services.GetRequiredService<IEmailSender>().ShouldBeOfType<SmtpEmailSender>();
         var to = $"{Guid.NewGuid():N}@mail.test";
@@ -78,7 +78,7 @@ public sealed class EmailTests(PostgresFixture postgres, MailpitFixture mailpit)
         message.GetProperty("Subject").GetString().ShouldBe("Bekræft din plads");
         message.GetProperty("From").GetProperty("Address").GetString().ShouldBe("no-reply@kupro.test");
         message.GetProperty("From").GetProperty("Name").GetString().ShouldBe("Kupro");
-        message.GetProperty("ReplyTo")[0].GetProperty("Address").GetString().ShouldBe("contact@kupro.test");
+        message.GetProperty("ReplyTo").GetArrayLength().ShouldBe(0);
         message.GetProperty("Text").GetString()!.ShouldContain("Æble, øl og å.");
     }
 
@@ -95,12 +95,28 @@ public sealed class EmailTests(PostgresFixture postgres, MailpitFixture mailpit)
         message.GetProperty("Subject").GetString().ShouldBe("Bekræft din plads i Kupros lukkede beta");
         var text = message.GetProperty("Text").GetString()!;
         text.ShouldContain("https://site.test/da/beta?confirm=");
+        // Signed by a person, so it comes from the mailbox they read.
+        message.GetProperty("From").GetProperty("Address").GetString().ShouldBe("contact@kupro.test");
+        message.GetProperty("From").GetProperty("Name").GetString().ShouldBe("Kupro");
         var html = WebUtility.HtmlDecode(message.GetProperty("HTML").GetString()!);
         html.ShouldContain(">Bekræft, at det var dig</a>");
         html.ShouldContain(">Fjern mig fra listen</a>");
         html.ShouldNotContain(">https://");
         var token = Uri.UnescapeDataString(System.Text.RegularExpressions.Regex.Match(text, @"[?&]confirm=([^\s&]+)").Groups[1].Value);
         await ReadAsync<WaitlistConfirmed>(await client.PostAsJsonAsync("/api/v1/waitlist/confirm", new WaitlistLinkRequest(token), Json.Options, Ct));
+    }
+
+    [Fact]
+    public async Task A_mailbox_on_another_domain_is_only_the_reply_to()
+    {
+        await using var app = Factory.WithWebHostBuilder(b => b.UseSetting("Email:ReplyTo", "team@elsewhere.test"));
+        var to = $"{Guid.NewGuid():N}@mail.test";
+
+        await app.Services.GetRequiredService<IEmailSender>().SendAsync(new EmailMessage(to, "Hi", "Hi", FromMailbox: true), Ct);
+
+        var message = await mailpit.LatestToAsync(to, Ct);
+        message.GetProperty("From").GetProperty("Address").GetString().ShouldBe("no-reply@kupro.test");
+        message.GetProperty("ReplyTo")[0].GetProperty("Address").GetString().ShouldBe("team@elsewhere.test");
     }
 
     [Fact]

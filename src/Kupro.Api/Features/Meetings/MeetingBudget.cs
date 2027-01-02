@@ -1,5 +1,4 @@
 using System.Diagnostics.Metrics;
-using System.Globalization;
 using Kupro.Api.Data;
 using Kupro.Api.Features.Ai;
 using Kupro.Api.Features.Beta;
@@ -128,6 +127,7 @@ public sealed partial class MeetingBudget(
     EmailOutbox outbox,
     MeetingAgentMetrics metrics,
     TimeProvider clock,
+    IConfiguration configuration,
     ILogger<MeetingBudget> logger)
 {
     private const decimal WarnAt = 0.8m;
@@ -383,35 +383,17 @@ public sealed partial class MeetingBudget(
             return [];
         }
 
-        var name = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
+        var about = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => new { w.Name, w.Slug }).SingleAsync(ct);
         var recipients = await db.Members.AsNoTracking()
             .Where(m => m.Kind == MemberKind.Human && m.Status == MemberStatus.Active
                 && (m.Role == WorkspaceRole.Owner || m.CanManageBilling))
-            .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
+            .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale, m.Role }).FirstOrDefault())
             .ToListAsync(ct);
         var hours = (double)(budgetCents / (Budget!.EuroPerHour * 100));
-        var reset = period.AddMonths(1);
+        var mail = new MeetingBudgetMail(about.Name, full, hours, period.AddMonths(1), beta.Value.InviteOnly == true,
+            EmailLink.AiSettings(configuration["Api:PublicUrl"], about.Slug));
         return [.. recipients.Where(r => r is not null)
-            .Select(to => outbox.Add(db, Message(to!.Email, to.Locale, name, full, hours, reset), EmailKinds.AiBudgetWarning))];
-    }
-
-    private static EmailMessage Message(string to, string locale, string workspaceName, bool full, double hours, DateOnly reset)
-    {
-        var danish = locale.StartsWith("da", StringComparison.OrdinalIgnoreCase);
-        var culture = CultureInfo.GetCultureInfo(danish ? "da-DK" : "en-GB");
-        var included = hours.ToString("0.#", culture);
-        var on = reset.ToString("d MMMM", culture);
-        return (danish, full) switch
-        {
-            (true, true) => new EmailMessage(to, $"Mødetimerne i {workspaceName} er brugt op",
-                $"Alle {included} mødetimer er brugt denne måned. Mikrofonen er slået fra indtil {on}. Tekst, der sendes via API, CLI eller MCP, bliver stadig til forslag, men med en enklere søgning på nøgleord."),
-            (true, false) => new EmailMessage(to, $"80 % af mødetimerne i {workspaceName} er brugt",
-                $"I har brugt 80 % af de {included} mødetimer i denne måned. Når de er brugt op, er mikrofonen slået fra indtil {on}."),
-            (false, true) => new EmailMessage(to, $"The meeting hours in {workspaceName} are used up",
-                $"All {included} meeting hours are used this month. The microphone is off until {on}. Text sent through the API, CLI or MCP still turns into proposals with a simpler keyword matcher."),
-            (false, false) => new EmailMessage(to, $"80% of the meeting hours in {workspaceName} are used",
-                $"80% of this month's {included} meeting hours are used. When they run out, the microphone stops until {on}."),
-        };
+            .Select(to => outbox.Add(db, mail.To(to!.Email, to.Locale, to.Role == WorkspaceRole.Guest), EmailKinds.AiBudgetWarning))];
     }
 
     private async Task<(BudgetState State, decimal SpentCents, decimal BudgetCents)> ReadAsync(KuproDbContext db, CancellationToken ct)

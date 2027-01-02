@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using Kupro.Api.Data;
@@ -31,6 +30,7 @@ public sealed partial class AiConnectionService(
     IOptions<AiOptions> options,
     EmailOutbox outbox,
     TimeProvider clock,
+    IConfiguration configuration,
     ILogger<AiConnectionService> logger)
 {
     private const int MaxLastError = 500;
@@ -390,23 +390,17 @@ public sealed partial class AiConnectionService(
     private async Task<List<OutboxMessage>> AddRejectedEmailsAsync(KuproDbContext db, Guid connectionId, string error, CancellationToken ct)
     {
         var workspaceId = workspace.RequireWorkspaceId();
-        var name = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
+        var about = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => new { w.Name, w.Slug }).SingleAsync(ct);
         var connection = await db.AiConnections.AsNoTracking().Where(c => c.Id == connectionId).Select(c => c.Name).SingleAsync(ct);
         var recipients = await db.Members.AsNoTracking()
             .Where(m => m.Kind == MemberKind.Human && m.Status == MemberStatus.Active
                 && (m.Role == WorkspaceRole.Owner || m.CanManageBilling))
-            .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale }).FirstOrDefault())
+            .Select(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { u.Email, u.Locale, m.Role }).FirstOrDefault())
             .ToListAsync(ct);
+        var mail = new AiKeyMail(about.Name, connection, error, EmailLink.AiSettings(configuration["Api:PublicUrl"], about.Slug));
         return [.. recipients.Where(r => r is not null)
-            .Select(to => outbox.Add(db, RejectedMessage(to!.Email, to.Locale, name, connection, error), EmailKinds.AiKeyRejected))];
+            .Select(to => outbox.Add(db, mail.To(to!.Email, to.Locale, to.Role == WorkspaceRole.Guest), EmailKinds.AiKeyRejected))];
     }
-
-    private static EmailMessage RejectedMessage(string to, string locale, string workspaceName, string connection, string error) =>
-        locale.StartsWith("da", StringComparison.OrdinalIgnoreCase)
-            ? new EmailMessage(to, $"{connection} afviste nøglen i {workspaceName}",
-                string.Create(CultureInfo.GetCultureInfo("da-DK"), $"{connection} afviste arbejdsområdets nøgle ({error}). Mikrofonen er slået fra, og skrevet tekst tolkes kun ud fra nøgleord. Kupro skifter ikke til sin egen nøgle. Udskift nøglen under Indstillinger → AI, eller fjern forbindelsen for at gå tilbage til de inkluderede timer."))
-            : new EmailMessage(to, $"{connection} rejected the key in {workspaceName}",
-                $"{connection} rejected the workspace's key ({error}). The microphone is off, and typed text turns into proposals with a simpler keyword matcher. Kupro doesn't switch to its own key. Replace the key in Settings → AI, or remove the connection to go back to the included hours.");
 
     [LoggerMessage(Level = LogLevel.Information,
         Message = "Workspace {WorkspaceId} connected AI endpoint {ConnectionId} at {Endpoint}; member {MemberId} confirmed it is in the EU/EEA")]

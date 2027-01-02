@@ -257,8 +257,13 @@
   },
   "onboarding": {
     "title": "Create your workspace",
+    "inviteTitle": "Join your team",
     "invited": "You're invited to {{name}}.",
     "join": "Join",
+    "joinFailed": "Couldn't join. The invite may have been withdrawn. Try again, or ask for a new one.",
+    "joinGuestLimit": "The workspace has no free guest places. Ask the person who invited you to make room, then try again.",
+    "inviteUnavailableTitle": "This invite isn't open to this account",
+    "inviteUnavailable": "It was sent to another address, withdrawn, or already accepted. If it was sent to another address, sign out and open the link again.",
     "workspaceName": "Workspace name",
     "slug": "Address: /w/{{slug}}",
     "workspaceHint": "Usually your team or company.",

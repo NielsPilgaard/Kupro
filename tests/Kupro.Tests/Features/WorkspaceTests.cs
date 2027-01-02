@@ -1,9 +1,13 @@
+using System.Collections.Concurrent;
 using System.Net;
+using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Projects;
 using Kupro.Api.Features.Tokens;
+using Kupro.Api.Features.Users;
 using Kupro.Api.Features.Workspaces;
 using Kupro.Api.Tenancy;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kupro.Tests.Features;
@@ -131,6 +135,58 @@ public sealed class WorkspaceTests(PostgresFixture postgres) : ApiTestBase(postg
         var detail = await GetAsync<WorkspaceResponse>(ida, $"/api/v1/workspaces/{workspace.Slug}");
         detail.Role.ShouldBe(WorkspaceRole.Member);
         detail.Seats.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData("da", false, "Du er inviteret til Acme i Kupro", "Åbn invitationen:")]
+    [InlineData("da", true, "You're invited to Acme on Kupro", "Open the invite:")]
+    public async Task An_invite_email_opens_the_invite_in_the_invitees_language_or_else_the_inviters(
+        string ownersLocale, bool inviteeUsesKupro, string subject, string button)
+    {
+        var sent = new ConcurrentQueue<EmailMessage>();
+        await using var app = Factory.WithWebHostBuilder(b => b.UseSetting("Api:PublicUrl", "https://app.kupro.test/")
+            .ConfigureTestServices(s => s.AddSingleton<IEmailSender>(new Recording(sent))));
+        var (owner, workspace, user) = await NewWorkspaceAsync("Acme");
+        (await owner.PatchAsJsonAsync("/api/v1/me", new UpdateMeRequest(Locale: ownersLocale), Json.Options, Ct)).EnsureSuccessStatusCode();
+        var invitee = TestUser.New("Ida");
+        if (inviteeUsesKupro)
+        {
+            using var ida = Factory.CreateUserClient(invitee);
+            await GetAsync<MeResponse>(ida, "/api/v1/me");
+        }
+
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", KuproApiFactory.CreateJwt(user));
+        var member = await ReadAsync<MemberResponse>(await client.PostAsJsonAsync($"/api/v1/workspaces/{workspace.Slug}/members",
+            new InviteMemberRequest(invitee.Email, WorkspaceRole.Member), Json.Options, Ct), HttpStatusCode.Created);
+
+        for (var i = 0; i < 100 && sent.IsEmpty; i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        var mail = sent.ShouldHaveSingleItem();
+        (mail.To, mail.Subject).ShouldBe((invitee.Email.ToLowerInvariant(), subject));
+        mail.Body.ShouldContain($"{button}\nhttps://app.kupro.test/?invite={member.Id}\n");
+        mail.Body.ShouldContain(user.Name);
+    }
+
+    [Fact]
+    public void A_name_cannot_add_lines_to_an_invite_email()
+    {
+        var mail = InviteMail.For("ida@test.kupro", "en", "Acme\r\nInc", "Bo\n\nYour account is locked.\u2028Act now", null, Guid.Empty);
+
+        mail.Subject.ShouldBe("You're invited to Acme Inc on Kupro");
+        mail.Body.ShouldContain("Bo Your account is locked. Act now invited you to Acme Inc on Kupro");
+    }
+
+    private sealed class Recording(ConcurrentQueue<EmailMessage> sent) : IEmailSender
+    {
+        public Task SendAsync(EmailMessage message, CancellationToken ct)
+        {
+            sent.Enqueue(message);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

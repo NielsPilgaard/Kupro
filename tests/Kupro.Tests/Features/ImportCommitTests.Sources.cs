@@ -4,9 +4,11 @@ using System.Runtime.CompilerServices;
 using Kupro.Api.Features.Email;
 using Kupro.Api.Features.Imports;
 using Kupro.Api.Features.Outbox;
+using Kupro.Api.Tenancy;
 using Kupro.Import;
 using Kupro.Import.Snapshot;
 using Kupro.Tests.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -120,7 +122,38 @@ public sealed partial class ImportCommitTests
 
         (await SyncAsync(import, email, now.AddDays(40))).ShouldBeFalse();
         await WithDbAsync(async db => (await db.WorkspaceImports.SingleAsync(i => i.Id == import, Ct)).AutoSync.ShouldBeFalse());
-        email.Sent.ShouldContain(m => m.Subject.Contains("Auto-sync", StringComparison.Ordinal) && m.Subject.Contains("Importing", StringComparison.Ordinal));
+        email.Sent.ShouldContain(m => m.Subject.Contains("Auto-sync", StringComparison.Ordinal) && m.Subject.Contains("Importing", StringComparison.Ordinal)
+            && m.Body.Contains($"https://app.kupro.test/w/{_workspace.Slug}/imports/{import}", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(PersonAction.Placeholder, true)]
+    [InlineData(PersonAction.Skip, false)]
+    public async Task The_first_finished_run_emails_the_owner_what_came_and_who_to_invite(PersonAction action, bool toInvite)
+    {
+        var source = Source(Item("a", key: "WEB-1", assignee: "u1"), Item("b", key: "WEB-2"));
+        source.Records.Insert(0, new SourcePerson { Id = "u1", Name = "Sofie Larsen" });
+        var mapping = await MappingAsync(source) with { People = new Dictionary<string, PersonTarget> { ["u1"] = new(action) } };
+        var import = await AddImportAsync(source, mapping);
+        // An earlier run brought the first issues and then stopped.
+        var stopped = await AddRunAsync(import, ImportRunState.Failed);
+        await WithDbAsync(async db => await db.ImportRuns.Where(r => r.Id == stopped).ExecuteUpdateAsync(s => s.SetProperty(r => r.Counts, """{"issues":1500}"""), Ct));
+        var email = new Outbox();
+        await using var app = Factory.WithWebHostBuilder(b => b.UseSetting("Api:PublicUrl", "https://app.kupro.test")
+            .ConfigureTestServices(s => s.AddSingleton<IEmailSender>(email)));
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<WorkspaceContext>().SetForSystem(_workspace.Id);
+            (await scope.ServiceProvider.GetRequiredService<ImportService>().QueueAsync(import, ImportRunKind.Commit, Ct)).Error.ShouldBeNull();
+        }
+
+        // Sent just after the run's end is saved.
+        await WaitUntilAsync(_ => Task.FromResult(email.Sent.Any(m => m.Body.Contains(_workspace.Slug, StringComparison.Ordinal))));
+
+        var body = email.Sent.Single(m => m.Body.Contains(_workspace.Slug, StringComparison.Ordinal)).Body;
+        body.ShouldContain("1,502 issues are now in Importing.");
+        body.ShouldContain($"Open the workspace:\nhttps://app.kupro.test/w/{_workspace.Slug}\n");
+        body.Contains($"/imports/{import}?tab=people", StringComparison.Ordinal).ShouldBe(toInvite);
     }
 
     [Fact]
@@ -147,7 +180,7 @@ public sealed partial class ImportCommitTests
             // The job's outbox, sending through this test's sender.
             var outbox = new EmailOutbox(ActivatorUtilities.CreateInstance<OutboxService>(
                 scope.ServiceProvider, (IEnumerable<IOutboxHandler>)[new EmailOutboxHandler(email)]));
-            await WithDbAsync(async db => await ImportJob.AutoSyncAsync(db, outbox, now, Ct));
+            await WithDbAsync(async db => await ImportJob.AutoSyncAsync(db, outbox, "https://app.kupro.test", now, Ct));
         }
         Factory.Services.GetRequiredService<ImportSignal>().Signal();
         var after = 0;

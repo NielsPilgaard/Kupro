@@ -133,7 +133,8 @@ public sealed class ExportTests(PostgresFixture postgres, StorageFixture storage
     public async Task A_failed_email_does_not_fail_a_finished_export()
     {
         var email = new FailingEmailSender(_owner.Email);
-        await using var factory = Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IEmailSender>(email)));
+        await using var factory = Factory.WithWebHostBuilder(b => b.UseSetting("Api:PublicUrl", "https://app.kupro.test")
+            .ConfigureTestServices(s => s.AddSingleton<IEmailSender>(email)));
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", KuproApiFactory.CreateJwt(_owner));
 
@@ -141,7 +142,8 @@ public sealed class ExportTests(PostgresFixture postgres, StorageFixture storage
         (await ReadyAsync(started.Id)).DownloadUrl.ShouldNotBeNull();
 
         // The export turns ready before the email goes out.
-        await email.Attempted.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var message = await email.Attempted.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        message.Body.ShouldEndWith($"Download the export:\nhttps://app.kupro.test/w/{_workspace.Slug}/settings/exports");
         (await ReadyAsync(started.Id)).DownloadUrl.ShouldNotBeNull();
     }
 
@@ -334,16 +336,16 @@ public sealed class ExportTests(PostgresFixture postgres, StorageFixture storage
 
     private sealed class FailingEmailSender(string owner) : IEmailSender
     {
-        private readonly TaskCompletionSource _attempted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<EmailMessage> _attempted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        /// <summary>Done once the owner was emailed; an export left over from an earlier test emails someone else.</summary>
-        public Task Attempted => _attempted.Task;
+        /// <summary>The email, once the owner was sent one; an export left over from an earlier test emails someone else.</summary>
+        public Task<EmailMessage> Attempted => _attempted.Task;
 
         public Task SendAsync(EmailMessage message, CancellationToken ct)
         {
             if (message.To == owner)
             {
-                _attempted.TrySetResult();
+                _attempted.TrySetResult(message);
             }
 
             throw new HttpRequestException("SMTP is down");

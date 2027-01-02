@@ -7,7 +7,11 @@ using MimeKit;
 
 namespace Kupro.Api.Features.Email;
 
-public sealed record EmailMessage(string To, string Subject, string Body);
+/// <param name="FromMailbox">
+/// Written by a person, who wants the answer: it comes from the mailbox people read (<see cref="EmailOptions.ReplyTo"/>).
+/// Everything else comes from <see cref="EmailOptions.From"/> and asks for no reply.
+/// </param>
+public sealed record EmailMessage(string To, string Subject, string Body, bool FromMailbox = false);
 
 /// <summary>Outgoing email. Interface because the transport is an external system (vendor: ADR-006).</summary>
 public interface IEmailSender
@@ -34,10 +38,14 @@ public sealed class EmailOptions
 
     public string? Password { get; set; }
 
-    /// <summary>Sender, e.g. <c>Kupro &lt;no-reply@kupro.dk&gt;</c>. Its domain must be verified with the vendor.</summary>
+    /// <summary>Sender of automatic emails, e.g. <c>Kupro &lt;no-reply@kupro.dk&gt;</c>. Its domain must be verified with the vendor.</summary>
     public string From { get; set; } = "Kupro <no-reply@kupro.local>";
 
-    /// <summary>Where replies go, e.g. <c>support@kupro.dk</c>; the invite emails tell people to reply. Optional.</summary>
+    /// <summary>
+    /// The mailbox people read, e.g. <c>support@kupro.dk</c>: the sender of the emails a person signs
+    /// (<see cref="EmailMessage.FromMailbox"/>). On another domain than <see cref="From"/> it is only their Reply-To, as
+    /// the vendor refuses a sender it hasn't verified. Optional.
+    /// </summary>
     public string? ReplyTo { get; set; }
 
     public bool Enabled => !string.IsNullOrWhiteSpace(Host);
@@ -74,11 +82,21 @@ public sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, ICon
     {
         var o = options.Value;
         var mime = new MimeMessage();
-        mime.From.Add(MailboxAddress.Parse(o.From));
-        if (!string.IsNullOrWhiteSpace(o.ReplyTo))
+        var from = MailboxAddress.Parse(o.From);
+        if (message.FromMailbox && !string.IsNullOrWhiteSpace(o.ReplyTo))
         {
-            mime.ReplyTo.Add(MailboxAddress.Parse(o.ReplyTo));
+            var mailbox = MailboxAddress.Parse(o.ReplyTo);
+            if (string.Equals(mailbox.Domain, from.Domain, StringComparison.OrdinalIgnoreCase))
+            {
+                from = new MailboxAddress(from.Name, mailbox.Address);
+            }
+            else
+            {
+                mime.ReplyTo.Add(mailbox);
+            }
         }
+
+        mime.From.Add(from);
 
         mime.To.Add(MailboxAddress.Parse(message.To));
         mime.Subject = message.Subject;

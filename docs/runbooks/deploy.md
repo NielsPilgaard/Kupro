@@ -65,8 +65,8 @@ and Compose substitutes them. An unset variable becomes an empty string with onl
 | `SMTP_USER` | | Scaleway project id | `keycloak`, `grafana`, `api` | Scaleway TEM SMTP relay, `smtp.tem.scaleway.com:587`. Keycloak: first start only, see [Realm drift](#open-gaps). |
 | `SMTP_PASSWORD` | yes | Scaleway API secret key | `keycloak`, `grafana`, `api` | Key needs TEM permissions only. Keycloak: first start only; rotate it in the admin console too, see [Realm drift](#open-gaps). |
 | `KEYCLOAK_SMTP_FROM` | | `no-reply@<domain>` | `keycloak` | Sender of password reset and verification mails. Must not be empty, or the realm import fails. First start only, see [Realm drift](#open-gaps). |
-| `EMAIL_FROM` | | `Kupro <no-reply@<domain>>` | `api` | Sender of the app's own emails: waitlist confirmations, beta and member invites, exports, warnings. Through the same TEM relay; its domain must be the verified one. |
-| `EMAIL_REPLY_TO` | | `support@<domain>` | `api` | Where replies to those emails go; invites tell people to reply. A mailbox someone reads. Empty: no Reply-To. |
+| `EMAIL_FROM` | | `Kupro <no-reply@<domain>>` | `api` | Sender of the app's automatic emails: member invites, imports, exports, feedback, warnings. They ask for no reply. Through the same TEM relay; its domain must be the verified one. |
+| `EMAIL_REPLY_TO` | | `support@<domain>` | `api` | A mailbox someone reads: sender of the emails a person signs (waitlist confirmations, beta invites, answers about AI hours), so people can reply. On another domain than `EMAIL_FROM` it is only their Reply-To. Empty: they come from `EMAIL_FROM` too. |
 | `STORAGE_URL` | | `https://s3.gra.io.cloud.ovh.net` | `api` | OVHcloud Object Storage S3 endpoint for the bucket's region. Browsers upload to it directly. |
 | `STORAGE_REGION` | | `gra` | `api` | Must match the endpoint. |
 | `STORAGE_BUCKET` | | `kupro-attachments` | `api` | Created by hand, see [Object Storage](#first-deploy-once-per-environment). |

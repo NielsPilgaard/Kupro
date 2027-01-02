@@ -181,7 +181,8 @@ public sealed partial class WorkspaceService(
     WorkspaceCache cache,
     IEntitlements entitlements,
     IOptions<VoiceReportOptions> voiceReports,
-    ObjectStorage storage)
+    ObjectStorage storage,
+    IConfiguration configuration)
 {
     public const decimal DefaultHoursPerWeek = 37m;
 
@@ -421,7 +422,7 @@ public sealed partial class WorkspaceService(
             invite.InviteEmail = inviteEmail;
             invite.CanManageBilling = request.CanManageBilling ?? false;
             db.Members.Add(invite);
-            email = await AddInviteEmailAsync(db, inviteEmail, workspaceId, ct);
+            email = await AddInviteEmailAsync(db, invite, inviteEmail, ct);
             var limit = await SaveUnlessGuestLimitAsync(db, invite, request.Role == WorkspaceRole.Guest, accepting: false, ct);
             if (limit is not null)
             {
@@ -486,7 +487,7 @@ public sealed partial class WorkspaceService(
             invite.PlaceholderEmail = null;
             invite.Role = request.Role;
             invite.CanManageBilling = request.CanManageBilling ?? false;
-            email = await AddInviteEmailAsync(db, inviteEmail, invite.WorkspaceId, ct);
+            email = await AddInviteEmailAsync(db, invite, inviteEmail, ct);
             var limit = await SaveUnlessGuestLimitAsync(db, invite, request.Role == WorkspaceRole.Guest, accepting: false, ct);
             if (limit is not null)
             {
@@ -548,13 +549,19 @@ public sealed partial class WorkspaceService(
                 && db.Users.Any(u => u.Id == m.UserId && u.Email == inviteEmail)), ct);
 
     /// <summary>Queued with the invite, so it is saved only if the invite is (ADR-025). The invite also shows when they sign in.</summary>
-    private async Task<OutboxMessage> AddInviteEmailAsync(KuproDbContext db, string inviteEmail, Guid workspaceId, CancellationToken ct)
+    private async Task<OutboxMessage> AddInviteEmailAsync(KuproDbContext db, Member invite, string inviteEmail, CancellationToken ct)
     {
-        var workspaceName = await db.Workspaces.Where(w => w.Id == workspaceId).Select(w => w.Name).SingleAsync(ct);
-        return outbox.Add(db, new EmailMessage(
-            inviteEmail,
-            $"You're invited to {workspaceName} on Kupro",
-            $"Sign in to Kupro with {inviteEmail} to accept. Workspace: {workspace.Slug}."), EmailKinds.MemberInvite);
+        var workspaceName = await db.Workspaces.Where(w => w.Id == invite.WorkspaceId).Select(w => w.Name).SingleAsync(ct);
+        // An import invites with nobody signed in: then an Owner's language, and no name.
+        var inviter = await db.Members.AsNoTracking()
+            .Where(m => m.Kind == MemberKind.Human && m.Status == MemberStatus.Active && (m.Id == workspace.MemberId || m.Role == WorkspaceRole.Owner))
+            .OrderByDescending(m => m.Id == workspace.MemberId).ThenBy(m => m.CreatedAt)
+            .SelectMany(m => db.Users.Where(u => u.Id == m.UserId).Select(u => new { m.Id, Name = m.DisplayName ?? u.DisplayName, u.Locale }))
+            .FirstOrDefaultAsync(ct);
+        // Their own language if they already use Kupro.
+        var locale = await db.Users.Where(u => u.Email == inviteEmail).Select(u => u.Locale).FirstOrDefaultAsync(ct) ?? inviter?.Locale ?? "en";
+        return outbox.Add(db, InviteMail.For(inviteEmail, locale, workspaceName, inviter?.Id == workspace.MemberId ? inviter.Name : null,
+            configuration["Api:PublicUrl"], invite.Id), EmailKinds.MemberInvite);
     }
 
     /// <summary>
