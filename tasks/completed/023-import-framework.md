@@ -77,8 +77,16 @@ re-run wrote nothing, and undo removed it all in 16 s. Files are stored one at a
 (the issues in 20 s, then the files at 3 to 4 a second). The API container was restarted after 1,200 files and answered 502
 for about 10 s; the run then resumed by itself. The counts matched the dry run, a re-run wrote nothing, and undo removed it all.
 The storage alert was not read, as Grafana couldn't be reached, but 60 MB is far under its 20 GB a day. What the run found
-is in [task 094](../094-large-import-gaps.md). To repeat it: `python scripts/import-check.py <out.zip> <KEY>`. Never restart the
-API during a deploy: its 10-minute watch rolls the release back.
+is in [task 094](../094-large-import-gaps.md).
+
+To repeat it, in a workspace where `<KEY>` is a free project key:
+
+1. `python scripts/import-check.py <out.zip> <KEY>` writes the snapshot.
+2. `kupro import snapshot <out.zip>` uploads it and prints the import's ID. `kupro import plan <id>` is the dry run.
+3. `kupro import run <id>`. Once files are being stored, restart the API container, but never during a deploy: its 10-minute
+   watch rolls the release back. `kupro import report <id>` should show the run going on by itself, with the dry run's counts.
+4. `kupro import run <id>` again should write nothing.
+5. `kupro import undo <id> --check`, then `kupro import undo <id>`. The project and its labels should be gone.
 
 ## Scope
 
@@ -241,8 +249,9 @@ API during a deploy: its 10-minute watch rolls the release back.
   (native or from another import) reference its issues. Finish deletes the token (checked in the DB).
 - [x] Tenancy test covers every import table and endpoint ([ADR-009](../../docs/adr/ADR-009-multi-tenancy.md)).
 - [x] A Danish CSV in Windows-1252 keeps æøå.
-- [x] After 013: one import of 10,000+ items with attachments runs on production, survives a container restart
-      mid-commit, and the storage-growth alert stays quiet. Noted in the PR.
+- [x] After 013: one import of 10,000+ items with attachments runs on production and survives a container restart
+      mid-commit. Noted in the PR.
+- [ ] The storage-growth alert stays quiet during it. Not read; moved to [task 094](../094-large-import-gaps.md#acceptance-criteria).
 
 ## Out of scope
 

@@ -45,3 +45,5 @@ first one matters most: to a customer it looks as if their files were lost.
       on the E2E stack (16 s before), bucket empty. Not timed on production.
 - [x] A retry after a lost answer gets that answer, and a request that failed can be retried at once (`IdempotencyTests`).
 - [ ] An upload that takes 2 minutes works on production.
+- [ ] The "Kupro imports filling object storage" alert stayed quiet on 2027-01-01, the day of the production run (from
+      [task 023](completed/023-import-framework.md)). Grafana couldn't be reached then.
